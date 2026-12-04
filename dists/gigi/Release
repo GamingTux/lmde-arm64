@@ -1,0 +1,23 @@
+Architectures: arm64
+Codename: gigi
+Components: main
+Date: Fri, 04 Dec 2026 20:12:42 +0000
+Label: LMDE-ARM64
+Origin: LMDE-ARM64
+Suite: gigi
+MD5Sum:
+ 142440bc25d6760ba657e5e785bfe0ac              140 Release
+ 8d3a7cc13815b768f449bf24f6c2825e          1516132 main/binary-arm64/Packages
+ 8969b93d579878800f4f54c90196898d           365136 main/binary-arm64/Packages.gz
+SHA1:
+ 9fea8ce3a27829a925adaa69b90c0c6b7ac9ccf5              140 Release
+ 27a370c8e014014be9384b622ff47dbf144b5e7c          1516132 main/binary-arm64/Packages
+ 1959757f3595257867d31a98be9664cca6ee60b8           365136 main/binary-arm64/Packages.gz
+SHA256:
+ ae827ffb5d8c9afe1aaaf96c7765778363e06eece537647021eab7a68c16c08b              140 Release
+ 9647cff37a97feb0fe57ab8f194c1eff0f90db8008c25e6e08863dddd9d752cf          1516132 main/binary-arm64/Packages
+ a7548a6d8c01feba5b718d27a4764d9a4fefba15944b733894de10d82a873f5e           365136 main/binary-arm64/Packages.gz
+SHA512:
+ 81d4d38bd5d9dfbdf5ba4719fdf8c36d2365113c0a6835f1ce93d83d435ba11daff9b506ec5b6d7c50ee593fa13b0d68a347ba7cc3458b0f5bc3a5a505c51f8f              140 Release
+ 671494b2ef7d642f9d92a450a49571d7f7c875292e58d0465fccb54f340c82bd13da186f94692a82794e331058efa1b79c4f1b9bfca836c3b823de680abccd84          1516132 main/binary-arm64/Packages
+ 8a08225d65be10a33f40992bacce7d2b7c07ba32fa54784864c31747ce4b3033b5d8c8a7fe13e799b451514a7ac4faf698c23e73c1e86c331b590df187734989           365136 main/binary-arm64/Packages.gz
