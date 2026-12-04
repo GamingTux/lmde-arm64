@@ -95,7 +95,7 @@ on_chroot <<- \EOF
 	# Install local packages if staged
 	for local_pkg in rpi-power-profiles rpi-suspend lmde-pi-default-settings; do
 		if [ -f "/tmp/${local_pkg}.deb" ]; then
-			apt-get install -y --no-install-recommends "/tmp/${local_pkg}.deb" || dpkg -i "/tmp/${local_pkg}.deb" || true
+			apt-get install -y --allow-downgrades --no-install-recommends "/tmp/${local_pkg}.deb" || dpkg -i "/tmp/${local_pkg}.deb" || true
 			rm -f "/tmp/${local_pkg}.deb"
 		fi
 	done

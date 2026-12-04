@@ -129,7 +129,9 @@ ensure_loopdev_partitions() {
 		partition="${line%% *}"
 		majmin="${line#* }"
 		if [ ! -b "/dev/$partition" ]; then
-			mknod "/dev/$partition" b "${majmin%:*}" "${majmin#*:}"
+			# Remove stale non-block leftovers (CI runner race) before creating the node
+			rm -f "/dev/$partition" 2>/dev/null || true
+			mknod "/dev/$partition" b "${majmin%:*}" "${majmin#*:}" 2>/dev/null || [ -b "/dev/$partition" ]
 		fi
 	done
 	command -v udevadm >/dev/null 2>&1 || return 0
