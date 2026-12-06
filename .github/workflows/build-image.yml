@@ -125,18 +125,19 @@ jobs:
 
           IMG_XZ="$(ls -1 *.img.xz | head -n 1)"
           {
-            echo "## 🍓🍃 LMDE 7 ARM64 (\"Gigi\" / Cinnamon Wayland) Image for Raspberry Pi 5, CM5 & Pi 500"
+            echo "## 🍓🍃 LMDE 7 ARM64 (\"Gigi\" / Cinnamon) Image for Raspberry Pi 5, CM5 & Pi 500"
             echo ""
-            echo "> **Pure Linux Mint Debian Edition (LMDE 7 \"Gigi\") experience on Raspberry Pi 5 — running 100% pure Wayland.**  "
-            echo "> Built upon **Debian 13 (Trixie)**, official **LMDE 7** adjustments, and **Raspberry Pi 5 (BCM2712 / Cortex-A76)** native packages, with zero Xorg server bloat."
+            echo "> **Authentic Linux Mint Debian Edition (LMDE 7 \"Gigi\") for Raspberry Pi 5 — Cinnamon X11 default with Slick Greeter & optional Cinnamon Wayland.**  "
+            echo "> Built upon **Debian 13 (Trixie)**, official **LMDE 7** adjustments, official Raspberry Pi OS core drivers, and **Cortex-A76** natively compiled desktop packages."
             echo "> "
             echo "> *Disclaimer: This is an independent community port by GamingTux and is not affiliated with, sponsored by, or endorsed by the Linux Mint team.*"
             echo ""
             echo "### ✨ Key Release Highlights"
-            echo "- **🍃 Pure LMDE 7 Desktop Experience:** Authentic Linux Mint Debian Edition 7 (*Gigi*) desktop with Cinnamon 6.6, official \`debian-system-adjustments\`, official \`mint-logo\` Plymouth boot splash, official Mint wallpapers & Mint-Y themes, Warpinator, Timeshift, Gufw, MintWelcome, MintStick, MintReport, MintBackup, MintLocale, Bulky, Sticky Notes, Thingy, Hypnotix, Celluloid & Drawing."
-            echo "- **🪟 100% Xorg-Free Pure Wayland Stack:** Boots directly through a Mint-Y styled Wayland LightDM greeter (\`pi-greeter-labwc\`) into \`cinnamon-wayland\` on VideoCore VII KMS/DRM — with \`xwayland\` seamlessly supporting administrative tools (Timeshift, Synaptic, GParted) and legacy apps."
-            echo "- **⚡ Cortex-A76 Native Package Repository:** Desktop, multimedia, and graphics packages natively compiled for **ARMv8.2-A Cortex-A76** (\`crypto + fp16 + dotprod\`)."
-            echo "- **🗄️ Btrfs Root Filesystem + Native ZRAM:** Transparent \`compress=zstd:2\` (\`noatime,ssd,discard=async\`) for instant Timeshift snapshots and reduced flash wear, paired with automatic first-boot filesystem expansion and Raspberry Pi OS native ZRAM swap."
+            echo "- **🍃 Authentic LMDE 7 Desktop Experience:** Standard Linux Mint Debian Edition 7 (*Gigi*) with Cinnamon 6.6, \`slick-greeter\`, \`touchegg\`, official \`debian-system-adjustments\`, \`mint-logo\` Plymouth boot splash, Mint-Y themes & wallpapers, Warpinator, Timeshift, Gufw, MintWelcome, MintStick, MintReport, MintBackup, MintLocale, Bulky, Sticky Notes, Thingy, Hypnotix, Celluloid & Drawing."
+            echo "- **🖥️ Rock-Solid X11 Default + Optional Wayland:** Boots straight into standard Cinnamon X11 on VideoCore VII KMS modesetting with full compatibility, while keeping Cinnamon Wayland selectable from the login screen."
+            echo "- **🏎️ Pi 5 / CM5 Performance & Power Suite:** Ships with \`lmde-pi-default-settings\` (0.5 ms schedutil, MGLRU, IRQ/RPS core balancing, dynamic 8 GB \`zstd\` ZRAM, \`earlyoom\`, TCP BBR, PipeWire multi-rate audio, fast parallelized boot), \`rpi-power-profiles\`, and \`rpi-suspend\`."
+            echo "- **⚡ Cortex-A76 Native Package Repository:** 280+ desktop, multimedia, and system packages natively compiled for **ARMv8.2-A Cortex-A76** (\`crypto + fp16 + dotprod\`), paired with official \`+rpt\` kernel, Mesa VideoCore VII, glibc, and PipeWire."
+            echo "- **🗄️ Adaptive Btrfs Root Filesystem + RAM \`/tmp\`:** Automatically selects \`compress=zstd:1\` + \`discard=async\` on NVMe SSDs and \`compress=zstd:6\` on SD/USB flash, with automatic first-boot partition expansion."
             echo "- **🧙 Streamlined 5-Step First-Boot Setup:** Configure keyboard layout, system language & timezone, hostname, Wi-Fi, and user account / autologin on initial boot."
             echo ""
             echo "### 📥 Flashing Instructions"
@@ -160,7 +161,7 @@ jobs:
               -R "${GITHUB_REPOSITORY}" \
               --target "${GITHUB_SHA}" \
               --draft \
-              --title "LMDE 7 ARM64 (Wayland) - Pi 5 & CM5 Btrfs Image ($TAG)" \
+              --title "LMDE 7 ARM64 (Cinnamon) - Pi 5 & CM5 Btrfs Image ($TAG)" \
               --notes-file release_body.md; then
               CREATED=1
               break

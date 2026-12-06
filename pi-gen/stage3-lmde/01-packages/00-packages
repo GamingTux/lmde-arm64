@@ -1,6 +1,7 @@
 btrfs-progs
 cloud-guest-utils
 linux-image-rpi-v8
+linux-headers-rpi-v8
 debian-system-adjustments
 grub2-theme-mint
 mintsystem

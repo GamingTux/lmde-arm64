@@ -1,5 +1,5 @@
 Package: lmde-pi-default-settings
-Version: 1.0.0
+Version: 1.0.1
 Architecture: all
 Maintainer: LMDE ARM64 Project <https://github.com/GamingTux/lmde-arm64>
 Section: admin
@@ -17,4 +17,5 @@ Description: Default system tuning and performance profiles for LMDE (Pi 5)
   - PipeWire multi-rate native audio engine (44.1 kHz - 96 kHz)
   - Mesa single-file shader cache and flash-safe journald persistence
   - I/O scheduler and read-ahead tuning for NVMe SSDs and SD/eMMC storage
+  - Parallelized fast boot (decoupled user-sessions & deferred EEPROM timer)
   - Kernel boot image sync hook for /boot/firmware

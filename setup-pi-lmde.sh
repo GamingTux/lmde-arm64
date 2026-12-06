@@ -115,11 +115,11 @@ apt-get install -y \
   fastfetch \
   plymouth \
   plymouth-themes \
-  xserver-xorg \
-  xserver-xorg-core \
-  xserver-xorg-input-libinput \
-  slick-greeter \
-  lightdm-settings
+  systemd-zram-generator \
+  earlyoom \
+  lmde-pi-default-settings \
+  rpi-power-profiles \
+  rpi-suspend
 
 # Ensure Xorg uses modesetting driver for vc4 on Raspberry Pi
 install -d -m 755 /etc/X11/xorg.conf.d

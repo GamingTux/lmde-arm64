@@ -1,15 +1,8 @@
 #!/bin/bash -e
 
-install -d -m 755 "${ROOTFS_DIR}/usr/local/sbin" "${ROOTFS_DIR}/etc/systemd/system" "${ROOTFS_DIR}/etc/systemd/journald.conf.d"
-
-# Persistent systemd journal with size cap (99- overrides Pi OS 40-rpi-volatile-storage.conf)
+install -d -m 755 "${ROOTFS_DIR}/usr/local/sbin" "${ROOTFS_DIR}/etc/systemd/system"
+# Persistent systemd journal directory (config is provided by lmde-pi-default-settings)
 rm -f "${ROOTFS_DIR}/etc/systemd/journald.conf.d/00-persistent.conf"
-cat << 'JCONF' > "${ROOTFS_DIR}/etc/systemd/journald.conf.d/99-persistent.conf"
-[Journal]
-Storage=persistent
-SystemMaxUse=100M
-RuntimeMaxUse=50M
-JCONF
 install -d -m 2755 "${ROOTFS_DIR}/var/log/journal"
 
 cat << 'EOF' > "${ROOTFS_DIR}/usr/local/sbin/lmde-firstboot.sh"
@@ -314,7 +307,7 @@ rm -f /usr/local/sbin/lmde-firstboot.sh
 sync
 
 if whiptail --title "LMDE Setup Complete" \
-    --yesno "Setup is complete!\n\nWould you like to restart now so all locale, hostname, and timezone settings take clean effect across the entire system?\n\n(Select 'No' to proceed directly to the Cinnamon Wayland desktop)" 14 70; then
+    --yesno "Setup is complete!\n\nWould you like to restart now so all locale, hostname, and timezone settings take clean effect across the entire system?\n\n(Select 'No' to proceed directly to the Cinnamon desktop)" 14 70; then
     whiptail --title "Rebooting" --infobox "Rebooting system, please wait..." 8 45
     sleep 1
     systemctl --no-block reboot

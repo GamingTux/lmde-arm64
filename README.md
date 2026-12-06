@@ -11,7 +11,7 @@
 [![License](https://img.shields.io/github/license/GamingTux/lmde-arm64?style=flat-square)](LICENSE)
 
 > **Experience the elegance of Linux Mint Debian Edition (LMDE 7 "Gigi") on the Raspberry Pi 5.**  
-> An authentic, upstream-faithful Linux Mint Cinnamon desktop (**X11 default** with **Slick Greeter**, plus **optional Cinnamon Wayland**), natively compiled and tuned for the **Broadcom BCM2712 (ARM Cortex-A76)** architecture with **Btrfs snapshot support**, hardware power profiles, userspace suspend, and a dedicated GPG-signed APT repository.
+> An authentic, upstream-faithful Linux Mint Cinnamon desktop (**X11 default** with **Slick Greeter**, plus **optional Cinnamon Wayland**), natively compiled and tuned for the **Broadcom BCM2712 (ARM Cortex-A76)** architecture with **adaptive Btrfs compression**, hardware power profiles, userspace suspend, and a dedicated GPG-signed APT repository.
 
 <p align="center">
   <img src="assets/screenshot.jpg" alt="LMDE 7 (Linux Mint Debian Edition) Cinnamon Desktop running on Raspberry Pi 5 with Fastfetch and Mint-Y theme" width="900">
@@ -31,7 +31,7 @@
 * **⚡ Native Cortex-A76 Optimization:** Includes a dedicated GPG-signed APT repository featuring **280+ natively compiled desktop, multimedia, and system packages** built for ARMv8.2-A with Crypto, FP16, and Dot Product extensions (`-mcpu=cortex-a76+crypto`), paired with official Raspberry Pi OS (`+rpt`) kernel, Mesa VideoCore VII, glibc, and PipeWire packages for maximum stability.
 * **🏎️ Deep Pi 5 / CM5 System Tuning (`lmde-pi-default-settings`):** Ships with a dedicated tuning package for ultra-snappy desktop responsiveness (~5 s boot to login): 0.5 ms `schedutil` CPU ramp-up, MGLRU working-set protection, ARM64 multi-core IRQ & RPS/RFS balancing, dynamic `zstd` ZRAM (up to 8 GB), `earlyoom` crash protection, TCP BBR, and PipeWire native multi-rate audio.
 * **🔋 Laptop & Power Management Ready:** Pre-installs `rpi-power-profiles` (`power-saver`, `balanced`, `performance` via standard UPower D-Bus API) and `rpi-suspend` (v1.6.0) for deep standby, instant `<1 ms` wake, and docked clamshell mode on CM5 laptops.
-* **🗄️ Resilient Btrfs Storage + Timeshift:** Root filesystem formatted with Btrfs (`compress=zstd:1`, `space_cache=v2`, `discard=async` on NVMe), automatic partition expansion on first boot, and instant copy-on-write system snapshots via **Timeshift**.
+* **🗄️ Adaptive Btrfs Storage & RAM `/tmp`:** Root filesystem formatted with Btrfs featuring storage-adaptive compression (`zstd:1` + `discard=async` on NVMe, `zstd:6` on SD/USB), `space_cache=v2`, RAM-backed `/tmp`, and automatic partition expansion on first boot.
 
 ---
 
@@ -65,7 +65,7 @@ Pre-built, ready-to-flash images are automatically built, signed, and published 
 
 ### 🍃 Complete Linux Mint Software & Utilities Suite
 All signature Linux Mint applications and administrative tools are pre-installed and ready to use:
-* **Timeshift:** Instant, zero-latency system snapshots and rollbacks powered by native Btrfs subvolumes.
+* **Timeshift:** Pre-installed for scheduled RSYNC system backups and rollbacks.
 * **Software Manager (`mintinstall`):** Graphic software catalog with integrated **Flatpak / Flathub** support.
 * **Update Manager (`mintupdate`):** Automatic security patches, package upgrades, and system notification applet.
 * **Desktop Essentials:** Nemo file manager, MintSources (software repository manager), MintWelcome, MintStick (USB formatter & image flasher), MintReport (system reports & diagnostic tool), MintBackup, MintLocale (language manager), Warpinator (LAN file transfer), Gufw firewall, Bulky (batch file renamer), Sticky Notes, Folder Color Switcher, and Thingy (document organizer).
@@ -93,11 +93,12 @@ Over **280+ desktop, multimedia, and system packages** are natively compiled wit
 * **Python 3.13 PGO:** Python interpreter built with Profile-Guided Optimization for snappy execution of Cinnamon desktop applets and Mint XApps.
 
 ### 🗄️ Btrfs Storage Architecture & Adaptive I/O
-* **Transparent Compression:** `compress=zstd:1` with `space_cache=v2` maximizes read/write throughput while saving 40–50% storage space and reducing flash wear.
-* **Automatic Drive Optimization:**
-  * **NVMe SSDs:** Automatically enables continuous asynchronous TRIM (`discard=async`), `none` I/O scheduler, 512 KB read-ahead, and unthrottled Linux page-cache buffering.
+* **Storage-Adaptive Compression:** Automatically applies `compress=zstd:1` + `discard=async` on fast NVMe SSDs and `compress=zstd:6` on MicroSD/USB flash (with `space_cache=v2`), saving 40–50% storage space and extending flash life.
+* **RAM-Backed `/tmp` & Drive Optimization:**
+  * **`tmpfs /tmp`:** Keeps temporary files in RAM to avoid unnecessary flash wear.
+  * **NVMe SSDs:** Continuous asynchronous TRIM (`discard=async`), `none` I/O scheduler, 512 KB read-ahead, and NVMe APST latency protection (`nvme_core.default_ps_max_latency_us=5500`).
   * **USB / MicroSD Flash:** Uses `mq-deadline` scheduling and targeted udev writeback throttling (`bdi/max_bytes = 40MB` on USB) to prevent kernel buffer bloat and freezes during heavy writes.
-* **Dynamic `zstd` ZRAM Swap:** Configured via `systemd-zram-generator` (`min(ram, 8192)`) with `vm.swappiness=100` and `vm.page-cluster=0` — zero disk swap wear on flash storage.
+* **Dynamic `zstd` ZRAM Swap:** Configured via `systemd-zram-generator` and `/etc/rpi/swap.conf.d/99-lmde-zram.conf` (`min(ram, 8192)`) with `vm.swappiness=100` and `vm.page-cluster=0` — zero disk swap wear on flash storage.
 
 ---
 

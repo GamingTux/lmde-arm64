@@ -214,9 +214,25 @@ if target in c:
 	install -d -m 755 /etc/skel/.linuxmint/mintupdate
 	echo '{"version": 1, "updates": {}, "checked": "1970.01.01", "notified": "1970.01.01"}' > /etc/skel/.linuxmint/mintupdate/updates.json
 
-	# Systemd first-boot preset protection (keeps SSH & ext4-only services disabled on first boot)
+	# Remove legacy Pi 3 / Pi 4 boot firmware files (image targets Pi 5 / CM5 / Pi 500 only)
+	rm -f /boot/firmware/bootcode.bin /boot/firmware/start* /boot/firmware/fixup* \
+	      /boot/firmware/bcm2710-*.dtb /boot/firmware/bcm2711-*.dtb /boot/firmware/bcm2837-*.dtb
+
+	# Enable Bluetooth controller automatically at boot / login screen
+	if [ -f /etc/bluetooth/main.conf ]; then
+		if grep -q "AutoEnable" /etc/bluetooth/main.conf 2>/dev/null; then
+			sed -i "s/^#*AutoEnable.*/AutoEnable = true/" /etc/bluetooth/main.conf
+		else
+			sed -i "/^\[Policy\]/a AutoEnable = true" /etc/bluetooth/main.conf
+		fi
+	fi
+
+	# Systemd first-boot preset protection (keeps SSH, ext4-only & on-demand services disabled on first boot)
 	install -d -m 755 /etc/systemd/system-preset
 	cat << 'EOF_PRESET' > /etc/systemd/system-preset/00-lmde.preset
+enable rpi-eeprom-update.timer
+disable rpi-eeprom-update.service
+disable ModemManager.service
 disable ssh.service
 disable ssh.socket
 disable rpi-resize.service
@@ -226,8 +242,8 @@ disable e2scrub_all.timer
 disable apt-listchanges.timer
 EOF_PRESET
 
-	systemctl enable lightdm rpi-eeprom-update.service blueman-mechanism.service fstrim.timer bluetooth.service packagekit.service debian-system-adjustments.service mintsystem.service earlyoom.service || true
-	systemctl disable ssh.service ssh.socket ModemManager.service e2scrub_reap.service e2scrub_all.timer 2>/dev/null || true
+	systemctl enable lightdm rpi-eeprom-update.timer blueman-mechanism.service fstrim.timer bluetooth.service packagekit.service debian-system-adjustments.service mintsystem.service earlyoom.service || true
+	systemctl disable rpi-eeprom-update.service ssh.service ssh.socket ModemManager.service e2scrub_reap.service e2scrub_all.timer 2>/dev/null || true
 	systemctl mask NetworkManager-wait-online.service systemd-networkd-wait-online.service rpi-resize.service systemd-firstboot.service 2>/dev/null || true
 	systemctl set-default graphical.target
 EOF

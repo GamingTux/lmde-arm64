@@ -1,8 +1,14 @@
 /etc/sysctl.d/99-lmde-pi5.conf
+/etc/rpi/swap.conf.d/99-lmde-zram.conf
 /etc/systemd/zram-generator.conf
 /etc/systemd/journald.conf.d/99-persistent.conf
 /etc/systemd/system.conf.d/99-lmde-timeout.conf
 /etc/systemd/user.conf.d/99-lmde-timeout.conf
+/etc/systemd/system/earlyoom.service.d/lmde.conf
+/etc/systemd/system/plymouth-quit.service.d/retain-splash.conf
+/etc/systemd/system/user@.service.d/timeout.conf
+/etc/systemd/system/systemd-user-sessions.service
+/etc/systemd/system/rpi-eeprom-update.timer
 /etc/pipewire/pipewire.conf.d/99-lmde.conf
 /etc/udev/rules.d/60-ondemand-governor.rules
 /etc/udev/rules.d/90-lmde-runtime.rules
@@ -11,6 +17,3 @@
 /etc/modules-load.d/i2c-dev.conf
 /etc/chromium.d/99-lmde-flags
 /etc/skel/.config/chromium-flags.conf
-/etc/systemd/system/earlyoom.service.d/lmde.conf
-/etc/systemd/system/plymouth-quit.service.d/retain-splash.conf
-/etc/systemd/system/user@.service.d/timeout.conf

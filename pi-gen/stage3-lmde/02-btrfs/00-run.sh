@@ -1,17 +1,21 @@
 #!/bin/bash -e
 
-# 1. /etc/fstab auf Btrfs-Root setzen
+# 1. /etc/fstab auf Btrfs-Root setzen (inkl. RAM-/tmp gegen Flash-Verschleiß)
 cat << 'EOF' > "${ROOTFS_DIR}/etc/fstab"
 proc            /proc           proc    defaults          0       0
 BOOTDEV  /boot/firmware  vfat    defaults,noatime,x-systemd.automount,nofail  0  0
 ROOTDEV  /               btrfs   defaults,compress=zstd:1,noatime,commit=60,space_cache=v2 0 0
+tmpfs           /tmp            tmpfs   defaults,noatime,nosuid,nodev,mode=1777 0 0
 EOF
 
-# 2. Kernel-Kommandozeile (/boot/firmware/cmdline.txt) auf rootfstype=btrfs & Plymouth Bootscreen (mint-logo) umstellen
+# 2. Kernel-Kommandozeile (/boot/firmware/cmdline.txt) auf rootfstype=btrfs, PSI/NVMe-APST & Plymouth Bootscreen (mint-logo) umstellen
 if [ -f "${ROOTFS_DIR}/boot/firmware/cmdline.txt" ]; then
 	sed -i 's/rootfstype=ext4/rootfstype=btrfs rootflags=compress=zstd:1,noatime,commit=60,space_cache=v2/g' "${ROOTFS_DIR}/boot/firmware/cmdline.txt"
 	sed -i 's/fsck.repair=yes/fsck.repair=no/g' "${ROOTFS_DIR}/boot/firmware/cmdline.txt"
 	sed -i 's/\bresize\b//g; s/[[:space:]]*$//' "${ROOTFS_DIR}/boot/firmware/cmdline.txt"
+	if ! grep -q "cgroup_enable=memory" "${ROOTFS_DIR}/boot/firmware/cmdline.txt"; then
+		sed -i 's/$/ cgroup_enable=memory psi=1 nvme_core.default_ps_max_latency_us=5500/' "${ROOTFS_DIR}/boot/firmware/cmdline.txt"
+	fi
 	if ! grep -q "splash" "${ROOTFS_DIR}/boot/firmware/cmdline.txt"; then
 		sed -i 's/$/ quiet splash plymouth.ignore-serial-consoles vt.global_cursor_default=0 loglevel=3 systemd.show_status=auto rd.udev.log_level=3/' "${ROOTFS_DIR}/boot/firmware/cmdline.txt"
 	fi
@@ -56,6 +60,20 @@ elif [[ "$ROOT_PART" =~ ^/dev/(sd[a-z]+)([0-9]+)$ ]]; then
 	partx -u "${PART}" "/dev/${DISK}" 2>/dev/null || partprobe "/dev/${DISK}" 2>/dev/null || true
 fi
 btrfs filesystem resize max / || true
+
+# Storage-aware Btrfs zstd tuning: zstd:1 for fast PCIe NVMe, zstd:6 for SD/USB
+if [[ "$ROOT_PART" =~ ^/dev/nvme ]]; then
+	ZSTD_LVL=1
+else
+	ZSTD_LVL=6
+fi
+sed -i -E "s/compress=zstd:[0-9]+/compress=zstd:${ZSTD_LVL}/g" /etc/fstab 2>/dev/null || true
+mount /boot/firmware 2>/dev/null || true
+if [ -f /boot/firmware/cmdline.txt ]; then
+	sed -i -E "s/compress=zstd:[0-9]+/compress=zstd:${ZSTD_LVL}/g" /boot/firmware/cmdline.txt 2>/dev/null || true
+fi
+mount -o "remount,compress=zstd:${ZSTD_LVL}" / 2>/dev/null || true
+
 systemctl disable btrfs-root-resize.service || true
 EOF
 chmod 755 "${ROOTFS_DIR}/usr/local/sbin/btrfs-root-resize.sh"

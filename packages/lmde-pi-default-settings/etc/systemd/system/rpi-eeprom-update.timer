@@ -1,0 +1,9 @@
+[Unit]
+Description=Deferred Raspberry Pi EEPROM Update Check
+
+[Timer]
+OnBootSec=90s
+Unit=rpi-eeprom-update.service
+
+[Install]
+WantedBy=timers.target

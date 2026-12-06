@@ -7,10 +7,14 @@ chmod 755 /etc/kernel/postinst.d/zz-lmde-kernel 2>/dev/null || true
 # Adopt package conffiles if dpkg created .dpkg-dist due to pre-existing files
 for cfg in \
     /etc/sysctl.d/99-lmde-pi5.conf \
+    /etc/rpi/swap.conf.d/99-lmde-zram.conf \
     /etc/systemd/zram-generator.conf \
     /etc/systemd/journald.conf.d/99-persistent.conf \
     /etc/systemd/system.conf.d/99-lmde-timeout.conf \
     /etc/systemd/user.conf.d/99-lmde-timeout.conf \
+    /etc/systemd/system/earlyoom.service.d/lmde.conf \
+    /etc/systemd/system/systemd-user-sessions.service \
+    /etc/systemd/system/rpi-eeprom-update.timer \
     /etc/pipewire/pipewire.conf.d/99-lmde.conf \
     /etc/udev/rules.d/60-ondemand-governor.rules \
     /etc/udev/rules.d/90-lmde-runtime.rules \
@@ -32,19 +36,32 @@ for homedir in /home/*; do
     fi
 done
 
-# Clean up conflicting /etc/rpi/swap.conf or volatile settings if present
+# Clean up legacy/conflicting swap configs so ZRAM scales cleanly up to 8 GB
+rm -f /var/swap /etc/rpi/swap.conf.d/zram-only.conf
 if [ -f /etc/rpi/swap.conf ]; then
     sed -i 's/^Mechanism=.*/Mechanism=zram/' /etc/rpi/swap.conf 2>/dev/null || true
 fi
-rm -f /var/swap
+
+# Enable Bluetooth controller automatically at boot / login screen
+if [ -f /etc/bluetooth/main.conf ]; then
+    if grep -q "AutoEnable" /etc/bluetooth/main.conf 2>/dev/null; then
+        sed -i "s/^#*AutoEnable.*/AutoEnable = true/" /etc/bluetooth/main.conf 2>/dev/null || true
+    else
+        sed -i "/^\[Policy\]/a AutoEnable = true" /etc/bluetooth/main.conf 2>/dev/null || true
+    fi
+fi
 
 # Mask network wait-online services to eliminate offline/DHCP boot delays
 systemctl mask NetworkManager-wait-online.service systemd-networkd-wait-online.service 2>/dev/null || true
 
-# Enable core services
-systemctl enable earlyoom.service 2>/dev/null || true
+# Enable core services & defer SPI EEPROM check via timer
+systemctl enable earlyoom.service rpi-eeprom-update.timer 2>/dev/null || true
+systemctl disable rpi-eeprom-update.service ModemManager.service 2>/dev/null || true
 
 if ! ischroot 2>/dev/null; then
+    # 0. Reload systemd units so updated drop-ins, timers & swap generators take effect
+    systemctl daemon-reload >/dev/null 2>&1 || true
+
     # 1. Apply kernel sysctl tweaks immediately
     sysctl --system >/dev/null 2>&1 || true
 
@@ -78,12 +95,13 @@ if ! ischroot 2>/dev/null; then
             systemctl --user try-restart pipewire.service >/dev/null 2>&1 || true
     done
 
-    # 8. Reload ZRAM to activate zstd algorithm and new scaling (if swap is unused)
+    # 8. Reload ZRAM to activate zstd algorithm and 8 GB scaling (if swap is unused)
     if [ -b /dev/zram0 ]; then
         cur_used="$(swapon --noheadings --show=USED /dev/zram0 2>/dev/null | xargs || true)"
         if [ "$cur_used" = "0B" ] || [ -z "$cur_used" ]; then
             swapoff /dev/zram0 >/dev/null 2>&1 || true
             systemctl restart systemd-zram-setup@zram0.service >/dev/null 2>&1 || true
+            swapon /dev/zram0 >/dev/null 2>&1 || true
         fi
     fi
 
