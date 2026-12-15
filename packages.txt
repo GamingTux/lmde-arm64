@@ -1,6 +1,6 @@
 # ==============================================================================
 # Stufe 0: Performance-Hotspots, Raspberry Pi (+rpt) & Debian Trixie Systembasis
-# Gebaut mit -mcpu=cortex-a76+crypto -O3 + Graphite + LTO + 16K Page-Alignment
+# Gebaut mit -mcpu=cortex-a76+crypto -O3 + LTO + 16K Page-Alignment
 # ==============================================================================
 
 # --- 1. Kompression, Prüfsummen, Archive & Dateisysteme ---
