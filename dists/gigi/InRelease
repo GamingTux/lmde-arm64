@@ -1,0 +1,42 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Architectures: arm64
+Codename: gigi
+Components: main
+Date: Tue, 15 Dec 2026 01:30:39 +0000
+Label: LMDE-ARM64
+Origin: LMDE-ARM64
+Suite: gigi
+MD5Sum:
+ cce3e3c7138a9da5fe855b7229bef2b8              140 Release
+ 11114137e2c476b161b15032f22746a1          1516172 main/binary-arm64/Packages
+ ca792bfb9fc8493828aa4dc7e9b43335           365161 main/binary-arm64/Packages.gz
+SHA1:
+ ac7d3bf5feb1f5f025db132736c3baa1100eabc2              140 Release
+ 8a1cdb18a8851e2c25373bcf5ff219bd947012f6          1516172 main/binary-arm64/Packages
+ 5f7c5b33865179a8bd03324781f1a01f962918aa           365161 main/binary-arm64/Packages.gz
+SHA256:
+ 3dd46ac804031187512b97fb449684faf3511425be34936802adc6c8e0e15037              140 Release
+ 7d44eb9f6448d990fd706d7f89185867143cec7f1e61dc60c68a137e532dc09d          1516172 main/binary-arm64/Packages
+ c6a4d91a855a05b7907b6fa78334c0abc88ead8b62318ede51b277b3d5e76496           365161 main/binary-arm64/Packages.gz
+SHA512:
+ 24b65d0481b0d8cd3360a1b18907e182b9ca5490dd6cebda3fb27b903cfc33f2bcbdb24b117f2b77f00e2a9f8eafbb2dc5cb70392548108ae076daa0b1e79709              140 Release
+ 73bafd09c6f95327340c0fac423be2298fe234118476df092f24b4fa3673b2ade4f7c4991521e82d0e6cf855da27ff69310e06cef8da9cf7978cc174aa9e8926          1516172 main/binary-arm64/Packages
+ b3d9787c3cd03618a00fe5bfcb68b3d3067e5d44c8d99d2c01c255fb40ff42247ae52bfa08cf612458a9cad1a0c36b7507ca5bfa85bfc92f6ec24721567a15ca           365161 main/binary-arm64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCgAdFiEEdIFhZ3xIjkTrcM7iR8CM4VXYJxkFAmsgmD8ACgkQR8CM4VXY
+Jxn0LhAAiA3hLjk49MXpVBGjtasOkOGAHGS61HSb11QEV0aHsTf0MyEy8UmYNDmk
+9sLdIl/VHfYQiv+7ezplJ2jiDRvCOl6AxyvzhXchKHdxMzwdAinwXG9QXGjzcmZ0
+MKmSrVUcM4mq1aeG6bOvdBlt2emnj5zgFSPvVusWLa5/uiMIr/yEUsxJXtPPZKph
+LyqqL/0bAt9tY1PXEBtHx5mEK5YzbuuMwd0mGa/1KwKLCc4UgrIeV64Am33uA90c
+tjWNXUoAZWI9KDsiKMsOrcttWD6cJDsRPMWMORipjy2Rrd81BC6aPpamuJtONK42
+In3FaCKYY+G5k8mFu+h/wShp6lf5H15SkKRehP9QlTWHjfdwyYDWmyOXh5FBRIHF
+H7TJdbCWrwNb3TQnY3bUAFTNe/NO6p9hiMpPae3ZzM0yHF2NHk3QFgYOjy2mzhQt
+BE7ilCyRcpqmmpAWm4pGEHZWyuN9X2Qyj5wO3ueyFufTFDrLmd/ObjgncgE3/DBO
+lbJP3F5i6LAa9I1jNXQfNjFPmU/QtQFijCGVGcWxMu+9qksA5AoZxjR8iE11FkDz
+0Hxdjm/mnLLYQvPkPT2Y1cjYcc5fUv4/56Dt0tWFwj28kVFwZgdRHL0fpfwlWvVY
+d5dfIM4vxt30ca+kLPxZ95hXVyf0XsABWwItsL2EjUM7/a/GFbk=
+=yoMQ
+-----END PGP SIGNATURE-----
