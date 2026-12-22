@@ -533,7 +533,7 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
   fi
 
   PKG_VER_SUFFIX="+pi5"
-  [[ "$pkg" == "mpg123" ]] && PKG_VER_SUFFIX="+pi5r1"
+  [[ "$pkg" == "mpg123" || "$pkg" == "qpdf" ]] && PKG_VER_SUFFIX="+pi5r1"
   TARGET_VER="${UPSTREAM_VER}${PKG_VER_SUFFIX}"
 
   # 3. Prüfen, ob im bestehenden Packages-Index bereits <upstream_version>+pi5 existiert
@@ -655,6 +655,11 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
       : > debian/mesa-teflon-delegate.install 2>/dev/null || true
     fi
 
+    # qpdf: wie in Debian-Upstream kein undeclared ', gnutls' in libqpdf.pc leaken
+    if [[ "$pkg" == "qpdf" && -f libqpdf/libqpdf.pc.in ]]; then
+      sed -i 's/@CRYPTO_PKG@//g' libqpdf/libqpdf.pc.in || true
+    fi
+
     # Lokales Versions-Suffix (+pi5) exakt an den Changelog anhängen
     if ! DEBEMAIL="builder@localhost" DEBFULLNAME="LMDE ARM64 Builder" dch --force-distribution -v "${TARGET_VER}" --distribution "${SUITE}" "Compiled for Raspberry Pi 5 Cortex-A76" < /dev/null >> "$LOG_FILE" 2>&1; then
       STEP_OK=0
@@ -662,8 +667,11 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
   fi
 
   if [[ "$STEP_OK" -eq 1 ]]; then
-    if ! (apt-get build-dep -y --no-install-recommends --allow-downgrades -P "${DEB_BUILD_PROFILES// /,}" ./ < /dev/null >> "$LOG_FILE" 2>&1 || apt-get build-dep -y --no-install-recommends --allow-downgrades -t trixie-backports -P "${DEB_BUILD_PROFILES// /,}" ./ < /dev/null >> "$LOG_FILE" 2>&1); then
+    if ! (apt-get build-dep -y --allow-downgrades -P "${DEB_BUILD_PROFILES// /,}" ./ < /dev/null >> "$LOG_FILE" 2>&1 || apt-get build-dep -y --allow-downgrades -t trixie-backports -P "${DEB_BUILD_PROFILES// /,}" ./ < /dev/null >> "$LOG_FILE" 2>&1); then
       STEP_OK=0
+    fi
+    if [[ "$STEP_OK" -eq 1 && "$pkg" == "cups-filters" ]] && grep -q "gnutls" /usr/lib/*/pkgconfig/libqpdf.pc 2>/dev/null; then
+      apt-get install -y --allow-downgrades libgnutls28-dev < /dev/null >> "$LOG_FILE" 2>&1 || true
     fi
   fi
 
