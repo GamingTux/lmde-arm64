@@ -116,7 +116,15 @@ def generate_html(repo_dir):
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LMDE 7 ARM64 APT Repository — Gigi (Pi 5 & CM5)</title>
+  <title>LMDE 7 ARM64 APT Repository — Linux Mint Cinnamon for Raspberry Pi 5, CM5 &amp; Pi 500</title>
+  <meta name="description" content="Official-style GPG-signed ARM64 (aarch64) APT repository for Linux Mint Debian Edition 7 (LMDE 7 Gigi / Cinnamon), natively compiled for Raspberry Pi 5, Compute Module 5 &amp; Pi 500 (BCM2712 Cortex-A76).">
+  <link rel="canonical" href="https://gamingtux.github.io/lmde-arm64/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="LMDE 7 ARM64 for Raspberry Pi 5">
+  <meta property="og:title" content="LMDE 7 ARM64 APT Repository — Linux Mint for Raspberry Pi 5, CM5 &amp; Pi 500">
+  <meta property="og:description" content="Browse {total_pkgs} Cortex-A76 optimized Debian 13 (Trixie) &amp; LMDE 7 (Gigi) ARM64 packages and download ready-to-flash Btrfs images for Raspberry Pi 5 &amp; CM5.">
+  <meta property="og:url" content="https://gamingtux.github.io/lmde-arm64/">
+  <meta name="twitter:card" content="summary">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍃</text></svg>">
   <style>
     :root {{
@@ -359,6 +367,10 @@ def generate_html(repo_dir):
         <span class="badge">Packages: {total_pkgs}</span>
         <span class="badge">Pool Size: {total_size}</span>
         <span class="badge">Updated: {now_utc}</span>
+      </div>
+      <div class="badges">
+        <a href="https://github.com/GamingTux/lmde-arm64/releases/latest" class="btn-dl" target="_blank" rel="noopener">⬇️ Download Pi 5 / CM5 Image</a>
+        <a href="https://github.com/GamingTux/lmde-arm64" class="btn-dl" target="_blank" rel="noopener">📖 GitHub Repository &amp; Docs</a>
       </div>
     </header>
 

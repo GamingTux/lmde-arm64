@@ -1,17 +1,17 @@
-# LMDE 7 ARM64 — Linux Mint Debian Edition for Raspberry Pi 5 & CM5 🍓🍃
+# LMDE 7 ARM64 — Linux Mint Debian Edition for Raspberry Pi 5, CM5 & Pi 500 🍓🍃
 
 [![GitHub Release](https://img.shields.io/github/v/release/GamingTux/lmde-arm64?include_prereleases&style=flat-square&color=87cf3e)](https://github.com/GamingTux/lmde-arm64/releases)
 [![Build Image](https://img.shields.io/github/actions/workflow/status/GamingTux/lmde-arm64/build-image.yml?style=flat-square&label=Build%20Image)](https://github.com/GamingTux/lmde-arm64/actions/workflows/build-image.yml)
 [![Build Repo](https://img.shields.io/github/actions/workflow/status/GamingTux/lmde-arm64/build.yml?style=flat-square&label=Build%20Repo)](https://github.com/GamingTux/lmde-arm64/actions/workflows/build.yml)
-[![Architecture](https://img.shields.io/badge/Architecture-ARM64%20(Cortex--A76)-blue?style=flat-square)](https://github.com/GamingTux/lmde-arm64)
+[![Architecture](https://img.shields.io/badge/Architecture-ARM64%20%2F%20aarch64%20(Cortex--A76)-blue?style=flat-square)](https://github.com/GamingTux/lmde-arm64)
 [![Base](https://img.shields.io/badge/Base-Debian%2013%20Trixie%20%2F%20LMDE%207-green?style=flat-square)](https://www.linuxmint.com/)
 [![Display](https://img.shields.io/badge/Display-X11%20%2B%20Optional%20Wayland-5fb336?style=flat-square)](https://www.linuxmint.com/)
 [![Kernel](https://img.shields.io/badge/Kernel-6.18%2B%20(rpi--2712)-8A2BE2?style=flat-square)](https://github.com/raspberrypi/linux)
-[![Filesystem](https://img.shields.io/badge/RootFS-Btrfs%20%2B%20zstd%3A1-orange?style=flat-square)](https://btrfs.readthedocs.io/)
+[![Filesystem](https://img.shields.io/badge/RootFS-Btrfs%20%2B%20Adaptive%20zstd-orange?style=flat-square)](https://btrfs.readthedocs.io/)
 [![License](https://img.shields.io/github/license/GamingTux/lmde-arm64?style=flat-square)](LICENSE)
 
-> **Experience the elegance of Linux Mint Debian Edition (LMDE 7 "Gigi") on the Raspberry Pi 5.**  
-> An authentic, upstream-faithful Linux Mint Cinnamon desktop (**X11 default** with **Slick Greeter**, plus **optional Cinnamon Wayland**), natively compiled and tuned for the **Broadcom BCM2712 (ARM Cortex-A76)** architecture with **adaptive Btrfs compression**, hardware power profiles, userspace suspend, and a dedicated GPG-signed APT repository.
+> **Experience Linux Mint Debian Edition (LMDE 7 "Gigi") on Raspberry Pi 5, Compute Module 5 (CM5) & Raspberry Pi 500.**  
+> An authentic, upstream-faithful **Linux Mint Cinnamon ARM64 (`aarch64`)** desktop (**X11 default** with **Slick Greeter**, plus **optional Cinnamon Wayland**), natively compiled and tuned for the **Broadcom BCM2712 (ARM Cortex-A76)** architecture with **adaptive Btrfs compression**, hardware power profiles, suspend/clamshell support, and a dedicated GPG-signed APT repository.
 
 <p align="center">
   <img src="assets/screenshot.jpg" alt="LMDE 7 (Linux Mint Debian Edition) Cinnamon Desktop running on Raspberry Pi 5 with Fastfetch and Mint-Y theme" width="900">
@@ -30,7 +30,7 @@
 * **🖥️ Rock-Solid X11 Default + Optional Wayland:** Boots straight into the proven, fully compatible **Cinnamon X11** session via `slick-greeter` and the `vc4` modesetting driver (with `touchegg` gesture support), while keeping **Cinnamon Wayland** selectable right from the login screen.
 * **⚡ Native Cortex-A76 Optimization:** Includes a dedicated GPG-signed APT repository featuring **280+ natively compiled desktop, multimedia, and system packages** built for ARMv8.2-A with Crypto, FP16, and Dot Product extensions (`-mcpu=cortex-a76+crypto`), paired with official Raspberry Pi OS (`+rpt`) kernel, Mesa VideoCore VII, glibc, and PipeWire packages for maximum stability.
 * **🏎️ Deep Pi 5 / CM5 System Tuning (`lmde-pi-default-settings`):** Ships with a dedicated tuning package for ultra-snappy desktop responsiveness (~5 s boot to login): 0.5 ms `schedutil` CPU ramp-up, MGLRU working-set protection, ARM64 multi-core IRQ & RPS/RFS balancing, dynamic `zstd` ZRAM (up to 8 GB), `earlyoom` crash protection, TCP BBR, and PipeWire native multi-rate audio.
-* **🔋 Laptop & Power Management Ready:** Pre-installs `rpi-power-profiles` (`power-saver`, `balanced`, `performance` via standard UPower D-Bus API) and `rpi-suspend` (v1.6.0) for deep standby, instant `<1 ms` wake, and docked clamshell mode on CM5 laptops.
+* **🔋 Laptop & Power Management Ready:** Pre-installs `rpi-power-profiles` (`power-saver`, `balanced`, `performance` via standard UPower D-Bus API) and `rpi-suspend` (hardware S2RAM & userspace standby, instant `<1 ms` wake, and docked clamshell mode for CM5 laptops such as Argon ONE UP).
 * **🗄️ Adaptive Btrfs Storage & RAM `/tmp`:** Root filesystem formatted with Btrfs featuring storage-adaptive compression (`zstd:1` + `discard=async` on NVMe, `zstd:6` on SD/USB), `space_cache=v2`, RAM-backed `/tmp`, and automatic partition expansion on first boot.
 
 ---
@@ -56,8 +56,17 @@ Pre-built, ready-to-flash images are automatically built, signed, and published 
      xzcat image_*-lmde-arm64-pi5-cinnamon-btrfs.img.xz | sudo dd of=/dev/sdX bs=4M status=progress conv=fsync
      ```
      *(Replace `/dev/sdX` with your target block device — be sure to verify your disk with `lsblk`).*
-3. **Insert the media into your Raspberry Pi 5 and power on.**
+3. **Insert the media into your Raspberry Pi 5, CM5, or Pi 500 and power on.**
    * On first boot, the system automatically expands the Btrfs partition to fill the full storage capacity and prompts you through a quick 5-step initial setup wizard (keyboard layout, language & timezone, hostname, Wi-Fi, and user account creation).
+
+### 🔄 Convert an Existing Raspberry Pi OS (Trixie 64-bit) Installation
+Already running 64-bit Raspberry Pi OS (Debian 13 Trixie) on a Raspberry Pi 5, CM5, or Pi 500? You can install the full LMDE 7 Cinnamon desktop, official Mint tools, and our Cortex-A76 APT repository directly in place using [`setup-pi-lmde.sh`](setup-pi-lmde.sh):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/GamingTux/lmde-arm64/main/setup-pi-lmde.sh -o setup-pi-lmde.sh
+chmod +x setup-pi-lmde.sh
+sudo ./setup-pi-lmde.sh
+```
 
 ---
 
@@ -194,7 +203,7 @@ Yes. The Broadcom BCM2712 SoC features hardware HEVC/H.265 video decoding, while
 
 ## 🏷️ Search Keywords & Tags
 
-`raspberry-pi-5` • `linux-mint-raspberry-pi` • `lmde-7` • `lmde-arm64` • `cinnamon-desktop` • `x11` • `wayland` • `bcm2712` • `cortex-a76` • `compute-module-5` • `cm5` • `rpi5-desktop` • `btrfs` • `timeshift` • `zstd` • `zram` • `videocore-vii` • `debian-13-trixie` • `rpi-suspend` • `rpi-power-profiles`
+`raspberry-pi-5` • `raspberry-pi-500` • `linux-mint-raspberry-pi` • `linux-mint-arm64` • `lmde-7` • `lmde-arm64` • `aarch64` • `cinnamon-desktop` • `x11` • `wayland` • `bcm2712` • `cortex-a76` • `compute-module-5` • `cm5` • `argon-one-up` • `rpi5-desktop` • `btrfs` • `timeshift` • `zstd` • `zram` • `videocore-vii` • `debian-13-trixie` • `rpi-suspend` • `rpi-power-profiles`
 
 ---
 
