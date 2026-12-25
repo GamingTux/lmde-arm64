@@ -4,11 +4,13 @@ LMDE 7 ARM64 (Raspberry Pi 5 / BCM2712 Cortex-A76) Compiler Autotune Worker
 ===========================================================================
 Systematically tests every package in packages.txt against:
   - 0_stock           (Official Debian Trixie / Raspberry Pi OS +rpt binary baseline)
-  - gcc_o2_lto        (Cache-friendly -O2 + vectorize + LTO; non-LTO fallback if needed)
-  - gcc_o3_lto        (Clean -O3 + vectorize + LTO; non-LTO fallback if needed)
-  - clang_o2_thinlto  (Clang -O2 + ThinLTO using Debian libstdc++)
-  - clang_o3_thinlto  (Clang -O3 + ThinLTO using Debian libstdc++)
-  - <best_gcc>_pgo    (2-Pass PGO via custom workload or upstream dh_auto_test)
+  - gcc_o2_lto             (Cache-friendly -O2 + vectorize + LTO; non-LTO fallback if needed)
+  - gcc_o3_lto             (Clean -O3 + vectorize + LTO; non-LTO fallback if needed)
+  - clang_o2_thinlto       (Clang -O2 + ThinLTO + LLD --lto-O3 --icf=safe + -fno-semantic-interposition)
+  - clang_o3_thinlto       (Clang -O3 + ThinLTO + LLD --lto-O3 --icf=safe + -fno-semantic-interposition)
+  - *_dsp                  (Targeted associative/reciprocal math for whitelisted Audio/DSP/FFT libs only)
+  - <best_gcc>_pgo         (2-Pass GCC PGO via custom workload or upstream dh_auto_test)
+  - <best_clang>_pgo       (2-Pass Clang/LLVM PGO via llvm-profdata + custom workload or dh_auto_test)
 
 Measures correctness, 3-run median execution time, and ELF .text size (critical for
 the Cortex-A76 64 KB L1 instruction cache). Saves incremental progress after EVERY
@@ -35,7 +37,7 @@ ARCH_FLAGS = (
     "-mbranch-protection=none -mno-outline-atomics -mearly-ra=all "
     "--param l1-cache-size=64 --param l1-cache-line-size=64 --param l2-cache-size=512"
 )
-CLANG_ARCH_FLAGS = "-mcpu=cortex-a76+crypto -mtune=cortex-a76 -mbranch-protection=none"
+CLANG_ARCH_FLAGS = "-mcpu=cortex-a76+crypto -mtune=cortex-a76 -mbranch-protection=none -mno-outline-atomics"
 
 STRIP_FLAGS = "-g -O2 -mbranch-protection=standard"
 GCC_O2_FLAGS = (
@@ -51,14 +53,25 @@ GCC_O3_FLAGS = (
 GCC_LTO_FLAGS = "-flto=auto -ffat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans"
 
 CLANG_O2_FLAGS = (
-    "-O2 -fvectorize -fomit-frame-pointer -fno-math-errno -fno-trapping-math "
-    "-ffp-contract=fast -Wno-error -g0"
+    "-O2 -fvectorize -fomit-frame-pointer -fno-semantic-interposition "
+    "-fno-math-errno -fno-trapping-math -ffp-contract=fast -Wno-error -g0"
 )
 CLANG_O3_FLAGS = (
-    "-O3 -fvectorize -fomit-frame-pointer -fno-math-errno -fno-trapping-math "
-    "-ffp-contract=fast -Wno-error -g0"
+    "-O3 -fvectorize -fomit-frame-pointer -fno-semantic-interposition "
+    "-fno-math-errno -fno-trapping-math -ffp-contract=fast -Wno-error -g0"
 )
 CLANG_LTO_FLAGS = "-flto=thin"
+CLANG_LLD_LTO_FLAGS = "-fuse-ld=lld -Wl,--lto-O3 -Wl,--icf=safe"
+
+# Targeted FP vectorization subset (keeps NaN/Inf checks intact — no -ffinite-math-only!)
+# ONLY ever tested as an extra candidate on pure Audio/DSP/FFT/pixel-math libraries below.
+DSP_MATH_FLAGS = "-fassociative-math -freciprocal-math -fno-signed-zeros"
+FAST_MATH_DSP_PKGS = {
+    "fftw3", "opus", "libvorbis", "lame", "faad2",
+    "libsamplerate", "libsoxr", "speexdsp", "webrtc-audio-processing",
+    "soundtouch", "rubberband", "openal-soft", "chromaprint", "libebur128",
+    "libimagequant", "babl", "gegl",
+}
 
 LINK_FLAGS_16K = "-Wl,-O3 -Wl,--as-needed -Wl,--hash-style=gnu -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
 LINK_FLAGS_4K = "-Wl,-O3 -Wl,--as-needed -Wl,--hash-style=gnu"
@@ -136,7 +149,7 @@ def save_all_outputs(results, results_path, profiles_path, report_path, all_pack
     prof_lines = [
         "# LMDE 7 ARM64 (Raspberry Pi 5 / BCM2712 Cortex-A76) Autotuned Package Profiles",
         f"# Auto-generated: {results['updated_utc']}",
-        "# Format: package | recommendation | winner | compiler | opt | lto | pgo | vs_stock | vs_current | text_kb | method",
+        "# Format: package | recommendation | winner | compiler | opt | lto | pgo | dsp | vs_stock | vs_current | text_kb | method",
         "",
     ]
     tested = results.get("packages", {})
@@ -152,9 +165,10 @@ def save_all_outputs(results, results_path, profiles_path, report_path, all_pack
         sc_str = f"{sc:+.2f}%" if isinstance(sc, (int, float)) else "n/a"
         tkb = w.get("text_kb", 0)
         prof_lines.append(
-            f"{pkg:<28} {rec:<20} {w.get('id', 'fallback'):<18} "
+            f"{pkg:<28} {rec:<20} {w.get('id', 'fallback'):<24} "
             f"{w.get('compiler', 'gcc'):<6} {w.get('opt', 'o2'):<4} "
             f"lto={int(bool(w.get('lto', False)))} pgo={w.get('pgo', 'none'):<8} "
+            f"dsp={int(bool(w.get('dsp_math', False)))} "
             f"vs_stock={sp_str:<8} vs_curr={sc_str:<8} text={tkb}KB method={info.get('method', 'build+size')}"
         )
     with open(profiles_path, "w", encoding="utf-8") as f:
@@ -477,12 +491,14 @@ def ensure_corpus(work_dir):
     return corpus
 
 
-def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3):
+def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None):
     """
     Execute a deterministic real-world benchmark against binaries/libs in root_dir.
     Returns (supported: bool, ok: bool, median_s: float | None, detail: str).
     """
     env = build_env_for_root(root_dir)
+    if extra_env:
+        env.update(extra_env)
     corpus = ensure_corpus(work_dir)
     bench_tmp = os.path.join(work_dir, "bench_tmp")
     os.makedirs(bench_tmp, exist_ok=True)
@@ -727,16 +743,31 @@ def build_variant(pkg, src_dir_orig, variant, work_dir, pgo_dir=None, pgo_mode=N
         env["NM"] = "llvm-nm"
         env["RANLIB"] = "llvm-ranlib"
         opt_flags = CLANG_O3_FLAGS if variant["opt"] == "o3" else CLANG_O2_FLAGS
+        if pkg == "jemalloc":
+            opt_flags = opt_flags.replace("-fno-semantic-interposition", "")
+        if variant.get("dsp_math"):
+            opt_flags = f"{opt_flags} {DSP_MATH_FLAGS}"
         lto_flags = CLANG_LTO_FLAGS if variant["lto"] else ""
-        ld_extra = "-fuse-ld=lld " if variant["lto"] else ""
-        cflags = f"{CLANG_ARCH_FLAGS} {opt_flags} {lto_flags}".strip()
-        ldflags = f"{ld_extra}{lto_flags} {link_flags}".strip()
+        ld_extra = f"{CLANG_LLD_LTO_FLAGS} " if variant["lto"] else ""
+        pgo_c = ""
+        pgo_l = ""
+        if pgo_dir and pgo_mode == "generate":
+            pgo_c = f"-fprofile-generate={pgo_dir}"
+            pgo_l = f"-fprofile-generate={pgo_dir}"
+        elif pgo_dir and pgo_mode == "use":
+            pgo_file = os.path.join(pgo_dir, "merged.profdata")
+            pgo_c = f"-fprofile-use={pgo_file} -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date"
+            pgo_l = ""
+        cflags = f"{CLANG_ARCH_FLAGS} {opt_flags} {lto_flags} {pgo_c}".strip()
+        ldflags = f"{ld_extra}{lto_flags} {link_flags} {pgo_l}".strip()
     else:
         opt_flags = GCC_O3_FLAGS if variant["opt"] == "o3" else GCC_O2_FLAGS
         if pkg == "jemalloc":
             opt_flags = opt_flags.replace("-fno-semantic-interposition", "")
         if pkg == "libgcrypt20":
             opt_flags = "-fomit-frame-pointer -g0"
+        if variant.get("dsp_math"):
+            opt_flags = f"{opt_flags} {DSP_MATH_FLAGS}"
         lto_flags = GCC_LTO_FLAGS if variant["lto"] else ""
         pgo_c = ""
         pgo_l = ""
@@ -782,9 +813,11 @@ def build_variant(pkg, src_dir_orig, variant, work_dir, pgo_dir=None, pgo_mode=N
     }
 
 
-def run_testsuite_timing(src_dir, env, lib_root_override=None, repeats=2):
+def run_testsuite_timing(src_dir, env, lib_root_override=None, repeats=2, extra_env=None):
     """Run upstream dh_auto_test with a 90s timeout. Returns (ok, median_s)."""
     test_env = env.copy()
+    if extra_env:
+        test_env.update(extra_env)
     test_env["DEB_BUILD_OPTIONS"] = f"parallel={os.cpu_count() or 4}"
     test_env.pop("DEB_BUILD_PROFILES", None)
     if lib_root_override:
@@ -895,9 +928,11 @@ def autotune_package(pkg, work_root):
 
     # 2. Build GCC candidates (with automatic non-LTO fallback if LTO fails)
     gcc_specs = [
-        {"id": "gcc_o2_lto", "compiler": "gcc", "opt": "o2", "lto": True, "pgo": "none"},
-        {"id": "gcc_o3_lto", "compiler": "gcc", "opt": "o3", "lto": True, "pgo": "none"},
+        {"id": "gcc_o2_lto", "compiler": "gcc", "opt": "o2", "lto": True, "pgo": "none", "dsp_math": False},
+        {"id": "gcc_o3_lto", "compiler": "gcc", "opt": "o3", "lto": True, "pgo": "none", "dsp_math": False},
     ]
+    if pkg in FAST_MATH_DSP_PKGS:
+        gcc_specs.append({"id": "gcc_o3_lto_dsp", "compiler": "gcc", "opt": "o3", "lto": True, "pgo": "none", "dsp_math": True})
     built_artifacts = {}
 
     for spec in gcc_specs:
@@ -916,11 +951,16 @@ def autotune_package(pkg, work_root):
 
     # 3. Build Clang ThinLTO candidates (where supported)
     if pkg not in SKIP_CLANG_PKGS:
-        for opt in ("o2", "o3"):
-            cspec = {"id": f"clang_{opt}_thinlto", "compiler": "clang", "opt": opt, "lto": True, "pgo": "none"}
+        clang_specs = [
+            {"id": "clang_o2_thinlto", "compiler": "clang", "opt": "o2", "lto": True, "pgo": "none", "dsp_math": False},
+            {"id": "clang_o3_thinlto", "compiler": "clang", "opt": "o3", "lto": True, "pgo": "none", "dsp_math": False},
+        ]
+        if pkg in FAST_MATH_DSP_PKGS:
+            clang_specs.append({"id": "clang_o3_thinlto_dsp", "compiler": "clang", "opt": "o3", "lto": True, "pgo": "none", "dsp_math": True})
+        for cspec in clang_specs:
             res = build_variant(pkg, src_dir, cspec, work_dir)
             if not res["ok"]:
-                fb = {"id": f"clang_{opt}", "compiler": "clang", "opt": opt, "lto": False, "pgo": "none"}
+                fb = dict(cspec, id=cspec["id"].replace("_thinlto", ""), lto=False)
                 res = build_variant(pkg, src_dir, fb, work_dir)
                 cspec = fb
             if res["ok"]:
@@ -998,22 +1038,23 @@ def autotune_package(pkg, work_root):
                 "detail": "build+size",
             }
 
-    # 5. 2-Pass PGO on top of the best GCC candidate (when custom-bench or testsuite works!)
+    # 5a. 2-Pass PGO on top of the best GCC candidate (when custom-bench or testsuite works!)
     gcc_ok = [c for k, c in candidates_out.items() if k.startswith("gcc_") and c.get("ok")]
     if gcc_ok and method in ("custom-bench", "testsuite") and pkg not in SKIP_PGO_PKGS:
         best_gcc = min(gcc_ok, key=lambda c: (c["median_s"] if c.get("median_s") is not None else 999999, c.get("text_kb", 999999)))
-        pgo_dir = os.path.join(work_dir, "pgo_data")
+        pgo_dir = os.path.join(work_dir, "pgo_gcc")
         os.makedirs(pgo_dir, exist_ok=True)
+        os.chmod(pgo_dir, 0o777)
         pgo_spec = dict(best_gcc, id=f"{best_gcc['id']}_pgo", pgo="custom" if method == "custom-bench" else "check")
-        log(f"  🎯 Testing 2-Pass PGO on top of {best_gcc['id']} ({pgo_spec['pgo']})...")
-        gen_res = build_variant(pkg, src_dir, dict(pgo_spec, id="pgo_gen"), work_dir, pgo_dir=pgo_dir, pgo_mode="generate")
+        log(f"  🎯 Testing 2-Pass GCC PGO on top of {best_gcc['id']} ({pgo_spec['pgo']})...")
+        gen_res = build_variant(pkg, src_dir, dict(pgo_spec, id="pgo_gcc_gen"), work_dir, pgo_dir=pgo_dir, pgo_mode="generate")
         if gen_res["ok"]:
             if method == "custom-bench":
-                run_custom_benchmark(pkg, gen_res["root_dir"], work_dir, repeats=1)
+                _, g_ok, _, _ = run_custom_benchmark(pkg, gen_res["root_dir"], work_dir, repeats=1)
             else:
-                run_testsuite_timing(gen_res["src_dir"], gen_res["env"], repeats=1)
+                g_ok, _ = run_testsuite_timing(gen_res["src_dir"], gen_res["env"], repeats=1)
             gcda_files = glob.glob(os.path.join(pgo_dir, "**", "*.gcda"), recursive=True)
-            if gcda_files:
+            if g_ok and gcda_files:
                 use_res = build_variant(pkg, src_dir, pgo_spec, work_dir, pgo_dir=pgo_dir, pgo_mode="use")
                 if use_res["ok"]:
                     if method == "custom-bench":
@@ -1027,6 +1068,7 @@ def autotune_package(pkg, work_root):
                         "opt": pgo_spec["opt"],
                         "lto": pgo_spec["lto"],
                         "pgo": pgo_spec["pgo"],
+                        "dsp_math": bool(pgo_spec.get("dsp_math", False)),
                         "ok": p_ok,
                         "build_s": use_res["build_s"],
                         "text_kb": use_res["text_kb"],
@@ -1034,6 +1076,55 @@ def autotune_package(pkg, work_root):
                         "detail": f"pgo({len(gcda_files)} gcda) {p_det}",
                     }
                     log(f"  ✨ {pgo_spec['id']}: median={p_med}s text={use_res['text_kb']}KB ok={p_ok}")
+
+    # 5b. 2-Pass PGO on top of the best Clang candidate (LLVM profraw -> llvm-profdata merge -> ThinLTO+PGO!)
+    clang_ok = [c for k, c in candidates_out.items() if k.startswith("clang_") and c.get("ok")]
+    if clang_ok and method in ("custom-bench", "testsuite") and pkg not in SKIP_PGO_PKGS and shutil.which("llvm-profdata"):
+        best_clang = min(clang_ok, key=lambda c: (c["median_s"] if c.get("median_s") is not None else 999999, c.get("text_kb", 999999)))
+        pgo_clang_dir = os.path.join(work_dir, "pgo_clang")
+        os.makedirs(pgo_clang_dir, exist_ok=True)
+        os.chmod(pgo_clang_dir, 0o777)
+        cpgo_spec = dict(best_clang, id=f"{best_clang['id']}_pgo", pgo="custom" if method == "custom-bench" else "check")
+        log(f"  🎯 Testing 2-Pass Clang PGO on top of {best_clang['id']} ({cpgo_spec['pgo']})...")
+        cgen_res = build_variant(pkg, src_dir, dict(cpgo_spec, id="pgo_clang_gen"), work_dir, pgo_dir=pgo_clang_dir, pgo_mode="generate")
+        if cgen_res["ok"]:
+            prof_env = {"LLVM_PROFILE_FILE": os.path.join(pgo_clang_dir, "prof_%p_%m.profraw")}
+            if method == "custom-bench":
+                _, c_ok, _, _ = run_custom_benchmark(pkg, cgen_res["root_dir"], work_dir, repeats=1, extra_env=prof_env)
+            else:
+                c_ok, _ = run_testsuite_timing(cgen_res["src_dir"], cgen_res["env"], repeats=1, extra_env=prof_env)
+            profraw_files = glob.glob(os.path.join(pgo_clang_dir, "**", "*.profraw"), recursive=True)
+            if c_ok and profraw_files:
+                merged_prof = os.path.join(pgo_clang_dir, "merged.profdata")
+                m_rc, m_out = run_cmd(["llvm-profdata", "merge", "-output", merged_prof, *profraw_files], timeout=120)
+                if m_rc == 0 and os.path.isfile(merged_prof) and os.path.getsize(merged_prof) > 0:
+                    cuse_res = build_variant(pkg, src_dir, cpgo_spec, work_dir, pgo_dir=pgo_clang_dir, pgo_mode="use")
+                    if cuse_res["ok"]:
+                        if method == "custom-bench":
+                            _, cp_ok, cp_med, cp_det = run_custom_benchmark(pkg, cuse_res["root_dir"], work_dir)
+                        else:
+                            cp_ok, cp_med = run_testsuite_timing(cuse_res["src_dir"], cuse_res["env"], repeats=2)
+                            cp_det = "dh_auto_test"
+                        candidates_out[cpgo_spec["id"]] = {
+                            "id": cpgo_spec["id"],
+                            "compiler": cpgo_spec["compiler"],
+                            "opt": cpgo_spec["opt"],
+                            "lto": cpgo_spec["lto"],
+                            "pgo": cpgo_spec["pgo"],
+                            "dsp_math": bool(cpgo_spec.get("dsp_math", False)),
+                            "ok": cp_ok,
+                            "build_s": cuse_res["build_s"],
+                            "text_kb": cuse_res["text_kb"],
+                            "median_s": cp_med,
+                            "detail": f"clang-pgo({len(profraw_files)} profraw) {cp_det}",
+                        }
+                        log(f"  ✨ {cpgo_spec['id']}: median={cp_med}s text={cuse_res['text_kb']}KB ok={cp_ok}")
+                else:
+                    log(f"  ⚠️ llvm-profdata merge failed: {m_out[-200:]}")
+            else:
+                log(f"  ⚠️ Clang PGO generated no .profraw files for {pkg}")
+        else:
+            log(f"  ⚠️ Clang PGO generate build failed for {pkg} (skipped)")
 
     # 6. Select Winner (Pi 5 Cortex-A76 aware: speed first, 1.5% L1i .text tiebreaker!)
     valid_built = [c for k, c in candidates_out.items() if k not in ("0_stock", "0_current") and c.get("ok")]
@@ -1094,6 +1185,7 @@ def autotune_package(pkg, work_root):
             "opt": winner.get("opt", "o2"),
             "lto": bool(winner.get("lto", False)),
             "pgo": winner.get("pgo", "none"),
+            "dsp_math": bool(winner.get("dsp_math", False)),
             "median_s": winner.get("median_s"),
             "text_kb": winner.get("text_kb", 0),
         },
