@@ -136,7 +136,7 @@ def save_all_outputs(results, results_path, profiles_path, report_path, all_pack
     prof_lines = [
         "# LMDE 7 ARM64 (Raspberry Pi 5 / BCM2712 Cortex-A76) Autotuned Package Profiles",
         f"# Auto-generated: {results['updated_utc']}",
-        "# Format: package | recommendation | winner | compiler | opt | lto | pgo | speedup_vs_stock_pct | text_kb | method",
+        "# Format: package | recommendation | winner | compiler | opt | lto | pgo | vs_stock | vs_current | text_kb | method",
         "",
     ]
     tested = results.get("packages", {})
@@ -148,12 +148,14 @@ def save_all_outputs(results, results_path, profiles_path, report_path, all_pack
         rec = info.get("recommendation", "keep_optimized")
         sp = info.get("speedup_vs_stock_pct")
         sp_str = f"{sp:+.2f}%" if isinstance(sp, (int, float)) else "n/a"
+        sc = info.get("speedup_vs_current_pct")
+        sc_str = f"{sc:+.2f}%" if isinstance(sc, (int, float)) else "n/a"
         tkb = w.get("text_kb", 0)
         prof_lines.append(
             f"{pkg:<28} {rec:<20} {w.get('id', 'fallback'):<18} "
             f"{w.get('compiler', 'gcc'):<6} {w.get('opt', 'o2'):<4} "
             f"lto={int(bool(w.get('lto', False)))} pgo={w.get('pgo', 'none'):<8} "
-            f"vs_stock={sp_str:<8} text={tkb}KB method={info.get('method', 'build+size')}"
+            f"vs_stock={sp_str:<8} vs_curr={sc_str:<8} text={tkb}KB method={info.get('method', 'build+size')}"
         )
     with open(profiles_path, "w", encoding="utf-8") as f:
         f.write("\n".join(prof_lines) + "\n")
@@ -182,19 +184,22 @@ def save_all_outputs(results, results_path, profiles_path, report_path, all_pack
 
     if keep_faster:
         md += [
-            "## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS",
+            "## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE",
             "",
-            "| Package | Winner | Speedup vs Stock | Stock (s) | Winner (s) | `.text` (KB) | Method |",
-            "| :--- | :--- | :---: | :---: | :---: | :---: | :--- |",
+            "| Package | Winner | vs Stock | vs Current LMDE | Stock (s) | Current (s) | Winner (s) | `.text` (KB) | Method |",
+            "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |",
         ]
         ranked = sorted(keep_faster, key=lambda p: tested[p].get("speedup_vs_stock_pct") or 0, reverse=True)
         for p in ranked:
             it = tested[p]
             w = it.get("winner") or {}
             st = (it.get("candidates") or {}).get("0_stock") or {}
+            cu = (it.get("candidates") or {}).get("0_current") or {}
+            sc = it.get("speedup_vs_current_pct")
+            sc_s = f"**{sc:+.1f}%**" if isinstance(sc, (int, float)) else "n/a"
             md.append(
-                f"| `{p}` | `{w.get('id')}` | **{it.get('speedup_vs_stock_pct', 0):+.1f}%** | "
-                f"{st.get('median_s', '-')} | {w.get('median_s', '-')} | {w.get('text_kb', 0)} | {it.get('method')} |"
+                f"| `{p}` | `{w.get('id')}` | **{it.get('speedup_vs_stock_pct', 0):+.1f}%** | {sc_s} | "
+                f"{st.get('median_s', '-')} | {cu.get('median_s', '-')} | {w.get('median_s', '-')} | {w.get('text_kb', 0)} | {it.get('method')} |"
             )
         md.append("")
 
@@ -202,37 +207,43 @@ def save_all_outputs(results, results_path, profiles_path, report_path, all_pack
         md += [
             "## 🧹 Candidates to Drop (Stock Already Equal or Faster)",
             "",
-            "| Package | Best Built Variant | vs Stock | Stock (s) | Best Built (s) | Method |",
-            "| :--- | :--- | :---: | :---: | :---: | :--- |",
+            "| Package | Best Built Variant | vs Stock | vs Current LMDE | Stock (s) | Current (s) | Best Built (s) | Method |",
+            "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |",
         ]
         for p in drop_stock:
             it = tested[p]
             w = it.get("winner") or {}
             st = (it.get("candidates") or {}).get("0_stock") or {}
+            cu = (it.get("candidates") or {}).get("0_current") or {}
             sp = it.get("speedup_vs_stock_pct")
             sp_s = f"{sp:+.1f}%" if isinstance(sp, (int, float)) else "n/a"
+            sc = it.get("speedup_vs_current_pct")
+            sc_s = f"{sc:+.1f}%" if isinstance(sc, (int, float)) else "n/a"
             md.append(
-                f"| `{p}` | `{w.get('id')}` | {sp_s} | {st.get('median_s', '-')} | {w.get('median_s', '-')} | {it.get('method')} |"
+                f"| `{p}` | `{w.get('id')}` | {sp_s} | {sc_s} | {st.get('median_s', '-')} | {cu.get('median_s', '-')} | {w.get('median_s', '-')} | {it.get('method')} |"
             )
         md.append("")
 
     md += [
         "## 📋 All Tested Packages",
         "",
-        "| Package | Recommendation | Winner | vs Stock | `.text` (KB) | Method | Variants OK |",
-        "| :--- | :--- | :--- | :---: | :---: | :--- | :--- |",
+        "| Package | Recommendation | Winner | vs Stock | vs Current | `.text` (KB) | Current `.text` | Method | Variants OK |",
+        "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- | :--- |",
     ]
     for p in all_packages:
         if p not in tested:
             continue
         it = tested[p]
         w = it.get("winner") or {}
+        cu = (it.get("candidates") or {}).get("0_current") or {}
         sp = it.get("speedup_vs_stock_pct")
         sp_s = f"{sp:+.1f}%" if isinstance(sp, (int, float)) else "n/a"
-        ok_vars = [k for k, v in (it.get("candidates") or {}).items() if k != "0_stock" and v.get("ok")]
+        sc = it.get("speedup_vs_current_pct")
+        sc_s = f"{sc:+.1f}%" if isinstance(sc, (int, float)) else "n/a"
+        ok_vars = [k for k, v in (it.get("candidates") or {}).items() if k not in ("0_stock", "0_current") and v.get("ok")]
         md.append(
-            f"| `{p}` | `{it.get('recommendation')}` | `{w.get('id', 'none')}` | {sp_s} | "
-            f"{w.get('text_kb', 0)} | {it.get('method')} | {', '.join(ok_vars) or 'none'} |"
+            f"| `{p}` | `{it.get('recommendation')}` | `{w.get('id', 'none')}` | {sp_s} | {sc_s} | "
+            f"{w.get('text_kb', 0)} | {cu.get('text_kb', '-')} | {it.get('method')} | {', '.join(ok_vars) or 'none'} |"
         )
 
     with open(report_path, "w", encoding="utf-8") as f:
@@ -373,6 +384,58 @@ def download_stock_binaries(binary_pkgs, work_dir):
     extract_debs(debs, stock_root)
     text_kb = measure_elf_text_kb(stock_root)
     return stock_root, text_kb
+
+
+def download_current_lmde_binaries(binary_pkgs, work_dir):
+    """Download currently published LMDE +pi5/+pi5r* arm64 runtime .debs from gamingtux.github.io."""
+    curr_dl = os.path.join(work_dir, "current_debs")
+    curr_root = os.path.join(work_dir, "current_root")
+    os.makedirs(curr_dl, exist_ok=True)
+    os.chmod(curr_dl, 0o777)
+    debs = []
+    curr_ver_found = ""
+    env_c = os.environ.copy()
+    env_c["LC_ALL"] = "C"
+    for bp in binary_pkgs:
+        if any(bp.endswith(suf) for suf in ("-dev", "-doc", "-docs", "-dbg", "-dbgsym", "-examples", "-udeb", "-common", "-data", "-l10n")):
+            continue
+        rc, pol = run_cmd(["apt-cache", "policy", bp], env=env_c, timeout=15)
+        if rc != 0:
+            continue
+        curr_ver = None
+        lines = pol.splitlines()
+        in_table = False
+        for idx, line in enumerate(lines):
+            if "Version table:" in line:
+                in_table = True
+                continue
+            if not in_table:
+                continue
+            m = re.match(r"^\s*(?:\*\*\*)?\s+(\S+)\s+\d+\s*$", line)
+            if m:
+                v = m.group(1)
+                nxt = lines[idx + 1] if idx + 1 < len(lines) else ""
+                if "+pi5" in v or "gamingtux.github.io" in nxt:
+                    curr_ver = v
+                    break
+        if not curr_ver:
+            continue
+        if not curr_ver_found:
+            curr_ver_found = curr_ver
+        rc, _ = run_cmd(
+            ["apt-get", "-o", "APT::Sandbox::User=root", "download", f"{bp}={curr_ver}"],
+            cwd=curr_dl,
+            timeout=60,
+        )
+        if rc == 0:
+            for f in glob.glob(os.path.join(curr_dl, f"{bp}_*.deb")):
+                if f not in debs:
+                    debs.append(f)
+    if not debs:
+        return None, 0.0, ""
+    extract_debs(debs, curr_root)
+    text_kb = measure_elf_text_kb(curr_root)
+    return curr_root, text_kb, curr_ver_found
 
 
 def build_env_for_root(root_dir):
@@ -797,7 +860,7 @@ def autotune_package(pkg, work_root):
 
     candidates_out = {}
 
-    # 1. Baseline: Official Stock Debian / Pi OS arm64 binaries
+    # 1. Baseline A: Official Stock Debian / Pi OS arm64 binaries
     stock_root = None
     stock_text_kb = 0.0
     if not is_mint and bin_pkgs:
@@ -812,6 +875,23 @@ def autotune_package(pkg, work_root):
                 "detail": cb_det,
             }
             log(f"  📦 0_stock: text={stock_text_kb}KB bench={cb_med}s ({cb_det})")
+
+    # 1b. Baseline B: Currently published LMDE (+pi5 / +pi5r*) arm64 binaries from gamingtux.github.io
+    current_root = None
+    current_text_kb = 0.0
+    if bin_pkgs:
+        current_root, current_text_kb, current_ver = download_current_lmde_binaries(bin_pkgs, work_dir)
+        if current_root:
+            has_cb, cb_ok, cb_med, cb_det = run_custom_benchmark(pkg, current_root, work_dir)
+            candidates_out["0_current"] = {
+                "id": "0_current",
+                "version": current_ver,
+                "ok": True if (not has_cb or cb_ok) else False,
+                "text_kb": current_text_kb,
+                "median_s": cb_med if (has_cb and cb_ok) else None,
+                "detail": cb_det,
+            }
+            log(f"  📌 0_current ({current_ver}): text={current_text_kb}KB bench={cb_med}s ({cb_det})")
 
     # 2. Build GCC candidates (with automatic non-LTO fallback if LTO fails)
     gcc_specs = [
@@ -880,13 +960,19 @@ def autotune_package(pkg, work_root):
         if ts_ok and ts_med is not None and ts_med >= 0.15:
             testsuite_works = True
             method = "testsuite"
-            # Also time stock libraries via LD_LIBRARY_PATH if available
+            # Also time stock & current LMDE libraries via LD_LIBRARY_PATH if available
             if stock_root and "0_stock" in candidates_out:
                 s_ok, s_med = run_testsuite_timing(first_res["src_dir"], first_res["env"], lib_root_override=stock_root, repeats=2)
                 if s_ok and s_med is not None:
                     candidates_out["0_stock"]["median_s"] = s_med
                     candidates_out["0_stock"]["detail"] = "testsuite-ld-override"
                     log(f"  ⏱️ 0_stock (testsuite): median={s_med}s")
+            if current_root and "0_current" in candidates_out:
+                c_ok, c_med = run_testsuite_timing(first_res["src_dir"], first_res["env"], lib_root_override=current_root, repeats=2)
+                if c_ok and c_med is not None:
+                    candidates_out["0_current"]["median_s"] = c_med
+                    candidates_out["0_current"]["detail"] = "testsuite-ld-override"
+                    log(f"  ⏱️ 0_current (testsuite): median={c_med}s")
 
             for vid, (spec, res) in built_artifacts.items():
                 t_ok, t_med = run_testsuite_timing(res["src_dir"], res["env"], repeats=2)
@@ -950,7 +1036,7 @@ def autotune_package(pkg, work_root):
                     log(f"  ✨ {pgo_spec['id']}: median={p_med}s text={use_res['text_kb']}KB ok={p_ok}")
 
     # 6. Select Winner (Pi 5 Cortex-A76 aware: speed first, 1.5% L1i .text tiebreaker!)
-    valid_built = [c for k, c in candidates_out.items() if k != "0_stock" and c.get("ok")]
+    valid_built = [c for k, c in candidates_out.items() if k not in ("0_stock", "0_current") and c.get("ok")]
     if not valid_built:
         shutil.rmtree(work_dir, ignore_errors=True)
         return {
@@ -973,11 +1059,16 @@ def autotune_package(pkg, work_root):
         # Build+Size: prefer working LTO with smallest .text footprint (L1i cache friendly)
         winner = min(valid_built, key=lambda c: (0 if c.get("lto") else 1, c.get("text_kb", 999999), 0 if c.get("compiler") == "gcc" else 1))
 
-    # Compare vs 0_stock
+    # Compare vs 0_stock and 0_current
     stock_cand = candidates_out.get("0_stock")
     speedup_pct = None
     if stock_cand and isinstance(stock_cand.get("median_s"), (int, float)) and isinstance(winner.get("median_s"), (int, float)) and winner["median_s"] > 0:
         speedup_pct = round(((stock_cand["median_s"] - winner["median_s"]) / stock_cand["median_s"]) * 100.0, 2)
+
+    curr_cand = candidates_out.get("0_current")
+    speedup_curr_pct = None
+    if curr_cand and isinstance(curr_cand.get("median_s"), (int, float)) and isinstance(winner.get("median_s"), (int, float)) and winner["median_s"] > 0:
+        speedup_curr_pct = round(((curr_cand["median_s"] - winner["median_s"]) / curr_cand["median_s"]) * 100.0, 2)
 
     if is_mint:
         recommendation = "keep_mandatory_mint"
@@ -986,7 +1077,7 @@ def autotune_package(pkg, work_root):
     else:
         recommendation = "review_drop_stock"
 
-    log(f"🏆 {pkg} WINNER: {winner['id']} | rec={recommendation} | vs_stock={speedup_pct}% | text={winner.get('text_kb')}KB")
+    log(f"🏆 {pkg} WINNER: {winner['id']} | rec={recommendation} | vs_stock={speedup_pct}% | vs_curr={speedup_curr_pct}% | text={winner.get('text_kb')}KB")
     shutil.rmtree(work_dir, ignore_errors=True)
 
     return {
@@ -996,6 +1087,7 @@ def autotune_package(pkg, work_root):
         "method": method,
         "recommendation": recommendation,
         "speedup_vs_stock_pct": speedup_pct,
+        "speedup_vs_current_pct": speedup_curr_pct,
         "winner": {
             "id": winner["id"],
             "compiler": winner.get("compiler", "gcc"),
