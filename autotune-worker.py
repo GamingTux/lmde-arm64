@@ -789,7 +789,9 @@ def build_variant(pkg, src_dir_orig, variant, work_dir, pgo_dir=None, pgo_mode=N
         shutil.rmtree(vdir)
     os.makedirs(vdir, exist_ok=True)
     src_copy = os.path.join(vdir, os.path.basename(src_dir_orig))
-    shutil.copytree(src_dir_orig, src_copy, symlinks=True)
+    cp_rc, cp_out = run_cmd(["cp", "-a", src_dir_orig, src_copy], timeout=120)
+    if cp_rc != 0:
+        return {"ok": False, "build_s": 0.0, "error": f"cp -a failed: {cp_out[-200:]}", "src_dir": src_copy, "vdir": vdir}
 
     env = os.environ.copy()
     env["DEBIAN_FRONTEND"] = "noninteractive"
@@ -1452,7 +1454,19 @@ def main():
             if processed > 0 and (elapsed >= args.max_seconds or processed >= args.max_packages):
                 log(f"⏳ [Shard {args.shard}/{args.total_shards}] Batch budget reached ({int(elapsed)}s, {processed} pkgs). Stopping cleanly for next run.")
                 break
-            res = autotune_package(pkg, work_root)
+            try:
+                res = autotune_package(pkg, work_root)
+            except Exception as exc:
+                log(f"  ❌ Unexpected exception on {pkg}: {exc}")
+                res = {
+                    "source": pkg,
+                    "version": "",
+                    "mandatory_arm64": pkg in MINT_MANDATORY,
+                    "method": "none",
+                    "recommendation": "failed",
+                    "error": f"exception: {exc}",
+                    "candidates": {},
+                }
             local_shard_pkgs[pkg] = res
             processed += 1
             last_pushed_ok, _ = sync_and_push_shard(
