@@ -1,0 +1,219 @@
+name: Autotune Pi 5 Compiler Profiles (Package-by-Package Worker)
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_packages:
+        description: 'Maximale Pakete pro Lauf (Standard: 6)'
+        required: false
+        default: '6'
+      max_seconds:
+        description: 'Zeitbudget pro Lauf in Sekunden (Standard: 2400 = 40 Min.)'
+        required: false
+        default: '2400'
+      only_packages:
+        description: 'Optional: bestimmte Pakete kommagetrennt testen (z. B. libzstd,sqlite3)'
+        required: false
+        default: ''
+      retest:
+        description: 'Bereits getestete Pakete erneut vermessen?'
+        required: false
+        type: boolean
+        default: false
+      auto_continue:
+        description: 'Automatisch Folgelauf starten, bis alle Pakete fertig sind?'
+        required: false
+        type: boolean
+        default: true
+  schedule:
+    # Sicherheitsnetz alle 2 Stunden: nimmt die Kette wieder auf, falls ein Folgelauf abgebrochen ist;
+    # beendet sich in wenigen Sekunden, sobald alle Pakete fertig sind oder STOP_AUTOTUNE existiert.
+    - cron: '17 */2 * * *'
+
+concurrency:
+  group: lmde-autotune-worker
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  autotune:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    container:
+      image: debian:trixie
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install minimal bootstrap tools (git, python3, curl)
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates python3 curl
+
+      - name: Checkout main repository
+        uses: actions/checkout@v4
+
+      - name: Fetch autotune state branch (or initialize)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config --global --add safe.directory '*'
+          if git clone --depth 1 --branch autotune "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ./autotune-state 2>/dev/null; then
+            echo "✅ Bestehenden autotune-Branch geladen."
+          else
+            echo "🌱 Initialisiere neuen Orphan-Branch autotune..."
+            mkdir -p ./autotune-state
+            cd ./autotune-state
+            git init -b autotune
+            git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          fi
+
+          if [[ -f ./autotune-state/STOP_AUTOTUNE && "${{ github.event_name }}" == "schedule" ]]; then
+            echo "🛑 STOP_AUTOTUNE aktiv – geplanter Lauf wird übersprungen."
+            echo "SKIP_RUN=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Check if work remains before installing build tools
+        if: env.SKIP_RUN != '1'
+        run: |
+          python3 - << 'PYEOF'
+          import json, os
+          pkgs = [l.strip() for l in open("packages.txt") if l.strip() and not l.strip().startswith("#")]
+          res_file = "autotune-state/autotune-results.json"
+          done = set(json.load(open(res_file)).get("packages", {}).keys()) if os.path.exists(res_file) else set()
+          only = "${{ inputs.only_packages }}".strip()
+          retest = "${{ inputs.retest }}" == "true"
+          remaining = len(pkgs) if (only or retest) else sum(1 for p in pkgs if p not in done)
+          print(f"Fortschritt: {len(done)}/{len(pkgs)} fertig, {remaining} offen.")
+          if remaining == 0:
+              with open(os.environ["GITHUB_ENV"], "a") as f:
+                  f.write("SKIP_RUN=1\nAUTOTUNE_REMAINING=0\n")
+          PYEOF
+
+      - name: Install GCC, Clang, LLD & benchmark tools
+        if: env.SKIP_RUN != '1'
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get install -y --no-install-recommends \
+            build-essential \
+            devscripts \
+            equivs \
+            apt-utils \
+            binutils \
+            clang \
+            lld \
+            llvm \
+            wget \
+            gnupg \
+            jq \
+            xz-utils \
+            pkgconf \
+            cmake \
+            zlib1g-dev \
+            ffmpeg \
+            libpam0g-dev
+
+          # Debhelper dh_missing Wrapper (verhindert Abbrüche durch optionale Doku-/Tool-Dateien)
+          if [[ -x /usr/bin/dh_missing && ! -f /usr/bin/dh_missing.distrib ]]; then
+            dpkg-divert --local --rename --add /usr/bin/dh_missing >/dev/null
+            cat << 'WRAP' > /usr/bin/dh_missing
+          #!/bin/bash
+          args=()
+          for arg in "$@"; do
+            [[ "$arg" == "--fail-missing" ]] && continue
+            args+=("$arg")
+          done
+          exec /usr/bin/dh_missing.distrib "${args[@]}"
+          WRAP
+            chmod +x /usr/bin/dh_missing
+          fi
+
+      - name: Configure Debian Trixie, Raspberry Pi & LMDE 7 (gigi) APT sources
+        if: env.SKIP_RUN != '1'
+        run: |
+          rm -f /etc/apt/sources.list.d/debian.sources
+          cat << 'EOF' > /etc/apt/sources.list.d/lmde-autotune.list
+          deb [trusted=yes] http://archive.raspberrypi.com/debian trixie main
+          deb-src [trusted=yes] http://archive.raspberrypi.com/debian trixie main
+          deb-src [trusted=yes] http://packages.linuxmint.com gigi main upstream import backport
+          deb [arch=amd64 trusted=yes] http://packages.linuxmint.com gigi main upstream import backport
+          deb [arch=arm64 trusted=yes] https://gamingtux.github.io/lmde-arm64 gigi main
+          deb http://deb.debian.org/debian trixie main contrib non-free non-free-firmware
+          deb-src http://deb.debian.org/debian trixie main contrib non-free non-free-firmware
+          deb http://deb.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
+          deb-src http://deb.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
+          deb http://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware
+          deb-src http://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware
+          deb http://deb.debian.org/debian trixie-backports main contrib non-free non-free-firmware
+          deb-src http://deb.debian.org/debian trixie-backports main contrib non-free non-free-firmware
+          EOF
+          cat << 'EOF' > /etc/apt/preferences.d/autotune.pref
+          Package: *:amd64
+          Pin: origin "packages.linuxmint.com"
+          Pin-Priority: -1
+
+          Package: *
+          Pin: origin "archive.raspberrypi.com"
+          Pin-Priority: 990
+
+          # Unser eigenes Repo nur als Fallback (400 < Debian 500) für Mint-only arm64 Build-Deps (z.B. libxapp-dev)
+          Package: *
+          Pin: origin "gamingtux.github.io"
+          Pin-Priority: 400
+          EOF
+          apt-get update
+
+      - name: Run autotune batch worker
+        if: env.SKIP_RUN != '1'
+        run: |
+          chmod +x ./autotune-worker.py
+          EXTRA_ARGS=()
+          if [[ -n "${{ inputs.only_packages }}" ]]; then
+            EXTRA_ARGS+=(--only "${{ inputs.only_packages }}")
+          fi
+          if [[ "${{ inputs.retest }}" == "true" ]]; then
+            EXTRA_ARGS+=(--retest)
+          fi
+          python3 ./autotune-worker.py \
+            --packages-file ./packages.txt \
+            --results-dir ./autotune-state \
+            --max-packages "${{ inputs.max_packages || '6' }}" \
+            --max-seconds "${{ inputs.max_seconds || '2400' }}" \
+            "${EXTRA_ARGS[@]}"
+
+      - name: Commit & push progress to autotune branch
+        if: always() && env.SKIP_RUN != '1' && hashFiles('autotune-state/autotune-results.json') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd ./autotune-state
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add autotune-results.json package-profiles.conf AUTOTUNE_REPORT.md
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(autotune): progress ${AUTOTUNE_DONE:-?}/${AUTOTUNE_TOTAL:-?} (+${AUTOTUNE_PROCESSED:-0} packages)"
+            git push origin HEAD:autotune
+          fi
+          if [[ -f AUTOTUNE_REPORT.md ]]; then
+            head -n 80 AUTOTUNE_REPORT.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Chain next autotune batch if packages remain
+        if: always() && env.SKIP_RUN != '1' && env.AUTOTUNE_REMAINING != '0' && env.AUTOTUNE_REMAINING != '' && inputs.only_packages == ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ "${{ inputs.auto_continue }}" == "false" || -f ./autotune-state/STOP_AUTOTUNE ]]; then
+            echo "⏹️ Auto-Continue deaktiviert oder STOP_AUTOTUNE vorhanden."
+            exit 0
+          fi
+          echo "🔄 Noch ${AUTOTUNE_REMAINING} Pakete offen – starte automatisch den nächsten Autotune-Batch..."
+          curl -sf -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/autotune.yml/dispatches" \
+            -d '{"ref":"main","inputs":{"max_packages":"6","max_seconds":"2400","auto_continue":"true"}}' || true
