@@ -91,7 +91,12 @@ MINT_MANDATORY = {
 
 # Packages known to have special upstream build/flag rules
 SKIP_CLANG_PKGS = {"glibc", "systemd", "libgcrypt20", "fftw3", "python3.13", "gmp", "openssl", "ffmpeg"}
-SKIP_PGO_PKGS = {"glibc", "systemd", "libgcrypt20", "python3.13", "xorg-server", "xwayland", "cinnamon", "muffin", "gtk+3.0", "gtk4"}
+SKIP_PGO_PKGS = {
+    "glibc", "systemd", "dbus", "dbus-broker", "policykit-1", "udisks2", "upower",
+    "network-manager", "cups", "bluez", "avahi", "wpa", "lightdm", "flatpak", "ostree",
+    "packagekit", "libgcrypt20", "python3.13", "xorg-server", "xwayland",
+    "cinnamon", "muffin", "gtk+3.0", "gtk4",
+}
 
 
 def log(msg):
