@@ -289,12 +289,18 @@ def get_source_info(pkg):
         s_pkg = ""
         s_ver = ""
         s_bins = []
+        in_bins = False
         for line in stanza.splitlines():
+            if line.startswith(" ") and in_bins:
+                s_bins.extend([b.strip() for b in line.split(",") if b.strip()])
+                continue
+            in_bins = False
             if line.startswith("Package: "):
                 s_pkg = line.split(": ", 1)[1].strip()
             elif line.startswith("Version: "):
                 s_ver = line.split(": ", 1)[1].strip()
             elif line.startswith("Binary: "):
+                in_bins = True
                 s_bins = [b.strip() for b in line.split(": ", 1)[1].split(",") if b.strip()]
         if not s_ver:
             continue
@@ -318,6 +324,7 @@ def download_stock_binaries(binary_pkgs, work_dir):
     stock_dl = os.path.join(work_dir, "stock_debs")
     stock_root = os.path.join(work_dir, "stock_root")
     os.makedirs(stock_dl, exist_ok=True)
+    os.chmod(stock_dl, 0o777)
     debs = []
     for bp in binary_pkgs:
         if any(bp.endswith(suf) for suf in ("-dev", "-doc", "-docs", "-dbg", "-dbgsym", "-examples", "-udeb", "-common", "-data", "-l10n")):
@@ -327,16 +334,29 @@ def download_stock_binaries(binary_pkgs, work_dir):
         if rc != 0:
             continue
         stock_ver = None
-        for line in pol.splitlines():
+        lines = pol.splitlines()
+        for idx, line in enumerate(lines):
             m = re.match(r"^\s*(?:\*\*\*)?\s+(\S+)\s+\d+", line)
             if m:
                 v = m.group(1)
-                if "+pi5" not in v and "linuxmint" not in line:
+                if "+pi5" in v:
+                    continue
+                # Verify origin on following line(s) is Debian / Pi OS (not linuxmint/gamingtux)
+                origin_ok = True
+                if idx + 1 < len(lines):
+                    nxt = lines[idx + 1]
+                    if "gamingtux.github.io" in nxt or "packages.linuxmint.com" in nxt:
+                        origin_ok = False
+                if origin_ok:
                     stock_ver = v
                     break
         if not stock_ver:
             continue
-        rc, _ = run_cmd(["apt-get", "download", f"{bp}={stock_ver}"], cwd=stock_dl, timeout=60)
+        rc, _ = run_cmd(
+            ["apt-get", "-o", "APT::Sandbox::User=root", "download", f"{bp}={stock_ver}"],
+            cwd=stock_dl,
+            timeout=60,
+        )
         if rc == 0:
             for f in glob.glob(os.path.join(stock_dl, f"{bp}_*.deb")):
                 if f not in debs:
@@ -403,15 +423,15 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3):
     if pkg == "libzstd":
         zbin = os.path.join(root_dir, "usr/bin/zstd")
         if os.path.isfile(zbin):
-            cmd = f'"{zbin}" -1 -f "{corpus}" -o "{bench_tmp}/t1.zst" && "{zbin}" -3 -f "{corpus}" -o "{bench_tmp}/t3.zst" && "{zbin}" -6 -f "{corpus}" -o "{bench_tmp}/t6.zst" && "{zbin}" -d -f "{bench_tmp}/t3.zst" -o "{bench_tmp}/t3.out" && cmp -s "{corpus}" "{bench_tmp}/t3.out"'
+            cmd = f'for i in 1 2 3; do "{zbin}" -1 -f "{corpus}" -o "{bench_tmp}/t1.zst" && "{zbin}" -3 -f "{corpus}" -o "{bench_tmp}/t3.zst" && "{zbin}" -6 -f "{corpus}" -o "{bench_tmp}/t6.zst" && "{zbin}" -d -f "{bench_tmp}/t3.zst" -o "{bench_tmp}/t3.out"; done && cmp -s "{corpus}" "{bench_tmp}/t3.out"'
     elif pkg == "lz4":
         lbin = os.path.join(root_dir, "usr/bin/lz4")
         if os.path.isfile(lbin):
-            cmd = f'for i in 1 2 3 4; do "{lbin}" -1 -f "{corpus}" "{bench_tmp}/t.lz4" >/dev/null 2>&1 && "{lbin}" -d -f "{bench_tmp}/t.lz4" "{bench_tmp}/t.out" >/dev/null 2>&1; done && cmp -s "{corpus}" "{bench_tmp}/t.out"'
+            cmd = f'for i in 1 2 3 4 5 6 7 8 9 10 11 12; do "{lbin}" -1 -f "{corpus}" "{bench_tmp}/t.lz4" >/dev/null 2>&1 && "{lbin}" -d -f "{bench_tmp}/t.lz4" "{bench_tmp}/t.out" >/dev/null 2>&1; done && cmp -s "{corpus}" "{bench_tmp}/t.out"'
     elif pkg == "xz-utils":
         xbin = os.path.join(root_dir, "usr/bin/xz")
         if os.path.isfile(xbin):
-            cmd = f'head -c 2097152 "{corpus}" > "{bench_tmp}/in.bin" && "{xbin}" -3 -c "{bench_tmp}/in.bin" > "{bench_tmp}/t.xz" && "{xbin}" -dc "{bench_tmp}/t.xz" > "{bench_tmp}/out.bin" && cmp -s "{bench_tmp}/in.bin" "{bench_tmp}/out.bin"'
+            cmd = f'head -c 3145728 "{corpus}" > "{bench_tmp}/in.bin" && for i in 1 2; do "{xbin}" -3 -c "{bench_tmp}/in.bin" > "{bench_tmp}/t.xz" && "{xbin}" -dc "{bench_tmp}/t.xz" > "{bench_tmp}/out.bin"; done && cmp -s "{bench_tmp}/in.bin" "{bench_tmp}/out.bin"'
     elif pkg == "bzip2":
         bbin = os.path.join(root_dir, "usr/bin/bzip2")
         if os.path.isfile(bbin):
@@ -427,7 +447,9 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3):
         if os.path.isfile(gbin):
             cmd = f'"{gbin}" -6 -c "{corpus}" > "{bench_tmp}/t.gz" && "{gbin}" -dc "{bench_tmp}/t.gz" > "{bench_tmp}/out.bin" && cmp -s "{corpus}" "{bench_tmp}/out.bin"'
     elif pkg == "7zip":
-        z7 = os.path.join(root_dir, "usr/bin/7z")
+        z7 = os.path.join(root_dir, "usr/lib/7zip/7z")
+        if not os.path.isfile(z7):
+            z7 = os.path.join(root_dir, "usr/bin/7z")
         if os.path.isfile(z7):
             cmd = f'head -c 3145728 "{corpus}" > "{bench_tmp}/in.bin" && rm -f "{bench_tmp}/t.7z" "{bench_tmp}/out/in.bin" && mkdir -p "{bench_tmp}/out" && "{z7}" a -mx=5 "{bench_tmp}/t.7z" "{bench_tmp}/in.bin" >/dev/null && "{z7}" x -y -o"{bench_tmp}/out" "{bench_tmp}/t.7z" >/dev/null && cmp -s "{bench_tmp}/in.bin" "{bench_tmp}/out/in.bin"'
     elif pkg == "xxhash":
@@ -718,6 +740,7 @@ def autotune_package(pkg, work_root):
     if os.path.exists(work_dir):
         shutil.rmtree(work_dir)
     os.makedirs(work_dir, exist_ok=True)
+    os.chmod(work_dir, 0o755)
 
     src_name, up_ver, is_mint, bin_pkgs = get_source_info(pkg)
     if not up_ver:
@@ -1006,6 +1029,7 @@ def main():
         return 0
 
     work_root = tempfile.mkdtemp(prefix="lmde-autotune-")
+    os.chmod(work_root, 0o755)
     start_ts = time.time()
     processed = 0
 
