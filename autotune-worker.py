@@ -1009,6 +1009,23 @@ def autotune_package(pkg, work_root):
     }
 
 
+def push_state(results_dir, pkg, done, total):
+    """Commit and push incremental single-package progress to the autotune branch."""
+    if not os.path.isdir(os.path.join(results_dir, ".git")):
+        return
+    run_cmd(["git", "add", "autotune-results.json", "package-profiles.conf", "AUTOTUNE_REPORT.md"], cwd=results_dir, timeout=30)
+    rc, _ = run_cmd(["git", "diff", "--cached", "--quiet"], cwd=results_dir, timeout=15)
+    if rc != 0:
+        msg = f"chore(autotune): {pkg} ({done}/{total})"
+        c_rc, c_out = run_cmd(["git", "commit", "-m", msg], cwd=results_dir, timeout=30)
+        if c_rc == 0:
+            p_rc, p_out = run_cmd(["git", "push", "origin", "HEAD:autotune"], cwd=results_dir, timeout=60)
+            if p_rc == 0:
+                log(f"  ☁️ Live-pushed {pkg} ({done}/{total}) to branch autotune")
+            else:
+                log(f"  ⚠️ Live-push warning for {pkg}: {p_out[-200:]}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="LMDE 7 ARM64 Pi 5 Compiler Autotune Worker")
     parser.add_argument("--packages-file", default="packages.txt")
@@ -1017,6 +1034,7 @@ def main():
     parser.add_argument("--max-packages", type=int, default=8, help="Max packages per batch run")
     parser.add_argument("--only", default="", help="Comma-separated package subset to test/retest")
     parser.add_argument("--retest", action="store_true", help="Re-run packages even if already in results")
+    parser.add_argument("--push-each", action="store_true", help="Git commit & push to autotune branch after every package")
     args = parser.parse_args()
 
     all_packages = read_packages(args.packages_file)
@@ -1050,6 +1068,8 @@ def main():
             results["packages"][pkg] = res
             save_all_outputs(results, results_path, profiles_path, report_path, all_packages)
             processed += 1
+            if args.push_each:
+                push_state(args.results_dir, pkg, len(results["packages"]), len(all_packages))
     finally:
         shutil.rmtree(work_root, ignore_errors=True)
 

@@ -72,6 +72,11 @@ jobs:
             git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           fi
 
+          cd ./autotune-state
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cd ..
+
           if [[ -f ./autotune-state/STOP_AUTOTUNE && "${{ github.event_name }}" == "schedule" ]]; then
             echo "🛑 STOP_AUTOTUNE aktiv – geplanter Lauf wird übersprungen."
             echo "SKIP_RUN=1" >> "$GITHUB_ENV"
@@ -183,6 +188,7 @@ jobs:
             --results-dir ./autotune-state \
             --max-packages "${{ inputs.max_packages || '6' }}" \
             --max-seconds "${{ inputs.max_seconds || '2400' }}" \
+            --push-each \
             "${EXTRA_ARGS[@]}"
 
       - name: Commit & push progress to autotune branch
