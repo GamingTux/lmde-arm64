@@ -100,6 +100,8 @@ bluez
 avahi
 netplan.io
 network-manager
+network-manager-applet
+earlyoom
 libblockdev
 udisks2
 upower
@@ -158,6 +160,8 @@ graphene
 cogl
 clutter-1.0
 lightdm
+xorg-server
+xserver-xorg-input-libinput
 xwayland
 libsdl2
 

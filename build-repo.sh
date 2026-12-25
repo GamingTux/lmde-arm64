@@ -480,7 +480,7 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
       export DEB_LDFLAGS_MAINT_APPEND="$PKG_LINK_FLAGS"
       ;;
     # Cache-Friendly -O2 (ohne LTO) für große verzweigte Desktop-, Toolkit-, JS- & System-Pakete mit GI/ASM/Linker-Scripts
-    icu|glib2.0|util-linux|coreutils|bash|dpkg|apt|udisks2|libblockdev|gtk+3.0|gtk4|libadwaita-1|libadapta-1|cjs|muffin|cinnamon*)
+    icu|glib2.0|util-linux|coreutils|bash|dpkg|apt|udisks2|libblockdev|xorg-server|gtk+3.0|gtk4|libadwaita-1|libadapta-1|cjs|muffin|cinnamon*)
       USE_LTO=0
       OPT_LEVEL="-O2 (Cache)"
       ACTIVE_OPT_FLAGS="$CACHE_OPT_FLAGS"
@@ -489,7 +489,7 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
       export DEB_LDFLAGS_MAINT_APPEND="$PKG_LINK_FLAGS"
       ;;
     # Cache-Friendly -O2+LTO für verzweigte DB-, Daemon-, CLI- & GTK/Mint-App-Pakete (optimal für 64KB L1i auf Cortex-A76)
-    sqlite3|dbus|dbus-broker|policykit-1|avahi|netplan.io|network-manager|upower|cups|cups-filters|sane-airscan|plymouth|xdg-desktop-portal|xdg-desktop-portal-gtk|xdg-desktop-portal-xapp|appstream|packagekit|ostree|flatpak|dash|findutils|grep|sed|gawk|lightdm|slick-greeter|touchegg|xapp|nemo*|xed|xviewer*|xreader|pix|timeshift|warpinator|fingwit|xenity|file-roller|gnome-terminal|gnome-screenshot|gnome-calendar|gnome-online-accounts-gtk|transmission|celluloid|baobab|pavucontrol|seahorse|gparted|synaptic|fcitx|gtksourceview4|gtksourceview5|vte2.91)
+    sqlite3|earlyoom|dbus|dbus-broker|policykit-1|avahi|netplan.io|network-manager|network-manager-applet|upower|cups|cups-filters|sane-airscan|plymouth|xdg-desktop-portal|xdg-desktop-portal-gtk|xdg-desktop-portal-xapp|appstream|packagekit|ostree|flatpak|dash|findutils|grep|sed|gawk|lightdm|xserver-xorg-input-libinput|slick-greeter|touchegg|xapp|nemo*|xed|xviewer*|xreader|pix|timeshift|warpinator|fingwit|xenity|file-roller|gnome-terminal|gnome-screenshot|gnome-calendar|gnome-online-accounts-gtk|transmission|celluloid|baobab|pavucontrol|seahorse|gparted|synaptic|fcitx|gtksourceview4|gtksourceview5|vte2.91)
       USE_LTO=1
       OPT_LEVEL="-O2+LTO (Cache)"
       ACTIVE_OPT_FLAGS="$CACHE_OPT_FLAGS"
