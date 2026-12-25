@@ -1,6 +1,6 @@
 # ==============================================================================
 # Stufe 0: Performance-Hotspots, Raspberry Pi (+rpt) & Debian Trixie Systembasis
-# Gebaut mit -mcpu=cortex-a76+crypto -O3 + LTO + 16K Page-Alignment
+# Gebaut mit Pi-5-Benchmark-Profilen (Clean -O3 / Cache -O2 + LTO + PGO + 16K Page-Alignment)
 # ==============================================================================
 
 # --- 1. Kompression, Prüfsummen, Archive & Dateisysteme ---
@@ -117,7 +117,7 @@ ostree
 flatpak
 raspi-utils
 
-# --- 4. Pure-Wayland Display-Stack (+rpt), XWayland/XCB, Input (+rpt), Vulkan & VideoCore VII Mesa 3D ---
+# --- 4. Display-Stack (X11/Wayland +rpt), XWayland/XCB, Input (+rpt) & Vulkan ---
 libevdev
 mtdev
 tslib
@@ -262,7 +262,7 @@ ffmpegthumbnailer
 fastfetch
 
 # ==============================================================================
-# Stufe 1: LMDE 7 ("gigi") / Cinnamon 6.6 Wayland, XApps & Linux Mint Desktop-Stack
+# Stufe 1: LMDE 7 ("gigi") / Cinnamon 6.6 Desktop, XApps & Linux Mint Suite
 # ==============================================================================
 xapp
 cjs

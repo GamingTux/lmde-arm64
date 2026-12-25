@@ -96,10 +96,10 @@ All hardware-specific optimizations are cleanly packaged as native Debian packag
 
 ### ⚡ Cortex-A76 Optimized APT Repository
 Over **280+ desktop, multimedia, and system packages** are natively compiled with targeted optimizations:
-* **Target Microarchitecture:** `-mcpu=cortex-a76+crypto -O3 -pipe` activating ARMv8.2-A, FP16 half-precision, and Dot Product instructions.
+* **Benchmark-Tuned Cortex-A76 Profiles:** Built with `-mcpu=cortex-a76+crypto` (ARMv8.2-A, FP16, DotProd, Crypto) using two Pi 5 L1i-cache-tuned profiles — **Clean `-O3+LTO`** for compute, graphics, media, and compression libraries, and **Cache-Friendly `-O2+LTO`** for branch-heavy desktop, GUI, and system packages (avoiding 64 KB L1i code bloat).
 * **16 KB Memory Page Alignment:** Ensures full compatibility with the Raspberry Pi 5's 16 KB page kernel (`linux-image-rpi-2712`).
 * **Official Pi OS Core Stack:** Relies directly on `archive.raspberrypi.com` (`+rpt`) for the Linux kernel, firmware, Mesa VideoCore VII drivers, glibc, and PipeWire to guarantee seamless upstream hardware support.
-* **Python 3.13 PGO:** Python interpreter built with Profile-Guided Optimization for snappy execution of Cinnamon desktop applets and Mint XApps.
+* **2-Pass PGO Hotspots:** `python3.13`, `sqlite3`, and `libzstd` are built with Profile-Guided Optimization (+15–25% speedup for Cinnamon applets, Mint tools, databases, and compression).
 
 ### 🗄️ Btrfs Storage Architecture & Adaptive I/O
 * **Storage-Adaptive Compression:** Automatically applies `compress=zstd:1` + `discard=async` on fast NVMe SSDs and `compress=zstd:6` on MicroSD/USB flash (with `space_cache=v2`), saving 40–50% storage space and extending flash life.

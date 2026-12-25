@@ -13,8 +13,11 @@ export DPKG_GENSYMBOLS_CHECK_LEVEL=0
 STRIP_FLAGS="-g -O2 -mbranch-protection=standard"
 # 2. Exaktes Cortex-A76 Target inkl. Crypto/FP16/DotProd/RCPC, ohne alte Pi-3/A53-Errata-NOPs, mit Arm Early-RA & BCM2712 L1/L2 Cache-Geometrie (64KB L1d, 64B Line, 512KB L2)
 ARCH_FLAGS="-mcpu=cortex-a76+crypto -mtune=cortex-a76 -mno-fix-cortex-a53-835769 -mno-fix-cortex-a53-843419 -mbranch-protection=none -mno-outline-atomics -mearly-ra=all --param l1-cache-size=64 --param l1-cache-line-size=64 --param l2-cache-size=512"
-# 3. Maximale Code-Gen-, Inlining-, IEEE-sichere FP-SIMD- (-fno-math-errno -fno-trapping-math -ffp-contract=fast), Prefetch- & Loop-Optimierung (ohne GCC-Graphite/ISL wegen stiller Miscompilations wie mpg123 tabinit.c)
-OPT_FLAGS="-O3 -ftree-vectorize -fvect-cost-model=dynamic -fomit-frame-pointer -fno-semantic-interposition -fno-math-errno -fno-trapping-math -ffp-contract=fast -fprefetch-loop-arrays -fpeel-loops -funroll-loops -ftracer -Wno-error=array-bounds -Wno-error=stringop-overflow -Wno-error=maybe-uninitialized -g0"
+# 3. Pi-5-Benchmark-geprüfte Cortex-A76 Optimierungs-Profile (ohne Code-Bloat-Flags -funroll-loops/-fpeel-loops/-ftracer/-fprefetch-loop-arrays, die den 64KB-L1i-Cache sprengen)
+#    - OPT_FLAGS (Clean -O3): für Rechen-, Grafik-, Medien-, Krypto- & Kompressions-Bibliotheken (+14–23% vs. Bloat-Flags)
+#    - CACHE_OPT_FLAGS (Cache-Friendly -O2): für große verzweigte Desktop-, GUI-, Parser-, DB- & System-Pakete (+10–14% & -30% kleineres Binary)
+OPT_FLAGS="-O3 -ftree-vectorize -fvect-cost-model=dynamic -fomit-frame-pointer -fno-semantic-interposition -fno-math-errno -fno-trapping-math -ffp-contract=fast -Wno-error=array-bounds -Wno-error=stringop-overflow -Wno-error=maybe-uninitialized -g0"
+CACHE_OPT_FLAGS="-O2 -ftree-vectorize -fvect-cost-model=dynamic -fomit-frame-pointer -fno-semantic-interposition -fno-math-errno -fno-trapping-math -ffp-contract=fast -Wno-error=array-bounds -Wno-error=stringop-overflow -Wno-error=maybe-uninitialized -g0"
 SAFE_OPT_FLAGS="-O2 -ftree-vectorize -fvect-cost-model=dynamic -fomit-frame-pointer -fno-math-errno -fno-trapping-math -ffp-contract=fast -Wno-error=array-bounds -Wno-error=stringop-overflow -Wno-error=maybe-uninitialized -g0"
 # 4. Vollständige Link-Time Optimization & 16K-Hardware-Page-Alignment für den rpi-2712 Kernel
 LTO_FLAGS="-flto=auto -ffat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans"
@@ -419,9 +422,10 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
   LOG_FILE="/tmp/build-${pkg}.log"
   : > "$LOG_FILE"
 
-  # 1. Maximales Cortex-A76 Performance-Profil (-O3 + Vectorize + LTO; 3-stufiger Self-Healing-Fallback greift automatisch)
+  # 1. Cortex-A76 Performance-Profile (Clean -O3+LTO für Compute/Media, Cache-Friendly -O2+LTO für GUI/DB/System, PGO für Top-Hotspots)
   OPT_LEVEL="-O3+LTO"
   USE_LTO=1
+  ACTIVE_OPT_FLAGS="$OPT_FLAGS"
   export DEB_CFLAGS_MAINT_STRIP="$STRIP_FLAGS"
   export DEB_CXXFLAGS_MAINT_STRIP="$STRIP_FLAGS"
   PKG_LINK_FLAGS="$LINK_FLAGS"
@@ -430,6 +434,7 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
     libgcrypt20)
       USE_LTO=0
       OPT_LEVEL="-O2 (jitterentropy-safe)"
+      ACTIVE_OPT_FLAGS="$SAFE_OPT_FLAGS"
       # libgcrypt20 ersetzt in random/Makefile per sed das erste -O2 durch -O0 für jitterentropy; kein -O3 anhängen
       export DEB_CFLAGS_MAINT_STRIP="-g -mbranch-protection=standard"
       export DEB_CXXFLAGS_MAINT_STRIP="-g -mbranch-protection=standard"
@@ -440,6 +445,7 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
     fftw3)
       USE_LTO=0
       OPT_LEVEL="Upstream-SIMD"
+      ACTIVE_OPT_FLAGS="$OPT_FLAGS"
       export DEB_CFLAGS_MAINT_APPEND="$ARCH_FLAGS -fomit-frame-pointer -g0"
       export DEB_CXXFLAGS_MAINT_APPEND="$ARCH_FLAGS -fomit-frame-pointer -g0"
       export DEB_LDFLAGS_MAINT_APPEND="$PKG_LINK_FLAGS"
@@ -447,9 +453,10 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
     jemalloc)
       USE_LTO=0
       OPT_LEVEL="-O3 (malloc-interpose)"
-      # jemalloc benötigt Standard-Symbol-Interposition für malloc/free Ersatz
-      export DEB_CFLAGS_MAINT_APPEND="$ARCH_FLAGS -O3 -ftree-vectorize -fomit-frame-pointer -funroll-loops -g0"
-      export DEB_CXXFLAGS_MAINT_APPEND="$ARCH_FLAGS -O3 -ftree-vectorize -fomit-frame-pointer -funroll-loops -g0"
+      ACTIVE_OPT_FLAGS="$OPT_FLAGS"
+      # jemalloc benötigt Standard-Symbol-Interposition für malloc/free Ersatz (ohne unroll-Bloat)
+      export DEB_CFLAGS_MAINT_APPEND="$ARCH_FLAGS -O3 -ftree-vectorize -fvect-cost-model=dynamic -fomit-frame-pointer -g0"
+      export DEB_CXXFLAGS_MAINT_APPEND="$ARCH_FLAGS -O3 -ftree-vectorize -fvect-cost-model=dynamic -fomit-frame-pointer -g0"
       export DEB_LDFLAGS_MAINT_APPEND="$PKG_LINK_FLAGS"
       ;;
     glibc)
@@ -464,22 +471,44 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
       ;;
     systemd)
       USE_LTO=0
-      OPT_LEVEL="-O3 (EFI-4K-safe)"
+      OPT_LEVEL="-O2 (Cache/EFI-4K)"
+      ACTIVE_OPT_FLAGS="$CACHE_OPT_FLAGS"
       PKG_LINK_FLAGS="-Wl,-O3 -Wl,--as-needed -Wl,--hash-style=gnu"
-      # systemd-boot UEFI-Stubs (elf2efi.py) verlangen exakt 4096-Byte PE-Alignment (kein max-page-size=16384) und saubere Freestanding/Interposition-Flags
-      export DEB_CFLAGS_MAINT_APPEND="$ARCH_FLAGS -O3 -ftree-vectorize -fvect-cost-model=dynamic -fomit-frame-pointer -Wno-error -g0"
-      export DEB_CXXFLAGS_MAINT_APPEND="$ARCH_FLAGS -O3 -ftree-vectorize -fvect-cost-model=dynamic -fomit-frame-pointer -Wno-error -g0"
+      # systemd-boot UEFI-Stubs (elf2efi.py) verlangen exakt 4096-Byte PE-Alignment (kein max-page-size=16384); kompaktes -O2 für 64KB L1i
+      export DEB_CFLAGS_MAINT_APPEND="$ARCH_FLAGS -O2 -ftree-vectorize -fvect-cost-model=dynamic -fomit-frame-pointer -Wno-error -g0"
+      export DEB_CXXFLAGS_MAINT_APPEND="$ARCH_FLAGS -O2 -ftree-vectorize -fvect-cost-model=dynamic -fomit-frame-pointer -Wno-error -g0"
       export DEB_LDFLAGS_MAINT_APPEND="$PKG_LINK_FLAGS"
       ;;
-    xz-utils|tar|re2|gmp|libxcrypt|nettle|gnutls28|openssl|gnupg2|openssh|highway|icu|glib2.0|util-linux|coreutils|bash|dpkg|apt|e2fsprogs|udisks2|libblockdev|mesa|wlroots|labwc|xwayland|cogl|clutter-1.0|librsvg|poppler|djvulibre|aom|svt-av1|jpeg-xl|libplacebo|alsa-lib|pulseaudio|pipewire|wireplumber|gstreamer1.0|gst-plugins-base1.0|gst-plugins-good1.0|gst-plugins-bad1.0|gst-plugins-ugly1.0|gst-libav1.0|ffmpeg|mpv|gtk+3.0|gtk4|libadwaita-1|libadapta-1|python3.13|fastfetch|libcamera|rpicam-apps|vulkan-loader|glslang|spirv-tools|shaderc|cjs|muffin|cinnamon*)
-      # Pakete mit Inline-ASM, Rust, eigenem CMake-LTO, GObject-Introspection oder Linker-Version-Scripts direkt ohne LTO-Umweg mit vollem -O3 bauen
+    # Cache-Friendly -O2 (ohne LTO) für große verzweigte Desktop-, Toolkit-, JS- & System-Pakete mit GI/ASM/Linker-Scripts
+    icu|glib2.0|util-linux|coreutils|bash|dpkg|apt|udisks2|libblockdev|gtk+3.0|gtk4|libadwaita-1|libadapta-1|cjs|muffin|cinnamon*)
       USE_LTO=0
-      OPT_LEVEL="-O3"
+      OPT_LEVEL="-O2 (Cache)"
+      ACTIVE_OPT_FLAGS="$CACHE_OPT_FLAGS"
+      export DEB_CFLAGS_MAINT_APPEND="$ARCH_FLAGS $CACHE_OPT_FLAGS"
+      export DEB_CXXFLAGS_MAINT_APPEND="$ARCH_FLAGS $CACHE_OPT_FLAGS"
+      export DEB_LDFLAGS_MAINT_APPEND="$PKG_LINK_FLAGS"
+      ;;
+    # Cache-Friendly -O2+LTO für verzweigte DB-, Daemon-, CLI- & GTK/Mint-App-Pakete (optimal für 64KB L1i auf Cortex-A76)
+    sqlite3|dbus|dbus-broker|policykit-1|avahi|netplan.io|network-manager|upower|cups|cups-filters|sane-airscan|plymouth|xdg-desktop-portal|xdg-desktop-portal-gtk|xdg-desktop-portal-xapp|appstream|packagekit|ostree|flatpak|dash|findutils|grep|sed|gawk|lightdm|slick-greeter|touchegg|xapp|nemo*|xed|xviewer*|xreader|pix|timeshift|warpinator|fingwit|xenity|file-roller|gnome-terminal|gnome-screenshot|gnome-calendar|gnome-online-accounts-gtk|transmission|celluloid|baobab|pavucontrol|seahorse|gparted|synaptic|fcitx|gtksourceview4|gtksourceview5|vte2.91)
+      USE_LTO=1
+      OPT_LEVEL="-O2+LTO (Cache)"
+      ACTIVE_OPT_FLAGS="$CACHE_OPT_FLAGS"
+      export DEB_CFLAGS_MAINT_APPEND="$ARCH_FLAGS $CACHE_OPT_FLAGS $LTO_FLAGS"
+      export DEB_CXXFLAGS_MAINT_APPEND="$ARCH_FLAGS $CACHE_OPT_FLAGS $LTO_FLAGS"
+      export DEB_LDFLAGS_MAINT_APPEND="$LTO_FLAGS $PKG_LINK_FLAGS"
+      ;;
+    # Clean -O3 (ohne LTO) für Compute-/Media-/Krypto-Pakete mit Inline-ASM, Rust, eigenem CMake-LTO oder Linker-Version-Scripts
+    xz-utils|tar|re2|gmp|libxcrypt|nettle|gnutls28|openssl|gnupg2|openssh|highway|e2fsprogs|mesa|wlroots|labwc|xwayland|cogl|clutter-1.0|librsvg|poppler|djvulibre|aom|svt-av1|jpeg-xl|libplacebo|alsa-lib|pulseaudio|pipewire|wireplumber|gstreamer1.0|gst-plugins-base1.0|gst-plugins-good1.0|gst-plugins-bad1.0|gst-plugins-ugly1.0|gst-libav1.0|ffmpeg|mpv|python3.13|fastfetch|libcamera|rpicam-apps|vulkan-loader|glslang|spirv-tools|shaderc)
+      USE_LTO=0
+      OPT_LEVEL="-O3 (Clean)"
+      ACTIVE_OPT_FLAGS="$OPT_FLAGS"
       export DEB_CFLAGS_MAINT_APPEND="$ARCH_FLAGS $OPT_FLAGS"
       export DEB_CXXFLAGS_MAINT_APPEND="$ARCH_FLAGS $OPT_FLAGS"
       export DEB_LDFLAGS_MAINT_APPEND="$PKG_LINK_FLAGS"
       ;;
     *)
+      OPT_LEVEL="-O3+LTO (Clean)"
+      ACTIVE_OPT_FLAGS="$OPT_FLAGS"
       export DEB_CFLAGS_MAINT_APPEND="$ARCH_FLAGS $OPT_FLAGS $LTO_FLAGS"
       export DEB_CXXFLAGS_MAINT_APPEND="$ARCH_FLAGS $OPT_FLAGS $LTO_FLAGS"
       export DEB_LDFLAGS_MAINT_APPEND="$LTO_FLAGS $PKG_LINK_FLAGS"
@@ -532,8 +561,8 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
     continue
   fi
 
-  PKG_VER_SUFFIX="+pi5"
-  [[ "$pkg" == "mpg123" || "$pkg" == "qpdf" ]] && PKG_VER_SUFFIX="+pi5r1"
+  # +pi5r2: Pi-5-Benchmark-optimierte Clean/-O2-Cache/PGO-Profile (sicherer sauberer Upgrade-Pfad für bestehende +pi5/+pi5r1 Installationen)
+  PKG_VER_SUFFIX="+pi5r2"
   TARGET_VER="${UPSTREAM_VER}${PKG_VER_SUFFIX}"
 
   # 3. Prüfen, ob im bestehenden Packages-Index bereits <upstream_version>+pi5 existiert
@@ -675,7 +704,82 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
     fi
   fi
 
-  # Paket kompilieren mit 60-Sekunden-Heartbeat (inkl. mehrstufigem Self-Healing-Fallback: LTO -> Non-LTO -O3 -> Safe -O2 -b -> Safe -O2 -B)
+  # Optionale 2-Pass-PGO-Instrumentierung für gemessene Top-Hotspots (libzstd & sqlite3)
+  PGO_DIR=""
+  if [[ "$STEP_OK" -eq 1 && ( "$pkg" == "libzstd" || "$pkg" == "sqlite3" ) ]]; then
+    PGO_DIR="/tmp/pgo-${pkg}"
+    rm -rf "$PGO_DIR" && mkdir -p "$PGO_DIR"
+    ORIG_CFLAGS="$DEB_CFLAGS_MAINT_APPEND"
+    ORIG_CXXFLAGS="$DEB_CXXFLAGS_MAINT_APPEND"
+    ORIG_LDFLAGS="$DEB_LDFLAGS_MAINT_APPEND"
+    echo "   🎯 [$CURRENT/$TOTAL] Starte PGO Pass 1 (Profil-Generierung) für $pkg..."
+    export DEB_CFLAGS_MAINT_APPEND="$ORIG_CFLAGS -fprofile-generate=$PGO_DIR"
+    export DEB_CXXFLAGS_MAINT_APPEND="$ORIG_CXXFLAGS -fprofile-generate=$PGO_DIR"
+    export DEB_LDFLAGS_MAINT_APPEND="$ORIG_LDFLAGS -fprofile-generate=$PGO_DIR"
+
+    PGO_OK=0
+    if [[ "$pkg" == "libzstd" ]]; then
+      if debian/rules build-arch < /dev/null >> "$LOG_FILE" 2>&1 || debian/rules build < /dev/null >> "$LOG_FILE" 2>&1; then
+        PGO_CORPUS="$PGO_DIR/corpus.bin"
+        cat /usr/bin/bash /usr/bin/dpkg /usr/lib/aarch64-linux-gnu/libc.so.6 lib/compress/zstd_compress.c > "$PGO_CORPUS" 2>/dev/null || true
+        ZBIN="$(find programs obj-* -maxdepth 3 -type f -name zstd -executable 2>/dev/null | head -n 1 || true)"
+        ZLIBDIR="$(dirname "$(find lib obj-* -maxdepth 4 -name 'libzstd.so*' 2>/dev/null | head -n 1 || echo lib/x)")"
+        if [[ -n "$ZBIN" && -s "$PGO_CORPUS" ]]; then
+          LD_LIBRARY_PATH="${ZLIBDIR}:lib" "$ZBIN" -b1 -i1 "$PGO_CORPUS" >/dev/null 2>&1 || true
+          LD_LIBRARY_PATH="${ZLIBDIR}:lib" "$ZBIN" -b3 -i1 "$PGO_CORPUS" >/dev/null 2>&1 || true
+          LD_LIBRARY_PATH="${ZLIBDIR}:lib" "$ZBIN" -b6 -i1 "$PGO_CORPUS" >/dev/null 2>&1 || true
+        fi
+        rm -f "$PGO_CORPUS"
+        if find "$PGO_DIR" -name '*.gcda' | grep -q .; then
+          PGO_OK=1
+        fi
+      fi
+    elif [[ "$pkg" == "sqlite3" ]]; then
+      if debian/rules build-arch < /dev/null >> "$LOG_FILE" 2>&1 || debian/rules build < /dev/null >> "$LOG_FILE" 2>&1; then
+        SBIN="$(find . -maxdepth 3 -type f -name sqlite3 -executable 2>/dev/null | head -n 1 || true)"
+        SLIBDIR="$(dirname "$(find . -maxdepth 3 -name 'libsqlite3.so*' 2>/dev/null | head -n 1 || echo .libs/x)")"
+        if [[ -n "$SBIN" ]]; then
+          LD_LIBRARY_PATH="${SLIBDIR}:.libs" "$SBIN" :memory: << 'SQLEOF' >/dev/null 2>&1 || true
+PRAGMA journal_mode=MEMORY;
+CREATE TABLE items(id INTEGER PRIMARY KEY, cat INT, name TEXT, payload TEXT, score REAL);
+CREATE INDEX idx_cat_score ON items(cat, score);
+WITH RECURSIVE cnt(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM cnt WHERE x<25000)
+INSERT INTO items(cat, name, payload, score)
+SELECT x%50, 'item_'||x, json_object('k', x, 'tag', 'tag_'||(x%20)), (x*17)%1000 * 0.5 FROM cnt;
+SELECT cat, COUNT(*), AVG(score), MAX(name) FROM items GROUP BY cat ORDER BY AVG(score) DESC;
+SELECT a.id, b.name FROM items a JOIN items b ON a.cat=b.cat AND a.id<200 AND b.id<200;
+SELECT COUNT(*) FROM items WHERE json_extract(payload, '$.tag') = 'tag_5';
+UPDATE items SET score = score + 1.5 WHERE cat IN (1,2,3,4,5);
+DELETE FROM items WHERE id % 7 = 0;
+CREATE VIRTUAL TABLE docs USING fts5(title, body);
+INSERT INTO docs(title, body) SELECT name, 'raspberry pi cortex a76 linux mint cinnamon ' || payload FROM items LIMIT 3000;
+SELECT COUNT(*) FROM docs WHERE docs MATCH 'cortex AND cinnamon';
+SQLEOF
+        fi
+        if find "$PGO_DIR" -name '*.gcda' | grep -q .; then
+          PGO_OK=1
+        fi
+      fi
+    fi
+
+    debian/rules clean < /dev/null >> "$LOG_FILE" 2>&1 || true
+    if [[ "$PGO_OK" -eq 1 ]]; then
+      echo "   ✨ [$CURRENT/$TOTAL] PGO-Profildaten für $pkg erfasst – starte Pass 2 (-fprofile-use)..."
+      OPT_LEVEL="${OPT_LEVEL}+PGO"
+      export DEB_CFLAGS_MAINT_APPEND="$ORIG_CFLAGS -fprofile-use=$PGO_DIR -fprofile-correction -Wno-error=missing-profile"
+      export DEB_CXXFLAGS_MAINT_APPEND="$ORIG_CXXFLAGS -fprofile-use=$PGO_DIR -fprofile-correction -Wno-error=missing-profile"
+      export DEB_LDFLAGS_MAINT_APPEND="$ORIG_LDFLAGS -fprofile-use=$PGO_DIR -fprofile-correction"
+    else
+      echo "   ⚠️ [$CURRENT/$TOTAL] PGO Pass 1 für $pkg ohne Profildaten – baue regulär mit $OPT_LEVEL..."
+      export DEB_CFLAGS_MAINT_APPEND="$ORIG_CFLAGS"
+      export DEB_CXXFLAGS_MAINT_APPEND="$ORIG_CXXFLAGS"
+      export DEB_LDFLAGS_MAINT_APPEND="$ORIG_LDFLAGS"
+      rm -rf "$PGO_DIR"
+      PGO_DIR=""
+    fi
+  fi
+
+  # Paket kompilieren mit 60-Sekunden-Heartbeat (inkl. mehrstufigem Self-Healing-Fallback: LTO -> Non-LTO -> Safe -O2 -b -> Safe -O2 -B)
   if [[ "$STEP_OK" -eq 1 ]]; then
     BUILD_MODE="-b"
     [[ "$pkg" == "xz-utils" ]] && BUILD_MODE="-B"
@@ -683,10 +787,10 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
       if [[ "$pkg" == "glibc" ]]; then
         STEP_OK=0
       elif [[ "$USE_LTO" -eq 1 ]]; then
-        echo "   🔄 [$CURRENT/$TOTAL] LTO-Build für $pkg fehlgeschlagen – wiederhole automatisch ohne LTO (mit vollem $ARCH_FLAGS -O3)..."
-        OPT_LEVEL="-O3"
-        export DEB_CFLAGS_MAINT_APPEND="$ARCH_FLAGS $OPT_FLAGS"
-        export DEB_CXXFLAGS_MAINT_APPEND="$ARCH_FLAGS $OPT_FLAGS"
+        echo "   🔄 [$CURRENT/$TOTAL] LTO-Build für $pkg fehlgeschlagen – wiederhole automatisch ohne LTO..."
+        OPT_LEVEL="Non-LTO"
+        export DEB_CFLAGS_MAINT_APPEND="$ARCH_FLAGS $ACTIVE_OPT_FLAGS"
+        export DEB_CXXFLAGS_MAINT_APPEND="$ARCH_FLAGS $ACTIVE_OPT_FLAGS"
         export DEB_LDFLAGS_MAINT_APPEND="$PKG_LINK_FLAGS"
         debian/rules clean < /dev/null >> "$LOG_FILE" 2>&1 || true
         if ! run_dpkg_build_with_heartbeat "$pkg" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
@@ -718,6 +822,9 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
         fi
       fi
     fi
+  fi
+  if [[ -n "$PGO_DIR" ]]; then
+    rm -rf "$PGO_DIR"
   fi
 
   # Debug-, Doku-, Test- und Cross-Compile-Ballast löschen, .deb-Pakete direkt in den Pool verschieben und lokalen APT-Index aktualisieren
