@@ -132,6 +132,20 @@ def read_packages(packages_file):
     return pkgs
 
 
+def detect_clang_version():
+    rc, out = run_cmd(["clang", "--version"], timeout=10)
+    if rc == 0 and out.strip():
+        return out.splitlines()[0].strip()
+    return "unknown"
+
+
+def detect_gcc_version():
+    rc, out = run_cmd(["gcc", "--version"], timeout=10)
+    if rc == 0 and out.strip():
+        return out.splitlines()[0].strip()
+    return "unknown"
+
+
 def load_results(results_path):
     if os.path.exists(results_path):
         with open(results_path, "r", encoding="utf-8") as f:
@@ -187,6 +201,7 @@ def save_all_outputs(results, results_path, profiles_path, report_path, all_pack
         "# LMDE 7 ARM64 (Pi 5) — Autotune Performance Report",
         "",
         f"- **Updated:** {results['updated_utc']}",
+        f"- **Toolchain:** GCC `{results.get('gcc_version', 'gcc-14')}` · Clang `{results.get('clang_version', 'clang')}`",
         f"- **Progress:** **{done_count} / {total_count}** packages tested ({(done_count/max(total_count,1))*100:.1f}%)",
         f"- **Keep (provably faster than Stock ≥ +3%):** {len(keep_faster)}",
         f"- **Keep (mandatory Mint/LMDE ARM64):** {len(keep_mint)}",
@@ -1226,6 +1241,9 @@ def main():
     profiles_path = os.path.join(args.results_dir, "package-profiles.conf")
     report_path = os.path.join(args.results_dir, "AUTOTUNE_REPORT.md")
     results = load_results(results_path)
+    results["gcc_version"] = detect_gcc_version()
+    results["clang_version"] = detect_clang_version()
+    log(f"🔧 Toolchain: GCC={results['gcc_version']} | Clang={results['clang_version']}")
 
     if args.only:
         queue = [p.strip() for p in args.only.split(",") if p.strip()]

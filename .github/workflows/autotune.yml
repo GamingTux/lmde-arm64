@@ -106,10 +106,10 @@ jobs:
             equivs \
             apt-utils \
             binutils \
-            clang \
-            lld \
-            llvm \
-            libclang-rt-dev \
+            clang-22 \
+            lld-22 \
+            llvm-22 \
+            libclang-rt-22-dev \
             wget \
             gnupg \
             jq \
@@ -119,6 +119,17 @@ jobs:
             zlib1g-dev \
             ffmpeg \
             libpam0g-dev
+
+          # Standard-Symlinks auf LLVM/Clang 22 setzen (100% ABI-kompatibel zu Trixie libstdc++-14)
+          for tool in clang clang++ lld ld.lld llvm-ar llvm-nm llvm-ranlib llvm-profdata; do
+            if [[ -x "/usr/bin/${tool}-22" ]]; then
+              ln -sf "/usr/bin/${tool}-22" "/usr/local/bin/${tool}"
+            fi
+          done
+          gcc --version | head -n 1 || true
+          clang --version | head -n 1 || true
+          ld.lld --version | head -n 1 || true
+          llvm-profdata --version | head -n 1 || true
 
           # Debhelper dh_missing Wrapper (verhindert Abbrüche durch optionale Doku-/Tool-Dateien)
           if [[ -x /usr/bin/dh_missing && ! -f /usr/bin/dh_missing.distrib ]]; then
