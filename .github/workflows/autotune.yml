@@ -62,22 +62,19 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global --add safe.directory '*'
-          if git clone --depth 1 --branch autotune "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ./autotune-state 2>/dev/null; then
+          if git clone --depth 1 --branch autotune "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${GITHUB_WORKSPACE}/autotune-state" 2>/dev/null; then
             echo "✅ Bestehenden autotune-Branch geladen."
           else
             echo "🌱 Initialisiere neuen Orphan-Branch autotune..."
-            mkdir -p ./autotune-state
-            cd ./autotune-state
-            git init -b autotune
-            git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            mkdir -p "${GITHUB_WORKSPACE}/autotune-state"
+            git -C "${GITHUB_WORKSPACE}/autotune-state" init -b autotune
+            git -C "${GITHUB_WORKSPACE}/autotune-state" remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           fi
 
-          cd ./autotune-state
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          cd ..
+          git -C "${GITHUB_WORKSPACE}/autotune-state" config user.name "github-actions[bot]"
+          git -C "${GITHUB_WORKSPACE}/autotune-state" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          if [[ -f ./autotune-state/STOP_AUTOTUNE && "${{ github.event_name }}" == "schedule" ]]; then
+          if [[ -f "${GITHUB_WORKSPACE}/autotune-state/STOP_AUTOTUNE" && "${{ github.event_name }}" == "schedule" ]]; then
             echo "🛑 STOP_AUTOTUNE aktiv – geplanter Lauf wird übersprungen."
             echo "SKIP_RUN=1" >> "$GITHUB_ENV"
           fi
