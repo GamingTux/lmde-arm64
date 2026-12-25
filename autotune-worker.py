@@ -828,8 +828,28 @@ def build_variant(pkg, src_dir_orig, variant, work_dir, pgo_dir=None, pgo_mode=N
     }
 
 
-def run_testsuite_timing(src_dir, env, lib_root_override=None, repeats=2, extra_env=None):
-    """Run upstream dh_auto_test with a 90s timeout. Returns (ok, median_s)."""
+def find_out_of_tree_builddirs(src_dir):
+    """Find candidate out-of-tree build directories created by dpkg-buildpackage."""
+    found = []
+    candidates = []
+    for pat in ("obj-*", "build", "build-*", "_build", "debian/build", "debian/build-*"):
+        candidates.extend(sorted(glob.glob(os.path.join(src_dir, pat))))
+    seen = set()
+    for p in candidates:
+        if not os.path.isdir(p):
+            continue
+        rel = os.path.relpath(p, src_dir)
+        if rel in seen:
+            continue
+        if any(os.path.isfile(os.path.join(p, marker)) for marker in ("Makefile", "makefile", "GNUmakefile", "build.ninja", "CTestTestfile.cmake")):
+            seen.add(rel)
+            found.append(rel)
+    return found
+
+
+def run_testsuite_timing(src_dir, env, test_cmd=None, lib_root_override=None, repeats=2, extra_env=None, warmup=True):
+    """Run upstream testsuite (with untimed warmup so test compilation never pollutes timing). Returns (ok, median_s)."""
+    cmd = test_cmd or ["dh_auto_test"]
     test_env = env.copy()
     if extra_env:
         test_env.update(extra_env)
@@ -839,17 +859,45 @@ def run_testsuite_timing(src_dir, env, lib_root_override=None, repeats=2, extra_
         ov = build_env_for_root(lib_root_override)
         if "LD_LIBRARY_PATH" in ov:
             test_env["LD_LIBRARY_PATH"] = ov["LD_LIBRARY_PATH"]
+    if warmup:
+        rc, _ = run_cmd(cmd, cwd=src_dir, env=test_env, timeout=120)
+        if rc != 0:
+            return False, None
     times = []
     for _ in range(repeats):
         t0 = time.perf_counter()
-        rc, _ = run_cmd(["dh_auto_test"], cwd=src_dir, env=test_env, timeout=90)
+        rc, _ = run_cmd(cmd, cwd=src_dir, env=test_env, timeout=90)
         dt = time.perf_counter() - t0
         if rc != 0:
             return False, None
         times.append(dt)
-        if dt > 30:
+        if dt > 25:
             break
     return True, round(statistics.median(times), 4)
+
+
+def detect_working_testsuite(src_dir, env):
+    """Probe dh_auto_test (root and detected out-of-tree builddirs). Leaves src_dir warmed up on success."""
+    cmds = [["dh_auto_test"]]
+    for rel_bd in find_out_of_tree_builddirs(src_dir):
+        cmds.append(["dh_auto_test", f"--builddirectory={rel_bd}"])
+    for cmd in cmds:
+        test_env = env.copy()
+        test_env["DEB_BUILD_OPTIONS"] = f"parallel={os.cpu_count() or 4}"
+        test_env.pop("DEB_BUILD_PROFILES", None)
+        # Untimed warmup (compiles check_PROGRAMS if needed)
+        t0 = time.perf_counter()
+        rc, _ = run_cmd(cmd, cwd=src_dir, env=test_env, timeout=120)
+        w_dt = time.perf_counter() - t0
+        if rc != 0 or w_dt < 0.15:
+            continue
+        # Verify post-warmup execution time is actually meaningful (>= 0.15s)
+        t1 = time.perf_counter()
+        rc2, _ = run_cmd(cmd, cwd=src_dir, env=test_env, timeout=90)
+        e_dt = time.perf_counter() - t1
+        if rc2 == 0 and e_dt >= 0.15:
+            return cmd, round(e_dt, 4)
+    return None, None
 
 
 def autotune_package(pkg, work_root):
@@ -1006,38 +1054,48 @@ def autotune_package(pkg, work_root):
             first_check_custom = False
             break
 
-    # Tier 2: Try upstream dh_auto_test if no custom benchmark exists
-    testsuite_works = False
+    # Tier 2: Try upstream dh_auto_test (root + out-of-tree builddirs) if no custom benchmark exists
+    testsuite_cmd = None
     if first_check_custom is False and built_artifacts and pkg not in SKIP_PGO_PKGS:
         first_vid = next(iter(built_artifacts))
         _, first_res = built_artifacts[first_vid]
-        ts_ok, ts_med = run_testsuite_timing(first_res["src_dir"], first_res["env"], repeats=1)
-        if ts_ok and ts_med is not None and ts_med >= 0.15:
-            testsuite_works = True
+        testsuite_cmd, probe_med = detect_working_testsuite(first_res["src_dir"], first_res["env"])
+        if testsuite_cmd and probe_med is not None:
             method = "testsuite"
-            # Also time stock & current LMDE libraries via LD_LIBRARY_PATH if available
+            log(f"  🧪 Detected testsuite: {' '.join(testsuite_cmd)} (probe={probe_med}s)")
+            # Also time stock & current LMDE libraries via LD_LIBRARY_PATH (first_res is already warmed up!)
             if stock_root and "0_stock" in candidates_out:
-                s_ok, s_med = run_testsuite_timing(first_res["src_dir"], first_res["env"], lib_root_override=stock_root, repeats=2)
+                s_ok, s_med = run_testsuite_timing(
+                    first_res["src_dir"], first_res["env"], test_cmd=testsuite_cmd,
+                    lib_root_override=stock_root, repeats=2, warmup=False,
+                )
                 if s_ok and s_med is not None:
                     candidates_out["0_stock"]["median_s"] = s_med
                     candidates_out["0_stock"]["detail"] = "testsuite-ld-override"
                     log(f"  ⏱️ 0_stock (testsuite): median={s_med}s")
             if current_root and "0_current" in candidates_out:
-                c_ok, c_med = run_testsuite_timing(first_res["src_dir"], first_res["env"], lib_root_override=current_root, repeats=2)
+                c_ok, c_med = run_testsuite_timing(
+                    first_res["src_dir"], first_res["env"], test_cmd=testsuite_cmd,
+                    lib_root_override=current_root, repeats=2, warmup=False,
+                )
                 if c_ok and c_med is not None:
                     candidates_out["0_current"]["median_s"] = c_med
                     candidates_out["0_current"]["detail"] = "testsuite-ld-override"
                     log(f"  ⏱️ 0_current (testsuite): median={c_med}s")
 
             for vid, (spec, res) in built_artifacts.items():
-                t_ok, t_med = run_testsuite_timing(res["src_dir"], res["env"], repeats=2)
+                # Warm up every fresh candidate src_dir so test compilation NEVER pollutes timing!
+                t_ok, t_med = run_testsuite_timing(
+                    res["src_dir"], res["env"], test_cmd=testsuite_cmd,
+                    repeats=2, warmup=(vid != first_vid),
+                )
                 candidates_out[vid] = {
                     **spec,
                     "ok": t_ok,
                     "build_s": res["build_s"],
                     "text_kb": res["text_kb"],
                     "median_s": t_med,
-                    "detail": "dh_auto_test",
+                    "detail": " ".join(testsuite_cmd),
                 }
                 log(f"  ⏱️ {vid} (testsuite): median={t_med}s text={res['text_kb']}KB ok={t_ok}")
 
@@ -1067,7 +1125,7 @@ def autotune_package(pkg, work_root):
             if method == "custom-bench":
                 _, g_ok, _, _ = run_custom_benchmark(pkg, gen_res["root_dir"], work_dir, repeats=1)
             else:
-                g_ok, _ = run_testsuite_timing(gen_res["src_dir"], gen_res["env"], repeats=1)
+                g_ok, _ = run_testsuite_timing(gen_res["src_dir"], gen_res["env"], test_cmd=testsuite_cmd, repeats=1, warmup=False)
             gcda_files = glob.glob(os.path.join(pgo_dir, "**", "*.gcda"), recursive=True)
             if g_ok and gcda_files:
                 use_res = build_variant(pkg, src_dir, pgo_spec, work_dir, pgo_dir=pgo_dir, pgo_mode="use")
@@ -1075,8 +1133,8 @@ def autotune_package(pkg, work_root):
                     if method == "custom-bench":
                         _, p_ok, p_med, p_det = run_custom_benchmark(pkg, use_res["root_dir"], work_dir)
                     else:
-                        p_ok, p_med = run_testsuite_timing(use_res["src_dir"], use_res["env"], repeats=2)
-                        p_det = "dh_auto_test"
+                        p_ok, p_med = run_testsuite_timing(use_res["src_dir"], use_res["env"], test_cmd=testsuite_cmd, repeats=2, warmup=True)
+                        p_det = " ".join(testsuite_cmd or ["dh_auto_test"])
                     candidates_out[pgo_spec["id"]] = {
                         "id": pgo_spec["id"],
                         "compiler": pgo_spec["compiler"],
@@ -1107,7 +1165,7 @@ def autotune_package(pkg, work_root):
             if method == "custom-bench":
                 _, c_ok, _, _ = run_custom_benchmark(pkg, cgen_res["root_dir"], work_dir, repeats=1, extra_env=prof_env)
             else:
-                c_ok, _ = run_testsuite_timing(cgen_res["src_dir"], cgen_res["env"], repeats=1, extra_env=prof_env)
+                c_ok, _ = run_testsuite_timing(cgen_res["src_dir"], cgen_res["env"], test_cmd=testsuite_cmd, repeats=1, extra_env=prof_env, warmup=False)
             profraw_files = glob.glob(os.path.join(pgo_clang_dir, "**", "*.profraw"), recursive=True)
             if c_ok and profraw_files:
                 merged_prof = os.path.join(pgo_clang_dir, "merged.profdata")
@@ -1118,8 +1176,8 @@ def autotune_package(pkg, work_root):
                         if method == "custom-bench":
                             _, cp_ok, cp_med, cp_det = run_custom_benchmark(pkg, cuse_res["root_dir"], work_dir)
                         else:
-                            cp_ok, cp_med = run_testsuite_timing(cuse_res["src_dir"], cuse_res["env"], repeats=2)
-                            cp_det = "dh_auto_test"
+                            cp_ok, cp_med = run_testsuite_timing(cuse_res["src_dir"], cuse_res["env"], test_cmd=testsuite_cmd, repeats=2, warmup=True)
+                            cp_det = " ".join(testsuite_cmd or ["dh_auto_test"])
                         candidates_out[cpgo_spec["id"]] = {
                             "id": cpgo_spec["id"],
                             "compiler": cpgo_spec["compiler"],
