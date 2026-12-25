@@ -330,18 +330,25 @@ def download_stock_binaries(binary_pkgs, work_dir):
         if any(bp.endswith(suf) for suf in ("-dev", "-doc", "-docs", "-dbg", "-dbgsym", "-examples", "-udeb", "-common", "-data", "-l10n")):
             continue
         # Query candidate version from Debian / Pi OS only (exclude any +pi5)
-        rc, pol = run_cmd(["apt-cache", "policy", bp], timeout=15)
+        env_c = os.environ.copy()
+        env_c["LC_ALL"] = "C"
+        rc, pol = run_cmd(["apt-cache", "policy", bp], env=env_c, timeout=15)
         if rc != 0:
             continue
         stock_ver = None
         lines = pol.splitlines()
+        in_table = False
         for idx, line in enumerate(lines):
-            m = re.match(r"^\s*(?:\*\*\*)?\s+(\S+)\s+\d+", line)
+            if "Version table:" in line:
+                in_table = True
+                continue
+            if not in_table:
+                continue
+            m = re.match(r"^\s*(?:\*\*\*)?\s+(\S+)\s+\d+\s*$", line)
             if m:
                 v = m.group(1)
                 if "+pi5" in v:
                     continue
-                # Verify origin on following line(s) is Debian / Pi OS (not linuxmint/gamingtux)
                 origin_ok = True
                 if idx + 1 < len(lines):
                     nxt = lines[idx + 1]
