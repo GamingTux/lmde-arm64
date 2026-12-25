@@ -1,14 +1,22 @@
-name: Autotune Pi 5 Compiler Profiles (Package-by-Package Worker)
+name: Autotune Pi 5 Compiler Profiles (10x Parallel Sharded Workers)
 
 on:
   workflow_dispatch:
     inputs:
+      shard:
+        description: 'Worker-Shard (1..total_shards, oder "all" um alle Shards parallel zu starten)'
+        required: false
+        default: 'all'
+      total_shards:
+        description: 'Gesamtanzahl paralleler Worker (Standard: 10)'
+        required: false
+        default: '10'
       max_packages:
-        description: 'Maximale Pakete pro Lauf (Standard: 6)'
+        description: 'Maximale Pakete pro Batch pro Worker (Standard: 6)'
         required: false
         default: '6'
       max_seconds:
-        description: 'Zeitbudget pro Lauf in Sekunden (Standard: 2400 = 40 Min.)'
+        description: 'Zeitbudget pro Batch in Sekunden (Standard: 2400 = 40 Min.)'
         required: false
         default: '2400'
       only_packages:
@@ -21,17 +29,17 @@ on:
         type: boolean
         default: false
       auto_continue:
-        description: 'Automatisch Folgelauf starten, bis alle Pakete fertig sind?'
+        description: 'Automatisch Folgelauf je Shard starten, bis alle Pakete fertig sind?'
         required: false
         type: boolean
         default: true
   schedule:
-    # Sicherheitsnetz alle 2 Stunden: nimmt die Kette wieder auf, falls ein Folgelauf abgebrochen ist;
+    # Sicherheitsnetz alle 2 Stunden: weckt nur noch nicht fertige Shards wieder auf;
     # beendet sich in wenigen Sekunden, sobald alle Pakete fertig sind oder STOP_AUTOTUNE existiert.
     - cron: '17 */2 * * *'
 
 concurrency:
-  group: lmde-autotune-worker
+  group: lmde-autotune-shard-${{ inputs.shard || 'cron' }}
   cancel-in-progress: false
 
 permissions:
@@ -39,7 +47,85 @@ permissions:
   actions: write
 
 jobs:
+  # Leichtgewichtiger Dispatcher für cron oder shard="all" (startet alle offenen Shards 1..10 parallel)
+  dispatch:
+    if: github.event_name == 'schedule' || inputs.shard == 'all'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - name: Checkout main repository
+        uses: actions/checkout@v4
+
+      - name: Dispatch unfinished parallel worker shards
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TOTAL_SHARDS="${{ inputs.total_shards || '10' }}"
+          MAX_PKGS="${{ inputs.max_packages || '6' }}"
+          MAX_SECS="${{ inputs.max_seconds || '2400' }}"
+          AUTO_CONT="${{ inputs.auto_continue || 'true' }}"
+          RETEST="${{ inputs.retest || 'false' }}"
+
+          git config --global --add safe.directory '*'
+          if git clone --depth 1 --branch autotune "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${GITHUB_WORKSPACE}/autotune-state" 2>/dev/null; then
+            echo "✅ Bestehenden autotune-Branch geladen."
+          else
+            echo "🌱 Initialisiere sauberen autotune-Branch vor dem Parallel-Start..."
+            mkdir -p "${GITHUB_WORKSPACE}/autotune-state/shards"
+            git -C "${GITHUB_WORKSPACE}/autotune-state" init -b autotune
+            git -C "${GITHUB_WORKSPACE}/autotune-state" remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            git -C "${GITHUB_WORKSPACE}/autotune-state" config user.name "github-actions[bot]"
+            git -C "${GITHUB_WORKSPACE}/autotune-state" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            touch "${GITHUB_WORKSPACE}/autotune-state/shards/.gitkeep"
+            git -C "${GITHUB_WORKSPACE}/autotune-state" add shards/.gitkeep
+            git -C "${GITHUB_WORKSPACE}/autotune-state" commit -m "chore(autotune): initialize clean sharded autotune branch"
+            git -C "${GITHUB_WORKSPACE}/autotune-state" push -u origin autotune
+          fi
+
+          if [[ -f "${GITHUB_WORKSPACE}/autotune-state/STOP_AUTOTUNE" && "${{ github.event_name }}" == "schedule" ]]; then
+            echo "🛑 STOP_AUTOTUNE aktiv – geplanter Lauf wird übersprungen."
+            exit 0
+          fi
+
+          SHARDS_TO_RUN=$(python3 - << PYEOF
+          import glob, json, os
+          pkgs = [l.strip() for l in open("packages.txt") if l.strip() and not l.strip().startswith("#")]
+          total_shards = int("${TOTAL_SHARDS}")
+          retest = "${RETEST}" == "true"
+          done = set()
+          for sf in glob.glob("autotune-state/shards/shard-*.json"):
+              try:
+                  done.update(json.load(open(sf)).get("packages", {}).keys())
+              except Exception:
+                  pass
+          open_shards = []
+          for s in range(1, total_shards + 1):
+              s_pkgs = [p for i, p in enumerate(pkgs) if (i % total_shards) == (s - 1)]
+              rem = len(s_pkgs) if retest else sum(1 for p in s_pkgs if p not in done)
+              if rem > 0:
+                  open_shards.append(str(s))
+          print(" ".join(open_shards))
+          PYEOF
+          )
+
+          if [[ -z "$SHARDS_TO_RUN" ]]; then
+            echo "🎉 Alle Shards (1..${TOTAL_SHARDS}) sind vollständig fertig! Nichts mehr zu tun."
+            exit 0
+          fi
+
+          echo "🚀 Starte parallele Worker-Shards: ${SHARDS_TO_RUN} (von ${TOTAL_SHARDS})"
+          for s in $SHARDS_TO_RUN; do
+            curl -sf -X POST \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/autotune.yml/dispatches" \
+              -d "{\"ref\":\"main\",\"inputs\":{\"shard\":\"${s}\",\"total_shards\":\"${TOTAL_SHARDS}\",\"max_packages\":\"${MAX_PKGS}\",\"max_seconds\":\"${MAX_SECS}\",\"retest\":\"${RETEST}\",\"auto_continue\":\"${AUTO_CONT}\"}}"
+            echo "  ✅ Shard ${s}/${TOTAL_SHARDS} gestartet."
+            sleep 1
+          done
+
   autotune:
+    if: github.event_name == 'workflow_dispatch' && inputs.shard != 'all'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 120
     container:
@@ -57,16 +143,16 @@ jobs:
       - name: Checkout main repository
         uses: actions/checkout@v4
 
-      - name: Fetch autotune state branch (or initialize)
+      - name: Fetch autotune state branch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global --add safe.directory '*'
-          if git clone --depth 1 --branch autotune "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${GITHUB_WORKSPACE}/autotune-state" 2>/dev/null; then
+          if git clone --depth 5 --branch autotune "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${GITHUB_WORKSPACE}/autotune-state" 2>/dev/null; then
             echo "✅ Bestehenden autotune-Branch geladen."
           else
             echo "🌱 Initialisiere neuen Orphan-Branch autotune..."
-            mkdir -p "${GITHUB_WORKSPACE}/autotune-state"
+            mkdir -p "${GITHUB_WORKSPACE}/autotune-state/shards"
             git -C "${GITHUB_WORKSPACE}/autotune-state" init -b autotune
             git -C "${GITHUB_WORKSPACE}/autotune-state" remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           fi
@@ -74,29 +160,30 @@ jobs:
           git -C "${GITHUB_WORKSPACE}/autotune-state" config user.name "github-actions[bot]"
           git -C "${GITHUB_WORKSPACE}/autotune-state" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          if [[ -f "${GITHUB_WORKSPACE}/autotune-state/STOP_AUTOTUNE" && "${{ github.event_name }}" == "schedule" ]]; then
-            echo "🛑 STOP_AUTOTUNE aktiv – geplanter Lauf wird übersprungen."
-            echo "SKIP_RUN=1" >> "$GITHUB_ENV"
-          fi
-
-      - name: Check if work remains before installing build tools
-        if: env.SKIP_RUN != '1'
+      - name: Check if work remains for this shard before installing build tools
         run: |
           python3 - << 'PYEOF'
-          import json, os
+          import glob, json, os
           pkgs = [l.strip() for l in open("packages.txt") if l.strip() and not l.strip().startswith("#")]
-          res_file = "autotune-state/autotune-results.json"
-          done = set(json.load(open(res_file)).get("packages", {}).keys()) if os.path.exists(res_file) else set()
+          shard = int("${{ inputs.shard || '1' }}")
+          total_shards = int("${{ inputs.total_shards || '10' }}")
           only = "${{ inputs.only_packages }}".strip()
           retest = "${{ inputs.retest }}" == "true"
-          remaining = len(pkgs) if (only or retest) else sum(1 for p in pkgs if p not in done)
-          print(f"Fortschritt: {len(done)}/{len(pkgs)} fertig, {remaining} offen.")
+          done = set()
+          for sf in glob.glob("autotune-state/shards/shard-*.json"):
+              try:
+                  done.update(json.load(open(sf)).get("packages", {}).keys())
+              except Exception:
+                  pass
+          s_pkgs = [p for i, p in enumerate(pkgs) if (i % total_shards) == (shard - 1)]
+          remaining = len(only.split(",")) if only else (len(s_pkgs) if retest else sum(1 for p in s_pkgs if p not in done))
+          print(f"[Shard {shard}/{total_shards}] Gesamt: {len(done)}/{len(pkgs)} fertig | Dieser Shard: {remaining}/{len(s_pkgs)} offen.")
           if remaining == 0:
               with open(os.environ["GITHUB_ENV"], "a") as f:
-                  f.write("SKIP_RUN=1\nAUTOTUNE_REMAINING=0\n")
+                  f.write("SKIP_RUN=1\nAUTOTUNE_SHARD_REMAINING=0\n")
           PYEOF
 
-      - name: Install GCC, Clang, LLD & benchmark tools
+      - name: Install GCC 14, Clang 22, LLD 22, LLVM 22 & benchmark tools
         if: env.SKIP_RUN != '1'
         run: |
           export DEBIAN_FRONTEND=noninteractive
@@ -181,7 +268,7 @@ jobs:
           EOF
           apt-get update
 
-      - name: Run autotune batch worker
+      - name: Run autotune shard worker
         if: env.SKIP_RUN != '1'
         run: |
           chmod +x ./autotune-worker.py
@@ -195,30 +282,22 @@ jobs:
           python3 ./autotune-worker.py \
             --packages-file ./packages.txt \
             --results-dir ./autotune-state \
+            --shard "${{ inputs.shard || '1' }}" \
+            --total-shards "${{ inputs.total_shards || '10' }}" \
             --max-packages "${{ inputs.max_packages || '6' }}" \
             --max-seconds "${{ inputs.max_seconds || '2400' }}" \
             --push-each \
             "${EXTRA_ARGS[@]}"
 
-      - name: Commit & push progress to autotune branch
-        if: always() && env.SKIP_RUN != '1' && hashFiles('autotune-state/autotune-results.json') != ''
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Write Job Summary
+        if: always() && env.SKIP_RUN != '1'
         run: |
-          cd ./autotune-state
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add autotune-results.json package-profiles.conf AUTOTUNE_REPORT.md
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(autotune): progress ${AUTOTUNE_DONE:-?}/${AUTOTUNE_TOTAL:-?} (+${AUTOTUNE_PROCESSED:-0} packages)"
-            git push origin HEAD:autotune
-          fi
-          if [[ -f AUTOTUNE_REPORT.md ]]; then
-            head -n 80 AUTOTUNE_REPORT.md >> "$GITHUB_STEP_SUMMARY"
+          if [[ -f ./autotune-state/AUTOTUNE_REPORT.md ]]; then
+            head -n 80 ./autotune-state/AUTOTUNE_REPORT.md >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Chain next autotune batch if packages remain
-        if: always() && env.SKIP_RUN != '1' && env.AUTOTUNE_REMAINING != '0' && env.AUTOTUNE_REMAINING != '' && inputs.only_packages == ''
+      - name: Chain next batch for this shard if packages remain
+        if: always() && env.SKIP_RUN != '1' && env.AUTOTUNE_SHARD_REMAINING != '0' && env.AUTOTUNE_SHARD_REMAINING != '' && inputs.only_packages == ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -226,9 +305,13 @@ jobs:
             echo "⏹️ Auto-Continue deaktiviert oder STOP_AUTOTUNE vorhanden."
             exit 0
           fi
-          echo "🔄 Noch ${AUTOTUNE_REMAINING} Pakete offen – starte automatisch den nächsten Autotune-Batch..."
+          SHARD="${{ inputs.shard || '1' }}"
+          TOTAL_SHARDS="${{ inputs.total_shards || '10' }}"
+          MAX_PKGS="${{ inputs.max_packages || '6' }}"
+          MAX_SECS="${{ inputs.max_seconds || '2400' }}"
+          echo "🔄 [Shard ${SHARD}/${TOTAL_SHARDS}] Noch ${AUTOTUNE_SHARD_REMAINING} Pakete in diesem Shard offen – starte Folgelauf..."
           curl -sf -X POST \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer ${GH_TOKEN}" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/autotune.yml/dispatches" \
-            -d '{"ref":"main","inputs":{"max_packages":"6","max_seconds":"2400","auto_continue":"true"}}' || true
+            -d "{\"ref\":\"main\",\"inputs\":{\"shard\":\"${SHARD}\",\"total_shards\":\"${TOTAL_SHARDS}\",\"max_packages\":\"${MAX_PKGS}\",\"max_seconds\":\"${MAX_SECS}\",\"auto_continue\":\"true\"}}" || true

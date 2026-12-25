@@ -22,6 +22,7 @@ import datetime
 import glob
 import json
 import os
+import random
 import re
 import shutil
 import statistics
@@ -150,10 +151,42 @@ def load_results(results_path):
     if os.path.exists(results_path):
         with open(results_path, "r", encoding="utf-8") as f:
             return json.load(f)
-    return {"schema_version": 1, "updated_utc": "", "packages": {}}
+    return {"schema_version": 2, "updated_utc": "", "packages": {}}
 
 
-def save_all_outputs(results, results_path, profiles_path, report_path, all_packages):
+def shard_file_path(results_dir, shard):
+    return os.path.join(results_dir, "shards", f"shard-{shard:02d}.json")
+
+
+def load_merged_results(results_dir):
+    """Merge all shards/shard-*.json files cleanly into one unified results dictionary."""
+    merged = {"schema_version": 2, "updated_utc": "", "packages": {}, "shard_counts": {}}
+    shards_dir = os.path.join(results_dir, "shards")
+    shard_files = sorted(glob.glob(os.path.join(shards_dir, "shard-*.json"))) if os.path.isdir(shards_dir) else []
+    if shard_files:
+        for sf in shard_files:
+            try:
+                with open(sf, "r", encoding="utf-8") as f:
+                    sd = json.load(f)
+            except Exception:
+                continue
+            s_id = os.path.basename(sf).replace("shard-", "").replace(".json", "")
+            pkgs = sd.get("packages", {})
+            merged["packages"].update(pkgs)
+            merged["shard_counts"][s_id] = len(pkgs)
+            if sd.get("gcc_version"):
+                merged["gcc_version"] = sd["gcc_version"]
+            if sd.get("clang_version"):
+                merged["clang_version"] = sd["clang_version"]
+    else:
+        legacy = os.path.join(results_dir, "autotune-results.json")
+        if os.path.exists(legacy):
+            merged = load_results(legacy)
+            merged.setdefault("shard_counts", {})
+    return merged
+
+
+def save_all_outputs(results, results_path, profiles_path, report_path, all_packages, total_shards=10):
     results["updated_utc"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     os.makedirs(os.path.dirname(os.path.abspath(results_path)), exist_ok=True)
     with open(results_path, "w", encoding="utf-8") as f:
@@ -197,12 +230,26 @@ def save_all_outputs(results, results_path, profiles_path, report_path, all_pack
     review_stock = [p for p in all_packages if p in tested and tested[p].get("recommendation") == "review_drop_stock"]
     failed = [p for p in all_packages if p in tested and tested[p].get("recommendation") == "failed"]
 
+    shard_counts = results.get("shard_counts") or {}
+    shard_summary = ""
+    if shard_counts:
+        parts = []
+        for s_idx in range(1, total_shards + 1):
+            s_key = f"{s_idx:02d}"
+            s_tot = sum(1 for i in range(len(all_packages)) if (i % total_shards) == (s_idx - 1))
+            parts.append(f"S{s_idx}:{shard_counts.get(s_key, 0)}/{s_tot}")
+        shard_summary = " · ".join(parts)
+
     md = [
         "# LMDE 7 ARM64 (Pi 5) — Autotune Performance Report",
         "",
         f"- **Updated:** {results['updated_utc']}",
         f"- **Toolchain:** GCC `{results.get('gcc_version', 'gcc-14')}` · Clang `{results.get('clang_version', 'clang')}`",
         f"- **Progress:** **{done_count} / {total_count}** packages tested ({(done_count/max(total_count,1))*100:.1f}%)",
+    ]
+    if shard_summary:
+        md.append(f"- **Workers ({total_shards} parallel shards):** `{shard_summary}`")
+    md += [
         f"- **Keep (provably faster than Stock ≥ +3%):** {len(keep_faster)}",
         f"- **Keep (mandatory Mint/LMDE ARM64):** {len(keep_mint)}",
         f"- **Candidate to DROP (Stock is equal or faster):** {len(drop_stock)}",
@@ -1266,21 +1313,75 @@ def autotune_package(pkg, work_root):
     }
 
 
-def push_state(results_dir, pkg, done, total):
-    """Commit and push incremental single-package progress to the autotune branch."""
-    if not os.path.isdir(os.path.join(results_dir, ".git")):
-        return
-    run_cmd(["git", "add", "autotune-results.json", "package-profiles.conf", "AUTOTUNE_REPORT.md"], cwd=results_dir, timeout=30)
-    rc, _ = run_cmd(["git", "diff", "--cached", "--quiet"], cwd=results_dir, timeout=15)
-    if rc != 0:
-        msg = f"chore(autotune): {pkg} ({done}/{total})"
+def sync_and_push_shard(results_dir, shard, total_shards, local_shard_pkgs, all_packages, pkg_label, gcc_ver, clang_ver, push=True):
+    """
+    Atomically write this shard's exclusive JSON, merge all shards, regenerate unified
+    report/profiles/JSON, and push to branch autotune with fetch-reset-retry (zero merge conflicts!).
+    """
+    results_path = os.path.join(results_dir, "autotune-results.json")
+    profiles_path = os.path.join(results_dir, "package-profiles.conf")
+    report_path = os.path.join(results_dir, "AUTOTUNE_REPORT.md")
+    is_git = push and os.path.isdir(os.path.join(results_dir, ".git"))
+    max_attempts = 12 if is_git else 1
+
+    merged_done = 0
+    for attempt in range(1, max_attempts + 1):
+        if is_git:
+            rc_f, _ = run_cmd(["git", "fetch", "--depth", "1", "origin", "autotune"], cwd=results_dir, timeout=45)
+            if rc_f == 0:
+                run_cmd(["git", "reset", "--hard", "FETCH_HEAD"], cwd=results_dir, timeout=30)
+
+        # Write ONLY our shard's exclusive file (overlaying our in-memory results onto any prior shard entries)
+        sf_path = shard_file_path(results_dir, shard)
+        os.makedirs(os.path.dirname(sf_path), exist_ok=True)
+        existing_sf = load_results(sf_path)
+        shard_pkgs = dict(existing_sf.get("packages", {}))
+        shard_pkgs.update(local_shard_pkgs)
+        shard_payload = {
+            "schema_version": 2,
+            "shard": shard,
+            "total_shards": total_shards,
+            "updated_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+            "gcc_version": gcc_ver,
+            "clang_version": clang_ver,
+            "packages": shard_pkgs,
+        }
+        with open(sf_path, "w", encoding="utf-8") as f:
+            json.dump(shard_payload, f, indent=2, sort_keys=True)
+
+        # Merge ALL shards and regenerate unified outputs
+        merged = load_merged_results(results_dir)
+        merged["gcc_version"] = gcc_ver
+        merged["clang_version"] = clang_ver
+        save_all_outputs(merged, results_path, profiles_path, report_path, all_packages, total_shards=total_shards)
+        merged_done = sum(1 for p in all_packages if p in merged.get("packages", {}))
+
+        if not is_git:
+            return True, merged_done
+
+        run_cmd(["git", "add", "shards", "autotune-results.json", "package-profiles.conf", "AUTOTUNE_REPORT.md"], cwd=results_dir, timeout=30)
+        rc_d, _ = run_cmd(["git", "diff", "--cached", "--quiet"], cwd=results_dir, timeout=15)
+        if rc_d == 0:
+            return True, merged_done
+
+        msg = f"chore(autotune): [S{shard}/{total_shards}] {pkg_label} ({merged_done}/{len(all_packages)})"
         c_rc, c_out = run_cmd(["git", "commit", "-m", msg], cwd=results_dir, timeout=30)
-        if c_rc == 0:
-            p_rc, p_out = run_cmd(["git", "push", "origin", "HEAD:autotune"], cwd=results_dir, timeout=60)
-            if p_rc == 0:
-                log(f"  ☁️ Live-pushed {pkg} ({done}/{total}) to branch autotune")
-            else:
-                log(f"  ⚠️ Live-push warning for {pkg}: {p_out[-200:]}")
+        if c_rc != 0:
+            log(f"  ⚠️ [S{shard}] commit warning: {c_out[-160:]}")
+            time.sleep(random.uniform(0.5, 2.0))
+            continue
+
+        p_rc, p_out = run_cmd(["git", "push", "origin", "HEAD:autotune"], cwd=results_dir, timeout=60)
+        if p_rc == 0:
+            log(f"  ☁️ [S{shard}/{total_shards}] Live-pushed {pkg_label} ({merged_done}/{len(all_packages)}) [attempt {attempt}]")
+            return True, merged_done
+
+        backoff = random.uniform(0.7, 3.0)
+        log(f"  🔄 [S{shard}/{total_shards}] Push race (attempt {attempt}/{max_attempts}), retrying in {backoff:.1f}s...")
+        time.sleep(backoff)
+
+    log(f"  ⚠️ [S{shard}/{total_shards}] Could not push {pkg_label} after {max_attempts} attempts (kept in memory for next push)")
+    return False, merged_done
 
 
 def main():
@@ -1288,60 +1389,101 @@ def main():
     parser.add_argument("--packages-file", default="packages.txt")
     parser.add_argument("--results-dir", default="./autotune-state")
     parser.add_argument("--max-seconds", type=int, default=2400, help="Soft batch time budget (default 40m)")
-    parser.add_argument("--max-packages", type=int, default=8, help="Max packages per batch run")
+    parser.add_argument("--max-packages", type=int, default=6, help="Max packages per batch run")
+    parser.add_argument("--shard", type=int, default=1, help="1-based worker shard index (default 1)")
+    parser.add_argument("--total-shards", type=int, default=1, help="Total parallel worker shards (default 1)")
     parser.add_argument("--only", default="", help="Comma-separated package subset to test/retest")
     parser.add_argument("--retest", action="store_true", help="Re-run packages even if already in results")
     parser.add_argument("--push-each", action="store_true", help="Git commit & push to autotune branch after every package")
     args = parser.parse_args()
 
+    if args.total_shards < 1 or args.shard < 1 or args.shard > args.total_shards:
+        log(f"❌ Invalid shard parameters: shard={args.shard}, total_shards={args.total_shards}")
+        return 2
+
     all_packages = read_packages(args.packages_file)
-    results_path = os.path.join(args.results_dir, "autotune-results.json")
-    profiles_path = os.path.join(args.results_dir, "package-profiles.conf")
-    report_path = os.path.join(args.results_dir, "AUTOTUNE_REPORT.md")
-    results = load_results(results_path)
-    results["gcc_version"] = detect_gcc_version()
-    results["clang_version"] = detect_clang_version()
-    log(f"🔧 Toolchain: GCC={results['gcc_version']} | Clang={results['clang_version']}")
+    shard_packages = [p for i, p in enumerate(all_packages) if (i % args.total_shards) == (args.shard - 1)]
+
+    gcc_ver = detect_gcc_version()
+    clang_ver = detect_clang_version()
+    log(f"🔧 [Shard {args.shard}/{args.total_shards}] Toolchain: GCC={gcc_ver} | Clang={clang_ver}")
+    log(f"📋 [Shard {args.shard}/{args.total_shards}] Assigned {len(shard_packages)} / {len(all_packages)} packages")
+
+    merged = load_merged_results(args.results_dir)
+    sf_data = load_results(shard_file_path(args.results_dir, args.shard))
+    local_shard_pkgs = dict(sf_data.get("packages", {}))
 
     if args.only:
         queue = [p.strip() for p in args.only.split(",") if p.strip()]
     else:
-        queue = [p for p in all_packages if args.retest or p not in results["packages"]]
+        queue = [p for p in shard_packages if args.retest or p not in merged["packages"]]
 
     if not queue:
-        log("🎉 All packages in packages.txt have been autotuned! Nothing left to do.")
-        save_all_outputs(results, results_path, profiles_path, report_path, all_packages)
+        log(f"🎉 [Shard {args.shard}/{args.total_shards}] All assigned packages are complete!")
+        if args.push_each:
+            sync_and_push_shard(args.results_dir, args.shard, args.total_shards, local_shard_pkgs, all_packages, "sync", gcc_ver, clang_ver, push=True)
+        gh_env = os.environ.get("GITHUB_ENV")
+        if gh_env:
+            total_done = sum(1 for p in all_packages if p in merged["packages"])
+            with open(gh_env, "a", encoding="utf-8") as ef:
+                ef.write("AUTOTUNE_PROCESSED=0\n")
+                ef.write(f"AUTOTUNE_SHARD={args.shard}\n")
+                ef.write(f"AUTOTUNE_TOTAL_SHARDS={args.total_shards}\n")
+                ef.write("AUTOTUNE_SHARD_REMAINING=0\n")
+                ef.write(f"AUTOTUNE_REMAINING={len(all_packages) - total_done}\n")
+                ef.write(f"AUTOTUNE_DONE={total_done}\n")
+                ef.write(f"AUTOTUNE_TOTAL={len(all_packages)}\n")
         return 0
 
-    work_root = tempfile.mkdtemp(prefix="lmde-autotune-")
+    work_root = tempfile.mkdtemp(prefix=f"lmde-autotune-s{args.shard}-")
     os.chmod(work_root, 0o755)
     start_ts = time.time()
     processed = 0
+    last_pushed_ok = True
 
     try:
         for pkg in queue:
             elapsed = time.time() - start_ts
             if processed > 0 and (elapsed >= args.max_seconds or processed >= args.max_packages):
-                log(f"⏳ Batch budget reached ({int(elapsed)}s, {processed} pkgs). Stopping cleanly for next run.")
+                log(f"⏳ [Shard {args.shard}/{args.total_shards}] Batch budget reached ({int(elapsed)}s, {processed} pkgs). Stopping cleanly for next run.")
                 break
             res = autotune_package(pkg, work_root)
-            results["packages"][pkg] = res
-            save_all_outputs(results, results_path, profiles_path, report_path, all_packages)
+            local_shard_pkgs[pkg] = res
             processed += 1
-            if args.push_each:
-                push_state(args.results_dir, pkg, len(results["packages"]), len(all_packages))
+            last_pushed_ok, _ = sync_and_push_shard(
+                args.results_dir, args.shard, args.total_shards,
+                local_shard_pkgs, all_packages, pkg, gcc_ver, clang_ver,
+                push=args.push_each,
+            )
     finally:
         shutil.rmtree(work_root, ignore_errors=True)
 
-    remaining = sum(1 for p in all_packages if p not in results["packages"])
-    log(f"✅ Batch complete: processed={processed}, done={len(results['packages'])}/{len(all_packages)}, remaining={remaining}")
+    # Final sync guarantee if the last push had any transient issue
+    if args.push_each and processed > 0 and not last_pushed_ok:
+        sync_and_push_shard(
+            args.results_dir, args.shard, args.total_shards,
+            local_shard_pkgs, all_packages, "batch-final", gcc_ver, clang_ver,
+            push=True,
+        )
+
+    final_merged = load_merged_results(args.results_dir)
+    shard_remaining = sum(1 for p in shard_packages if p not in final_merged["packages"])
+    total_done = sum(1 for p in all_packages if p in final_merged["packages"])
+    total_remaining = len(all_packages) - total_done
+    log(
+        f"✅ [Shard {args.shard}/{args.total_shards}] Batch complete: processed={processed}, "
+        f"shard_remaining={shard_remaining}, total={total_done}/{len(all_packages)}"
+    )
 
     gh_env = os.environ.get("GITHUB_ENV")
     if gh_env:
         with open(gh_env, "a", encoding="utf-8") as ef:
             ef.write(f"AUTOTUNE_PROCESSED={processed}\n")
-            ef.write(f"AUTOTUNE_REMAINING={remaining}\n")
-            ef.write(f"AUTOTUNE_DONE={len(results['packages'])}\n")
+            ef.write(f"AUTOTUNE_SHARD={args.shard}\n")
+            ef.write(f"AUTOTUNE_TOTAL_SHARDS={args.total_shards}\n")
+            ef.write(f"AUTOTUNE_SHARD_REMAINING={shard_remaining}\n")
+            ef.write(f"AUTOTUNE_REMAINING={total_remaining}\n")
+            ef.write(f"AUTOTUNE_DONE={total_done}\n")
             ef.write(f"AUTOTUNE_TOTAL={len(all_packages)}\n")
     return 0
 
