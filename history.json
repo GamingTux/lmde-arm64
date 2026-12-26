@@ -3486,6 +3486,27 @@
       "ts": 1798290471,
       "ver": "0.0~git20240616.560c60d-1",
       "winner": "clang_o2_thinlto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": 2.11,
+        "clang_o3_fulllto": 3.38,
+        "clang_o3_fulllto_pgo_smf": 2.09,
+        "clang_o3_thinlto": 2.4,
+        "gcc_o2_lto": 0.02,
+        "gcc_o2_lto_ipapta": -1.69,
+        "gcc_o2_lto_pgo": -2.97,
+        "gcc_o3_lto": -7.13
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 3.38,
+      "ts": 1798317462,
+      "ver": "0.0~git20240616.560c60d-1",
+      "winner": "clang_o3_fulllto"
     }
   ],
   "pulseaudio": [
