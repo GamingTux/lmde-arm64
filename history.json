@@ -428,6 +428,20 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "gtk+3.0": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798298223,
+      "ver": "1:3.24.49-3+rpt9",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "gzip": [
     {
       "method": "custom-bench",
