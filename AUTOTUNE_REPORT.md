@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:50:56 UTC
+- **Updated:** 2026-12-26 22:50:58 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **597 / 762** packages tested (78.3%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:53 · W3:37 · W4:1 · W5:5 · W6:44 · W7:52 · W8:58 · W9:46 · W10:37`
-- **Currently Building (12 active):** `W1:gtk4 · W3:libayatana-indicator · W6:libxmu · W7:libglib-object-introspection-perl · W8:libjaylink · W9:gdisk · W10:pcre2 · W11:wtmpdb · W12:pangomm2.48 · W13:libbs2b · W14:libcbor · W15:dhcpcd`
-- **Keep (provably faster than Stock ≥ +3%):** 82
+- **Progress:** **598 / 762** packages tested (78.5%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:53 · W3:37 · W4:1 · W5:5 · W6:44 · W7:52 · W8:58 · W9:46 · W10:37 · W11:45 · W12:47 · W13:65 · W14:50 · W15:48`
+- **Currently Building (12 active):** `W1:gtk4 · W2:libglvnd · W3:libayatana-indicator · W6:libxmu · W7:libglib-object-introspection-perl · W8:libjaylink · W9:gdisk · W10:pcre2 · W12:pangomm2.48 · W13:libbs2b · W14:libcbor · W15:dhcpcd`
+- **Keep (provably faster than Stock ≥ +3%):** 83
 - **Keep (mandatory Mint/LMDE ARM64):** 25
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 205
@@ -66,6 +66,7 @@
 | `tar` | `clang_o2_fulllto` | **+5.8%** | +4.0% (2×) | n/a | 57.0114 | 53.677 | 354.1 | testsuite |
 | `snappy` | `gcc_o2_lto_ipapta` | **+5.5%** | +4.0% (2×) | n/a | 3.6646 | 3.4612 | 19.6 | testsuite |
 | `vte2.91` | `gcc_o3_lto` | **+5.4%** | +4.5% (2×) | **+5.4%** | 22.226 | 21.0276 | 906.9 | testsuite |
+| `wtmpdb` | `gcc_o3_lto` | **+5.3%** | - | n/a | 0.4227 | 0.4001 | 20.0 | testsuite |
 | `cifs-utils` | `gcc_o2_pgo` | **+5.2%** | - | n/a | 0.1639 | 0.1553 | 83.6 | testsuite (check_unsplit) |
 | `raptor2` | `clang_o2_pgo_smf` | **+5.2%** | - | n/a | 30.8651 | 29.2492 | 224.0 | testsuite (check_unsplit) |
 | `qpdf` | `clang_o2_thinlto_pgo_smf` | **+5.1%** | +14.1% (2×) | **+4.2%** | 0.1051 | 0.0997 | 1994.4 | custom-bench (custom_split) |
