@@ -3906,6 +3906,87 @@
         "text_kb": 157.9
       }
     },
+    "cracklib2": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 14.1
+        },
+        "clang_o2": {
+          "build_s": 13.3,
+          "error": "r' to parameter of type 'char *'; remove * [-Wint-conversion]\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: *** [debian/rules:58: override_dh_auto_build] Error 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w13-7ktcort1/cracklib2/v_clang_o2/cracklib2-2.9.6'\nmake: *** [debian/rules:157: binary] Error 2",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 13.3,
+          "error": "r' to parameter of type 'char *'; remove * [-Wint-conversion]\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: *** [debian/rules:58: override_dh_auto_build] Error 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w13-7ktcort1/cracklib2/v_clang_o3/cracklib2-2.9.6'\nmake: *** [debian/rules:157: binary] Error 2",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 18.5,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 14.2
+        },
+        "gcc_o3_lto": {
+          "build_s": 18.7,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 16.9
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "recommendation": "review_drop_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "cracklib2",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": null,
+      "tested_ts": 1798320566,
+      "total_build_s": 190.5,
+      "version": "2.9.6-5.2",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": null,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 14.2
+      }
+    },
     "cups": {
       "bench_hash": "",
       "candidates": {
@@ -34386,7 +34467,7 @@
     }
   },
   "schema_version": 4,
-  "updated_utc": "2026-12-26 21:29:26 UTC",
+  "updated_utc": "2026-12-26 21:29:31 UTC",
   "worker_counts": {
     "01": 10,
     "02": 22,
@@ -34400,7 +34481,7 @@
     "10": 23,
     "11": 17,
     "12": 22,
-    "13": 13,
+    "13": 14,
     "14": 15,
     "15": 16
   }
