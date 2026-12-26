@@ -3582,6 +3582,23 @@
       "ts": 1798291724,
       "ver": "0.23.93-8",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": -0.09,
+        "gcc_o3_lto": 3.28,
+        "gcc_o3_lto_ipapta": 2.69,
+        "gcc_o3_lto_pgo": 4.12
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 3.28,
+      "ts": 1798315345,
+      "ver": "0.23.93-8",
+      "winner": "gcc_o3_lto"
     }
   ],
   "zsh": [

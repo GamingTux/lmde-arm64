@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798314563,
-  "claimed_utc": "2026-12-26 19:49:23 UTC",
-  "package": "zbar",
-  "worker": 15
+  "worker": 15,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }

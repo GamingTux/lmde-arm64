@@ -668,10 +668,125 @@
         "split_mf": false,
         "text_kb": 256.1
       }
+    },
+    "zbar": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "testsuite-ld-override",
+          "id": "0_stock",
+          "median_s": 12.9705,
+          "ok": true,
+          "text_kb": 329.0
+        },
+        "clang_o2": {
+          "build_s": 39.5,
+          "error": "\nclang: error: linker command failed with exit code 1 (use -v to see invocation)\ndh_auto_build: error: make -j4 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w15-nybboyc9/zbar/v_clang_o2/zbar-0.23.93'\nmake: *** [debian/rules:38: binary] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 39.9,
+          "error": "\nclang: error: linker command failed with exit code 1 (use -v to see invocation)\ndh_auto_build: error: make -j4 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w15-nybboyc9/zbar/v_clang_o3/zbar-0.23.93'\nmake: *** [debian/rules:38: binary] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 57.9,
+          "compiler": "gcc",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 12.9825,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 299.1
+        },
+        "gcc_o3_lto": {
+          "build_s": 61.5,
+          "compiler": "gcc",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 12.5451,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 384.6
+        },
+        "gcc_o3_lto_ipapta": {
+          "build_s": 59.9,
+          "compiler": "gcc",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o3_lto_ipapta",
+          "ipa_pta": true,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 12.6214,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 384.7
+        },
+        "gcc_o3_lto_pgo": {
+          "build_s": 61.4,
+          "compiler": "gcc",
+          "detail": "pgo(54 gcda) dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o3_lto_pgo",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 12.4358,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "check_unsplit",
+          "split_mf": false,
+          "text_kb": 464.7
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "history_median_speedup_pct": 3.12,
+      "history_runs": 2,
+      "mandatory_arm64": false,
+      "method": "testsuite",
+      "recommendation": "keep_faster",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": 3.28,
+      "source": "zbar",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": 3.28,
+      "tested_ts": 1798315345,
+      "total_build_s": 780.6,
+      "version": "0.23.93-8",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o3_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": 12.5451,
+        "opt": "o3",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 384.6
+      }
     }
   },
   "schema_version": 4,
   "total_workers": 15,
-  "updated_utc": "2026-12-26 19:49:21 UTC",
+  "updated_utc": "2026-12-26 20:02:25 UTC",
   "worker": 15
 }
