@@ -8339,6 +8339,25 @@
       "winner": "gcc_o2_lto_ipapta"
     }
   ],
+  "lz4": [
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": -0.83,
+        "gcc_o2_lto_ipapta": -0.6,
+        "gcc_o2_lto_ipapta_pgo": -0.21,
+        "gcc_o3_lto": -5.4
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": -0.83,
+      "ts": 1798325706,
+      "ver": "1.10.0-4",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "lzo2": [
     {
       "method": "testsuite",

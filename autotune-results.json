@@ -54738,6 +54738,119 @@
         "text_kb": 2253.5
       }
     },
+    "lz4": {
+      "bench_hash": "57f4ce2267cd",
+      "candidates": {
+        "0_stock": {
+          "detail": "split=test runs=[0.515, 0.523, 0.517]",
+          "id": "0_stock",
+          "median_s": 0.5166,
+          "ok": true,
+          "text_kb": 176.2
+        },
+        "clang_o2": {
+          "build_s": 4.6,
+          "error": "dh_dwz: error: dwz -- debian/liblz4-1/usr/lib/aarch64-linux-gnu/liblz4.so.1.10.0 returned exit code 1\ndh_dwz: error: dwz -- debian/lz4/usr/bin/lz4 returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:28: binary] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 4.3,
+          "error": "dh_dwz: error: dwz -- debian/lz4/usr/bin/lz4 returned exit code 1\ndh_dwz: error: dwz -- debian/liblz4-1/usr/lib/aarch64-linux-gnu/liblz4.so.1.10.0 returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:28: binary] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 9.9,
+          "compiler": "gcc",
+          "detail": "split=test runs=[0.501, 0.53, 0.521]",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.5209,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 175.3
+        },
+        "gcc_o2_lto_ipapta": {
+          "build_s": 9.9,
+          "compiler": "gcc",
+          "detail": "split=test runs=[0.501, 0.529, 0.52]",
+          "dsp_math": false,
+          "id": "gcc_o2_lto_ipapta",
+          "ipa_pta": true,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.5197,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 175.4
+        },
+        "gcc_o2_lto_ipapta_pgo": {
+          "build_s": 14.6,
+          "compiler": "gcc",
+          "detail": "pgo(11 gcda) split=test runs=[0.5, 0.527, 0.518]",
+          "dsp_math": false,
+          "id": "gcc_o2_lto_ipapta_pgo",
+          "ipa_pta": true,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.5177,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "custom_split",
+          "split_mf": false,
+          "text_kb": 332.7
+        },
+        "gcc_o3_lto": {
+          "build_s": 10.5,
+          "compiler": "gcc",
+          "detail": "split=test runs=[0.55, 0.545, 0.527]",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.5445,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 175.3
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "custom-bench",
+      "recommendation": "drop_use_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": -0.83,
+      "source": "lz4",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": -0.83,
+      "tested_ts": 1798325706,
+      "total_build_s": 93.8,
+      "version": "1.10.0-4",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": 0.5209,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 175.3
+      }
+    },
     "lzo2": {
       "bench_hash": "",
       "candidates": {
@@ -80996,10 +81109,10 @@
     }
   },
   "schema_version": 4,
-  "updated_utc": "2026-12-26 22:55:02 UTC",
+  "updated_utc": "2026-12-26 22:55:07 UTC",
   "worker_counts": {
     "01": 10,
-    "02": 55,
+    "02": 56,
     "03": 40,
     "04": 1,
     "05": 5,
