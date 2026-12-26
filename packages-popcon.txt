@@ -1,0 +1,24 @@
+# ==============================================================================
+# LMDE 7 ARM64 (Pi 5) — Top-20 beliebte Nachinstallations-Programme (Debian Popcon)
+# ==============================================================================
+
+git
+tmux
+jq
+vim
+neovim
+btop
+zsh
+samba
+nginx
+openvpn
+xrdp
+qbittorrent
+gimp
+imagemagick
+inkscape
+darktable
+vlc
+audacity
+handbrake
+keepassxc
