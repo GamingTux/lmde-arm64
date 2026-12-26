@@ -7571,6 +7571,29 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "netplan.io": [
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -14.85,
+        "clang_o2_thinlto": -7.98,
+        "clang_o2_thinlto_pgo_smf": -12.46,
+        "clang_o3_thinlto": -9.48,
+        "gcc_o2_lto": 0.21,
+        "gcc_o3_lto": 1.47,
+        "gcc_o3_lto_ipapta": -0.26,
+        "gcc_o3_lto_pgo": -16.64
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.21,
+      "ts": 1798324539,
+      "ver": "1.1.2-7+rpt1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "network-manager": [
     {
       "cand_speedups": {},
