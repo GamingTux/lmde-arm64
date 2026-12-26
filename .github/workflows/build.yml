@@ -1,4 +1,4 @@
-name: Build LMDE 7 (gigi) ARM64 Pi5 Repo
+name: Build LMDE 7 (gigi) ARM64 Pi5 Repo (v4 Autotuned + Daily Security Watch)
 
 on:
   workflow_dispatch:
@@ -9,7 +9,10 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: '0 3 * * 1'
+    # Täglicher leichtgewichtiger Sicherheits-Check (03:15 UTC):
+    # Prüft in ~20 Sekunden auf neue trixie-security / Pi-OS / Mint-Updates.
+    # Baut & deployt NUR, wenn mindestens 1 Paket eine neue Upstream-Version hat!
+    - cron: '15 3 * * *'
 
 concurrency:
   group: build-lmde-arm64-repo
@@ -29,26 +32,11 @@ jobs:
       run:
         shell: bash
     steps:
-      - name: Install build tools
+      - name: Install minimal bootstrap tools (git, curl, python3, jq)
         run: |
           export DEBIAN_FRONTEND=noninteractive
           apt-get update
-          apt-get install -y --no-install-recommends \
-            build-essential \
-            devscripts \
-            equivs \
-            apt-utils \
-            wget \
-            curl \
-            gnupg \
-            ca-certificates \
-            git \
-            jq \
-            xz-utils \
-            pkgconf \
-            cmake \
-            python3 \
-            libpam0g-dev
+          apt-get install -y --no-install-recommends git ca-certificates curl python3 jq
 
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -97,7 +85,7 @@ jobs:
           EOF
           apt-get update
 
-      - name: Fetch existing gh-pages repository for delta builds
+      - name: Fetch existing gh-pages repository for delta & security check
         run: |
           if [[ "${{ inputs.force_rebuild }}" == "true" ]]; then
             echo "🔄 Force-Rebuild aktiv: Starte sauberen Neuaufbau ohne bisherigen Paket-Pool..."
@@ -108,7 +96,137 @@ jobs:
             mkdir -p ./repo
           fi
 
+      - name: Fast security & delta pre-check (skip toolchain install if 0 updates on daily cron)
+        run: |
+          if [[ "${{ github.event_name }}" != "schedule" || "${{ inputs.force_rebuild }}" == "true" ]]; then
+            echo "NEED_BUILD=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          python3 - << 'PYEOF'
+          import os, re, subprocess
+
+          pkg_index = "./repo/dists/gigi/main/binary-arm64/Packages"
+          if not os.path.isfile(pkg_index):
+              with open(os.environ["GITHUB_ENV"], "a") as f:
+                  f.write("NEED_BUILD=1\n")
+              raise SystemExit(0)
+
+          # Parse existing source -> set(versions) in gh-pages repo
+          existing = {}
+          for stanza in open(pkg_index, encoding="utf-8", errors="ignore").read().split("\n\n"):
+              p = s = v = ""
+              for line in stanza.splitlines():
+                  if line.startswith("Package: "): p = line[9:].strip()
+                  elif line.startswith("Source: "): s = line[8:].strip().split()[0]
+                  elif line.startswith("Version: "): v = line[9:].strip()
+              if not s: s = p
+              if v:
+                  existing.setdefault(s, set()).add(v)
+                  existing.setdefault(p, set()).add(v)
+
+          pkgs = []
+          for l in open("packages.txt"):
+              l = l.split("#", 1)[0].strip()
+              if l and l not in pkgs:
+                  pkgs.append(l)
+
+          # Batch query apt-cache showsrc
+          out = subprocess.check_output(["apt-cache", "showsrc", *pkgs], text=True, errors="ignore")
+          up = {}
+          for stanza in out.split("\n\n"):
+              sp = sv = ""
+              for line in stanza.splitlines():
+                  if line.startswith("Package: "): sp = line[9:].strip()
+                  elif line.startswith("Version: "): sv = line[9:].strip()
+              if not sp or not sv:
+                  continue
+              if "~bpo" in sv and "rpt" not in sv:
+                  continue
+              if sp not in up:
+                  up[sp] = sv
+              else:
+                  if subprocess.run(["dpkg", "--compare-versions", sv, "gt", up[sp]]).returncode == 0:
+                      up[sp] = sv
+
+          has_profiles = os.path.isfile("package-profiles.conf")
+          pending = []
+          for p in pkgs:
+              q = "mint-info" if (p == "mint-info-gigi" and p not in up) else p
+              uv = up.get(q)
+              if not uv:
+                  pending.append(f"{p}(missing-src)")
+                  continue
+              target = uv + "+0pi5"
+              vers = existing.get(p, set()) | existing.get(q, set())
+              ok_vers = {target, target + "1"}
+              if not has_profiles:
+                  ok_vers.add(uv + "+pi5r2")
+              if not (vers & ok_vers):
+                  pending.append(f"{p}->{target}")
+
+          # Also check local packages/* versions
+          if os.path.isdir("packages"):
+              for d in sorted(os.listdir("packages")):
+                  ctrl = os.path.join("packages", d, "DEBIAN", "control")
+                  if os.path.isfile(ctrl):
+                      pn = pv = ""
+                      for line in open(ctrl):
+                          if line.startswith("Package: "): pn = line[9:].strip()
+                          elif line.startswith("Version: "): pv = line[9:].strip()
+                      if pn and pv and pv not in existing.get(pn, set()):
+                          pending.append(f"{pn}->{pv}")
+
+          if pending:
+              print(f"🔔 {len(pending)} Sicherheits-/Upstream-Updates erkannt: {', '.join(pending[:15])}")
+              with open(os.environ["GITHUB_ENV"], "a") as f:
+                  f.write("NEED_BUILD=1\n")
+          else:
+              print("✅ Alle Pakete sind 100% aktuell — täglicher Security-Check beendet sich ohne Rebuild.")
+              with open(os.environ["GITHUB_ENV"], "a") as f:
+                  f.write("NEED_BUILD=0\n")
+          PYEOF
+
+      - name: Install GCC 14, Clang 22, LLD 22, LLVM 22 & PGO build tools
+        if: env.NEED_BUILD == '1'
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get install -y --no-install-recommends \
+            build-essential \
+            devscripts \
+            equivs \
+            apt-utils \
+            binutils \
+            clang-22 \
+            lld-22 \
+            llvm-22 \
+            libclang-rt-22-dev \
+            wget \
+            gnupg \
+            xz-utils \
+            pkgconf \
+            cmake \
+            ffmpeg \
+            libpam0g-dev \
+            libncurses6 \
+            fonts-dejavu-core
+
+          # Header/Libs für C-Harness PGO-Training (zlib, cairo, freetype, glib, fftw3, soxr, imagequant)
+          for p in zlib1g-dev libcairo2-dev libfreetype-dev libglib2.0-dev libsoxr-dev libimagequant-dev libfftw3-dev; do
+            apt-get install -y --no-install-recommends "$p" || true
+          done
+          apt-get clean
+
+          for tool in clang clang++ lld ld.lld llvm-ar llvm-nm llvm-ranlib llvm-profdata; do
+            if [[ -x "/usr/bin/${tool}-22" ]]; then
+              ln -sf "/usr/bin/${tool}-22" "/usr/local/bin/${tool}"
+            fi
+          done
+          gcc --version | head -n 1 || true
+          clang --version | head -n 1 || true
+          ld.lld --version | head -n 1 || true
+
       - name: Build and sign packages
+        if: env.NEED_BUILD == '1'
         env:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
         run: |
@@ -116,25 +234,38 @@ jobs:
           ./build-repo.sh
 
       - name: Ensure repository web catalog index.html exists
-        if: always() && hashFiles('repo/dists/gigi/InRelease') != ''
+        if: always() && env.NEED_BUILD == '1' && hashFiles('repo/dists/gigi/InRelease') != ''
         run: |
           if [[ -f "./generate-repo-index.py" ]]; then
             python3 ./generate-repo-index.py ./repo || true
           fi
 
       - name: Deploy APT repository to GitHub Pages
-        if: always() && hashFiles('repo/dists/gigi/InRelease') != ''
+        if: always() && env.NEED_BUILD == '1' && hashFiles('repo/dists/gigi/InRelease') != ''
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./repo
           force_orphan: true
 
-      - name: 60-Day Keep-Alive Commit
+      - name: 45-Day Keep-Alive Commit (prevents GitHub disabling scheduled workflows)
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          LAST_AGE_DAYS=$(python3 - << 'PYEOF'
+          import os, subprocess, time
+          try:
+              ts = int(subprocess.check_output(["git", "log", "-n", "1", "--format=%ct", ".last_sync"], text=True).strip())
+              print(int((time.time() - ts) / 86400))
+          except Exception:
+              print(999)
+          PYEOF
+          )
+          if [[ "$LAST_AGE_DAYS" -lt 45 ]]; then
+            echo "ℹ️ .last_sync ist erst ${LAST_AGE_DAYS} Tage alt – kein Keep-Alive-Commit nötig."
+            exit 0
+          fi
           git config --global --add safe.directory '*'
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -148,7 +279,7 @@ jobs:
           rm -rf "$KEEPALIVE_DIR"
 
       - name: Trigger continuation run if time budget was reached
-        if: always() && env.TIME_LIMIT_REACHED == '1'
+        if: always() && env.NEED_BUILD == '1' && env.TIME_LIMIT_REACHED == '1'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -160,7 +291,7 @@ jobs:
             -d '{"ref":"main"}'
 
       - name: Verify overall build status
-        if: always()
+        if: always() && env.NEED_BUILD == '1'
         run: |
           if [[ "${BUILD_FAILED:-0}" == "1" || -f .build_failed ]]; then
             echo "❌ Mindestens ein Paket konnte nicht gebaut werden (Partial-Deploy nach gh-pages wurde durchgeführt)." >&2

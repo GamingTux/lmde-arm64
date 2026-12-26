@@ -61,11 +61,11 @@ elif [[ "$ROOT_PART" =~ ^/dev/(sd[a-z]+)([0-9]+)$ ]]; then
 fi
 btrfs filesystem resize max / || true
 
-# Storage-aware Btrfs zstd tuning: zstd:1 for fast PCIe NVMe, zstd:6 for SD/USB
+# Storage-aware Btrfs zstd tuning: zstd:1 for fast PCIe NVMe, zstd:3 for SD/USB (Cortex-A76 write sweet spot)
 if [[ "$ROOT_PART" =~ ^/dev/nvme ]]; then
 	ZSTD_LVL=1
 else
-	ZSTD_LVL=6
+	ZSTD_LVL=3
 fi
 sed -i -E "s/compress=zstd:[0-9]+/compress=zstd:${ZSTD_LVL}/g" /etc/fstab 2>/dev/null || true
 mount /boot/firmware 2>/dev/null || true
