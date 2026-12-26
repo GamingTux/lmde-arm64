@@ -8614,6 +8614,18 @@
       "ts": 1798293957,
       "ver": "25.12.4+gigi",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798323970,
+      "ver": "25.12.4+gigi",
+      "winner": "gcc_o2_lto"
     }
   ],
   "tmux": [
