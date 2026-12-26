@@ -3135,6 +3135,20 @@
       "winner": "gcc_o3_lto"
     }
   ],
+  "ostree": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798316926,
+      "ver": "2025.2-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "p11-kit": [
     {
       "method": "testsuite",
