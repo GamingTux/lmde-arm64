@@ -1,14 +1,14 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:09:03 UTC
+- **Updated:** 2026-12-26 22:09:28 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **386 / 762** packages tested (50.7%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:30 · W3:34 · W4:1 · W5:5 · W6:27 · W7:34 · W8:39 · W9:34 · W10:27 · W11:28 · W12:32 · W13:31 · W14:28 · W15:26`
-- **Currently Building (12 active):** `W1:gtk4 · W2:xserver-xorg-video-ati · W3:libgav1 · W6:kmod · W7:openh264 · W8:libmodplug · W9:libnetfilter-conntrack · W10:pixman · W11:gst-plugins-ugly1.0 · W12:libbsd · W14:libgweather4 · W15:libconfig`
+- **Progress:** **387 / 762** packages tested (50.8%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:30 · W3:34 · W4:1 · W5:5 · W6:27 · W7:34 · W8:39 · W9:34 · W10:27 · W11:29 · W12:32 · W13:31 · W14:28 · W15:26`
+- **Currently Building (12 active):** `W1:gtk4 · W2:xserver-xorg-video-ati · W3:libgav1 · W6:kmod · W7:openh264 · W8:libmodplug · W9:libnetfilter-conntrack · W10:pixman · W12:libbsd · W13:mpeg2dec · W14:libgweather4 · W15:libconfig`
 - **Keep (provably faster than Stock ≥ +3%):** 66
 - **Keep (mandatory Mint/LMDE ARM64):** 17
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
-- **Drop → Debian Stock (equal or < +3%):** 140
+- **Drop → Debian Stock (equal or < +3%):** 141
 - **Stock (no CPU benchmark yet):** 161
 - **Failed:** 2
 
@@ -131,6 +131,7 @@
 | `pocketsphinx` | `gcc_o2_lto` | +1.4% | 20.8588 | 20.5779 | testsuite |
 | `ntfs-3g` | `gcc_o3_lto` | +1.3% | 0.1595 | 0.1574 | testsuite |
 | `network-manager-applet` | `gcc_o2_lto` | +1.3% | 0.3876 | 0.3825 | testsuite |
+| `gst-plugins-ugly1.0` | `gcc_o2_lto_ipapta` | +1.3% | 0.5517 | 0.5444 | testsuite |
 | `libmspack` | `gcc_o2_lto` | +1.3% | 0.1778 | 0.1755 | testsuite |
 | `findutils` | `clang_o2_fulllto_pgo_smf` | +1.3% | 28.4009 | 28.0409 | testsuite |
 | `libplist` | `gcc_o3_lto` | +1.2% | 0.7356 | 0.7265 | testsuite |
