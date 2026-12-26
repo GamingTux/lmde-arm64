@@ -1,12 +1,12 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:53:33 UTC
+- **Updated:** 2026-12-26 22:53:39 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **620 / 762** packages tested (81.4%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:55 · W3:39 · W4:1 · W5:5 · W6:46 · W7:53 · W8:61 · W9:46 · W10:39 · W11:47 · W12:49 · W13:68 · W14:52 · W15:49`
-- **Currently Building (11 active):** `W1:gtk4 · W2:lz4 · W3:libdisplay-info · W6:ipp-usb · W7:gssdp · W8:pycurl · W9:gdisk · W10:hyphen · W12:xdotool · W14:xdg-desktop-portal-xapp · W15:wayland`
+- **Progress:** **621 / 762** packages tested (81.5%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:55 · W3:39 · W4:1 · W5:5 · W6:46 · W7:53 · W8:61 · W9:46 · W10:39 · W11:47 · W12:49 · W13:68 · W14:53 · W15:49`
+- **Currently Building (11 active):** `W1:gtk4 · W2:lz4 · W3:libdisplay-info · W6:ipp-usb · W7:gssdp · W8:pycurl · W9:gdisk · W10:hyphen · W12:xdotool · W13:python-cffi · W15:wayland`
 - **Keep (provably faster than Stock ≥ +3%):** 84
-- **Keep (mandatory Mint/LMDE ARM64):** 25
+- **Keep (mandatory Mint/LMDE ARM64):** 26
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 208
 - **Stock (no CPU benchmark yet):** 300
@@ -340,6 +340,7 @@
 | `touchegg` | `gcc_o2_lto` | 166.5 | build+size |
 | `transmission` | `gcc_o2_lto` | 10016.3 | build+size |
 | `warpinator` | `gcc_o2_lto` | 6283.6 | build+size |
+| `xdg-desktop-portal-xapp` | `gcc_o2_lto_ipapta` | 68.3 | testsuite |
 | `xed` | `gcc_o2_lto` | 328.0 | build+size |
 | `xreader` | `gcc_o2_lto` | 604.6 | build+size |
 | `xviewer` | `gcc_o3_lto_ipapta` | 278.6 | testsuite |
