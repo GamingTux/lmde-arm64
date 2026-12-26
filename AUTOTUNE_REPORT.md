@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 21:56:32 UTC
+- **Updated:** 2026-12-26 21:56:59 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **338 / 762** packages tested (44.4%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:26 · W3:32 · W4:1 · W5:5 · W6:22 · W7:30 · W8:34 · W9:29 · W10:27`
-- **Currently Building (12 active):** `W1:gtk4 · W2:lsof · W3:procps · W6:rsync · W8:libepoxy · W9:celluloid · W10:pixman · W11:tmux · W12:aspell · W13:mpclib3 · W14:fstrm · W15:libpng1.6`
-- **Keep (provably faster than Stock ≥ +3%):** 60
+- **Progress:** **339 / 762** packages tested (44.5%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:26 · W3:32 · W4:1 · W5:5 · W6:23 · W7:30 · W8:34 · W9:29 · W10:27`
+- **Currently Building (12 active):** `W1:gtk4 · W2:lsof · W3:procps · W7:a52dec · W8:libepoxy · W9:celluloid · W10:pixman · W11:tmux · W12:aspell · W13:mpclib3 · W14:fstrm · W15:libpng1.6`
+- **Keep (provably faster than Stock ≥ +3%):** 61
 - **Keep (mandatory Mint/LMDE ARM64):** 17
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 123
@@ -62,6 +62,7 @@
 | `metacity` | `gcc_o2_lto` | **+4.7%** | - | n/a | 0.2582 | 0.246 | 356.0 | testsuite |
 | `alsa-lib` | `gcc_o3_lto_ipapta` | **+4.5%** | - | n/a | 0.4152 | 0.3967 | 898.4 | testsuite |
 | `libsndfile` | `clang_o3_fulllto_pgo_smf` | **+4.3%** | +2.7% (2×) | n/a | 9.9821 | 9.5527 | 474.6 | testsuite (check_unsplit) |
+| `rsync` | `clang_o2_fulllto` | **+4.3%** | +4.4% (2×) | **+3.9%** | 58.0807 | 55.5995 | 443.6 | testsuite |
 | `groff` | `clang_o3_thinlto_cspgo_smf` | **+4.1%** | - | n/a | 3.593 | 3.4453 | 2085.8 | testsuite (cspgo_unsplit) |
 | `brotli` | `clang_o3_thinlto` | **+3.9%** | - | n/a | 0.213 | 0.2046 | 756.6 | custom-bench |
 | `libvorbis` | `clang_o2_fulllto_cspgo_smf` | **+3.8%** | - | n/a | 2.4448 | 2.3521 | 156.9 | testsuite (cspgo_unsplit) |
