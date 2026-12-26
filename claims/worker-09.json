@@ -1,6 +1,6 @@
 {
-  "worker": 9,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798308781,
+  "claimed_utc": "2026-12-26 18:13:01 UTC",
+  "package": "curl",
+  "worker": 9
 }
