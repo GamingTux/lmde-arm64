@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:46:06 UTC
+- **Updated:** 2026-12-26 22:46:12 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **563 / 762** packages tested (73.9%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:49 · W3:35 · W4:1 · W5:5 · W6:41 · W7:49 · W8:52 · W9:46 · W10:37 · W11:41 · W12:44 · W13:61 · W14:46 · W15:46`
-- **Currently Building (10 active):** `W1:gtk4 · W2:libavif · W6:glib-networking · W7:nemo-preview · W8:gupnp · W9:gdisk · W10:pcre2 · W11:libffi · W12:cifs-utils · W14:libglib-perl`
-- **Keep (provably faster than Stock ≥ +3%):** 80
+- **Progress:** **564 / 762** packages tested (74.0%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:49 · W3:35 · W4:1 · W5:5 · W6:41 · W7:49 · W8:52 · W9:46 · W10:37 · W11:41 · W12:45 · W13:61 · W14:46 · W15:46`
+- **Currently Building (10 active):** `W1:gtk4 · W2:libavif · W6:glib-networking · W7:nemo-preview · W8:gupnp · W9:gdisk · W10:pcre2 · W11:libffi · W13:pi-greeter · W14:libglib-perl`
+- **Keep (provably faster than Stock ≥ +3%):** 81
 - **Keep (mandatory Mint/LMDE ARM64):** 24
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 195
@@ -66,6 +66,7 @@
 | `tar` | `clang_o2_fulllto` | **+5.8%** | +4.0% (2×) | n/a | 57.0114 | 53.677 | 354.1 | testsuite |
 | `snappy` | `gcc_o2_lto_ipapta` | **+5.5%** | +4.0% (2×) | n/a | 3.6646 | 3.4612 | 19.6 | testsuite |
 | `vte2.91` | `gcc_o3_lto` | **+5.4%** | +4.5% (2×) | **+5.4%** | 22.226 | 21.0276 | 906.9 | testsuite |
+| `cifs-utils` | `gcc_o2_pgo` | **+5.2%** | - | n/a | 0.1639 | 0.1553 | 83.6 | testsuite (check_unsplit) |
 | `raptor2` | `clang_o2_pgo_smf` | **+5.2%** | - | n/a | 30.8651 | 29.2492 | 224.0 | testsuite (check_unsplit) |
 | `qpdf` | `clang_o2_thinlto_pgo_smf` | **+5.1%** | +14.1% (2×) | **+4.2%** | 0.1051 | 0.0997 | 1994.4 | custom-bench (custom_split) |
 | `libepoxy` | `gcc_o3_lto` | **+5.1%** | - | n/a | 0.4279 | 0.4061 | 513.6 | testsuite |
