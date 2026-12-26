@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798303227,
-  "claimed_utc": "2026-12-26 16:40:27 UTC",
-  "package": "git",
-  "worker": 5
+  "worker": 5,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }

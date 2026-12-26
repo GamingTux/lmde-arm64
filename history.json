@@ -367,6 +367,27 @@
       "winner": "gcc_o3_lto_ipapta"
     }
   ],
+  "git": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -0.94,
+        "clang_o3_thinlto": 1.32,
+        "clang_o3_thinlto_pgo_smf": -0.28,
+        "gcc_o2_lto": -1.98,
+        "gcc_o3_lto": 1.04,
+        "gcc_o3_lto_pgo": -2.55
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 1.04,
+      "ts": 1798303484,
+      "ver": "1:2.47.3-0+deb13u1",
+      "winner": "gcc_o3_lto"
+    }
+  ],
   "glib2.0": [
     {
       "method": "custom-bench",

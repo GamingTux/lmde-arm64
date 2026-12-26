@@ -1,14 +1,14 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 16:39:20 UTC
+- **Updated:** 2026-12-26 16:44:44 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **17 / 762** packages tested (2.2%)
-- **Dynamic Pool (10 workers):** `W1:1 · W2:1 · W3:1 · W4:1 · W5:1 · W6:2 · W7:2 · W8:3 · W9:4 · W10:1`
-- **Currently Building (9 active):** `W1:audacity · W2:qpdf · W3:python3.13 · W4:gtk4 · W5:git · W6:gettext · W7:libcamera · W8:net-snmp · W9:bash`
+- **Progress:** **18 / 762** packages tested (2.4%)
+- **Dynamic Pool (10 workers):** `W1:1 · W2:1 · W3:1 · W4:1 · W5:2 · W6:2 · W7:2 · W8:3 · W9:4 · W10:1`
+- **Currently Building (9 active):** `W1:audacity · W2:qpdf · W3:python3.13 · W4:gtk4 · W6:gettext · W7:libcamera · W8:net-snmp · W9:bash · W10:librsvg`
 - **Keep (provably faster than Stock ≥ +3%):** 3
 - **Keep (mandatory Mint/LMDE ARM64):** 3
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
-- **Drop → Debian Stock (equal or < +3%):** 1
+- **Drop → Debian Stock (equal or < +3%):** 2
 - **Stock (no CPU benchmark yet):** 9
 - **Failed:** 1
 
@@ -24,6 +24,7 @@
 
 | Package | Best Built Variant | vs Stock | Stock (s) | Best Built (s) | Method |
 | :--- | :--- | :---: | :---: | :---: | :--- |
+| `git` | `gcc_o3_lto` | +1.0% | 0.106 | 0.1049 | custom-bench |
 | `poppler` | `clang_o3_thinlto_pgo_smf` | +0.3% | 4.7798 | 4.7668 | custom-bench |
 
 ## 🌿 Mandatory Mint / LMDE ARM64 Packages
