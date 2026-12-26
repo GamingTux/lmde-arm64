@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798311266,
-  "claimed_utc": "2026-12-26 18:54:26 UTC",
-  "package": "libqmi",
-  "worker": 8
+  "worker": 8,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
