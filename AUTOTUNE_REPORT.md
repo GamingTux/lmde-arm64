@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 21:00:37 UTC
+- **Updated:** 2026-12-26 21:01:15 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **210 / 762** packages tested (27.6%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:17 · W3:20 · W4:1 · W5:5 · W6:18 · W7:20 · W8:19 · W9:22 · W10:17 · W11:12 · W12:16 · W13:10 · W14:10 · W15:13`
-- **Currently Building (12 active):** `W1:gtk4 · W2:fcitx · W3:libplacebo · W6:lame · W7:libffado · W8:spandsp · W9:rubberband · W10:ngtcp2 · W11:chromaprint · W12:libwmf · W13:taglib · W14:dbus-python`
-- **Keep (provably faster than Stock ≥ +3%):** 47
+- **Progress:** **211 / 762** packages tested (27.7%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:17 · W3:20 · W4:1 · W5:5 · W6:19 · W7:20 · W8:19 · W9:22 · W10:17`
+- **Currently Building (12 active):** `W1:gtk4 · W2:fcitx · W3:libplacebo · W7:libffado · W8:spandsp · W9:rubberband · W10:ngtcp2 · W11:chromaprint · W12:libwmf · W13:taglib · W14:dbus-python · W15:patch`
+- **Keep (provably faster than Stock ≥ +3%):** 48
 - **Keep (mandatory Mint/LMDE ARM64):** 6
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 67
@@ -40,6 +40,7 @@
 | `kbd` | `gcc_o3_lto_ipapta` | **+8.6%** | +7.4% (2×) | **+8.8%** | 0.566 | 0.5175 | 160.9 | testsuite |
 | `libvpx` | `clang_o3_fulllto` | **+8.5%** | +8.5% (2×) | n/a | 1.1514 | 1.0538 | 2409.0 | custom-bench |
 | `libidn2` | `gcc_o3_lto` | **+8.3%** | +10.0% (2×) | n/a | 2.0221 | 1.8545 | 19.9 | testsuite |
+| `lame` | `clang_o3_dsp_pgo_smf` | **+8.2%** | +8.6% (2×) | **-1.1%** | 0.0778 | 0.0714 | 259.4 | custom-bench (custom_split) |
 | `opus` | `clang_o3_fulllto_dsp` | **+7.9%** | +6.0% (2×) | **+5.2%** | 28.6509 | 26.3923 | 499.0 | testsuite |
 | `harfbuzz` | `clang_o3_thinlto` | **+7.6%** | +8.2% (2×) | **+7.6%** | 10.2197 | 9.4389 | 2126.2 | testsuite |
 | `spirv-tools` | `gcc_o3_lto` | **+7.5%** | +9.6% (2×) | n/a | 0.1708 | 0.158 | 6187.5 | custom-bench |
