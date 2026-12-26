@@ -2357,6 +2357,29 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "gnome-disk-utility": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -10.61,
+        "clang_o3_fulllto": -8.85,
+        "clang_o3_fulllto_pgo_smf": -9.99,
+        "clang_o3_thinlto": -9.89,
+        "gcc_o2_lto": -2.6,
+        "gcc_o3_lto": 0.29,
+        "gcc_o3_lto_ipapta": -0.37,
+        "gcc_o3_lto_pgo": -0.27
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": -0.37,
+      "ts": 1798324432,
+      "ver": "46.1-2",
+      "winner": "gcc_o3_lto_ipapta"
+    }
+  ],
   "gnome-keyring": [
     {
       "cand_speedups": {},
