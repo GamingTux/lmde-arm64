@@ -4018,6 +4018,26 @@
       "ts": 1798291900,
       "ver": "1.35+dfsg-3.1",
       "winner": "clang_o3_thinlto_pgo_smf"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": 5.85,
+        "clang_o2_fulllto_pgo_smf": 2.85,
+        "clang_o2_thinlto": 1.12,
+        "clang_o3_thinlto": -0.92,
+        "gcc_o2_lto": 2.37,
+        "gcc_o2_lto_ipapta": 0.45,
+        "gcc_o3_lto": -11.09
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 5.85,
+      "ts": 1798317794,
+      "ver": "1.35+dfsg-3.1",
+      "winner": "clang_o2_fulllto"
     }
   ],
   "tensorflow": [
