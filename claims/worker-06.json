@@ -1,6 +1,6 @@
 {
-  "worker": 6,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798305389,
+  "claimed_utc": "2026-12-26 17:16:29 UTC",
+  "package": "pipewire",
+  "worker": 6
 }
