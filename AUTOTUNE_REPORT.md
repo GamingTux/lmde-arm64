@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 20:44:56 UTC
+- **Updated:** 2026-12-26 20:47:01 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **184 / 762** packages tested (24.1%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:14 · W3:18 · W4:1 · W5:5 · W6:16 · W7:17 · W8:18 · W9:20 · W10:16`
-- **Currently Building (12 active):** `W1:gtk4 · W2:rust-rav1e · W3:kms++ · W6:libevent · W8:alsa-lib · W9:gparted · W10:openjpeg2 · W11:gmp · W12:libcdio · W13:raptor2 · W14:expat · W15:alsa-utils`
-- **Keep (provably faster than Stock ≥ +3%):** 42
+- **Progress:** **185 / 762** packages tested (24.3%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:14 · W3:18 · W4:1 · W5:5 · W6:16 · W7:17 · W8:18 · W9:20 · W10:16 · W11:9 · W12:13 · W13:8 · W14:9 · W15:11`
+- **Currently Building (12 active):** `W1:gtk4 · W2:rust-rav1e · W3:kms++ · W6:libevent · W7:pango1.0 · W8:alsa-lib · W9:gparted · W10:openjpeg2 · W11:gmp · W12:libcdio · W14:expat · W15:alsa-utils`
+- **Keep (provably faster than Stock ≥ +3%):** 43
 - **Keep (mandatory Mint/LMDE ARM64):** 6
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 55
@@ -47,6 +47,7 @@
 | `glib2.0` | `clang_o3_fulllto_pgo_smf` | **+6.2%** | +6.1% (2×) | **+7.3%** | 0.0704 | 0.066 | 5790.0 | custom-bench (custom_split) |
 | `tar` | `clang_o2_fulllto` | **+5.8%** | +4.0% (2×) | n/a | 57.0114 | 53.677 | 354.1 | testsuite |
 | `vte2.91` | `gcc_o3_lto` | **+5.4%** | +4.5% (2×) | **+5.4%** | 22.226 | 21.0276 | 906.9 | testsuite |
+| `raptor2` | `clang_o2_pgo_smf` | **+5.2%** | - | n/a | 30.8651 | 29.2492 | 224.0 | testsuite (check_unsplit) |
 | `qpdf` | `clang_o2_thinlto_pgo_smf` | **+5.1%** | +14.1% (2×) | **+4.2%** | 0.1051 | 0.0997 | 1994.4 | custom-bench (custom_split) |
 | `metacity` | `gcc_o2_lto` | **+4.7%** | - | n/a | 0.2582 | 0.246 | 356.0 | testsuite |
 | `libsndfile` | `clang_o3_fulllto_pgo_smf` | **+4.3%** | +2.7% (2×) | n/a | 9.9821 | 9.5527 | 474.6 | testsuite (check_unsplit) |

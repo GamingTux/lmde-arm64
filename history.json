@@ -3846,6 +3846,28 @@
       "winner": "clang_o2_thinlto_pgo_smf"
     }
   ],
+  "raptor2": [
+    {
+      "cand_speedups": {
+        "clang_o2": 2.86,
+        "clang_o2_pgo_smf": 5.24,
+        "clang_o3": 2.65,
+        "gcc_o2_lto": -4.2,
+        "gcc_o3_lto": 0.83,
+        "gcc_o3_lto_ipapta": -0.81,
+        "gcc_o3_lto_pgo": 1.09
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 5.24,
+      "ts": 1798318021,
+      "ver": "2.0.16-6",
+      "winner": "clang_o2_pgo_smf"
+    }
+  ],
   "re2": [
     {
       "method": "build+size",
