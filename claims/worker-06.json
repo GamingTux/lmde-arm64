@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798318270,
-  "claimed_utc": "2026-12-26 20:51:10 UTC",
-  "package": "xwayland",
-  "worker": 6
+  "worker": 6,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
