@@ -1,12 +1,12 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:58:49 UTC
+- **Updated:** 2026-12-26 22:58:57 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **660 / 762** packages tested (86.6%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:59 · W3:41 · W4:1 · W5:5 · W6:51 · W7:53 · W8:67 · W9:48 · W10:43`
-- **Currently Building (11 active):** `W1:gtk4 · W2:lightdm-gtk-greeter · W3:xapp · W7:gssdp · W8:cinnamon-desktop · W9:lcms2 · W10:newt · W11:nemo-python · W12:libogg · W14:librabbitmq · W15:librist`
+- **Progress:** **661 / 762** packages tested (86.7%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:59 · W3:41 · W4:1 · W5:5 · W6:51 · W7:53 · W8:67 · W9:48 · W10:43 · W11:49 · W12:50 · W13:73 · W14:59 · W15:52`
+- **Currently Building (11 active):** `W1:gtk4 · W2:lightdm-gtk-greeter · W3:xapp · W6:cinnamon-menus · W7:gssdp · W8:cinnamon-desktop · W9:lcms2 · W10:newt · W12:libogg · W14:librabbitmq · W15:librist`
 - **Keep (provably faster than Stock ≥ +3%):** 85
-- **Keep (mandatory Mint/LMDE ARM64):** 31
+- **Keep (mandatory Mint/LMDE ARM64):** 32
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 224
 - **Stock (no CPU benchmark yet):** 317
@@ -352,6 +352,7 @@
 | `nemo` | `gcc_o2_lto` | 2111.8 | build+size |
 | `nemo-filename-repairer` | `gcc_o2_lto` | 10.2 | testsuite |
 | `nemo-preview` | `gcc_o2_lto_ipapta` | 25.3 | testsuite |
+| `nemo-python` | `gcc_o3_lto` | 9.0 | testsuite |
 | `nemo-seahorse` | `gcc_o2_lto` | 34.2 | testsuite |
 | `packagekit` | `gcc_o2_lto` | 693.7 | build+size |
 | `pix` | `gcc_o2_lto` | 1492.0 | testsuite |
