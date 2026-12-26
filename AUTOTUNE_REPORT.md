@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 20:52:59 UTC
+- **Updated:** 2026-12-26 20:53:04 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **195 / 762** packages tested (25.6%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:15 · W3:19 · W4:1 · W5:5 · W6:17 · W7:18 · W8:18 · W9:21 · W10:17 · W11:10 · W12:14 · W13:9 · W14:9 · W15:12`
-- **Currently Building (12 active):** `W1:gtk4 · W2:e2fsprogs · W3:grep · W6:xwayland · W7:python-apt · W8:alsa-lib · W9:hunspell · W10:ngtcp2 · W11:gdk-pixbuf · W12:strace · W14:expat · W15:tiff`
-- **Keep (provably faster than Stock ≥ +3%):** 45
+- **Progress:** **196 / 762** packages tested (25.7%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:15 · W3:19 · W4:1 · W5:5 · W6:17 · W7:18 · W8:19 · W9:21 · W10:17`
+- **Currently Building (12 active):** `W1:gtk4 · W2:e2fsprogs · W3:grep · W6:xwayland · W7:python-apt · W9:hunspell · W10:ngtcp2 · W11:gdk-pixbuf · W12:strace · W13:x11-xkb-utils · W14:expat · W15:tiff`
+- **Keep (provably faster than Stock ≥ +3%):** 46
 - **Keep (mandatory Mint/LMDE ARM64):** 6
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 61
@@ -51,6 +51,7 @@
 | `raptor2` | `clang_o2_pgo_smf` | **+5.2%** | - | n/a | 30.8651 | 29.2492 | 224.0 | testsuite (check_unsplit) |
 | `qpdf` | `clang_o2_thinlto_pgo_smf` | **+5.1%** | +14.1% (2×) | **+4.2%** | 0.1051 | 0.0997 | 1994.4 | custom-bench (custom_split) |
 | `metacity` | `gcc_o2_lto` | **+4.7%** | - | n/a | 0.2582 | 0.246 | 356.0 | testsuite |
+| `alsa-lib` | `gcc_o3_lto_ipapta` | **+4.5%** | - | n/a | 0.4152 | 0.3967 | 898.4 | testsuite |
 | `libsndfile` | `clang_o3_fulllto_pgo_smf` | **+4.3%** | +2.7% (2×) | n/a | 9.9821 | 9.5527 | 474.6 | testsuite (check_unsplit) |
 | `groff` | `clang_o3_thinlto_cspgo_smf` | **+4.1%** | - | n/a | 3.593 | 3.4453 | 2085.8 | testsuite (cspgo_unsplit) |
 | `protobuf-c` | `gcc_o3_lto_ipapta` | **+3.7%** | - | n/a | 0.2599 | 0.2502 | 116.4 | testsuite |
