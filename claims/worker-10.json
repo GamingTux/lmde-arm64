@@ -1,6 +1,6 @@
 {
-  "worker": 10,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798325850,
+  "claimed_utc": "2026-12-26 22:57:30 UTC",
+  "package": "xvidcore",
+  "worker": 10
 }
