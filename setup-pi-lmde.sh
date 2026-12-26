@@ -131,7 +131,8 @@ apt-get install -y \
   earlyoom \
   lmde-pi-default-settings \
   rpi-power-profiles \
-  rpi-suspend
+  rpi-suspend \
+  lmde-pi-settings
 
 # Ensure Xorg uses modesetting driver for vc4 on Raspberry Pi
 install -d -m 755 /etc/X11/xorg.conf.d

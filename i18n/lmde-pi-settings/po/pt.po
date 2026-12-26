@@ -1,0 +1,534 @@
+# Portuguese translation for lmde-pi-settings
+# Copyright (C) 2026 LMDE ARM64 Project
+msgid ""
+msgstr ""
+"Project-Id-Version: lmde-pi-settings 1.0.0\n"
+"Language: pt\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "_Revert"
+msgstr "_Reverter"
+
+msgid "_Restart Now…"
+msgstr "_Reiniciar agora…"
+
+msgid "Overview"
+msgstr "Visão geral"
+
+msgid "Performance & Cooling"
+msgstr "Desempenho e arrefecimento"
+
+msgid "Standby"
+msgstr "Suspensão"
+
+msgid "Storage & PCIe"
+msgstr "Armazenamento e PCIe"
+
+msgid "Interfaces & Firmware"
+msgstr "Interfaces e firmware"
+
+msgid "_Copy System Report"
+msgstr "_Copiar relatório do sistema"
+
+msgid "SoC Temperature"
+msgstr "Temperatura do SoC"
+
+msgid "CPU Clock"
+msgstr "Frequência da CPU"
+
+msgid "Cooling"
+msgstr "Arrefecimento"
+
+msgid "NVMe & RP1"
+msgstr "NVMe e RP1"
+
+msgid "System & Storage"
+msgstr "Sistema e armazenamento"
+
+msgid "Power Profile"
+msgstr "Perfil de energia"
+
+msgid "CPU Clock & Voltage"
+msgstr "Frequência e tensão da CPU"
+
+msgid "PWM Fan Curve (pwmfan)"
+msgstr "Curva da ventoinha PWM (pwmfan)"
+
+msgid "Standby Behavior & Power Saving (rpi-suspend)"
+msgstr "Suspensão e poupança de energia (rpi-suspend)"
+
+msgid "Blocked automatically: root filesystem (/) is mounted from microSD (/dev/mmcblk0)."
+msgstr "Bloqueado automaticamente: o sistema de ficheiros raiz (/) está montado a partir de microSD (/dev/mmcblk0)."
+
+msgid "Only safe when booting from NVMe or USB (SLEEP_SD_SLOT_POWERSAVE)."
+msgstr "Apenas seguro ao arrancar de NVMe ou USB (SLEEP_SD_SLOT_POWERSAVE)."
+
+msgid "ZRAM Swap & Filesystem"
+msgstr "Swap ZRAM e sistema de ficheiros"
+
+msgid "none"
+msgstr "nenhuma"
+
+msgid "Disk-backed"
+msgstr "Em disco"
+
+msgid "GPIO Buses, LEDs & USB Power"
+msgstr "Barramentos GPIO, LEDs e energia USB"
+
+msgid "SPI-EEPROM Bootloader & Boot Order"
+msgstr "Gestor de arranque SPI-EEPROM e ordem de arranque"
+
+msgid "NVMe → SD → USB (0xf416)"
+msgstr "NVMe → SD → USB (0xf416)"
+
+msgid "SD → NVMe → USB (0xf461)"
+msgstr "SD → NVMe → USB (0xf461)"
+
+msgid "USB → NVMe → SD (0xf164)"
+msgstr "USB → NVMe → SD (0xf164)"
+
+msgid "Bootloader Version"
+msgstr "Versão do bootloader"
+
+msgid "Raspberry Pi Software Channel (Kernel, Mesa & Firmware)"
+msgstr "Canal de software Raspberry Pi (Kernel, Mesa e firmware)"
+
+msgid "System report copied to clipboard."
+msgstr "Relatório do sistema copiado para a área de transferência."
+
+msgid "Updating APT package lists…"
+msgstr "A atualizar listas de pacotes APT…"
+
+msgid "_Close"
+msgstr "_Fechar"
+
+msgid "This replaces /boot/firmware/config.txt with /boot/firmware/config.txt.lmde-lkg."
+msgstr "Substitui /boot/firmware/config.txt por /boot/firmware/config.txt.lmde-lkg."
+
+msgid "Raspberry Pi Settings"
+msgstr "Definições do Raspberry Pi"
+
+msgid "Instant · no password"
+msgstr "Imediato · sem palavra-passe"
+
+msgid "Safe tryboot verification"
+msgstr "Verificação segura tryboot"
+
+msgid "3A power supply detected (< 5000 mA): Overclocking is disabled for stability. Undervolt (−20 mV) remains available and reduces heat."
+msgstr "Fonte 3A detetada (< 5000 mA): o overclocking está desativado para estabilidade. Undervolt (−20 mV) continua disponível e reduz o aquecimento."
+
+msgid "Clock & Voltage Preset (arm_freq + over_voltage_delta)"
+msgstr "Perfil de frequência e tensão (arm_freq + over_voltage_delta)"
+
+msgid "Preserves DVFS and V3D GPU clocks (never uses legacy over_voltage or gpu_freq). Tested safely with Pi 5 tryboot automatic rollback."
+msgstr "Preserva DVFS e frequências da GPU V3D (sem over_voltage ou gpu_freq antigos). Testado em segurança via tryboot com reversão automática."
+
+msgid "Instant apply"
+msgstr "Aplicação imediata"
+
+msgid "PCIe & NVMe"
+msgstr "PCIe e NVMe"
+
+msgid "Enable PCIe Gen 3 (8 GT/s)"
+msgstr "Ativar PCIe Gen 3 (8 GT/s)"
+
+msgid "Writes dtparam=pciex1 and dtparam=pciex1_gen=3. Requires Gen 3 capable NVMe HAT/adapter."
+msgstr "Escreve dtparam=pciex1 e dtparam=pciex1_gen=3. Requer adaptador NVMe compatível com Gen 3."
+
+msgid "Active (%(size)s)"
+msgstr "Ativo (%(size)s)"
+
+msgid "Requires restart"
+msgstr "Requer reinício"
+
+msgid "View config.txt"
+msgstr "Ver config.txt"
+
+msgid "Restore Backup"
+msgstr "Restaurar cópia"
+
+msgid "Check for Updates"
+msgstr "Procurar atualizações"
+
+msgid "Install Update"
+msgstr "Instalar atualização"
+
+msgid "Not available"
+msgstr "Indisponível"
+
+msgid "Experimental"
+msgstr "Experimental"
+
+msgid "Beta repository is enabled. Open Update Manager to review available updates."
+msgstr "O repositório beta está ativado. Abra o Gestor de Atualizações para rever as atualizações disponíveis."
+
+msgid "Open Update Manager…"
+msgstr "Abrir Gestor de Atualizações…"
+
+msgid "%(rpm)s RPM"
+msgstr "%(rpm)s RPM"
+
+msgid "Passive"
+msgstr "Passivo"
+
+msgid "No PWM fan"
+msgstr "Sem ventoinha PWM"
+
+msgid "5V / 5A USB-PD (%(ma)d mA)"
+msgstr "5V / 5A USB-PD (%(ma)d mA)"
+
+msgid "PSU current unknown"
+msgstr "Corrente da fonte desconhecida"
+
+msgid "Sensors refreshed."
+msgstr "Sensores atualizados."
+
+msgid "Pending hardware changes will be verified safely via Pi 5 tryboot (60-second confirmation with automatic rollback to config.txt)."
+msgstr "As alterações de hardware pendentes serão testadas com segurança via tryboot do Pi 5 (confirmação em 60 segundos com reversão automática para config.txt)."
+
+msgid "_Test Boot (tryboot)"
+msgstr "Arranque de _teste (tryboot)"
+
+msgid "Pending boot configuration changes will take effect after restarting."
+msgstr "As alterações de arranque pendentes entrarão em vigor após reiniciar."
+
+msgid "_Save & Restart…"
+msgstr "_Guardar e reiniciar…"
+
+msgid "Pending boot changes reverted."
+msgstr "Alterações de arranque pendentes revertidas."
+
+msgid "Linux Mint Update Manager (mintupdate) is not installed."
+msgstr "O Gestor de Atualizações do Linux Mint (mintupdate) não está instalado."
+
+msgid "(File not found)"
+msgstr "(Ficheiro não encontrado)"
+
+msgid "Restore Last-Known-Good config.txt backup?"
+msgstr "Restaurar a última cópia válida de config.txt?"
+
+msgid "Kernel %(kernel)s (%(preempt)s) · LMDE 7 ARM64"
+msgstr "Kernel %(kernel)s (%(preempt)s) · LMDE 7 ARM64"
+
+msgid "Memory & ZRAM"
+msgstr "Memória e ZRAM"
+
+msgid "Boot Drive & Filesystem"
+msgstr "Unidade de arranque e sistema de ficheiros"
+
+msgid "CONFIG_PREEMPT=y (built-in)"
+msgstr "CONFIG_PREEMPT=y (integrado)"
+
+msgid "Standard"
+msgstr "Padrão"
+
+msgid "Kernel Preemption"
+msgstr "Preempção do kernel"
+
+msgid "%(count)d packages (+0pi5)"
+msgstr "%(count)d pacotes (+0pi5)"
+
+msgid "Optimized LMDE Packages"
+msgstr "Pacotes LMDE otimizados"
+
+msgid "Power Saver"
+msgstr "Poupança"
+
+msgid "Balanced"
+msgstr "Equilibrado"
+
+msgid "Performance"
+msgstr "Desempenho"
+
+msgid "Active Power Profile"
+msgstr "Perfil de energia ativo"
+
+msgid "Synced via D-Bus with rpi-power-profiles and the Cinnamon Power Applet."
+msgstr "Sincronizado via D-Bus com rpi-power-profiles e a applet de energia do Cinnamon."
+
+msgid "Standard (2.4 GHz)"
+msgstr "Padrão (2,4 GHz)"
+
+msgid "Undervolt (−20 mV)"
+msgstr "Undervolt (−20 mV)"
+
+msgid "Mild OC (2.6 GHz)"
+msgstr "OC moderado (2,6 GHz)"
+
+msgid "Max OC (2.8 GHz)"
+msgstr "OC máx. (2,8 GHz)"
+
+msgid "No PWM cooling fan (pwmfan) detected — system is running with passive cooling."
+msgstr "Nenhuma ventoinha PWM (pwmfan) detetada — o sistema funciona com arrefecimento passivo."
+
+msgid "Active Cooler Profile (dtparam=fan_temp0..3)"
+msgstr "Perfil Active Cooler (dtparam=fan_temp0..3)"
+
+msgid "Configures the 4 native Pi 5 Device Tree fan stages with 5 °C hysteresis."
+msgstr "Configura os 4 níveis nativos da ventoinha no Device Tree do Pi 5 com histerese de 5 °C."
+
+msgid "Test Live (sysfs)"
+msgstr "Testar agora (sysfs)"
+
+msgid "Wake on keyboard & mouse click"
+msgstr "Acordar com teclado e clique do rato"
+
+msgid "Disable Wi-Fi & Bluetooth during standby"
+msgstr "Desativar Wi-Fi e Bluetooth em suspensão"
+
+msgid "Keep PWM fan silent during standby"
+msgstr "Manter ventoinha PWM silenciosa em suspensão"
+
+msgid "Deeper NVMe APST power saving in standby"
+msgstr "Poupança NVMe APST profunda em suspensão"
+
+msgid "Saves ~0.4 W. Some budget NVMe controllers may not wake reliably."
+msgstr "Poupa ~0,4 W. Alguns controladores NVMe económicos podem não acordar bem."
+
+msgid "Power off SD card slot during standby"
+msgstr "Desligar ranhura microSD em suspensão"
+
+msgid "Standby Thermal Watchdog Limit"
+msgstr "Limite térmico de segurança em suspensão"
+
+msgid "Safely shuts down the system if it overheats during standby."
+msgstr "Desliga o sistema em segurança se sobreaquecer durante a suspensão."
+
+msgid "ZRAM Size Limit (zstd)"
+msgstr "Limite de tamanho ZRAM (zstd)"
+
+msgid "Synchronizes /etc/rpi/swap.conf.d/99-lmde-zram.conf and zram-generator.conf."
+msgstr "Sincroniza /etc/rpi/swap.conf.d/99-lmde-zram.conf e zram-generator.conf."
+
+msgid "Btrfs Compression & TRIM"
+msgstr "Compressão Btrfs e TRIM"
+
+msgid "Automatically configured for NVMe (zstd:1) or SD/USB (zstd:3)."
+msgstr "Configurado automaticamente para NVMe (zstd:1) ou SD/USB (zstd:3)."
+
+msgid "RAM-backed /tmp (tmpfs)"
+msgstr "/tmp em RAM (tmpfs)"
+
+msgid "Reduces flash wear and speeds up temporary files."
+msgstr "Reduz o desgaste da memória flash e acelera ficheiros temporários."
+
+msgid "I²C Bus (dtparam=i2c_arm=on)"
+msgstr "Barramento I²C (dtparam=i2c_arm=on)"
+
+msgid "Sensors, OLED displays, RTC modules."
+msgstr "Sensores, ecrãs OLED, módulos RTC."
+
+msgid "SPI Bus (dtparam=spi=on)"
+msgstr "Barramento SPI (dtparam=spi=on)"
+
+msgid "SPI displays and expansion modules."
+msgstr "Ecrãs SPI e módulos de expansão."
+
+msgid "I²S Audio HAT (dtparam=i2s=on)"
+msgstr "HAT de áudio I²S (dtparam=i2s=on)"
+
+msgid "External DAC HATs (HDMI audio is always enabled)."
+msgstr "HATs DAC externos (o áudio HDMI está sempre ativo)."
+
+msgid "UART0 Serial (dtparam=uart0=on)"
+msgstr "Porta série UART0 (dtparam=uart0=on)"
+
+msgid "Pi 5 hardware UART on GPIO 14/15."
+msgstr "UART de hardware Pi 5 nos pinos GPIO 14/15."
+
+msgid "Disable Status & Ethernet LEDs"
+msgstr "Desativar LEDs de estado e Ethernet"
+
+msgid "Turns off Pi 5 ACT/PWR (active-low safe) and RJ45 Ethernet LEDs while running."
+msgstr "Desliga os LEDs ACT/PWR do Pi 5 (active-low) e os LEDs RJ45 Ethernet em funcionamento."
+
+msgid "Force 5A USB Current Limit (usb_max_current_enable)"
+msgstr "Forçar limite de corrente USB 5A (usb_max_current_enable)"
+
+msgid "Allows 1.6 A USB peripheral power on supplies without USB-PD negotiation (tryboot)."
+msgstr "Permite 1,6 A em periféricos USB com fontes sem negociação USB-PD (tryboot)."
+
+msgid "Boot Configuration Backup"
+msgstr "Cópia da configuração de arranque"
+
+msgid "Automatic Last-Known-Good backup stored at /boot/firmware/config.txt.lmde-lkg."
+msgstr "Cópia automática válida guardada em /boot/firmware/config.txt.lmde-lkg."
+
+msgid "Boot Order (BOOT_ORDER)"
+msgstr "Ordem de arranque (BOOT_ORDER)"
+
+msgid "Safe presets applied via rpi-eeprom-config --apply (sets PCIE_PROBE=1 for NVMe)."
+msgstr "Perfis seguros via rpi-eeprom-config --apply (ativa PCIE_PROBE=1 para NVMe)."
+
+msgid "Power off PMIC on shutdown (POWER_OFF_ON_HALT)"
+msgstr "Desligar PMIC ao encerrar (POWER_OFF_ON_HALT)"
+
+msgid "Lowers off-state power draw from ~1.2 W to ~0.01 W (power button remains active)."
+msgstr "Reduz o consumo desligado de ~1,2 W para ~0,01 W (o botão de energia continua ativo)."
+
+msgid "Enable Raspberry Pi Beta Repository"
+msgstr "Ativar repositório beta do Raspberry Pi"
+
+msgid "Enables the official archive.raspberrypi.com beta component for pre-release Kernel, Mesa VideoCore VII, and firmware updates. Disabling allows clean rollback via apt full-upgrade."
+msgstr "Ativa o canal beta oficial de archive.raspberrypi.com (pré-lançamentos de Kernel, Mesa VideoCore VII e firmware). Ao desativar, permite voltar a estável via apt full-upgrade."
+
+msgid "Throttled"
+msgstr "Limitado"
+
+msgid "Current link speed: %(speed)s · Writes dtparam=pciex1 + dtparam=pciex1_gen=3."
+msgstr "Velocidade atual da ligação: %(speed)s · Escreve dtparam=pciex1 + dtparam=pciex1_gen=3."
+
+msgid "5V / 3A PSU (%(ma)d mA · USB current limited)"
+msgstr "Fonte 5V / 3A (%(ma)d mA · corrente USB limitada)"
+
+msgid "Warning: Under-voltage or thermal throttling active! · %(psu)s"
+msgstr "Aviso: subtensão ou limitação térmica ativa! · %(psu)s"
+
+msgid "Past under-voltage recorded"
+msgstr "Subtensão anterior registada"
+
+msgid "The new settings will be written to /boot/firmware/tryboot.txt while keeping config.txt untouched. After login, you will have 60 seconds to confirm before automatic rollback."
+msgstr "As novas definições serão escritas em /boot/firmware/tryboot.txt mantendo config.txt intacto. Após iniciar sessão terá 60 segundos para confirmar antes da reversão automática."
+
+msgid "_Cancel"
+msgstr "_Cancelar"
+
+msgid "_Test Boot Now"
+msgstr "_Testar arranque agora"
+
+msgid "Your updated settings will be saved atomically to /boot/firmware/config.txt."
+msgstr "As definições atualizadas serão guardadas atomicamente em /boot/firmware/config.txt."
+
+msgid "Save Only (Restart Later)"
+msgstr "Apenas guardar (reiniciar depois)"
+
+msgid "_Save & Restart"
+msgstr "_Guardar e reiniciar"
+
+msgid "Power profile switched to '%(profile)s'."
+msgstr "Perfil de energia alterado para «%(profile)s»."
+
+msgid "Failed to switch power profile."
+msgstr "Não foi possível alterar o perfil de energia."
+
+msgid "Standby settings saved."
+msgstr "Definições de suspensão guardadas."
+
+msgid "EEPROM bootloader update staged. Restart to flash."
+msgstr "Atualização do bootloader EEPROM preparada. Reinicie para aplicar."
+
+msgid "Backup restored. Restart to apply."
+msgstr "Cópia restaurada. Reinicie para aplicar."
+
+msgid "Quiet (55–78 °C)"
+msgstr "Silencioso (55–78 °C)"
+
+msgid "Standard (50–75 °C)"
+msgstr "Padrão (50–75 °C)"
+
+msgid "Cool (42–68 °C)"
+msgstr "Fresco (42–68 °C)"
+
+msgid "Warm"
+msgstr "Quente"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Running in tryboot mode"
+msgstr "A executar em modo tryboot"
+
+msgid "Overclocking locked on 3A PSU"
+msgstr "Overclocking bloqueado com fonte 3A"
+
+msgid "System healthy · No throttling · %(psu)s"
+msgstr "Sistema saudável · Sem limitação · %(psu)s"
+
+msgid "Start Pi 5 Test Boot (tryboot)?"
+msgstr "Iniciar arranque de teste Pi 5 (tryboot)?"
+
+msgid "Save changes and restart now?"
+msgstr "Guardar alterações e reiniciar agora?"
+
+msgid "Fan curve '%(preset)s' applied live via sysfs (save & restart to persist)."
+msgstr "Curva de ventoinha «%(preset)s» aplicada em direto via sysfs (guarde e reinicie para manter)."
+
+msgid "ZRAM limit set to %(gb)d GB (applied immediately)."
+msgstr "Limite ZRAM definido para %(gb)d GB (aplicado imediatamente)."
+
+msgid "ZRAM limit set to %(gb)d GB (takes effect after restart)."
+msgstr "Limite ZRAM definido para %(gb)d GB (entra em vigor após reiniciar)."
+
+msgid "EEPROM configuration staged (BOOT_ORDER=%(bo)s). Restart to apply."
+msgstr "Configuração EEPROM preparada (BOOT_ORDER=%(bo)s). Reinicie para aplicar."
+
+msgid "A newer SPI-EEPROM bootloader update is available."
+msgstr "Está disponível uma atualização mais recente do bootloader SPI-EEPROM."
+
+msgid "SPI-EEPROM bootloader is already up to date."
+msgstr "O bootloader SPI-EEPROM já está atualizado."
+
+msgid "Raspberry Pi Beta repository enabled and APT lists updated."
+msgstr "Repositório beta do Raspberry Pi ativado e listas APT atualizadas."
+
+msgid "Raspberry Pi Beta repository disabled. Run 'sudo apt full-upgrade' to roll back to stable if needed."
+msgstr "Repositório beta do Raspberry Pi desativado. Execute «sudo apt full-upgrade» para regressar a estável se necessário."
+
+msgid "Saved to /boot/firmware/config.txt. Restart to apply."
+msgstr "Guardado em /boot/firmware/config.txt. Reinicie para aplicar."
+
+msgid "Failed to update live fan trip points."
+msgstr "Não foi possível atualizar os limiares da ventoinha em direto."
+
+msgid "Failed to save standby settings."
+msgstr "Não foi possível guardar as definições de suspensão."
+
+msgid "Failed to update ZRAM configuration."
+msgstr "Não foi possível atualizar a configuração ZRAM."
+
+msgid "Failed to update EEPROM configuration."
+msgstr "Não foi possível atualizar a configuração EEPROM."
+
+msgid "EEPROM check failed."
+msgstr "Falha na verificação da EEPROM."
+
+msgid "Failed to update APT sources."
+msgstr "Não foi possível atualizar as fontes APT."
+
+msgid "Failed to restore backup."
+msgstr "Não foi possível restaurar a cópia de segurança."
+
+msgid "Failed to apply boot settings."
+msgstr "Não foi possível aplicar as definições de arranque."
+
+msgid "_Discard & Reboot"
+msgstr "_Descartar e reiniciar"
+
+msgid "_Keep Permanently"
+msgstr "_Manter permanentemente"
+
+msgid "Confirm Raspberry Pi Test Boot (tryboot)"
+msgstr "Confirmar arranque de teste do Raspberry Pi (tryboot)"
+
+msgid "Your Raspberry Pi booted successfully using the new test settings (Pi 5 tryboot mode). Do you want to keep these changes permanently?"
+msgstr "O seu Raspberry Pi arrancou com sucesso com as novas definições de teste (modo tryboot Pi 5). Pretende manter estas alterações permanentemente?"
+
+msgid "Could not save configuration."
+msgstr "Não foi possível guardar a configuração."
+
+msgid "Configure Raspberry Pi hardware, cooling, power profiles, standby, and firmware"
+msgstr "Configurar hardware, arrefecimento, perfis de energia, suspensão e firmware do Raspberry Pi"
+
+msgid "raspberry;pi;pi5;cooling;fan;power;performance;undervolt;overclock;standby;suspend;nvme;pcie;zram;btrfs;eeprom;gpio;i2c;spi;uart;beta"
+msgstr "raspberry;pi;pi5;arrefecimento;ventoinha;energia;desempenho;undervolt;overclock;suspensão;espera;nvme;pcie;zram;btrfs;eeprom;gpio;i2c;spi;uart;beta"
+
+msgid "Raspberry Pi"
+msgstr "Raspberry Pi"
+
+msgid "Without confirmation, your Pi will automatically reboot to the previous safe config.txt in %(sec)d second."
+msgid_plural "Without confirmation, your Pi will automatically reboot to the previous safe config.txt in %(sec)d seconds."
+msgstr[0] "Sem confirmação, o seu Pi irá reiniciar automaticamente para o config.txt seguro anterior em %(sec)d segundo."
+msgstr[1] "Sem confirmação, o seu Pi irá reiniciar automaticamente para o config.txt seguro anterior em %(sec)d segundos."

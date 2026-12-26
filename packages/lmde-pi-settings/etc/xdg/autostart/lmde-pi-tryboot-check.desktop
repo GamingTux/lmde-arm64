@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Raspberry Pi Tryboot Verification
+Exec=/usr/bin/lmde-pi-settings --tryboot-check
+Icon=lmde-pi-settings
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+OnlyShowIn=X-Cinnamon;XFCE;MATE;GNOME;

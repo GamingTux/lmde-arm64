@@ -1,0 +1,20 @@
+#!/bin/bash
+set -e
+
+chmod 755 /usr/bin/lmde-pi-settings 2>/dev/null || true
+chmod 755 /usr/libexec/lmde-pi-settings-helper 2>/dev/null || true
+chmod 644 /usr/share/polkit-1/actions/org.lmde.pi.settings.policy 2>/dev/null || true
+chmod 644 /usr/share/applications/lmde-pi-settings.desktop 2>/dev/null || true
+chmod 644 /etc/xdg/autostart/lmde-pi-tryboot-check.desktop 2>/dev/null || true
+chmod 644 /usr/share/cinnamon/cinnamon-settings/modules/cs_raspberrypi.py 2>/dev/null || true
+
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+    gtk-update-icon-cache -f -t /usr/share/lmde-pi-settings/icons/hicolor >/dev/null 2>&1 || true
+fi
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+fi
+
+exit 0

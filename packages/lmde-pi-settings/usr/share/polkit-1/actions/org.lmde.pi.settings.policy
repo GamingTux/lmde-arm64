@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>LMDE ARM64 Project</vendor>
+  <vendor_url>https://github.com/GamingTux/lmde-arm64</vendor_url>
+  <icon_name>lmde-pi-settings</icon_name>
+
+  <action id="org.lmde.pi.settings.configure">
+    <description>Configure Raspberry Pi hardware and firmware settings</description>
+    <description xml:lang="de">Raspberry Pi-Hardware- und Firmware-Einstellungen ändern</description>
+    <description xml:lang="fr">Configurer les paramètres matériels et micrologiciels du Raspberry Pi</description>
+    <description xml:lang="es">Configurar ajustes de hardware y firmware de Raspberry Pi</description>
+    <description xml:lang="it">Configura le impostazioni hardware e firmware di Raspberry Pi</description>
+    <description xml:lang="nl">Raspberry Pi-hardware- en firmware-instellingen configureren</description>
+    <description xml:lang="pl">Konfiguruj ustawienia sprzętu i oprogramowania układowego Raspberry Pi</description>
+    <description xml:lang="pt">Configurar definições de hardware e firmware do Raspberry Pi</description>
+    <message>Authentication is required to change Raspberry Pi hardware, boot, or firmware settings</message>
+    <message xml:lang="de">Zum Ändern von Raspberry Pi-Hardware-, Boot- oder Firmware-Einstellungen ist eine Legitimierung erforderlich</message>
+    <message xml:lang="fr">Une authentification est requise pour modifier les paramètres matériels, de démarrage ou du micrologiciel du Raspberry Pi</message>
+    <message xml:lang="es">Se requiere autenticación para cambiar los ajustes de hardware, arranque o firmware de Raspberry Pi</message>
+    <message xml:lang="it">È richiesta l’autenticazione per modificare le impostazioni hardware, di avvio o firmware di Raspberry Pi</message>
+    <message xml:lang="nl">Authenticatie is vereist om hardware-, opstart- of firmware-instellingen van de Raspberry Pi te wijzigen</message>
+    <message xml:lang="pl">Wymagane jest uwierzytelnienie, aby zmienić ustawienia sprzętu, rozruchu lub oprogramowania układowego Raspberry Pi</message>
+    <message xml:lang="pt">É necessária autenticação para alterar as definições de hardware, arranque ou firmware do Raspberry Pi</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/lmde-pi-settings-helper</annotate>
+  </action>
+</policyconfig>

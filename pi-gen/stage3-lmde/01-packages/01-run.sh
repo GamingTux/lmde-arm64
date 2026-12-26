@@ -83,7 +83,7 @@ ACTION=="add|change", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ATTR{bdi/max_bytes
 EOF
 
 # Pre-build local packages so they can be installed during chroot setup
-for local_pkg in rpi-power-profiles rpi-suspend lmde-pi-default-settings; do
+for local_pkg in rpi-power-profiles rpi-suspend lmde-pi-default-settings lmde-pi-settings; do
 	if [ -d "../../../packages/${local_pkg}/DEBIAN" ]; then
 		dpkg-deb --root-owner-group -b "../../../packages/${local_pkg}" "${ROOTFS_DIR}/tmp/${local_pkg}.deb" >/dev/null
 	fi
@@ -93,7 +93,7 @@ on_chroot <<- \EOF
 	export DEBIAN_FRONTEND=noninteractive
 
 	# Install local packages if staged
-	for local_pkg in rpi-power-profiles rpi-suspend lmde-pi-default-settings; do
+	for local_pkg in rpi-power-profiles rpi-suspend lmde-pi-default-settings lmde-pi-settings; do
 		if [ -f "/tmp/${local_pkg}.deb" ]; then
 			apt-get install -y --allow-downgrades --no-install-recommends "/tmp/${local_pkg}.deb" || dpkg -i "/tmp/${local_pkg}.deb" || true
 			rm -f "/tmp/${local_pkg}.deb"

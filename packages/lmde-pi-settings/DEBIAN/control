@@ -1,0 +1,22 @@
+Package: lmde-pi-settings
+Version: 1.0.0
+Architecture: all
+Maintainer: LMDE ARM64 Project <https://github.com/GamingTux/lmde-arm64>
+Section: admin
+Priority: optional
+Homepage: https://github.com/GamingTux/lmde-arm64
+Depends: python3, python3-gi, gir1.2-gtk-3.0, gir1.2-xapp-1.0, gir1.2-glib-2.0, python3-dbus, policykit-1 | polkitd, pkexec
+Recommends: rpi-power-profiles, rpi-suspend, rpi-eeprom
+Description: Native Raspberry Pi 5 hardware settings for LMDE 7 (Cinnamon)
+ Universal, Linux Mint-native GTK3/XApp configuration utility for Raspberry Pi 5,
+ Pi 500, and Compute Module 5 running LMDE 7 (Cinnamon 6.6).
+ .
+ Features:
+  - Live SoC, RP1, NVMe, fan, PSU (3A/5A), and throttling telemetry
+  - Instant password-free power profiles synced with rpi-power-profiles D-Bus
+  - Safe CPU clock/undervolt presets and PCIe Gen 3 with Pi 5 tryboot auto-rollback
+  - Native Pi 5 PWM fan curves (dtparam=fan_temp0..3) with live sysfs preview
+  - Universal rpi-suspend standby controls with automatic SD-rootfs protection
+  - ZRAM dual-sync (rpi-swap + zram-generator), GPIO buses, LEDs, SPI-EEPROM boot order
+  - Official Raspberry Pi OS beta repository toggle (clean APT drop-in)
+  - Native Cinnamon System Settings integration (Hardware category) & 8 languages

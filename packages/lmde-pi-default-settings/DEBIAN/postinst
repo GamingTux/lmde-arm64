@@ -4,11 +4,16 @@ set -e
 chmod 755 /usr/sbin/lmde-runtime-tune 2>/dev/null || true
 chmod 755 /etc/kernel/postinst.d/zz-lmde-kernel 2>/dev/null || true
 
+# Determine whether this is a fresh install or upgrade from legacy < 1.0.3
+IS_INITIAL_OR_LEGACY=0
+if [ -z "${2:-}" ] || dpkg --compare-versions "$2" lt "1.0.3" 2>/dev/null; then
+    IS_INITIAL_OR_LEGACY=1
+fi
+
 # Adopt package conffiles if dpkg created .dpkg-dist due to pre-existing files
+# (preserve user-managed ZRAM settings made via lmde-pi-settings on >= 1.0.3 upgrades!)
 for cfg in \
     /etc/sysctl.d/99-lmde-pi5.conf \
-    /etc/rpi/swap.conf.d/99-lmde-zram.conf \
-    /etc/systemd/zram-generator.conf \
     /etc/systemd/journald.conf.d/99-persistent.conf \
     /etc/systemd/system.conf.d/99-lmde-timeout.conf \
     /etc/systemd/user.conf.d/99-lmde-timeout.conf \
@@ -26,6 +31,16 @@ for cfg in \
     fi
 done
 
+if [ "$IS_INITIAL_OR_LEGACY" -eq 1 ]; then
+    for cfg in \
+        /etc/rpi/swap.conf.d/99-lmde-zram.conf \
+        /etc/systemd/zram-generator.conf; do
+        if [ -f "${cfg}.dpkg-dist" ]; then
+            mv -f "${cfg}.dpkg-dist" "$cfg"
+        fi
+    done
+fi
+
 # Ensure existing user sessions have chromium performance flags if missing
 for homedir in /home/*; do
     [ -d "$homedir" ] || continue
@@ -42,21 +57,24 @@ if [ -f /etc/rpi/swap.conf ]; then
     sed -i 's/^Mechanism=.*/Mechanism=zram/' /etc/rpi/swap.conf 2>/dev/null || true
 fi
 
-# Enable Bluetooth controller automatically at boot / login screen
-if [ -f /etc/bluetooth/main.conf ]; then
-    if grep -q "AutoEnable" /etc/bluetooth/main.conf 2>/dev/null; then
-        sed -i "s/^#*AutoEnable.*/AutoEnable = true/" /etc/bluetooth/main.conf 2>/dev/null || true
-    else
-        sed -i "/^\[Policy\]/a AutoEnable = true" /etc/bluetooth/main.conf 2>/dev/null || true
+# One-time initial hardware/service defaults (never clobber user overrides on >= 1.0.3 upgrades)
+if [ "$IS_INITIAL_OR_LEGACY" -eq 1 ]; then
+    # Enable Bluetooth controller automatically at boot / login screen
+    if [ -f /etc/bluetooth/main.conf ]; then
+        if grep -q "AutoEnable" /etc/bluetooth/main.conf 2>/dev/null; then
+            sed -i "s/^#*AutoEnable.*/AutoEnable = true/" /etc/bluetooth/main.conf 2>/dev/null || true
+        else
+            sed -i "/^\[Policy\]/a AutoEnable = true" /etc/bluetooth/main.conf 2>/dev/null || true
+        fi
     fi
+
+    # Mask network wait-online services to eliminate offline/DHCP boot delays
+    systemctl mask NetworkManager-wait-online.service systemd-networkd-wait-online.service 2>/dev/null || true
+
+    # Enable core services & defer SPI EEPROM check via timer
+    systemctl enable earlyoom.service rpi-eeprom-update.timer 2>/dev/null || true
+    systemctl disable rpi-eeprom-update.service ModemManager.service 2>/dev/null || true
 fi
-
-# Mask network wait-online services to eliminate offline/DHCP boot delays
-systemctl mask NetworkManager-wait-online.service systemd-networkd-wait-online.service 2>/dev/null || true
-
-# Enable core services & defer SPI EEPROM check via timer
-systemctl enable earlyoom.service rpi-eeprom-update.timer 2>/dev/null || true
-systemctl disable rpi-eeprom-update.service ModemManager.service 2>/dev/null || true
 
 if ! ischroot 2>/dev/null; then
     # 0. Reload systemd units so updated drop-ins, timers & swap generators take effect

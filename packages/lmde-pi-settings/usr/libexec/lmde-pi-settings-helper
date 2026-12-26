@@ -1,0 +1,760 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""
+Hardened privileged helper for lmde-pi-settings.
+Invoked via pkexec with a strict JSON-over-stdin allowlist — never accepts raw
+config lines, arbitrary file paths, or shell commands.
+"""
+
+import glob
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+
+BOOT_DIR = "/boot/firmware"
+CONFIG_TXT = os.path.join(BOOT_DIR, "config.txt")
+TRYBOOT_TXT = os.path.join(BOOT_DIR, "tryboot.txt")
+LKG_BACKUP = os.path.join(BOOT_DIR, "config.txt.lmde-lkg")
+LKG_BOOT_ID = os.path.join(BOOT_DIR, ".lmde-lkg-boot-id")
+TRYBOOT_HANDLED = "/run/lmde-pi-tryboot-handled"
+
+BLOCK_BEGIN = "# --- BEGIN LMDE-PI-SETTINGS (managed) ---"
+BLOCK_END = "# --- END LMDE-PI-SETTINGS ---"
+
+SUSPEND_DROPIN_DIR = "/etc/rpi-suspend.conf.d"
+SUSPEND_DROPIN = os.path.join(SUSPEND_DROPIN_DIR, "90-lmde-pi-settings.conf")
+
+RPI_SWAP_DIR = "/etc/rpi/swap.conf.d"
+RPI_SWAP_CONF = os.path.join(RPI_SWAP_DIR, "99-lmde-zram.conf")
+ZRAM_GEN_CONF = "/etc/systemd/zram-generator.conf"
+
+APT_SOURCES_DIR = "/etc/apt/sources.list.d"
+RASPI_SOURCES = os.path.join(APT_SOURCES_DIR, "raspi.sources")
+BETA_SOURCES = os.path.join(APT_SOURCES_DIR, "lmde-raspi-beta.sources")
+
+MAX_STDIN_BYTES = 16384
+
+# Strict allowlisted presets (Pi 5 / BCM2712 verified)
+OC_PRESETS = {
+    "stock": [],
+    "undervolt": [
+        "over_voltage_delta=-20000",
+    ],
+    "mild": [
+        "arm_freq=2600",
+        "over_voltage_delta=15000",
+    ],
+    "perf": [
+        "arm_freq=2800",
+        "over_voltage_delta=30000",
+    ],
+}
+
+# Native Pi 5 base-DT fan_temp0..3 parameters (temperatures in millidegrees C, speed 0..255)
+FAN_PRESETS = {
+    "quiet": {
+        "dt": [
+            "dtparam=fan_temp0=55000,fan_temp0_hyst=5000,fan_temp0_speed=75",
+            "dtparam=fan_temp1=65000,fan_temp1_hyst=5000,fan_temp1_speed=125",
+            "dtparam=fan_temp2=72000,fan_temp2_hyst=5000,fan_temp2_speed=175",
+            "dtparam=fan_temp3=78000,fan_temp3_hyst=5000,fan_temp3_speed=250",
+        ],
+        "temps_mc": [55000, 65000, 72000, 78000],
+    },
+    "standard": {
+        "dt": [],  # Uses official Pi 5 base-DT defaults (50/60/67.5/75 C)
+        "temps_mc": [50000, 60000, 67500, 75000],
+    },
+    "cool": {
+        "dt": [
+            "dtparam=fan_temp0=42000,fan_temp0_hyst=5000,fan_temp0_speed=95",
+            "dtparam=fan_temp1=52000,fan_temp1_hyst=5000,fan_temp1_speed=150",
+            "dtparam=fan_temp2=60000,fan_temp2_hyst=5000,fan_temp2_speed=200",
+            "dtparam=fan_temp3=68000,fan_temp3_hyst=5000,fan_temp3_speed=255",
+        ],
+        "temps_mc": [42000, 52000, 60000, 68000],
+    },
+}
+
+EEPROM_BOOT_ORDERS = {
+    "0xf416": True,  # NVMe -> SD -> USB (sets PCIE_PROBE=1 too)
+    "0xf461": False, # SD -> NVMe -> USB
+    "0xf164": False, # USB -> NVMe -> SD
+}
+
+SUSPEND_BOOL_ALLOWLIST = (
+    "WAKE_ON_KEYBOARD",
+    "WAKE_ON_MOUSE_CLICK",
+    "SLEEP_WIFI_RFKILL",
+    "SLEEP_BLUETOOTH_RFKILL",
+    "SLEEP_FAN_SILENT",
+    "SLEEP_NVME_POWERSAVE",
+    "SLEEP_SD_SLOT_POWERSAVE",
+    "WATCHDOG_THERMAL_ENABLE",
+)
+
+
+def fail(msg):
+    print(json.dumps({"ok": False, "error": str(msg)}))
+    sys.exit(1)
+
+
+def ok(**extra):
+    payload = {"ok": True}
+    payload.update(extra)
+    print(json.dumps(payload))
+    sys.exit(0)
+
+
+def read_be_u32(path, default=0):
+    try:
+        with open(path, "rb") as fp:
+            data = fp.read(4)
+        if len(data) == 4:
+            return struct.unpack(">I", data)[0]
+    except OSError:
+        pass
+    return default
+
+
+def get_psu_max_current_ma():
+    return read_be_u32("/sys/firmware/devicetree/base/chosen/power/max_current", default=0)
+
+
+def is_in_tryboot():
+    return read_be_u32("/proc/device-tree/chosen/bootloader/tryboot", default=0) == 1
+
+
+def get_boot_id():
+    try:
+        with open("/proc/sys/kernel/random/boot_id", "r", encoding="utf-8") as fp:
+            return fp.read().strip()
+    except OSError:
+        return ""
+
+
+def is_root_on_sd():
+    try:
+        out = subprocess.check_output(
+            ["/usr/bin/findmnt", "-n", "-o", "SOURCE", "/"],
+            text=True,
+            timeout=5,
+        ).strip()
+        # Strip Btrfs subvolume suffix e.g. /dev/mmcblk0p2[/@]
+        src = out.split("[", 1)[0]
+        return os.path.basename(src).startswith("mmcblk0")
+    except Exception:
+        return False
+
+
+def ensure_boot_dir_safe():
+    if not os.path.isdir(BOOT_DIR):
+        fail(f"{BOOT_DIR} does not exist")
+    if os.path.islink(BOOT_DIR):
+        fail(f"{BOOT_DIR} must not be a symlink")
+    if not os.access(BOOT_DIR, os.W_OK):
+        fail(f"{BOOT_DIR} is not writable")
+    st = os.statvfs(BOOT_DIR)
+    free_bytes = st.f_bavail * st.f_frsize
+    if free_bytes < 256 * 1024:
+        fail(f"Insufficient free space on {BOOT_DIR} ({free_bytes} bytes)")
+
+
+def fsync_dir(directory):
+    fd = -1
+    try:
+        fd = os.open(directory, os.O_RDONLY)
+        os.fsync(fd)
+    except OSError:
+        pass
+    finally:
+        if fd >= 0:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+
+
+def atomic_write_boot(target_path, content):
+    """FAT32-safe atomic write (never calls chmod/chown on FAT32)."""
+    ensure_boot_dir_safe()
+    real_dir = os.path.realpath(os.path.dirname(target_path))
+    if real_dir != os.path.realpath(BOOT_DIR):
+        fail("Refusing to write outside /boot/firmware")
+    if os.path.islink(target_path):
+        fail(f"Refusing to follow symlink {target_path}")
+
+    base = os.path.basename(target_path)
+    tmp_path = os.path.join(BOOT_DIR, f".{base}.lmde-tmp.{os.getpid()}")
+    try:
+        with open(tmp_path, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(content)
+            fp.flush()
+            os.fsync(fp.fileno())
+        os.replace(tmp_path, target_path)
+        fsync_dir(BOOT_DIR)
+    except OSError as exc:
+        try:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+        except OSError:
+            pass
+        fail(f"Failed writing {target_path}: {exc}")
+
+
+def atomic_write_ext(target_path, content, mode=0o644):
+    """Atomic write for standard POSIX filesystems (/etc/...)."""
+    parent = os.path.dirname(target_path)
+    os.makedirs(parent, mode=0o755, exist_ok=True)
+    if os.path.islink(target_path):
+        fail(f"Refusing to follow symlink {target_path}")
+    fd, tmp_path = tempfile.mkstemp(prefix=".lmde-tmp-", dir=parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write(content)
+            fp.flush()
+            os.fsync(fp.fileno())
+        os.chmod(tmp_path, mode)
+        os.replace(tmp_path, target_path)
+        fsync_dir(parent)
+    except OSError as exc:
+        try:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+        except OSError:
+            pass
+        fail(f"Failed writing {target_path}: {exc}")
+
+
+def ensure_lkg_backup():
+    """
+    Create a boot_id-guarded Last-Known-Good backup of config.txt.
+    Multiple edits within the same boot never overwrite the proven working backup.
+    """
+    if not os.path.isfile(CONFIG_TXT):
+        return
+    cur_boot = get_boot_id()
+    prev_boot = ""
+    if os.path.isfile(LKG_BOOT_ID):
+        try:
+            with open(LKG_BOOT_ID, "r", encoding="utf-8") as fp:
+                prev_boot = fp.read().strip()
+        except OSError:
+            pass
+    if (not os.path.isfile(LKG_BACKUP)) or (cur_boot and cur_boot != prev_boot and not is_in_tryboot()):
+        with open(CONFIG_TXT, "r", encoding="utf-8", errors="replace") as fp:
+            original = fp.read()
+        atomic_write_boot(LKG_BACKUP, original)
+        if cur_boot:
+            atomic_write_boot(LKG_BOOT_ID, cur_boot + "\n")
+
+
+def strip_managed_block(text):
+    lines = text.splitlines()
+    out = []
+    inside = False
+    for line in lines:
+        s = line.strip()
+        if s == BLOCK_BEGIN:
+            inside = True
+            continue
+        if s == BLOCK_END:
+            inside = False
+            continue
+        if not inside:
+            out.append(line)
+    # Trim trailing blank lines cleanly
+    while out and out[-1].strip() == "":
+        out.pop()
+    return "\n".join(out) + ("\n" if out else "")
+
+
+def render_managed_block(params):
+    oc = params.get("oc_preset", "stock")
+    fan = params.get("fan_preset", "standard")
+    if oc not in OC_PRESETS:
+        fail(f"Invalid oc_preset: {oc}")
+    if fan not in FAN_PRESETS:
+        fail(f"Invalid fan_preset: {fan}")
+
+    pcie_gen3 = bool(params.get("pcie_gen3", False))
+    i2c = bool(params.get("i2c", False))
+    spi = bool(params.get("spi", False))
+    i2s = bool(params.get("i2s", False))
+    uart0 = bool(params.get("uart0", False))
+    leds_off = bool(params.get("leds_off", False))
+    usb_max_current = bool(params.get("usb_max_current", False))
+
+    # Server-side PSU safety guard against overclocking on weak 3A PSUs
+    psu_ma = get_psu_max_current_ma()
+    if oc in ("mild", "perf") and psu_ma > 0 and psu_ma < 5000 and not usb_max_current:
+        fail(f"Overclocking blocked: PSU reports {psu_ma} mA (< 5000 mA)")
+
+    managed = []
+    managed.extend(OC_PRESETS[oc])
+    if pcie_gen3:
+        managed.append("dtparam=pciex1")
+        managed.append("dtparam=pciex1_gen=3")
+    managed.extend(FAN_PRESETS[fan]["dt"])
+    if i2c:
+        managed.append("dtparam=i2c_arm=on")
+    if spi:
+        managed.append("dtparam=spi=on")
+    if i2s:
+        managed.append("dtparam=i2s=on")
+    if uart0:
+        managed.append("dtparam=uart0=on")
+    if leds_off:
+        # Pi 5 ACT/PWR LEDs are active-low; RJ45 Ethernet LEDs use mode 4 (off)
+        managed.extend([
+            "dtparam=pwr_led_trigger=default-on",
+            "dtparam=pwr_led_activelow=off",
+            "dtparam=act_led_trigger=none",
+            "dtparam=act_led_activelow=off",
+            "dtparam=eth_led0=4",
+            "dtparam=eth_led1=4",
+        ])
+    if usb_max_current:
+        managed.append("usb_max_current_enable=1")
+
+    risky = (oc != "stock") or pcie_gen3 or usb_max_current
+    if not managed:
+        return "", risky
+
+    block = "\n".join([
+        "",
+        BLOCK_BEGIN,
+        "[all]",
+        *managed,
+        "[all]",
+        BLOCK_END,
+        "",
+    ])
+    return block, risky
+
+
+def action_apply_boot_config(req):
+    ensure_boot_dir_safe()
+    ensure_lkg_backup()
+
+    base_text = ""
+    if os.path.isfile(CONFIG_TXT):
+        with open(CONFIG_TXT, "r", encoding="utf-8", errors="replace") as fp:
+            base_text = fp.read()
+
+    cleaned = strip_managed_block(base_text)
+    block, risky = render_managed_block(req)
+    final_text = cleaned + block
+
+    requested_mode = req.get("mode", "auto")
+    if requested_mode not in ("auto", "commit", "tryboot"):
+        fail("Invalid boot config mode")
+
+    # Enforce tryboot whenever risky parameters are enabled
+    use_tryboot = (requested_mode == "tryboot") or (requested_mode == "auto" and risky)
+    if risky and requested_mode == "commit":
+        use_tryboot = True
+
+    if use_tryboot:
+        atomic_write_boot(TRYBOOT_TXT, final_text)
+        if req.get("reboot_now", False):
+            subprocess.run(["/usr/sbin/reboot", "0 tryboot"], check=False)
+        ok(target=TRYBOOT_TXT, tryboot=True)
+    else:
+        atomic_write_boot(CONFIG_TXT, final_text)
+        # Clean up stale tryboot.txt if any
+        if os.path.isfile(TRYBOOT_TXT) and not os.path.islink(TRYBOOT_TXT):
+            try:
+                os.unlink(TRYBOOT_TXT)
+                fsync_dir(BOOT_DIR)
+            except OSError:
+                pass
+        if req.get("reboot_now", False):
+            subprocess.run(["/usr/bin/systemctl", "reboot"], check=False)
+        ok(target=CONFIG_TXT, tryboot=False)
+
+
+def action_tryboot_commit(_req):
+    if not is_in_tryboot():
+        fail("System is not currently booted in tryboot mode")
+    if not os.path.isfile(TRYBOOT_TXT) or os.path.islink(TRYBOOT_TXT):
+        fail(f"{TRYBOOT_TXT} not found")
+    ensure_boot_dir_safe()
+    with open(TRYBOOT_TXT, "r", encoding="utf-8", errors="replace") as fp:
+        content = fp.read()
+    atomic_write_boot(CONFIG_TXT, content)
+    try:
+        os.unlink(TRYBOOT_TXT)
+        fsync_dir(BOOT_DIR)
+    except OSError:
+        pass
+    try:
+        with open(TRYBOOT_HANDLED, "w", encoding="utf-8") as fp:
+            fp.write("committed\n")
+    except OSError:
+        pass
+    ok(committed=True)
+
+
+def action_tryboot_discard(req):
+    ensure_boot_dir_safe()
+    if os.path.isfile(TRYBOOT_TXT) and not os.path.islink(TRYBOOT_TXT):
+        try:
+            os.unlink(TRYBOOT_TXT)
+            fsync_dir(BOOT_DIR)
+        except OSError:
+            pass
+    try:
+        with open(TRYBOOT_HANDLED, "w", encoding="utf-8") as fp:
+            fp.write("discarded\n")
+    except OSError:
+        pass
+    if req.get("reboot_now", True):
+        subprocess.run(["/usr/bin/systemctl", "reboot"], check=False)
+    ok(discarded=True)
+
+
+def action_restore_boot_backup(_req):
+    ensure_boot_dir_safe()
+    if not os.path.isfile(LKG_BACKUP) or os.path.islink(LKG_BACKUP):
+        fail("No Last-Known-Good backup found")
+    with open(LKG_BACKUP, "r", encoding="utf-8", errors="replace") as fp:
+        backup = fp.read()
+    atomic_write_boot(CONFIG_TXT, backup)
+    if os.path.isfile(TRYBOOT_TXT) and not os.path.islink(TRYBOOT_TXT):
+        try:
+            os.unlink(TRYBOOT_TXT)
+            fsync_dir(BOOT_DIR)
+        except OSError:
+            pass
+    ok(restored=True)
+
+
+def action_test_fan_live(req):
+    preset = req.get("fan_preset", "standard")
+    if preset not in FAN_PRESETS:
+        fail(f"Invalid fan_preset: {preset}")
+    temps = FAN_PRESETS[preset]["temps_mc"]
+
+    # Locate cpu-thermal zone dynamically and ONLY touch 'active' trip points
+    # (NEVER touch 'critical' or 'passive' trip points!)
+    zone_dir = "/sys/class/thermal/thermal_zone0"
+    for z in sorted(glob.glob("/sys/class/thermal/thermal_zone*")):
+        try:
+            with open(os.path.join(z, "type"), "r", encoding="utf-8") as fp:
+                if fp.read().strip() == "cpu-thermal":
+                    zone_dir = z
+                    break
+        except OSError:
+            pass
+
+    active_indices = []
+    for tpath in sorted(glob.glob(os.path.join(zone_dir, "trip_point_*_type"))):
+        m = re.search(r"trip_point_(\d+)_type$", tpath)
+        if not m:
+            continue
+        try:
+            with open(tpath, "r", encoding="utf-8") as fp:
+                if fp.read().strip() == "active":
+                    active_indices.append(int(m.group(1)))
+        except OSError:
+            pass
+
+    active_indices.sort()
+    if not active_indices:
+        fail("No active thermal trip points available for PWM fan")
+
+    updated = 0
+    for idx, temp_mc in zip(active_indices[:4], temps):
+        tp_temp = os.path.join(zone_dir, f"trip_point_{idx}_temp")
+        tp_hyst = os.path.join(zone_dir, f"trip_point_{idx}_hyst")
+        try:
+            with open(tp_temp, "w", encoding="utf-8") as fp:
+                fp.write(str(int(temp_mc)))
+            if os.path.isfile(tp_hyst):
+                with open(tp_hyst, "w", encoding="utf-8") as fp:
+                    fp.write("5000")
+            updated += 1
+        except OSError as exc:
+            fail(f"Failed writing {tp_temp}: {exc}")
+
+    ok(updated_trip_points=updated)
+
+
+def action_apply_suspend(req):
+    settings = req.get("settings")
+    if not isinstance(settings, dict):
+        fail("Missing settings dict")
+
+    sd_root = is_root_on_sd()
+    lines = [
+        "# Managed by lmde-pi-settings — universal standby preferences",
+    ]
+    for key in SUSPEND_BOOL_ALLOWLIST:
+        if key not in settings:
+            continue
+        val = bool(settings[key])
+        if key == "SLEEP_SD_SLOT_POWERSAVE" and val and sd_root:
+            fail("SLEEP_SD_SLOT_POWERSAVE is blocked while rootfs (/) is on microSD (/dev/mmcblk0)")
+        lines.append(f"{key}={'true' if val else 'false'}")
+
+    if "WATCHDOG_THERMAL_TEMP_MC" in settings:
+        try:
+            mc = int(settings["WATCHDOG_THERMAL_TEMP_MC"])
+        except (TypeError, ValueError):
+            fail("Invalid WATCHDOG_THERMAL_TEMP_MC")
+        if mc < 60000 or mc > 85000:
+            fail("WATCHDOG_THERMAL_TEMP_MC out of safe range (60000..85000)")
+        lines.append(f"WATCHDOG_THERMAL_TEMP_MC={mc}")
+
+    atomic_write_ext(SUSPEND_DROPIN, "\n".join(lines) + "\n", mode=0o644)
+    ok(path=SUSPEND_DROPIN)
+
+
+def action_apply_zram(req):
+    try:
+        max_mib = int(req.get("max_mib", 8192))
+    except (TypeError, ValueError):
+        fail("Invalid max_mib")
+    if max_mib not in (4096, 8192, 12288):
+        fail("max_mib must be one of 4096, 8192, 12288")
+
+    rpi_swap_txt = (
+        "[Main]\n"
+        "Mechanism=zram\n\n"
+        "[Zram]\n"
+        "RamMultiplier=1\n"
+        f"MaxSizeMiB={max_mib}\n\n"
+        "[File]\n"
+        "MaxSizeMiB=0\n"
+    )
+    zram_gen_txt = (
+        "[zram0]\n"
+        f"zram-size = min(ram, {max_mib})\n"
+        "compression-algorithm = zstd\n"
+    )
+    atomic_write_ext(RPI_SWAP_CONF, rpi_swap_txt, mode=0o644)
+    atomic_write_ext(ZRAM_GEN_CONF, zram_gen_txt, mode=0o644)
+
+    subprocess.run(["/usr/bin/systemctl", "daemon-reload"], check=False, timeout=15)
+
+    applied_live = False
+    if os.path.exists("/dev/zram0"):
+        try:
+            used = subprocess.check_output(
+                ["/usr/sbin/swapon", "--noheadings", "--show=USED", "/dev/zram0"],
+                text=True,
+                timeout=5,
+            ).strip()
+            if used in ("", "0B"):
+                subprocess.run(["/usr/sbin/swapoff", "/dev/zram0"], check=False, timeout=10)
+                subprocess.run(
+                    ["/usr/bin/systemctl", "restart", "systemd-zram-setup@zram0.service"],
+                    check=False,
+                    timeout=15,
+                )
+                subprocess.run(["/usr/sbin/swapon", "/dev/zram0"], check=False, timeout=10)
+                applied_live = True
+        except Exception:
+            pass
+
+    ok(max_mib=max_mib, applied_live=applied_live)
+
+
+def action_apply_eeprom(req):
+    boot_order = str(req.get("boot_order", "")).strip().lower()
+    if boot_order not in EEPROM_BOOT_ORDERS:
+        fail(f"Invalid boot_order: {boot_order}")
+    power_off = 1 if bool(req.get("power_off_on_halt", True)) else 0
+
+    tool = shutil.which("rpi-eeprom-config") or "/usr/bin/rpi-eeprom-config"
+    if not os.path.isfile(tool):
+        fail("rpi-eeprom-config is not installed")
+
+    try:
+        cur = subprocess.check_output([tool], text=True, timeout=15)
+    except Exception as exc:
+        fail(f"Failed reading EEPROM config: {exc}")
+
+    lines = cur.splitlines()
+    out = []
+    seen_bo = False
+    seen_poh = False
+    seen_pcie = False
+    need_pcie_probe = EEPROM_BOOT_ORDERS[boot_order]
+
+    for line in lines:
+        s = line.strip()
+        if s.startswith("BOOT_ORDER="):
+            out.append(f"BOOT_ORDER={boot_order}")
+            seen_bo = True
+        elif s.startswith("POWER_OFF_ON_HALT="):
+            out.append(f"POWER_OFF_ON_HALT={power_off}")
+            seen_poh = True
+        elif s.startswith("PCIE_PROBE="):
+            out.append("PCIE_PROBE=1" if need_pcie_probe else line)
+            seen_pcie = True
+        else:
+            out.append(line)
+
+    if not seen_bo:
+        out.append(f"BOOT_ORDER={boot_order}")
+    if not seen_poh:
+        out.append(f"POWER_OFF_ON_HALT={power_off}")
+    if need_pcie_probe and not seen_pcie:
+        out.append("PCIE_PROBE=1")
+
+    fd, tmp_path = tempfile.mkstemp(prefix="lmde-eeprom-", suffix=".conf")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fp:
+            fp.write("\n".join(out) + "\n")
+        os.chmod(tmp_path, 0o600)
+        res = subprocess.run(
+            [tool, "--apply", tmp_path],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        if res.returncode != 0:
+            fail((res.stderr or res.stdout or "rpi-eeprom-config failed").strip())
+    finally:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+
+    ok(boot_order=boot_order, power_off_on_halt=bool(power_off), reboot_required=True)
+
+
+def action_eeprom_update(req):
+    apply_now = bool(req.get("apply", False))
+    tool = shutil.which("rpi-eeprom-update") or "/usr/bin/rpi-eeprom-update"
+    if not os.path.isfile(tool):
+        fail("rpi-eeprom-update is not installed")
+    cmd = [tool, "-a"] if apply_now else [tool]
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=45, check=False)
+    output = (res.stdout or "") + ("\n" + res.stderr if res.stderr else "")
+    update_available = ("UPDATE AVAILABLE" in output.upper()) or (res.returncode == 2)
+    reboot_required = apply_now and ("REBOOT" in output.upper() or res.returncode == 0)
+    ok(
+        returncode=res.returncode,
+        update_available=update_available,
+        reboot_required=reboot_required,
+        output=output.strip(),
+    )
+
+
+def detect_raspi_apt_meta():
+    suite = "trixie"
+    keyring = "/usr/share/keyrings/raspberrypi-archive-keyring.pgp"
+    if not os.path.isfile(keyring) and os.path.isfile("/usr/share/keyrings/raspberrypi-archive-keyring.gpg"):
+        keyring = "/usr/share/keyrings/raspberrypi-archive-keyring.gpg"
+
+    if os.path.isfile(RASPI_SOURCES):
+        try:
+            with open(RASPI_SOURCES, "r", encoding="utf-8", errors="replace") as fp:
+                for line in fp:
+                    s = line.strip()
+                    if s.startswith("Suites:"):
+                        cand = s.split(":", 1)[1].strip().split()[0]
+                        if re.fullmatch(r"[a-z0-9-]+", cand):
+                            suite = cand
+                    elif s.startswith("Signed-By:"):
+                        cand = s.split(":", 1)[1].strip()
+                        if os.path.isfile(cand):
+                            keyring = cand
+        except OSError:
+            pass
+    return suite, keyring
+
+
+def action_set_rpi_beta_repo(req):
+    enabled = bool(req.get("enabled", False))
+    if enabled:
+        suite, keyring = detect_raspi_apt_meta()
+        content = (
+            "# Managed by lmde-pi-settings — Official Raspberry Pi OS beta channel\n"
+            "Types: deb\n"
+            "URIs: http://archive.raspberrypi.com/debian/\n"
+            f"Suites: {suite}\n"
+            "Components: beta\n"
+            f"Signed-By: {keyring}\n"
+        )
+        atomic_write_ext(BETA_SOURCES, content, mode=0o644)
+    else:
+        if os.path.isfile(BETA_SOURCES) and not os.path.islink(BETA_SOURCES):
+            try:
+                os.unlink(BETA_SOURCES)
+                fsync_dir(APT_SOURCES_DIR)
+            except OSError as exc:
+                fail(f"Failed removing {BETA_SOURCES}: {exc}")
+
+    env = os.environ.copy()
+    env["DEBIAN_FRONTEND"] = "noninteractive"
+    env["LC_ALL"] = "C"
+    res = subprocess.run(
+        ["/usr/bin/apt-get", "update"],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=120,
+        check=False,
+    )
+    if res.returncode != 0:
+        fail((res.stderr or res.stdout or "apt-get update failed").strip()[-600:])
+    ok(enabled=enabled)
+
+
+def action_reboot_system(req):
+    use_tryboot = bool(req.get("tryboot", False))
+    if use_tryboot:
+        if not os.path.isfile(TRYBOOT_TXT):
+            fail(f"Cannot tryboot: {TRYBOOT_TXT} does not exist")
+        subprocess.run(["/usr/sbin/reboot", "0 tryboot"], check=False)
+    else:
+        subprocess.run(["/usr/bin/systemctl", "reboot"], check=False)
+    ok(rebooting=True, tryboot=use_tryboot)
+
+
+ACTIONS = {
+    "apply_boot_config": action_apply_boot_config,
+    "tryboot_commit": action_tryboot_commit,
+    "tryboot_discard": action_tryboot_discard,
+    "restore_boot_backup": action_restore_boot_backup,
+    "test_fan_live": action_test_fan_live,
+    "apply_suspend": action_apply_suspend,
+    "apply_zram": action_apply_zram,
+    "apply_eeprom": action_apply_eeprom,
+    "eeprom_update": action_eeprom_update,
+    "set_rpi_beta_repo": action_set_rpi_beta_repo,
+    "reboot_system": action_reboot_system,
+}
+
+
+def main():
+    if os.geteuid() != 0:
+        fail("Must run as root via pkexec")
+    raw = sys.stdin.read(MAX_STDIN_BYTES + 1)
+    if len(raw) > MAX_STDIN_BYTES:
+        fail("Request payload too large")
+    try:
+        req = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        fail(f"Invalid JSON payload: {exc}")
+    if not isinstance(req, dict):
+        fail("Payload must be a JSON object")
+
+    action = req.get("action")
+    if action not in ACTIONS:
+        fail(f"Unknown action: {action}")
+    ACTIONS[action](req)
+
+
+if __name__ == "__main__":
+    main()

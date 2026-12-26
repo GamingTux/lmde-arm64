@@ -1,0 +1,534 @@
+# Dutch translation for lmde-pi-settings
+# Copyright (C) 2026 LMDE ARM64 Project
+msgid ""
+msgstr ""
+"Project-Id-Version: lmde-pi-settings 1.0.0\n"
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "_Revert"
+msgstr "_Ongedaan maken"
+
+msgid "_Restart Now…"
+msgstr "Nu _herstarten…"
+
+msgid "Overview"
+msgstr "Overzicht"
+
+msgid "Performance & Cooling"
+msgstr "Prestaties & koeling"
+
+msgid "Standby"
+msgstr "Stand-by"
+
+msgid "Storage & PCIe"
+msgstr "Opslag & PCIe"
+
+msgid "Interfaces & Firmware"
+msgstr "Interfaces & firmware"
+
+msgid "_Copy System Report"
+msgstr "Systeemrapport _kopiëren"
+
+msgid "SoC Temperature"
+msgstr "SoC-temperatuur"
+
+msgid "CPU Clock"
+msgstr "CPU-kloksnelheid"
+
+msgid "Cooling"
+msgstr "Koeling"
+
+msgid "NVMe & RP1"
+msgstr "NVMe & RP1"
+
+msgid "System & Storage"
+msgstr "Systeem & opslag"
+
+msgid "Power Profile"
+msgstr "Energieprofiel"
+
+msgid "CPU Clock & Voltage"
+msgstr "CPU-klok & spanning"
+
+msgid "PWM Fan Curve (pwmfan)"
+msgstr "PWM-ventilatorcurve (pwmfan)"
+
+msgid "Standby Behavior & Power Saving (rpi-suspend)"
+msgstr "Stand-bygedrag & energiebesparing (rpi-suspend)"
+
+msgid "Blocked automatically: root filesystem (/) is mounted from microSD (/dev/mmcblk0)."
+msgstr "Automatisch geblokkeerd: het rootbestandssysteem (/) staat op microSD (/dev/mmcblk0)."
+
+msgid "Only safe when booting from NVMe or USB (SLEEP_SD_SLOT_POWERSAVE)."
+msgstr "Alleen veilig bij opstarten vanaf NVMe of USB (SLEEP_SD_SLOT_POWERSAVE)."
+
+msgid "ZRAM Swap & Filesystem"
+msgstr "ZRAM-swap & bestandssysteem"
+
+msgid "none"
+msgstr "geen"
+
+msgid "Disk-backed"
+msgstr "Op schijf"
+
+msgid "GPIO Buses, LEDs & USB Power"
+msgstr "GPIO-bussen, leds & USB-stroom"
+
+msgid "SPI-EEPROM Bootloader & Boot Order"
+msgstr "SPI-EEPROM-bootloader & opstartvolgorde"
+
+msgid "NVMe → SD → USB (0xf416)"
+msgstr "NVMe → SD → USB (0xf416)"
+
+msgid "SD → NVMe → USB (0xf461)"
+msgstr "SD → NVMe → USB (0xf461)"
+
+msgid "USB → NVMe → SD (0xf164)"
+msgstr "USB → NVMe → SD (0xf164)"
+
+msgid "Bootloader Version"
+msgstr "Bootloaderversie"
+
+msgid "Raspberry Pi Software Channel (Kernel, Mesa & Firmware)"
+msgstr "Raspberry Pi-softwarekanaal (Kernel, Mesa & firmware)"
+
+msgid "System report copied to clipboard."
+msgstr "Systeemrapport gekopieerd naar het klembord."
+
+msgid "Updating APT package lists…"
+msgstr "APT-pakketlijsten worden bijgewerkt…"
+
+msgid "_Close"
+msgstr "_Sluiten"
+
+msgid "This replaces /boot/firmware/config.txt with /boot/firmware/config.txt.lmde-lkg."
+msgstr "Vervangt /boot/firmware/config.txt door /boot/firmware/config.txt.lmde-lkg."
+
+msgid "Raspberry Pi Settings"
+msgstr "Raspberry Pi-instellingen"
+
+msgid "Instant · no password"
+msgstr "Direct actief · zonder wachtwoord"
+
+msgid "Safe tryboot verification"
+msgstr "Veilige tryboot-teststart"
+
+msgid "3A power supply detected (< 5000 mA): Overclocking is disabled for stability. Undervolt (−20 mV) remains available and reduces heat."
+msgstr "3A-voeding gedetecteerd (< 5000 mA): overklokken is voor stabiliteit vergrendeld. Undervolt (−20 mV) blijft beschikbaar en verlaagt de temperatuur."
+
+msgid "Clock & Voltage Preset (arm_freq + over_voltage_delta)"
+msgstr "Klok- & spanningsprofiel (arm_freq + over_voltage_delta)"
+
+msgid "Preserves DVFS and V3D GPU clocks (never uses legacy over_voltage or gpu_freq). Tested safely with Pi 5 tryboot automatic rollback."
+msgstr "Behoudt DVFS en V3D GPU-klokken (geen verouderde over_voltage of gpu_freq). Veilig getest via Pi 5 tryboot met automatisch herstel."
+
+msgid "Instant apply"
+msgstr "Direct actief"
+
+msgid "PCIe & NVMe"
+msgstr "PCIe & NVMe"
+
+msgid "Enable PCIe Gen 3 (8 GT/s)"
+msgstr "PCIe Gen 3 (8 GT/s) inschakelen"
+
+msgid "Writes dtparam=pciex1 and dtparam=pciex1_gen=3. Requires Gen 3 capable NVMe HAT/adapter."
+msgstr "Schrijft dtparam=pciex1 en dtparam=pciex1_gen=3. Vereist een Gen 3-geschikte NVMe-HAT/-adapter."
+
+msgid "Active (%(size)s)"
+msgstr "Actief (%(size)s)"
+
+msgid "Requires restart"
+msgstr "Herstart vereist"
+
+msgid "View config.txt"
+msgstr "config.txt bekijken"
+
+msgid "Restore Backup"
+msgstr "Back-up herstellen"
+
+msgid "Check for Updates"
+msgstr "Controleren op updates"
+
+msgid "Install Update"
+msgstr "Update installeren"
+
+msgid "Not available"
+msgstr "Niet beschikbaar"
+
+msgid "Experimental"
+msgstr "Experimenteel"
+
+msgid "Beta repository is enabled. Open Update Manager to review available updates."
+msgstr "De bèta-pakketbron is actief. Open Bijwerkbeheer om beschikbare updates te bekijken."
+
+msgid "Open Update Manager…"
+msgstr "Bijwerkbeheer openen…"
+
+msgid "%(rpm)s RPM"
+msgstr "%(rpm)s tpm"
+
+msgid "Passive"
+msgstr "Passief"
+
+msgid "No PWM fan"
+msgstr "Geen PWM-ventilator"
+
+msgid "5V / 5A USB-PD (%(ma)d mA)"
+msgstr "5V / 5A USB-PD (%(ma)d mA)"
+
+msgid "PSU current unknown"
+msgstr "Voedingsstroom onbekend"
+
+msgid "Sensors refreshed."
+msgstr "Sensoren vernieuwd."
+
+msgid "Pending hardware changes will be verified safely via Pi 5 tryboot (60-second confirmation with automatic rollback to config.txt)."
+msgstr "Openstaande hardwarewijzigingen worden veilig getest via Pi 5 tryboot (60 seconden bevestiging met automatisch herstel naar config.txt)."
+
+msgid "_Test Boot (tryboot)"
+msgstr "_Teststart (tryboot)"
+
+msgid "Pending boot configuration changes will take effect after restarting."
+msgstr "Openstaande opstartwijzigingen worden van kracht na een herstart."
+
+msgid "_Save & Restart…"
+msgstr "_Opslaan & herstarten…"
+
+msgid "Pending boot changes reverted."
+msgstr "Openstaande opstartwijzigingen ongedaan gemaakt."
+
+msgid "Linux Mint Update Manager (mintupdate) is not installed."
+msgstr "Linux Mint Bijwerkbeheer (mintupdate) is niet geïnstalleerd."
+
+msgid "(File not found)"
+msgstr "(Bestand niet gevonden)"
+
+msgid "Restore Last-Known-Good config.txt backup?"
+msgstr "Laatste werkende back-up van config.txt herstellen?"
+
+msgid "Kernel %(kernel)s (%(preempt)s) · LMDE 7 ARM64"
+msgstr "Kernel %(kernel)s (%(preempt)s) · LMDE 7 ARM64"
+
+msgid "Memory & ZRAM"
+msgstr "Geheugen & ZRAM"
+
+msgid "Boot Drive & Filesystem"
+msgstr "Opstartschijf & bestandssysteem"
+
+msgid "CONFIG_PREEMPT=y (built-in)"
+msgstr "CONFIG_PREEMPT=y (ingebouwd)"
+
+msgid "Standard"
+msgstr "Standaard"
+
+msgid "Kernel Preemption"
+msgstr "Kernel-preemptie"
+
+msgid "%(count)d packages (+0pi5)"
+msgstr "%(count)d pakketten (+0pi5)"
+
+msgid "Optimized LMDE Packages"
+msgstr "Geoptimaliseerde LMDE-pakketten"
+
+msgid "Power Saver"
+msgstr "Energiebesparing"
+
+msgid "Balanced"
+msgstr "Gebalanceerd"
+
+msgid "Performance"
+msgstr "Prestaties"
+
+msgid "Active Power Profile"
+msgstr "Actief energieprofiel"
+
+msgid "Synced via D-Bus with rpi-power-profiles and the Cinnamon Power Applet."
+msgstr "Gesynchroniseerd via D-Bus met rpi-power-profiles en de Cinnamon-energieapplet."
+
+msgid "Standard (2.4 GHz)"
+msgstr "Standaard (2,4 GHz)"
+
+msgid "Undervolt (−20 mV)"
+msgstr "Undervolt (−20 mV)"
+
+msgid "Mild OC (2.6 GHz)"
+msgstr "Milde OC (2,6 GHz)"
+
+msgid "Max OC (2.8 GHz)"
+msgstr "Max OC (2,8 GHz)"
+
+msgid "No PWM cooling fan (pwmfan) detected — system is running with passive cooling."
+msgstr "Geen PWM-ventilator (pwmfan) gedetecteerd — het systeem draait met passieve koeling."
+
+msgid "Active Cooler Profile (dtparam=fan_temp0..3)"
+msgstr "Active Cooler-profiel (dtparam=fan_temp0..3)"
+
+msgid "Configures the 4 native Pi 5 Device Tree fan stages with 5 °C hysteresis."
+msgstr "Stelt de 4 native Pi 5 Device Tree-ventilatorstappen in met 5 °C hysterese."
+
+msgid "Test Live (sysfs)"
+msgstr "Direct testen (sysfs)"
+
+msgid "Wake on keyboard & mouse click"
+msgstr "Ontwaken met toetsenbord & muisklik"
+
+msgid "Disable Wi-Fi & Bluetooth during standby"
+msgstr "Wi-Fi & Bluetooth uitschakelen tijdens stand-by"
+
+msgid "Keep PWM fan silent during standby"
+msgstr "PWM-ventilator stilhouden tijdens stand-by"
+
+msgid "Deeper NVMe APST power saving in standby"
+msgstr "Diepere NVMe APST-energiebesparing in stand-by"
+
+msgid "Saves ~0.4 W. Some budget NVMe controllers may not wake reliably."
+msgstr "Bespaart ~0,4 W. Sommige budget-NVMe-controllers ontwaken mogelijk onbetrouwbaar."
+
+msgid "Power off SD card slot during standby"
+msgstr "SD-kaartsleuf uitschakelen tijdens stand-by"
+
+msgid "Standby Thermal Watchdog Limit"
+msgstr "Thermische beveiligingslimiet in stand-by"
+
+msgid "Safely shuts down the system if it overheats during standby."
+msgstr "Schakelt het systeem veilig uit bij oververhitting tijdens stand-by."
+
+msgid "ZRAM Size Limit (zstd)"
+msgstr "ZRAM-groottelimiet (zstd)"
+
+msgid "Synchronizes /etc/rpi/swap.conf.d/99-lmde-zram.conf and zram-generator.conf."
+msgstr "Synchroniseert /etc/rpi/swap.conf.d/99-lmde-zram.conf en zram-generator.conf."
+
+msgid "Btrfs Compression & TRIM"
+msgstr "Btrfs-compressie & TRIM"
+
+msgid "Automatically configured for NVMe (zstd:1) or SD/USB (zstd:3)."
+msgstr "Automatisch geconfigureerd voor NVMe (zstd:1) of SD/USB (zstd:3)."
+
+msgid "RAM-backed /tmp (tmpfs)"
+msgstr "/tmp in RAM (tmpfs)"
+
+msgid "Reduces flash wear and speeds up temporary files."
+msgstr "Vermindert flash-slijtage en versnelt tijdelijke bestanden."
+
+msgid "I²C Bus (dtparam=i2c_arm=on)"
+msgstr "I²C-bus (dtparam=i2c_arm=on)"
+
+msgid "Sensors, OLED displays, RTC modules."
+msgstr "Sensoren, OLED-schermen, RTC-modules."
+
+msgid "SPI Bus (dtparam=spi=on)"
+msgstr "SPI-bus (dtparam=spi=on)"
+
+msgid "SPI displays and expansion modules."
+msgstr "SPI-schermen en uitbreidingsmodules."
+
+msgid "I²S Audio HAT (dtparam=i2s=on)"
+msgstr "I²S-audio-HAT (dtparam=i2s=on)"
+
+msgid "External DAC HATs (HDMI audio is always enabled)."
+msgstr "Externe DAC-HATs (HDMI-audio is altijd actief)."
+
+msgid "UART0 Serial (dtparam=uart0=on)"
+msgstr "UART0 serieel (dtparam=uart0=on)"
+
+msgid "Pi 5 hardware UART on GPIO 14/15."
+msgstr "Pi 5 hardware-UART op GPIO 14/15."
+
+msgid "Disable Status & Ethernet LEDs"
+msgstr "Status- & ethernet-leds uitschakelen"
+
+msgid "Turns off Pi 5 ACT/PWR (active-low safe) and RJ45 Ethernet LEDs while running."
+msgstr "Schakelt Pi 5 ACT/PWR-leds (active-low-veilig) en RJ45-leds uit tijdens gebruik."
+
+msgid "Force 5A USB Current Limit (usb_max_current_enable)"
+msgstr "5A USB-stroomlimiet forceren (usb_max_current_enable)"
+
+msgid "Allows 1.6 A USB peripheral power on supplies without USB-PD negotiation (tryboot)."
+msgstr "Staat 1,6 A USB-stroom toe op voedingen zonder USB-PD-onderhandeling (tryboot)."
+
+msgid "Boot Configuration Backup"
+msgstr "Back-up van opstartconfiguratie"
+
+msgid "Automatic Last-Known-Good backup stored at /boot/firmware/config.txt.lmde-lkg."
+msgstr "Automatische werkende back-up opgeslagen in /boot/firmware/config.txt.lmde-lkg."
+
+msgid "Boot Order (BOOT_ORDER)"
+msgstr "Opstartvolgorde (BOOT_ORDER)"
+
+msgid "Safe presets applied via rpi-eeprom-config --apply (sets PCIE_PROBE=1 for NVMe)."
+msgstr "Veilige profielen via rpi-eeprom-config --apply (stelt PCIE_PROBE=1 in voor NVMe)."
+
+msgid "Power off PMIC on shutdown (POWER_OFF_ON_HALT)"
+msgstr "PMIC uitschakelen bij afsluiten (POWER_OFF_ON_HALT)"
+
+msgid "Lowers off-state power draw from ~1.2 W to ~0.01 W (power button remains active)."
+msgstr "Verlaagt uit-verbruik van ~1,2 W naar ~0,01 W (aan/uit-knop blijft werken)."
+
+msgid "Enable Raspberry Pi Beta Repository"
+msgstr "Raspberry Pi bèta-pakketbron inschakelen"
+
+msgid "Enables the official archive.raspberrypi.com beta component for pre-release Kernel, Mesa VideoCore VII, and firmware updates. Disabling allows clean rollback via apt full-upgrade."
+msgstr "Schakelt het officiële beta-kanaal van archive.raspberrypi.com in (voorlopige Kernel-, Mesa VideoCore VII- en firmware-updates). Uitschakelen maakt schoon herstel mogelijk via apt full-upgrade."
+
+msgid "Throttled"
+msgstr "Begrensd"
+
+msgid "Current link speed: %(speed)s · Writes dtparam=pciex1 + dtparam=pciex1_gen=3."
+msgstr "Huidige linksnelheid: %(speed)s · Schrijft dtparam=pciex1 + dtparam=pciex1_gen=3."
+
+msgid "5V / 3A PSU (%(ma)d mA · USB current limited)"
+msgstr "5V / 3A-voeding (%(ma)d mA · USB-stroom beperkt)"
+
+msgid "Warning: Under-voltage or thermal throttling active! · %(psu)s"
+msgstr "Waarschuwing: onderspanning of thermische begrenzing actief! · %(psu)s"
+
+msgid "Past under-voltage recorded"
+msgstr "Eerdere onderspanning geregistreerd"
+
+msgid "The new settings will be written to /boot/firmware/tryboot.txt while keeping config.txt untouched. After login, you will have 60 seconds to confirm before automatic rollback."
+msgstr "De nieuwe instellingen worden geschreven naar /boot/firmware/tryboot.txt terwijl config.txt ongewijzigd blijft. Na inloggen heb je 60 seconden om te bevestigen vóór automatisch herstel."
+
+msgid "_Cancel"
+msgstr "_Annuleren"
+
+msgid "_Test Boot Now"
+msgstr "Nu _teststarten"
+
+msgid "Your updated settings will be saved atomically to /boot/firmware/config.txt."
+msgstr "Je bijgewerkte instellingen worden atomair opgeslagen in /boot/firmware/config.txt."
+
+msgid "Save Only (Restart Later)"
+msgstr "Alleen opslaan (later herstarten)"
+
+msgid "_Save & Restart"
+msgstr "_Opslaan & herstarten"
+
+msgid "Power profile switched to '%(profile)s'."
+msgstr "Energieprofiel gewijzigd naar ‘%(profile)s’."
+
+msgid "Failed to switch power profile."
+msgstr "Energieprofiel kon niet worden gewijzigd."
+
+msgid "Standby settings saved."
+msgstr "Stand-byinstellingen opgeslagen."
+
+msgid "EEPROM bootloader update staged. Restart to flash."
+msgstr "EEPROM-bootloaderupdate klaargezet. Herstart om te flashen."
+
+msgid "Backup restored. Restart to apply."
+msgstr "Back-up hersteld. Herstart om toe te passen."
+
+msgid "Quiet (55–78 °C)"
+msgstr "Stil (55–78 °C)"
+
+msgid "Standard (50–75 °C)"
+msgstr "Standaard (50–75 °C)"
+
+msgid "Cool (42–68 °C)"
+msgstr "Koel (42–68 °C)"
+
+msgid "Warm"
+msgstr "Warm"
+
+msgid "Normal"
+msgstr "Normaal"
+
+msgid "Running in tryboot mode"
+msgstr "Draait in tryboot-modus"
+
+msgid "Overclocking locked on 3A PSU"
+msgstr "Overklokken vergrendeld bij 3A-voeding"
+
+msgid "System healthy · No throttling · %(psu)s"
+msgstr "Systeem gezond · Geen begrenzing · %(psu)s"
+
+msgid "Start Pi 5 Test Boot (tryboot)?"
+msgstr "Pi 5-teststart (tryboot) starten?"
+
+msgid "Save changes and restart now?"
+msgstr "Wijzigingen opslaan en nu herstarten?"
+
+msgid "Fan curve '%(preset)s' applied live via sysfs (save & restart to persist)."
+msgstr "Ventilatorcurve ‘%(preset)s’ direct toegepast via sysfs (opslaan & herstarten om te behouden)."
+
+msgid "ZRAM limit set to %(gb)d GB (applied immediately)."
+msgstr "ZRAM-limiet ingesteld op %(gb)d GB (direct actief)."
+
+msgid "ZRAM limit set to %(gb)d GB (takes effect after restart)."
+msgstr "ZRAM-limiet ingesteld op %(gb)d GB (actief na herstart)."
+
+msgid "EEPROM configuration staged (BOOT_ORDER=%(bo)s). Restart to apply."
+msgstr "EEPROM-configuratie klaargezet (BOOT_ORDER=%(bo)s). Herstart om toe te passen."
+
+msgid "A newer SPI-EEPROM bootloader update is available."
+msgstr "Er is een nieuwere SPI-EEPROM-bootloaderupdate beschikbaar."
+
+msgid "SPI-EEPROM bootloader is already up to date."
+msgstr "De SPI-EEPROM-bootloader is al up-to-date."
+
+msgid "Raspberry Pi Beta repository enabled and APT lists updated."
+msgstr "Raspberry Pi bèta-pakketbron ingeschakeld en APT-lijsten bijgewerkt."
+
+msgid "Raspberry Pi Beta repository disabled. Run 'sudo apt full-upgrade' to roll back to stable if needed."
+msgstr "Raspberry Pi bèta-pakketbron uitgeschakeld. Voer ‘sudo apt full-upgrade’ uit om zo nodig terug te keren naar stabiel."
+
+msgid "Saved to /boot/firmware/config.txt. Restart to apply."
+msgstr "Opgeslagen in /boot/firmware/config.txt. Herstart om toe te passen."
+
+msgid "Failed to update live fan trip points."
+msgstr "Live ventilator-drempelwaarden konden niet worden bijgewerkt."
+
+msgid "Failed to save standby settings."
+msgstr "Stand-byinstellingen konden niet worden opgeslagen."
+
+msgid "Failed to update ZRAM configuration."
+msgstr "ZRAM-configuratie kon niet worden bijgewerkt."
+
+msgid "Failed to update EEPROM configuration."
+msgstr "EEPROM-configuratie kon niet worden bijgewerkt."
+
+msgid "EEPROM check failed."
+msgstr "EEPROM-controle mislukt."
+
+msgid "Failed to update APT sources."
+msgstr "APT-pakketbronnen konden niet worden bijgewerkt."
+
+msgid "Failed to restore backup."
+msgstr "Back-up kon niet worden hersteld."
+
+msgid "Failed to apply boot settings."
+msgstr "Opstartinstellingen konden niet worden toegepast."
+
+msgid "_Discard & Reboot"
+msgstr "_Verwerpen & herstarten"
+
+msgid "_Keep Permanently"
+msgstr "_Blijvend behouden"
+
+msgid "Confirm Raspberry Pi Test Boot (tryboot)"
+msgstr "Raspberry Pi-teststart (tryboot) bevestigen"
+
+msgid "Your Raspberry Pi booted successfully using the new test settings (Pi 5 tryboot mode). Do you want to keep these changes permanently?"
+msgstr "Je Raspberry Pi is succesvol opgestart met de nieuwe testinstellingen (Pi 5 tryboot-modus). Wil je deze wijzigingen blijvend behouden?"
+
+msgid "Could not save configuration."
+msgstr "Configuratie kon niet worden opgeslagen."
+
+msgid "Configure Raspberry Pi hardware, cooling, power profiles, standby, and firmware"
+msgstr "Configureer Raspberry Pi-hardware, koeling, energieprofielen, stand-by en firmware"
+
+msgid "raspberry;pi;pi5;cooling;fan;power;performance;undervolt;overclock;standby;suspend;nvme;pcie;zram;btrfs;eeprom;gpio;i2c;spi;uart;beta"
+msgstr "raspberry;pi;pi5;koeling;ventilator;energie;prestaties;undervolt;overclock;stand-by;slaapstand;nvme;pcie;zram;btrfs;eeprom;gpio;i2c;spi;uart;bèta"
+
+msgid "Raspberry Pi"
+msgstr "Raspberry Pi"
+
+msgid "Without confirmation, your Pi will automatically reboot to the previous safe config.txt in %(sec)d second."
+msgid_plural "Without confirmation, your Pi will automatically reboot to the previous safe config.txt in %(sec)d seconds."
+msgstr[0] "Zonder bevestiging herstart je Pi automatisch terug naar de vorige veilige config.txt over %(sec)d seconde."
+msgstr[1] "Zonder bevestiging herstart je Pi automatisch terug naar de vorige veilige config.txt over %(sec)d seconden."

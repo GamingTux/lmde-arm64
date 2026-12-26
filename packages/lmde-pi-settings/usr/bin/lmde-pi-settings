@@ -1,0 +1,27 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Entry point for lmde-pi-settings (GUI and --tryboot-check autostart mode)."""
+
+import os
+import sys
+
+LIB_DIR = "/usr/lib/lmde-pi-settings"
+if LIB_DIR not in sys.path:
+    sys.path.insert(0, LIB_DIR)
+
+
+def main():
+    if "--tryboot-check" in sys.argv:
+        # Fast-path exit with zero GTK import when not in tryboot mode!
+        from backend import is_in_tryboot, TRYBOOT_HANDLED, TRYBOOT_TXT
+        if not is_in_tryboot() or os.path.exists(TRYBOOT_HANDLED) or not os.path.isfile(TRYBOOT_TXT):
+            return 0
+        from tryboot_dialog import run_tryboot_dialog
+        return run_tryboot_dialog()
+
+    from app import run_app
+    return run_app(sys.argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

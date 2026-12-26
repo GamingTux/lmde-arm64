@@ -31,7 +31,8 @@
 * **⚡ Native Cortex-A76 Optimization:** Includes a dedicated GPG-signed APT repository featuring **280+ natively compiled desktop, multimedia, and system packages** built for ARMv8.2-A with Crypto, FP16, and Dot Product extensions (`-mcpu=cortex-a76+crypto`), paired with official Raspberry Pi OS (`+rpt`) kernel, Mesa VideoCore VII, glibc, and PipeWire packages for maximum stability.
 * **🏎️ Deep Pi 5 / CM5 System Tuning (`lmde-pi-default-settings`):** Ships with a dedicated tuning package for ultra-snappy desktop responsiveness (~5 s boot to login): 0.5 ms `schedutil` CPU ramp-up, MGLRU working-set protection, ARM64 multi-core IRQ & RPS/RFS balancing, dynamic `zstd` ZRAM (up to 8 GB), `earlyoom` crash protection, TCP BBR, and PipeWire native multi-rate audio.
 * **🔋 Laptop & Power Management Ready:** Pre-installs `rpi-power-profiles` (`power-saver`, `balanced`, `performance` via standard UPower D-Bus API) and `rpi-suspend` (hardware S2RAM & userspace standby, instant `<1 ms` wake, and docked clamshell mode for CM5 laptops such as Argon ONE UP).
-* **🗄️ Adaptive Btrfs Storage & RAM `/tmp`:** Root filesystem formatted with Btrfs featuring storage-adaptive compression (`zstd:1` + `discard=async` on NVMe, `zstd:6` on SD/USB), `space_cache=v2`, RAM-backed `/tmp`, and automatic partition expansion on first boot.
+* **🎛️ Native Raspberry Pi Settings GUI (`lmde-pi-settings`):** Mint-Y GTK3/XApp control utility integrated directly into **Cinnamon System Settings → Hardware** in 8 languages (`en`, `de`, `fr`, `es`, `it`, `nl`, `pl`, `pt`) — live SoC/RP1/NVMe/fan/PSU telemetry, instant D-Bus power profiles, Pi 5 `tryboot`-protected CPU clock/undervolt & PCIe Gen 3 controls, PWM fan curves, universal standby settings, ZRAM/EEPROM configuration, and a clean Raspberry Pi Beta-Repo toggle.
+* **🗄️ Adaptive Btrfs Storage & RAM `/tmp`:** Root filesystem formatted with Btrfs featuring storage-adaptive compression (`zstd:1` + `discard=async` on NVMe, `zstd:3` on SD/USB), `space_cache=v2`, RAM-backed `/tmp`, and automatic partition expansion on first boot.
 
 ---
 
@@ -102,7 +103,7 @@ Over **280+ desktop, multimedia, and system packages** are natively compiled wit
 * **2-Pass PGO Hotspots:** `python3.13`, `sqlite3`, and `libzstd` are built with Profile-Guided Optimization (+15–25% speedup for Cinnamon applets, Mint tools, databases, and compression).
 
 ### 🗄️ Btrfs Storage Architecture & Adaptive I/O
-* **Storage-Adaptive Compression:** Automatically applies `compress=zstd:1` + `discard=async` on fast NVMe SSDs and `compress=zstd:6` on MicroSD/USB flash (with `space_cache=v2`), saving 40–50% storage space and extending flash life.
+* **Storage-Adaptive Compression:** Automatically applies `compress=zstd:1` + `discard=async` on fast NVMe SSDs and `compress=zstd:3` on MicroSD/USB flash (with `space_cache=v2`), saving 40–50% storage space and extending flash life.
 * **RAM-Backed `/tmp` & Drive Optimization:**
   * **`tmpfs /tmp`:** Keeps temporary files in RAM to avoid unnecessary flash wear.
   * **NVMe SSDs:** Continuous asynchronous TRIM (`discard=async`), `none` I/O scheduler, 512 KB read-ahead, and NVMe APST latency protection (`nvme_core.default_ps_max_latency_us=5500`).
