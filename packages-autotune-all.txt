@@ -1,10 +1,8 @@
-# LMDE 7 ARM64 (Pi 5) Unified Autotune Queue (820 unique source packages)
-# LPT-ordered strictly by real measured total build_s from 819-package v3 run (slowest first -> zero idle tail).
+# LMDE 7 ARM64 (Pi 5) Clean v4 Autotune Queue (762 unique source packages)
+# LPT-ordered strictly by real measured build_s (slowest first -> zero idle tail).
+# Excluded: 58 crypto/TLS/SUID-security packages, 0-KB metapackages, and dev-only monsters (gdb/z3/abseil/onnx).
 
-gdb
 warpinator
-z3
-abseil
 audacity
 imagemagick
 samba
@@ -21,20 +19,15 @@ gtk+3.0
 glib2.0
 git
 poppler
-onednn
 ffmpeg
 network-manager
 jpeg-xl
 sqlite3
 gtkmm4.0
-gnutls28
 vim
 qbittorrent
 gtk+2.0
 perl
-nss
-krb5
-keepassxc
 gettext
 vlc
 libadwaita-1
@@ -55,7 +48,6 @@ vte2.91
 clutter-1.0
 icu
 evolution-data-server
-sudo
 zsh
 db5.3
 tensorflow
@@ -74,21 +66,16 @@ libidn
 curl
 spirv-tools
 gimp
-openssh
 libunistring
-gnupg2
 udisks2
 fftw3
 libx11
 glibmm2.68
 exempi
 busybox
-libgcrypt20
 appstream
 netpbm-free
-cyrus-sasl2
 libqmi
-openssl
 aptitude
 openldap
 libvpx
@@ -117,9 +104,7 @@ libgphoto2
 modemmanager
 lvm2
 isl
-libassuan
 glslang
-libgpg-error
 gst-plugins-base1.0
 opus
 webrtc-audio-processing
@@ -140,7 +125,6 @@ openal-soft
 lxml
 dpkg
 cpio
-audit
 libplist
 man-db
 pulseaudio
@@ -154,7 +138,6 @@ libnvme
 xz-utils
 babeltrace
 brasero
-shadow
 libnl3
 freetype
 zbar
@@ -175,7 +158,6 @@ mpfr4
 cwidget
 libmateweather
 libtasn1-6
-ppp
 rust-rav1e
 mpv
 diffutils
@@ -186,14 +168,9 @@ cogl
 libheif
 mjpegtools
 flatpak
-rust-sequoia-sq
-pinentry
-onnxruntime
 tar
-libksba
 libnice
 cairo
-apparmor
 liburcu
 libsndfile
 pthreadpool
@@ -248,9 +225,7 @@ tiff
 rubberband
 libffado
 libpaper
-libsodium
 synaptic
-pam
 taglib
 libbluray
 nautilus
@@ -258,7 +233,6 @@ libadapta-1
 chromaprint
 libdbusmenu
 dbus-python
-gpgme1.0
 libtheora
 libwmf
 gnome-calendar
@@ -272,7 +246,6 @@ pocketsphinx
 file-roller
 slang2
 cinnamon
-python-cryptography
 enchant-2
 sphinxbase
 zeromq3
@@ -287,18 +260,14 @@ libcaca
 libsoup3
 libpipeline
 lzo2
-p11-kit
 flac
 libxfont
 re2
 avahi
-npth
 zxing-cpp
-cryptsetup
 libsoup2.4
 x264
 seahorse
-openvpn
 evolution-ews
 ntfs-3g
 gvfs
@@ -326,19 +295,15 @@ c-ares
 libnma
 luajit
 libxt
-libssh2
 libcdio-paranoia
-libssh
 handbrake
 lua5.2
-nettle
 libhandy-1
 babl
 speex
 gcr4
 jimtcl
 yyjson
-libseccomp
 libmspack
 rust-zram-generator
 wlroots
@@ -348,7 +313,6 @@ procps
 gtksourceview4
 jq
 libtool
-libxcrypt
 libxml++2.6
 at-spi2-core
 libnftnl
@@ -367,7 +331,6 @@ libmtp
 librda
 cinnamon-settings-daemon
 libcap-ng
-nftables
 blueman
 libgav1
 libgee-0.8
@@ -383,17 +346,14 @@ libwnck3
 xfonts-utils
 libtirpc
 pixman
-pycryptodome
 libepoxy
 soundtouch
 celluloid
-mbedtls
 libraw1394
 a52dec
 jbig2dec
 iproute2
 mpclib3
-iptables
 libtimezonemap
 aspell
 xserver-xorg-video-amdgpu
@@ -403,7 +363,6 @@ fstrm
 tmux
 libass
 libpng1.6
-mate-polkit
 gpm
 libcanberra
 geoclue-2.0
@@ -455,7 +414,6 @@ mpeg2dec
 libgweather4
 libconfig
 atkmm1.6
-libnet-ssleay-perl
 tslib
 inotify-tools
 xdg-desktop-portal
@@ -488,7 +446,6 @@ farmhash
 libzip
 dash
 libpgm
-rust-sequoia-sqv
 cinnamon-control-center
 shared-mime-info
 libbytesize
@@ -572,7 +529,6 @@ libxrender
 clutter-gtk
 libpcap
 libqrtr-glib
-python-bcrypt
 libfontenc
 plymouth
 libayatana-appindicator
@@ -684,7 +640,6 @@ mtdev
 libgudev
 xdg-desktop-portal-xapp
 gnome-screenshot
-drawing
 libyaml
 nemo-seahorse
 xdotool
@@ -769,14 +724,12 @@ libgsm
 libavtp
 bubblewrap
 lm-sensors
-python3-defaults
 preload
 raqm
 vdpauinfo
 ed
 python-websockets
 yajl
-base-passwd
 iw
 webp-pixbuf-loader
 dracut
@@ -786,12 +739,10 @@ md4c
 liblocale-gettext-perl
 libfile-fcntllock-perl
 id3
-python-pam
 libcairo-gobject-perl
 widevine
 cron
 tcp-wrappers
-raspberrypi-sys-mods
 usb-modeswitch
 libtext-iconv-perl
 dmidecode
@@ -801,23 +752,15 @@ libxcvt
 netcat
 libebur128
 fbset
-onnx
-smbus2
 python-setproctitle
 i2c-tools
 libio-compress-brotli-perl
 libfreeaptx
-build-essential
 spidev
-vulkan-volk
-xorg
 libalgorithm-diff-xs-perl
-keyutils
 libclone-perl
 untex
 hostname
-init-system-helpers
-perl-openssl-defaults
 earlyoom
 initramfs-tools
 mint-info

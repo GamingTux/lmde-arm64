@@ -89,17 +89,16 @@ FAST_MATH_DSP_PKGS = {
     "libmodplug", "libinstpatch", "dcraw", "audacity", "darktable",
 }
 
-# Security policy: Constant-time crypto libraries & critical SUID-root auth stay on Debian Stock
+# Security policy: Constant-time crypto libraries, TLS/SSH/GPG, & critical SUID-root auth stay on Debian Stock
 # (prevents aggressive PGO/LTO branch reordering from weakening constant-time code or delaying CVE fixes).
 SECURITY_STOCK_BLACKLIST = {
-    "openssl",
-    "libsodium",
-    "nettle",
-    "gnutls28",
-    "libgcrypt20",
-    "mbedtls",
-    "sudo",
-    "pam",
+    "openssl", "libsodium", "nettle", "gnutls28", "libgcrypt20", "mbedtls", "nss",
+    "krb5", "libxcrypt", "libssh", "libssh2", "openssh", "openvpn", "p11-kit",
+    "cyrus-sasl2", "gpgme1.0", "libassuan", "libgpg-error", "libksba", "pinentry",
+    "rust-sequoia-sq", "rust-sequoia-sqv", "pycryptodome", "python-bcrypt",
+    "python-cryptography", "keepassxc", "gnupg2",
+    "sudo", "pam", "python-pam", "shadow", "apparmor", "cryptsetup", "audit",
+    "libseccomp", "keyutils", "ppp",
 }
 
 # Allocators / LD_PRELOAD interposition-sensitive packages: never strip symbol interposition
