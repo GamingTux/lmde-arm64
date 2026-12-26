@@ -2247,6 +2247,25 @@
       "winner": "clang_o3_fulllto_pgo_smf"
     }
   ],
+  "fribidi": [
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": 1.71,
+        "gcc_o2_lto_ipapta": 0.83,
+        "gcc_o2_lto_pgo": 1.23,
+        "gcc_o3_lto": 0.57
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 1.71,
+      "ts": 1798325798,
+      "ver": "1.0.16-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "fstrm": [
     {
       "cand_speedups": {

@@ -14572,6 +14572,119 @@
         "text_kb": 1346.8
       }
     },
+    "fribidi": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "testsuite-ld-override",
+          "id": "0_stock",
+          "median_s": 0.7834,
+          "ok": true,
+          "text_kb": 17.6
+        },
+        "clang_o2": {
+          "build_s": 13.7,
+          "error": ": dwz -- debian/libfribidi0-udeb/usr/lib/aarch64-linux-gnu/libfribidi.so.0.4.0 returned exit code 1\ndh_dwz: error: dwz -- debian/libfribidi-bin/usr/bin/fribidi returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:15: binary] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 13.6,
+          "error": ": dwz -- debian/libfribidi0-udeb/usr/lib/aarch64-linux-gnu/libfribidi.so.0.4.0 returned exit code 1\ndh_dwz: error: dwz -- debian/libfribidi-bin/usr/bin/fribidi returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:15: binary] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 15.8,
+          "compiler": "gcc",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.77,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 17.0
+        },
+        "gcc_o2_lto_ipapta": {
+          "build_s": 15.9,
+          "compiler": "gcc",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o2_lto_ipapta",
+          "ipa_pta": true,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.7769,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 17.0
+        },
+        "gcc_o2_lto_pgo": {
+          "build_s": 15.9,
+          "compiler": "gcc",
+          "detail": "pgo(22 gcda) dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o2_lto_pgo",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.7738,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "check_unsplit",
+          "split_mf": false,
+          "text_kb": 17.0
+        },
+        "gcc_o3_lto": {
+          "build_s": 15.8,
+          "compiler": "gcc",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.7789,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 17.0
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "testsuite",
+      "recommendation": "drop_use_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": 1.71,
+      "source": "fribidi",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": 1.71,
+      "tested_ts": 1798325798,
+      "total_build_s": 162.0,
+      "version": "1.0.16-1",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": 0.77,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 17.0
+      }
+    },
     "fstrm": {
       "bench_hash": "",
       "candidates": {
@@ -82520,11 +82633,11 @@
     }
   },
   "schema_version": 4,
-  "updated_utc": "2026-12-26 22:56:36 UTC",
+  "updated_utc": "2026-12-26 22:56:42 UTC",
   "worker_counts": {
     "01": 10,
     "02": 57,
-    "03": 40,
+    "03": 41,
     "04": 1,
     "05": 5,
     "06": 49,
