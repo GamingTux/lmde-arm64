@@ -2,6 +2,117 @@
   "clang_version": "Debian clang version 22.1.8 (1~deb13u5)",
   "gcc_version": "gcc (Debian 14.2.0-19) 14.2.0",
   "packages": {
+    "harfbuzz": {
+      "bench_hash": "",
+      "candidates": {
+        "0_current": {
+          "detail": "testsuite-ld-override",
+          "id": "0_current",
+          "median_s": 10.2175,
+          "ok": true,
+          "text_kb": 1977.9,
+          "version": "10.2.0-1+deb13u1+pi5r2"
+        },
+        "0_stock": {
+          "detail": "testsuite-ld-override",
+          "id": "0_stock",
+          "median_s": 10.2197,
+          "ok": true,
+          "text_kb": 2209.3
+        },
+        "clang_o2_thinlto": {
+          "build_s": 205.6,
+          "compiler": "clang",
+          "detail": "dh_auto_test --builddirectory=build-main",
+          "dsp_math": false,
+          "id": "clang_o2_thinlto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "thin",
+          "median_s": 9.4885,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 2135.2
+        },
+        "clang_o3_thinlto": {
+          "build_s": 209.4,
+          "compiler": "clang",
+          "detail": "dh_auto_test --builddirectory=build-main",
+          "dsp_math": false,
+          "id": "clang_o3_thinlto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "thin",
+          "median_s": 9.4389,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 2126.2
+        },
+        "gcc_o2_lto": {
+          "build_s": 245.1,
+          "compiler": "gcc",
+          "detail": "dh_auto_test --builddirectory=build-main",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 10.1306,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 1770.7
+        },
+        "gcc_o3_lto": {
+          "build_s": 277.0,
+          "compiler": "gcc",
+          "detail": "dh_auto_test --builddirectory=build-main",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 10.3311,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 1977.9
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "history_median_speedup_pct": 8.22,
+      "history_runs": 2,
+      "mandatory_arm64": false,
+      "method": "testsuite",
+      "recommendation": "keep_faster",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": 7.64,
+      "source": "harfbuzz",
+      "speedup_vs_current_pct": 7.62,
+      "speedup_vs_stock_pct": 7.64,
+      "tested_ts": 1798306867,
+      "total_build_s": 1757.9,
+      "version": "10.2.0-1+deb13u1",
+      "winner": {
+        "compiler": "clang",
+        "dsp_math": false,
+        "id": "clang_o3_thinlto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "thin",
+        "median_s": 9.4389,
+        "opt": "o3",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 2126.2
+      }
+    },
     "libcamera": {
       "bench_hash": "",
       "candidates": {
@@ -343,6 +454,6 @@
   },
   "schema_version": 4,
   "total_workers": 10,
-  "updated_utc": "2026-12-26 17:11:45 UTC",
+  "updated_utc": "2026-12-26 17:41:08 UTC",
   "worker": 7
 }
