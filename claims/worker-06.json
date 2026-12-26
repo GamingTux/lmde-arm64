@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798308980,
-  "claimed_utc": "2026-12-26 18:16:20 UTC",
-  "package": "vte2.91",
-  "worker": 6
+  "worker": 6,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }

@@ -2054,6 +2054,23 @@
       "ts": 1798289176,
       "ver": "0.80.1-1",
       "winner": "gcc_o3_lto_ipapta"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -0.5,
+        "clang_o3_thinlto": 0.08,
+        "gcc_o2_lto": -0.16,
+        "gcc_o3_lto": 5.39
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 5.39,
+      "ts": 1798309354,
+      "ver": "0.80.1-1",
+      "winner": "gcc_o3_lto"
     }
   ],
   "vulkan-loader": [
