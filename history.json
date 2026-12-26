@@ -5222,6 +5222,20 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "libpeas": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798324587,
+      "ver": "1.36.0-3",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "libpgm": [
     {
       "cand_speedups": {},
