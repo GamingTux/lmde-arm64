@@ -6028,6 +6028,24 @@
       "ts": 1798292404,
       "ver": "2.18.0-1",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": 2.77,
+        "gcc_o2_lto_ipapta": -5.67,
+        "gcc_o2_lto_pgo": 1.29,
+        "gcc_o3_lto": 2.77,
+        "gcc_o3_lto_dsp": 1.91
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 2.77,
+      "ts": 1798326414,
+      "ver": "2.18.0-1",
+      "winner": "gcc_o2_lto"
     }
   ],
   "libimobiledevice": [
