@@ -1,0 +1,1542 @@
+{
+  "aom": [
+    {
+      "method": "custom-bench",
+      "pgo": "cspgo_split",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 14.7,
+      "ts": 1798289263,
+      "ver": "3.12.1-1+deb13u1",
+      "winner": "clang_o3_fulllto_cspgo_smf"
+    }
+  ],
+  "babeltrace": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 15.3,
+      "ts": 1798291168,
+      "ver": "1.5.11-4",
+      "winner": "clang_o2_fulllto"
+    }
+  ],
+  "babl": [
+    {
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 21.94,
+      "ts": 1798291352,
+      "ver": "1:0.1.114-2",
+      "winner": "gcc_o2_lto_pgo"
+    }
+  ],
+  "bash": [
+    {
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 23.95,
+      "ts": 1798294801,
+      "ver": "5.2.37-2",
+      "winner": "clang_o3_fulllto_pgo_smf"
+    }
+  ],
+  "cairo": [
+    {
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 0.32,
+      "ts": 1798285935,
+      "ver": "1.18.4-1+rpt1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "cdrdao": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 1.7,
+      "ts": 1798288565,
+      "ver": "1:1.2.5-2",
+      "winner": "gcc_o2_lto_ipapta"
+    }
+  ],
+  "chromaprint": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 7.31,
+      "ts": 1798290656,
+      "ver": "1.5.1-7",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "cinnamon": [
+    {
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293531,
+      "ver": "6.6.9+gigi",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "cinnamon-control-center": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293750,
+      "ver": "6.6.0+gigi",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "cinnamon-desktop": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293838,
+      "ver": "6.6.2+gigi",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "cinnamon-menus": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293722,
+      "ver": "6.6.0+gigi",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "cinnamon-screensaver": [
+    {
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293470,
+      "ver": "6.6.3+lmde7",
+      "winner": "gcc_o3_lto_pgo"
+    }
+  ],
+  "cinnamon-session": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293721,
+      "ver": "6.6.3+gigi",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "cinnamon-settings-daemon": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293607,
+      "ver": "6.6.4+gigi",
+      "winner": "gcc_o2_lto_ipapta"
+    }
+  ],
+  "cjs": [
+    {
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293612,
+      "ver": "128.0+gigi",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "clutter-gst-3.0": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 3.27,
+      "ts": 1798291076,
+      "ver": "3.0.27-4",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "coreutils": [
+    {
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 23.81,
+      "ts": 1798290749,
+      "ver": "9.7-3",
+      "winner": "gcc_o3_lto_ipapta"
+    }
+  ],
+  "cups-filters": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 1.8,
+      "ts": 1798290335,
+      "ver": "1.28.17-6+rpt2+deb13u1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "dash": [
+    {
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 17.17,
+      "ts": 1798292096,
+      "ver": "0.5.12-12",
+      "winner": "clang_o3_fulllto"
+    }
+  ],
+  "evolution-data-server": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 0.75,
+      "ts": 1798289480,
+      "ver": "3.56.2-0+deb13u1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "exempi": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 10.15,
+      "ts": 1798289740,
+      "ver": "2.6.6-2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "expat": [
+    {
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 15.06,
+      "ts": 1798292323,
+      "ver": "2.9.0-1~deb13u1",
+      "winner": "clang_o2_fulllto_pgo_smf"
+    }
+  ],
+  "fcitx": [
+    {
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293506,
+      "ver": "1:4.2.9.9+mint1+gigi",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "ffmpeg": [
+    {
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 14.02,
+      "ts": 1798293495,
+      "ver": "8:7.1.6-0+deb13u1+rpt1",
+      "winner": "gcc_o3_lto"
+    }
+  ],
+  "fftw3": [
+    {
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 1.28,
+      "ts": 1798286697,
+      "ver": "3.3.10-2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "file": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 2.47,
+      "ts": 1798292215,
+      "ver": "1:5.46-5",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "file-roller": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293537,
+      "ver": "44.5-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "fingwit": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293664,
+      "ver": "1.1.1+lmde7",
+      "winner": "gcc_o3_lto"
+    }
+  ],
+  "flac": [
+    {
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 12.8,
+      "ts": 1798291651,
+      "ver": "1.5.0+ds-2",
+      "winner": "clang_o2_thinlto_pgo_smf"
+    }
+  ],
+  "freetype": [
+    {
+      "method": "custom-bench",
+      "pgo": "cspgo_split",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 10.85,
+      "ts": 1798289301,
+      "ver": "2.13.3+dfsg-1+deb13u2",
+      "winner": "clang_o3_fulllto_cspgo_smf"
+    }
+  ],
+  "gawk": [
+    {
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 29.55,
+      "ts": 1798289964,
+      "ver": "1:5.2.1-2",
+      "winner": "clang_o3_thinlto_pgo_smf"
+    }
+  ],
+  "gegl": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 0.37,
+      "ts": 1798291231,
+      "ver": "1:0.4.62-2+deb13u2",
+      "winner": "gcc_o3_lto_ipapta"
+    }
+  ],
+  "glib2.0": [
+    {
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 5.98,
+      "ts": 1798292919,
+      "ver": "2.84.4-3~deb13u5",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "glslang": [
+    {
+      "method": "testsuite",
+      "pgo": "cspgo_unsplit",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 18.51,
+      "ts": 1798288320,
+      "ver": "15.1.0+1.4.309.0-1",
+      "winner": "clang_o3_fulllto_cspgo_smf"
+    }
+  ],
+  "gnome-calendar": [
+    {
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293445,
+      "ver": "48.1+mint1+gigi",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "gnome-online-accounts-gtk": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293797,
+      "ver": "3.50.10+gigi",
+      "winner": "gcc_o3_lto_ipapta"
+    }
+  ],
+  "gnome-screenshot": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293586,
+      "ver": "41.0+mint2+gigi",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "gnome-terminal": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798294009,
+      "ver": "3.56.2+mint1+gigi",
+      "winner": "gcc_o2_lto_ipapta"
+    }
+  ],
+  "grep": [
+    {
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 6.12,
+      "ts": 1798291913,
+      "ver": "3.11-4",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "gzip": [
+    {
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 3.12,
+      "ts": 1798290914,
+      "ver": "1.13-1+deb13u1",
+      "winner": "clang_o2_thinlto_pgo_smf"
+    }
+  ],
+  "harfbuzz": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 8.81,
+      "ts": 1798288946,
+      "ver": "10.2.0-1+deb13u1",
+      "winner": "clang_o3_thinlto"
+    }
+  ],
+  "html2text": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 0.46,
+      "ts": 1798292469,
+      "ver": "2.2.3-3",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "hunspell": [
+    {
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 3.32,
+      "ts": 1798290775,
+      "ver": "1.7.2+really1.7.2-10",
+      "winner": "gcc_o3_lto_pgo"
+    }
+  ],
+  "hyphen": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": -0.28,
+      "ts": 1798292513,
+      "ver": "2.8.8-7",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "icu": [
+    {
+      "method": "custom-bench",
+      "pgo": "cspgo_split",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 30.35,
+      "ts": 1798289387,
+      "ver": "76.1-4",
+      "winner": "clang_o2_thinlto_cspgo_smf"
+    }
+  ],
+  "jbigkit": [
+    {
+      "method": "testsuite",
+      "pgo": "cspgo_unsplit",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 9.89,
+      "ts": 1798292228,
+      "ver": "2.1-6.1",
+      "winner": "clang_o2_fulllto_cspgo_smf"
+    }
+  ],
+  "jpeg-xl": [
+    {
+      "method": "testsuite",
+      "pgo": "cspgo_unsplit",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 13.46,
+      "ts": 1798289335,
+      "ver": "0.11.2-0.1~deb13u3",
+      "winner": "clang_o2_fulllto_cspgo_smf"
+    }
+  ],
+  "jq": [
+    {
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 32.63,
+      "ts": 1798291590,
+      "ver": "1.7.1-6+deb13u4",
+      "winner": "clang_o2_fulllto_pgo_smf"
+    }
+  ],
+  "kbd": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 6.27,
+      "ts": 1798289867,
+      "ver": "2.7.1-2",
+      "winner": "gcc_o3_lto"
+    }
+  ],
+  "lame": [
+    {
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 8.87,
+      "ts": 1798290828,
+      "ver": "3.100-6",
+      "winner": "clang_o3_dsp_pgo_smf"
+    }
+  ],
+  "lcms2": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 7.12,
+      "ts": 1798293303,
+      "ver": "2.16-2+deb13u2",
+      "winner": "gcc_o3_lto"
+    }
+  ],
+  "libadapta-1": [
+    {
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293587,
+      "ver": "1.5.0+gigi",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "libadwaita-1": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798295754,
+      "ver": "1.7.6+mint2+gigi",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "libass": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 0.93,
+      "ts": 1798292470,
+      "ver": "1:0.17.3-1+deb13u1",
+      "winner": "gcc_o2_lto_ipapta"
+    }
+  ],
+  "libcaca": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 2.98,
+      "ts": 1798291209,
+      "ver": "0.99.beta20-5+deb13u1",
+      "winner": "gcc_o3_lto_ipapta"
+    }
+  ],
+  "libcairo-perl": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 1.53,
+      "ts": 1798292303,
+      "ver": "1.109-5",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "libdca": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 1.41,
+      "ts": 1798292078,
+      "ver": "0.0.7-2",
+      "winner": "gcc_o3_lto_ipapta"
+    }
+  ],
+  "libdisplay-info": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": -1.12,
+      "ts": 1798292253,
+      "ver": "0.2.0-2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "libgdata": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 0.92,
+      "ts": 1798289387,
+      "ver": "0.18.1-9",
+      "winner": "gcc_o3_lto"
+    }
+  ],
+  "libgnomekbd": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 0.18,
+      "ts": 1798292345,
+      "ver": "3.28.1-2",
+      "winner": "gcc_o2_lto_ipapta"
+    }
+  ],
+  "libgtop2": [
+    {
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798291246,
+      "ver": "2.41.3-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "libidn2": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 11.72,
+      "ts": 1798290713,
+      "ver": "2.3.8-2",
+      "winner": "gcc_o3_lto"
+    }
+  ],
+  "libimagequant": [
+    {
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 2.93,
+      "ts": 1798292404,
+      "ver": "2.18.0-1",
+      "winner": "gcc_o3_lto"
+    }
+  ],
+  "libimobiledevice": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 0.19,
+      "ts": 1798289019,
+      "ver": "1.3.0+git20250228-2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "libjpeg-turbo": [
+    {
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 18.69,
+      "ts": 1798292606,
+      "ver": "1:2.1.5-4",
+      "winner": "clang_o2"
+    }
+  ],
+  "libnetfilter-conntrack": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 7.69,
+      "ts": 1798291760,
+      "ver": "1.1.0-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "libnftnl": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 3.56,
+      "ts": 1798291936,
+      "ver": "1.2.9-1",
+      "winner": "gcc_o3_lto_ipapta"
+    }
+  ],
+  "libpng1.6": [
+    {
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 4.95,
+      "ts": 1798292373,
+      "ver": "1.6.48-1+deb13u6",
+      "winner": "clang_o3_pgo_smf"
+    }
+  ],
+  "libqrtr-glib": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 13.98,
+      "ts": 1798292044,
+      "ver": "1.2.2-1",
+      "winner": "clang_o2_fulllto"
+    }
+  ],
+  "libsndfile": [
+    {
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 1.18,
+      "ts": 1798291153,
+      "ver": "1.2.2-2+deb13u1",
+      "winner": "clang_o3_thinlto_pgo_smf"
+    }
+  ],
+  "libsoxr": [
+    {
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 14.04,
+      "ts": 1798291878,
+      "ver": "0.1.3-4",
+      "winner": "gcc_o3_lto_dsp"
+    }
+  ],
+  "libunwind": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 76.62,
+      "ts": 1798291626,
+      "ver": "1.8.1-0.1",
+      "winner": "gcc_o3_lto_ipapta"
+    }
+  ],
+  "libva": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 1.1,
+      "ts": 1798292011,
+      "ver": "2.22.0-3",
+      "winner": "gcc_o3_lto_ipapta"
+    }
+  ],
+  "libvpx": [
+    {
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 8.48,
+      "ts": 1798288375,
+      "ver": "1.15.0-2.1+deb13u1",
+      "winner": "clang_o3_fulllto_pgo_smf"
+    }
+  ],
+  "libwacom": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 0.95,
+      "ts": 1798292198,
+      "ver": "2.14.0-1",
+      "winner": "gcc_o3_lto"
+    }
+  ],
+  "libwebp": [
+    {
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 13.97,
+      "ts": 1798291365,
+      "ver": "1.5.0-0.1",
+      "winner": "clang_o3_fulllto"
+    }
+  ],
+  "libxklavier": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 1.81,
+      "ts": 1798285610,
+      "ver": "5.4-5",
+      "winner": "gcc_o3_lto"
+    }
+  ],
+  "libxml2": [
+    {
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 6.62,
+      "ts": 1798293110,
+      "ver": "2.12.7+dfsg+really2.9.14-2.1+deb13u3",
+      "winner": "clang_o2_pgo_smf"
+    }
+  ],
+  "libxslt": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 0.55,
+      "ts": 1798291488,
+      "ver": "1.1.35-1.2+deb13u3",
+      "winner": "clang_o2_thinlto"
+    }
+  ],
+  "libzstd": [
+    {
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 14.75,
+      "ts": 1798289907,
+      "ver": "1.5.7+dfsg-1+deb13u1",
+      "winner": "clang_o3_thinlto_pgo_smf"
+    }
+  ],
+  "lxml": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 5.76,
+      "ts": 1798290195,
+      "ver": "5.4.0-1",
+      "winner": "gcc_o3_lto"
+    }
+  ],
+  "lzo2": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 25.68,
+      "ts": 1798291399,
+      "ver": "2.10-3",
+      "winner": "clang_o2_thinlto"
+    }
+  ],
+  "mesa-demos": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": -0.06,
+      "ts": 1798285574,
+      "ver": "9.0.0-2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "mint-info": [
+    {
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293762,
+      "ver": "2025.10.06+lmde",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "mpfr4": [
+    {
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 11.06,
+      "ts": 1798292488,
+      "ver": "4.2.2-1",
+      "winner": "clang_o3_fulllto_pgo_smf"
+    }
+  ],
+  "mpv": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": -1.44,
+      "ts": 1798290820,
+      "ver": "0.40.0-3+deb13u1",
+      "winner": "gcc_o2_lto_ipapta"
+    }
+  ],
+  "muffin": [
+    {
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798294025,
+      "ver": "6.6.3+gigi",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "nano": [
+    {
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798289643,
+      "ver": "8.4-1+deb13u1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "nemo": [
+    {
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293566,
+      "ver": "6.6.3+gigi",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "nemo-filename-repairer": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293629,
+      "ver": "6.6.0+gigi",
+      "winner": "gcc_o3_lto"
+    }
+  ],
+  "nemo-fileroller": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293684,
+      "ver": "6.6.0+gigi",
+      "winner": "gcc_o3_lto"
+    }
+  ],
+  "nemo-image-converter": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293688,
+      "ver": "6.6.0+gigi",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "nemo-preview": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293527,
+      "ver": "6.6.0+gigi",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "nemo-python": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293642,
+      "ver": "6.6.0+gigi",
+      "winner": "gcc_o3_lto"
+    }
+  ],
+  "nemo-seahorse": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293550,
+      "ver": "6.6.0+gigi",
+      "winner": "gcc_o2_lto_ipapta"
+    }
+  ],
+  "nemo-share": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293822,
+      "ver": "6.6.0+gigi",
+      "winner": "gcc_o3_lto"
+    }
+  ],
+  "nghttp3": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": -0.65,
+      "ts": 1798291781,
+      "ver": "1.8.0-1",
+      "winner": "gcc_o3_lto_ipapta"
+    }
+  ],
+  "opus": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 4.04,
+      "ts": 1798291208,
+      "ver": "1.5.2-2",
+      "winner": "gcc_o3_lto_ipapta"
+    }
+  ],
+  "orc": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 2.99,
+      "ts": 1798292174,
+      "ver": "1:0.4.41-1",
+      "winner": "gcc_o3_lto"
+    }
+  ],
+  "p11-kit": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": -0.55,
+      "ts": 1798286080,
+      "ver": "0.25.5-3",
+      "winner": "gcc_o2"
+    }
+  ],
+  "packagekit": [
+    {
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293763,
+      "ver": "1.3.1+mint2+gigi",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "pcre2": [
+    {
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 5.51,
+      "ts": 1798290482,
+      "ver": "10.46-1~deb13u3",
+      "winner": "clang_o2_thinlto_pgo_smf"
+    }
+  ],
+  "pix": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798294149,
+      "ver": "3.4.10+gigi",
+      "winner": "gcc_o2_lto_ipapta"
+    }
+  ],
+  "pixman": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 13.88,
+      "ts": 1798292587,
+      "ver": "0.46.4-1+rpt1",
+      "winner": "gcc_o3_lto_ipapta"
+    }
+  ],
+  "pocketsphinx": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 32.5,
+      "ts": 1798291928,
+      "ver": "0.8+5prealpha+1-15",
+      "winner": "clang_o2_fulllto"
+    }
+  ],
+  "ppp": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 1.27,
+      "ts": 1798290433,
+      "ver": "2.5.2-1+1",
+      "winner": "gcc_o2_lto_ipapta"
+    }
+  ],
+  "pthreadpool": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 4.93,
+      "ts": 1798290471,
+      "ver": "0.0~git20240616.560c60d-1",
+      "winner": "clang_o2_thinlto"
+    }
+  ],
+  "python3.13": [
+    {
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 5.25,
+      "ts": 1798290509,
+      "ver": "3.13.5-2+deb13u5",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "qpdf": [
+    {
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 23.02,
+      "ts": 1798291068,
+      "ver": "12.2.0-1",
+      "winner": "clang_o3_thinlto"
+    }
+  ],
+  "re2": [
+    {
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798285745,
+      "ver": "20240702-3",
+      "winner": "clang_o2_thinlto"
+    }
+  ],
+  "rsync": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 4.55,
+      "ts": 1798292537,
+      "ver": "3.5.0+ds1-0+deb13u2",
+      "winner": "clang_o3_fulllto"
+    }
+  ],
+  "sed": [
+    {
+      "method": "custom-bench",
+      "pgo": "cspgo_split",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 11.1,
+      "ts": 1798290307,
+      "ver": "4.9-2+deb13u1",
+      "winner": "clang_o3_fulllto_cspgo_smf"
+    }
+  ],
+  "slick-greeter": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293691,
+      "ver": "2.2.6+gigi",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "snappy": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 2.42,
+      "ts": 1798291857,
+      "ver": "1.2.2-1",
+      "winner": "gcc_o2_lto_ipapta"
+    }
+  ],
+  "speex": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 0.87,
+      "ts": 1798291380,
+      "ver": "1.2.1-3",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "speexdsp": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 1.99,
+      "ts": 1798291651,
+      "ver": "1.2.1-3",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "spirv-tools": [
+    {
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 11.61,
+      "ts": 1798290681,
+      "ver": "2025.1~rc1-1",
+      "winner": "gcc_o2_lto_ipapta"
+    }
+  ],
+  "sqlite3": [
+    {
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 21.53,
+      "ts": 1798295039,
+      "ver": "3.46.1-7+deb13u2",
+      "winner": "clang_o3_thinlto_pgo_smf"
+    }
+  ],
+  "tar": [
+    {
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 2.06,
+      "ts": 1798291900,
+      "ver": "1.35+dfsg-3.1",
+      "winner": "clang_o3_thinlto_pgo_smf"
+    }
+  ],
+  "tiff": [
+    {
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": -2.09,
+      "ts": 1798285937,
+      "ver": "4.7.0-3+deb13u3",
+      "winner": "clang_o3_fulllto_pgo_smf"
+    }
+  ],
+  "timeshift": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293957,
+      "ver": "25.12.4+gigi",
+      "winner": "gcc_o3_lto"
+    }
+  ],
+  "touchegg": [
+    {
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293418,
+      "ver": "2.0.18+gigi",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "transmission": [
+    {
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798296606,
+      "ver": "4.1.0+mint2+lmde7",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "twolame": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 0.34,
+      "ts": 1798291570,
+      "ver": "0.4.0-2",
+      "winner": "gcc_o2_lto_ipapta"
+    }
+  ],
+  "v4l-utils": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 2.6,
+      "ts": 1798287928,
+      "ver": "1.30.1-1",
+      "winner": "gcc_o3_lto_ipapta"
+    }
+  ],
+  "vte2.91": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 3.51,
+      "ts": 1798289176,
+      "ver": "0.80.1-1",
+      "winner": "gcc_o3_lto_ipapta"
+    }
+  ],
+  "vulkan-loader": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 11.52,
+      "ts": 1798291991,
+      "ver": "1.4.309.0-1",
+      "winner": "clang_o2_fulllto"
+    }
+  ],
+  "wavpack": [
+    {
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 4.76,
+      "ts": 1798292124,
+      "ver": "5.8.1-1",
+      "winner": "clang_o2_thinlto"
+    }
+  ],
+  "webp-pixbuf-loader": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 0.37,
+      "ts": 1798292119,
+      "ver": "0.2.7-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "xapp": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293603,
+      "ver": "3.2.3+gigi",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "xauth": [
+    {
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 6.47,
+      "ts": 1798292189,
+      "ver": "1:1.1.2-1.1",
+      "winner": "gcc_o3_lto_ipapta_pgo"
+    }
+  ],
+  "xdg-desktop-portal-xapp": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293625,
+      "ver": "1.1.3+gigi",
+      "winner": "gcc_o3_lto"
+    }
+  ],
+  "xed": [
+    {
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293762,
+      "ver": "3.8.9+gigi",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "xenity": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293630,
+      "ver": "3.44.6+lmde7",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "xreader": [
+    {
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293817,
+      "ver": "4.8.1+lmde7",
+      "winner": "gcc_o2_lto"
+    }
+  ],
+  "xviewer": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293597,
+      "ver": "3.4.16+gigi",
+      "winner": "gcc_o2_lto_ipapta"
+    }
+  ],
+  "xviewer-plugins": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "speedup_vs_stock_pct": null,
+      "ts": 1798293751,
+      "ver": "3.4.3+gigi",
+      "winner": "gcc_o2_lto_ipapta"
+    }
+  ],
+  "xz-utils": [
+    {
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 17.99,
+      "ts": 1798289675,
+      "ver": "5.8.1-1+deb13u2",
+      "winner": "clang_o2_thinlto_pgo_smf"
+    }
+  ],
+  "zbar": [
+    {
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "speedup_vs_stock_pct": 2.96,
+      "ts": 1798291724,
+      "ver": "0.23.93-8",
+      "winner": "gcc_o3_lto"
+    }
+  ],
+  "zsh": [
+    {
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "speedup_vs_stock_pct": 9.9,
+      "ts": 1798288553,
+      "ver": "5.9-8",
+      "winner": "gcc_o3_lto"
+    }
+  ]
+}
