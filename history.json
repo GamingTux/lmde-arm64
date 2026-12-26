@@ -1605,6 +1605,18 @@
       "ts": 1798294009,
       "ver": "3.56.2+mint1+gigi",
       "winner": "gcc_o2_lto_ipapta"
+    },
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798319626,
+      "ver": "3.56.2+mint1+gigi",
+      "winner": "gcc_o2_lto"
     }
   ],
   "gnome-themes-extra": [
