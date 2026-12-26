@@ -660,6 +660,23 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "gimp": [
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": -0.3,
+        "gcc_o3_lto": -1.56
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": -0.3,
+      "ts": 1798312933,
+      "ver": "3.0.4-3+deb13u11",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "git": [
     {
       "cand_speedups": {

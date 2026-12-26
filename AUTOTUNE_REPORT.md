@@ -1,14 +1,14 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 19:21:32 UTC
+- **Updated:** 2026-12-26 19:22:13 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **79 / 762** packages tested (10.4%)
-- **Dynamic Pool (15 workers):** `W1:6 · W2:6 · W3:8 · W4:1 · W5:5 · W6:7 · W7:9 · W8:10 · W9:12 · W10:9 · W11:1 · W12:2 · W13:0 · W14:1 · W15:2`
-- **Currently Building (14 active):** `W1:glibmm2.68 · W2:netpbm-free · W3:openldap · W4:gtk4 · W5:zsh · W6:libvpx · W7:x265 · W8:findutils · W9:mate-panel · W10:systemd · W11:libgdata · W12:lvm2 · W13:gimp · W14:libgphoto2`
+- **Progress:** **80 / 762** packages tested (10.5%)
+- **Dynamic Pool (15 workers):** `W1:6 · W2:6 · W3:8 · W4:1 · W5:5 · W6:7 · W7:9 · W8:10 · W9:12 · W10:9 · W11:1 · W12:2 · W13:1 · W14:1 · W15:2`
+- **Currently Building (14 active):** `W1:glibmm2.68 · W2:netpbm-free · W3:openldap · W4:gtk4 · W5:zsh · W6:libvpx · W7:x265 · W8:findutils · W9:mate-panel · W10:systemd · W11:libgdata · W12:lvm2 · W14:libgphoto2 · W15:ncurses`
 - **Keep (provably faster than Stock ≥ +3%):** 16
 - **Keep (mandatory Mint/LMDE ARM64):** 3
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
-- **Drop → Debian Stock (equal or < +3%):** 20
+- **Drop → Debian Stock (equal or < +3%):** 21
 - **Stock (no CPU benchmark yet):** 39
 - **Failed:** 1
 
@@ -56,6 +56,7 @@
 | `gst-plugins-good1.0` | `clang_o2_thinlto_pgo_smf` | -0.1% | 24.307 | 24.3365 | testsuite |
 | `glibmm2.4` | `gcc_o2_lto` | -0.2% | 0.5641 | 0.5655 | testsuite |
 | `evolution-data-server` | `gcc_o2_lto_ipapta` | -0.3% | 1.6848 | 1.6899 | testsuite |
+| `gimp` | `gcc_o2_lto` | -0.3% | 18.1129 | 18.1667 | testsuite |
 | `librsvg` | `gcc_o2_lto` | -6.3% | 10.3141 | 10.9599 | testsuite |
 
 ## 🌿 Mandatory Mint / LMDE ARM64 Packages

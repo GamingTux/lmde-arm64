@@ -2232,6 +2232,87 @@
         "text_kb": 4148.0
       }
     },
+    "gimp": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "testsuite-ld-override",
+          "id": "0_stock",
+          "median_s": 18.1129,
+          "ok": true,
+          "text_kb": 9337.3
+        },
+        "clang_o2": {
+          "build_s": 5.9,
+          "error": "port-url=https://www.debian.org/Bugs/Reporting returned exit code 1\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: *** [debian/rules:43: override_dh_auto_configure] Error 25\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w13-yi7iyimh/gimp/v_clang_o2/gimp-3.0.4'\nmake: *** [debian/rules:40: binary] Error 2",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 5.8,
+          "error": "port-url=https://www.debian.org/Bugs/Reporting returned exit code 1\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: *** [debian/rules:43: override_dh_auto_configure] Error 25\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w13-yi7iyimh/gimp/v_clang_o3/gimp-3.0.4'\nmake: *** [debian/rules:40: binary] Error 2",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 466.0,
+          "compiler": "gcc",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 18.1667,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 9127.2
+        },
+        "gcc_o3_lto": {
+          "build_s": 549.1,
+          "compiler": "gcc",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 18.3959,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 11554.6
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "testsuite",
+      "recommendation": "drop_use_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": -0.3,
+      "source": "gimp",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": -0.3,
+      "tested_ts": 1798312933,
+      "total_build_s": 1537.9,
+      "version": "3.0.4-3+deb13u11",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": 18.1667,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 9127.2
+      }
+    },
     "git": {
       "bench_hash": "af4b83ec2c0d",
       "candidates": {
@@ -9225,7 +9306,7 @@
     }
   },
   "schema_version": 4,
-  "updated_utc": "2026-12-26 19:21:32 UTC",
+  "updated_utc": "2026-12-26 19:22:13 UTC",
   "worker_counts": {
     "01": 6,
     "02": 6,
@@ -9239,6 +9320,7 @@
     "10": 9,
     "11": 1,
     "12": 2,
+    "13": 1,
     "14": 1,
     "15": 2
   }
