@@ -360,20 +360,42 @@ def load_history(results_dir):
 
 
 def update_history(history, pkg, res):
-    """Append compact measurement entry to multi-run history (max 12 runs/pkg) & compute moving median."""
+    """
+    Append compact measurement entry (including per-candidate speedups vs Stock!) to multi-run
+    history (max 12 runs/pkg), compute per-candidate moving medians across matching v4 runs,
+    and promote the long-term multi-run median flag winner once >= 2 matching runs exist.
+    100% idempotent across git push retries!
+    """
     if not isinstance(res, dict):
         return history
     rec = res.get("recommendation")
     if rec in ("failed", "stock_security_policy"):
         return history
-    sp = res.get("speedup_vs_stock_pct")
+
+    cands = res.get("candidates") or {}
+    st_med = (cands.get("0_stock") or {}).get("median_s")
+    cand_speedups = {}
+    if isinstance(st_med, (int, float)) and st_med > 0:
+        for cid, c in cands.items():
+            if cid in ("0_stock", "0_current") or not isinstance(c, dict):
+                continue
+            if c.get("ok") and isinstance(c.get("median_s"), (int, float)) and c["median_s"] > 0:
+                cand_speedups[cid] = round(((st_med - c["median_s"]) / st_med) * 100.0, 2)
+
+    single_sp = res.setdefault("single_run_speedup_vs_stock_pct", res.get("speedup_vs_stock_pct"))
     w = res.get("winner") or {}
+    method = res.get("method", "")
+    csig = res.get("compiler_sig", "")
+    schema = int(res.get("schema_version") or SCHEMA_VERSION)
     entry = {
         "ts": int(res.get("tested_ts") or time.time()),
+        "schema": schema,
+        "csig": csig,
         "ver": res.get("version", ""),
         "winner": w.get("id", "") if isinstance(w, dict) else "",
-        "speedup_vs_stock_pct": sp,
-        "method": res.get("method", ""),
+        "speedup_vs_stock_pct": single_sp,
+        "cand_speedups": cand_speedups,
+        "method": method,
         "pgo": w.get("pgo", "none") if isinstance(w, dict) else "none",
         "rec": rec,
     }
@@ -383,11 +405,67 @@ def update_history(history, pkg, res):
     else:
         arr.append(entry)
     history[pkg] = arr[-12:]
-    # Attach moving median across history runs that have numeric speedups
+
+    # Overall moving median across all runs with numeric speedups
     sp_vals = [e["speedup_vs_stock_pct"] for e in history[pkg] if isinstance(e.get("speedup_vs_stock_pct"), (int, float))]
     if len(sp_vals) >= 2:
         res["history_runs"] = len(sp_vals)
         res["history_median_speedup_pct"] = round(statistics.median(sp_vals), 2)
+
+    # Per-candidate multi-run median across matching v4 runs (same method & compiler major)
+    matching = [
+        e for e in history[pkg]
+        if int(e.get("schema") or 0) >= 4
+        and e.get("method") == method
+        and (not csig or not e.get("csig") or e.get("csig") == csig)
+        and isinstance(e.get("cand_speedups"), dict)
+        and e["cand_speedups"]
+    ]
+    if len(matching) >= 2 and method in ("custom-bench", "testsuite"):
+        per_cand = {}
+        for e in matching:
+            for cid, csp in e["cand_speedups"].items():
+                if isinstance(csp, (int, float)):
+                    per_cand.setdefault(cid, []).append(csp)
+        cand_medians = {
+            cid: {"median_pct": round(statistics.median(vals), 2), "runs": len(vals)}
+            for cid, vals in per_cand.items()
+            if vals
+        }
+        res["candidate_history_medians"] = cand_medians
+
+        # Pick multi-run median winner among candidates that built ok in the current run
+        eligible = []
+        for cid, c in cands.items():
+            if cid in ("0_stock", "0_current") or not isinstance(c, dict) or not c.get("ok"):
+                continue
+            if cid in cand_medians:
+                eligible.append((cand_medians[cid]["median_pct"], cand_medians[cid]["runs"], cid, c))
+        if eligible:
+            best_med = max(x[0] for x in eligible)
+            # Same 1.5 percentage-point L1i .text tiebreaker as single-run selection
+            near_best = [x for x in eligible if x[0] >= best_med - 1.5]
+            chosen_med, chosen_runs, chosen_id, chosen_c = min(
+                near_best,
+                key=lambda x: (x[3].get("text_kb", 999999), 0 if x[3].get("compiler") == "gcc" else 1, -x[0]),
+            )
+            res["winner"] = {
+                "id": chosen_id,
+                "compiler": chosen_c.get("compiler", "gcc"),
+                "opt": chosen_c.get("opt", "o2"),
+                "lto": bool(chosen_c.get("lto", False)),
+                "lto_mode": chosen_c.get("lto_mode") or ("full" if chosen_c.get("lto") and chosen_c.get("compiler") == "gcc" else ("thin" if chosen_c.get("lto") else "none")),
+                "pgo": chosen_c.get("pgo", "none"),
+                "dsp_math": bool(chosen_c.get("dsp_math", False)),
+                "ipa_pta": bool(chosen_c.get("ipa_pta", False)),
+                "split_mf": bool(chosen_c.get("split_mf", False)),
+                "median_s": chosen_c.get("median_s"),
+                "text_kb": chosen_c.get("text_kb", 0),
+            }
+            res["speedup_vs_stock_pct"] = chosen_med
+            res["winner_source"] = f"multi-run-median({chosen_runs}x)"
+            if not res.get("mandatory_arm64"):
+                res["recommendation"] = "keep_faster" if chosen_med >= 3.0 else "drop_use_stock"
     return history
 
 
