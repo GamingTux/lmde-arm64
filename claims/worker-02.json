@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798324898,
-  "claimed_utc": "2026-12-26 22:41:38 UTC",
-  "package": "libspectre",
-  "worker": 2
+  "worker": 2,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
