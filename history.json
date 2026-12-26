@@ -11130,6 +11130,20 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "python-websockets": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798326348,
+      "ver": "15.0.1-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "python3.13": [
     {
       "method": "custom-bench",
