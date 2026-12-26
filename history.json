@@ -4215,6 +4215,29 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "libmaxminddb": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -17.21,
+        "clang_o3_fulllto": -14.81,
+        "clang_o3_fulllto_pgo_smf": -14.64,
+        "clang_o3_thinlto": -16.98,
+        "gcc_o2_lto": -0.06,
+        "gcc_o3_lto": 0.0,
+        "gcc_o3_lto_ipapta": -0.94,
+        "gcc_o3_lto_pgo": -4.51
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": -0.06,
+      "ts": 1798323614,
+      "ver": "1.12.2-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "libmbim": [
     {
       "cand_speedups": {
