@@ -1,0 +1,92 @@
+{
+  "clang_version": "Debian clang version 22.1.8 (1~deb13u5)",
+  "gcc_version": "gcc (Debian 14.2.0-19) 14.2.0",
+  "packages": {
+    "inkscape": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 15592.9
+        },
+        "clang_o2": {
+          "build_s": 43.5,
+          "error": "tptr.h:23:97: error: no member named 'p' in 'Inkscape::Util::GObjectPtr<T>'\ndh_auto_build: error: cd obj-aarch64-linux-gnu && LC_ALL=C.UTF-8 ninja -j4 -v returned exit code 1\ndpkg-buildpackage: error: debian/rules binary-arch subprocess returned exit status 2\nninja: build stopped: subcommand failed.\nmake: *** [debian/rules:20: binary-arch] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 44.3,
+          "error": "tptr.h:23:97: error: no member named 'p' in 'Inkscape::Util::GObjectPtr<T>'\ndh_auto_build: error: cd obj-aarch64-linux-gnu && LC_ALL=C.UTF-8 ninja -j4 -v returned exit code 1\ndpkg-buildpackage: error: debian/rules binary-arch subprocess returned exit status 2\nninja: build stopped: subcommand failed.\nmake: *** [debian/rules:20: binary-arch] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 559.7,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 13515.6
+        },
+        "gcc_o3_lto": {
+          "build_s": 554.8,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 13515.6
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "recommendation": "review_drop_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "inkscape",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": null,
+      "tested_ts": 1798298168,
+      "total_build_s": 1329.9,
+      "version": "1.4-6",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": null,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 13515.6
+      }
+    }
+  },
+  "schema_version": 4,
+  "updated_utc": "2026-12-26 15:16:08 UTC",
+  "worker_counts": {
+    "09": 1
+  }
+}
