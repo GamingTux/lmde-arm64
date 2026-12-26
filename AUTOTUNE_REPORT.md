@@ -1,15 +1,15 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:51:24 UTC
+- **Updated:** 2026-12-26 22:51:28 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **602 / 762** packages tested (79.0%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:53 · W3:38 · W4:1 · W5:5 · W6:45 · W7:52 · W8:59 · W9:46 · W10:37 · W11:45 · W12:47 · W13:65 · W14:51 · W15:48`
-- **Currently Building (12 active):** `W1:gtk4 · W2:libglvnd · W3:cups-pk-helper · W6:python-charset-normalizer · W7:libglib-object-introspection-perl · W8:libgnomekbd · W9:gdisk · W10:pcre2 · W11:libmysofa · W12:pangomm2.48 · W13:libbs2b · W15:dhcpcd`
+- **Progress:** **603 / 762** packages tested (79.1%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:53 · W3:38 · W4:1 · W5:5 · W6:45 · W7:52 · W8:59 · W9:46 · W10:37 · W11:45 · W12:47 · W13:65 · W14:51 · W15:49`
+- **Currently Building (12 active):** `W1:gtk4 · W2:libglvnd · W3:cups-pk-helper · W6:python-charset-normalizer · W7:libglib-object-introspection-perl · W8:libgnomekbd · W9:gdisk · W10:pcre2 · W11:libmysofa · W12:pangomm2.48 · W13:libbs2b · W14:cdparanoia`
 - **Keep (provably faster than Stock ≥ +3%):** 83
 - **Keep (mandatory Mint/LMDE ARM64):** 25
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 205
-- **Stock (no CPU benchmark yet):** 286
+- **Stock (no CPU benchmark yet):** 287
 - **Failed:** 3
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
@@ -342,7 +342,7 @@
 
 ## 📦 Debian Stock (No Automated CPU Benchmark Yet)
 
-286 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
+287 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
 
 ## ❌ Failed Packages
 
