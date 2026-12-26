@@ -4870,6 +4870,29 @@
       "winner": "gcc_o3_lto_ipapta"
     }
   ],
+  "libcairo-gobject-perl": [
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -15.82,
+        "clang_o2_thinlto": -14.04,
+        "clang_o2_thinlto_pgo_smf": -13.88,
+        "clang_o3_thinlto": -14.19,
+        "gcc_o2_lto": 1.12,
+        "gcc_o3_lto": 1.17,
+        "gcc_o3_lto_ipapta": -0.1,
+        "gcc_o3_lto_pgo": 0.82
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 1.17,
+      "ts": 1798326517,
+      "ver": "1.005-4",
+      "winner": "gcc_o3_lto"
+    }
+  ],
   "libcairo-perl": [
     {
       "method": "testsuite",

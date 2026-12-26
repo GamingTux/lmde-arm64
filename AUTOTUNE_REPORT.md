@@ -1,14 +1,14 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 23:08:33 UTC
+- **Updated:** 2026-12-26 23:08:38 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **737 / 762** packages tested (96.7%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:68 · W3:46 · W4:1 · W5:5 · W6:57 · W7:59 · W8:75 · W9:48 · W10:49 · W11:57 · W12:57 · W13:81 · W14:72 · W15:52`
-- **Currently Building (12 active):** `W1:gtk4 · W2:ed · W3:fingwit · W6:libfile-fcntllock-perl · W7:libxcvt · W8:libcairo-gobject-perl · W9:lcms2 · W10:libfreeaptx · W11:libalgorithm-diff-xs-perl · W12:libebur128 · W14:mint-info · W15:librist`
+- **Progress:** **738 / 762** packages tested (96.9%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:68 · W3:46 · W4:1 · W5:5 · W6:57 · W7:59 · W8:76 · W9:48 · W10:49`
+- **Currently Building (12 active):** `W1:gtk4 · W2:ed · W3:fingwit · W6:libfile-fcntllock-perl · W7:libxcvt · W9:lcms2 · W10:libfreeaptx · W11:libalgorithm-diff-xs-perl · W12:libebur128 · W13:initramfs-tools · W14:mint-info · W15:librist`
 - **Keep (provably faster than Stock ≥ +3%):** 89
 - **Keep (mandatory Mint/LMDE ARM64):** 39
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
-- **Drop → Debian Stock (equal or < +3%):** 250
+- **Drop → Debian Stock (equal or < +3%):** 251
 - **Stock (no CPU benchmark yet):** 356
 - **Failed:** 3
 
@@ -192,6 +192,7 @@
 | `libplist` | `gcc_o3_lto` | +1.2% | 0.7356 | 0.7265 | testsuite |
 | `rubberband` | `clang_o3_thinlto_dsp_pgo_smf` | +1.2% | 5.177 | 5.1132 | testsuite |
 | `xawtv` | `gcc_o2_lto` | +1.2% | 0.1626 | 0.1607 | testsuite |
+| `libcairo-gobject-perl` | `gcc_o3_lto` | +1.2% | 0.1959 | 0.1936 | testsuite |
 | `libplacebo` | `gcc_o3_lto` | +1.2% | 0.4674 | 0.462 | testsuite |
 | `gobject-introspection` | `clang_o2_fulllto` | +1.1% | 2.6842 | 2.6532 | testsuite |
 | `libx11` | `gcc_o2_lto` | +1.1% | 0.4882 | 0.4828 | testsuite |
