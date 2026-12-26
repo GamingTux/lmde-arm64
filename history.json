@@ -8713,6 +8713,20 @@
       "winner": "gcc_o3_lto"
     }
   ],
+  "numactl": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798325347,
+      "ver": "2.0.19-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "ocl-icd": [
     {
       "cand_speedups": {
