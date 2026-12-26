@@ -1,6 +1,6 @@
 {
-  "worker": 3,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798318254,
+  "claimed_utc": "2026-12-26 20:50:54 UTC",
+  "package": "grep",
+  "worker": 3
 }
