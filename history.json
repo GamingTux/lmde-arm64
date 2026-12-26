@@ -10199,6 +10199,29 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "pyparted": [
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -7.62,
+        "clang_o2_thinlto": -4.5,
+        "clang_o2_thinlto_pgo_smf": -6.0,
+        "clang_o3_thinlto": -7.0,
+        "gcc_o2_lto": 2.06,
+        "gcc_o2_lto_ipapta": -0.87,
+        "gcc_o2_lto_pgo": 1.62,
+        "gcc_o3_lto": -0.25
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 2.06,
+      "ts": 1798325730,
+      "ver": "3.13.0-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "python-apt": [
     {
       "cand_speedups": {},
