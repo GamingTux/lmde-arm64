@@ -1,4 +1,22 @@
 {
+  "7zip": [
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": 6.73,
+        "gcc_o2_lto_pgo": 4.49,
+        "gcc_o3_lto": 4.68
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 6.73,
+      "ts": 1798309713,
+      "ver": "25.01+dfsg-1~deb13u2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "aom": [
     {
       "method": "custom-bench",

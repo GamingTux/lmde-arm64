@@ -2,6 +2,111 @@
   "clang_version": "Debian clang version 22.1.8 (1~deb13u5)",
   "gcc_version": "gcc (Debian 14.2.0-19) 14.2.0",
   "packages": {
+    "7zip": {
+      "bench_hash": "40bff7e4ac4e",
+      "candidates": {
+        "0_current": {
+          "detail": "split=test runs=[0.393, 0.394, 0.39]",
+          "id": "0_current",
+          "median_s": 0.3925,
+          "ok": true,
+          "text_kb": 6311.8,
+          "version": "25.01+dfsg-1~deb13u2+pi5r2"
+        },
+        "0_stock": {
+          "detail": "split=test runs=[0.406, 0.41, 0.403]",
+          "id": "0_stock",
+          "median_s": 0.4057,
+          "ok": true,
+          "text_kb": 6313.0
+        },
+        "clang_o2": {
+          "build_s": 0.5,
+          "error": "ing option '-Wmissing-attributes' [-Werror,-Wunknown-warning-option]\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: *** [debian/rules:41: override_dh_auto_build] Error 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w8-rxk9nnfe/7zip/v_clang_o2/7zip-25.01+dfsg'\nmake: *** [debian/rules:38: binary] Error 2",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 0.5,
+          "error": "ing option '-Wmissing-attributes' [-Werror,-Wunknown-warning-option]\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: *** [debian/rules:41: override_dh_auto_build] Error 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w8-rxk9nnfe/7zip/v_clang_o3/7zip-25.01+dfsg'\nmake: *** [debian/rules:38: binary] Error 2",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 335.7,
+          "compiler": "gcc",
+          "detail": "split=test runs=[0.372, 0.378, 0.38]",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.3784,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 6311.8
+        },
+        "gcc_o2_lto_pgo": {
+          "build_s": 407.5,
+          "compiler": "gcc",
+          "detail": "pgo(344 gcda) split=test runs=[0.386, 0.403, 0.388]",
+          "dsp_math": false,
+          "id": "gcc_o2_lto_pgo",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.3875,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "custom_split",
+          "split_mf": false,
+          "text_kb": 9086.4
+        },
+        "gcc_o3_lto": {
+          "build_s": 335.2,
+          "compiler": "gcc",
+          "detail": "split=test runs=[0.37, 0.387, 0.392]",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.3867,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 6311.8
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "custom-bench",
+      "recommendation": "keep_faster",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": 6.73,
+      "source": "7zip",
+      "speedup_vs_current_pct": 3.59,
+      "speedup_vs_stock_pct": 6.73,
+      "tested_ts": 1798309713,
+      "total_build_s": 1747.3,
+      "version": "25.01+dfsg-1~deb13u2",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": 0.3784,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 6311.8
+      }
+    },
     "darktable": {
       "bench_hash": "",
       "candidates": {
@@ -637,6 +742,6 @@
   },
   "schema_version": 4,
   "total_workers": 10,
-  "updated_utc": "2026-12-26 17:59:22 UTC",
+  "updated_utc": "2026-12-26 18:28:33 UTC",
   "worker": 8
 }
