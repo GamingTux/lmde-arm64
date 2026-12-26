@@ -915,6 +915,28 @@
       "ts": 1798288320,
       "ver": "15.1.0+1.4.309.0-1",
       "winner": "clang_o3_fulllto_cspgo_smf"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": 5.59,
+        "clang_o2_fulllto_cspgo_smf": 13.37,
+        "clang_o2_fulllto_pgo_smf": 13.17,
+        "clang_o2_thinlto": 4.41,
+        "clang_o3_thinlto": 3.09,
+        "gcc_o2_lto": -0.04,
+        "gcc_o3_lto": 0.64,
+        "gcc_o3_lto_ipapta": 0.57,
+        "gcc_o3_lto_pgo": -0.42
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 13.17,
+      "ts": 1798314506,
+      "ver": "15.1.0+1.4.309.0-1",
+      "winner": "clang_o2_fulllto_pgo_smf"
     }
   ],
   "gnome-calendar": [

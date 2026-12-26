@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 19:47:36 UTC
+- **Updated:** 2026-12-26 19:48:26 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **107 / 762** packages tested (14.0%)
-- **Dynamic Pool (10 workers):** `W1:8 · W2:8 · W3:11 · W4:1 · W5:5 · W6:10 · W7:11 · W8:11 · W9:13 · W10:12`
-- **Currently Building (14 active):** `W1:libxml2 · W2:bluez · W3:isl · W4:gtk4 · W5:zsh · W6:dpkg · W8:x11-xserver-utils · W9:glslang · W10:lxml · W11:man-db · W12:pulseaudio · W13:libical3 · W14:srt · W15:wget`
-- **Keep (provably faster than Stock ≥ +3%):** 22
+- **Progress:** **108 / 762** packages tested (14.2%)
+- **Dynamic Pool (10 workers):** `W1:8 · W2:8 · W3:11 · W4:1 · W5:5 · W6:10 · W7:11 · W8:11 · W9:14 · W10:12`
+- **Currently Building (14 active):** `W1:libxml2 · W2:bluez · W3:isl · W4:gtk4 · W5:zsh · W6:dpkg · W7:libplist · W8:x11-xserver-utils · W10:lxml · W11:man-db · W12:pulseaudio · W13:libical3 · W14:srt · W15:wget`
+- **Keep (provably faster than Stock ≥ +3%):** 23
 - **Keep (mandatory Mint/LMDE ARM64):** 4
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 29
@@ -23,6 +23,7 @@
 | `libzstd` | `clang_o2_thinlto_cspgo_smf` | **+15.2%** | +15.0% (2×) | n/a | 0.4425 | 0.3754 | 1747.7 | custom-bench (cspgo_split) |
 | `aom` | `clang_o3_fulllto_cspgo_smf` | **+13.8%** | +14.3% (2×) | **+6.6%** | 0.6353 | 0.5474 | 4571.3 | custom-bench (cspgo_split) |
 | `ffmpeg` | `gcc_o3_lto` | **+13.7%** | +13.9% (2×) | **+13.4%** | 1.2874 | 1.1106 | 22876.1 | custom-bench |
+| `glslang` | `clang_o2_fulllto_pgo_smf` | **+13.2%** | +15.8% (2×) | n/a | 6.9714 | 6.0535 | 5837.8 | testsuite (check_unsplit) |
 | `jpeg-xl` | `gcc_o3_lto` | **+9.4%** | +11.4% (2×) | **+9.8%** | 0.49 | 0.4441 | 23949.3 | testsuite |
 | `gettext` | `gcc_o3_lto` | **+9.3%** | - | n/a | 54.0971 | 49.0817 | 1372.6 | testsuite |
 | `libvpx` | `clang_o3_fulllto` | **+8.5%** | +8.5% (2×) | n/a | 1.1514 | 1.0538 | 2409.0 | custom-bench |
