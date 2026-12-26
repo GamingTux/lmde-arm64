@@ -1,6 +1,6 @@
 {
-  "worker": 6,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798303118,
+  "claimed_utc": "2026-12-26 16:38:38 UTC",
+  "package": "gettext",
+  "worker": 6
 }
