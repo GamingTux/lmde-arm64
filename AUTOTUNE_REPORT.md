@@ -1,14 +1,14 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 23:11:31 UTC
+- **Updated:** 2026-12-26 23:12:23 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **759 / 762** packages tested (99.6%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:71 · W3:48 · W4:1 · W5:5 · W6:58 · W7:61 · W8:78 · W9:48 · W10:51`
-- **Currently Building (3 active):** `W1:gtk4 · W9:lcms2 · W15:librist`
+- **Progress:** **760 / 762** packages tested (99.7%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:71 · W3:48 · W4:1 · W5:5 · W6:58 · W7:61 · W8:78 · W9:48 · W10:51 · W11:60 · W12:59 · W13:83 · W14:74 · W15:53`
+- **Currently Building (2 active):** `W1:gtk4 · W9:lcms2`
 - **Keep (provably faster than Stock ≥ +3%):** 90
 - **Keep (mandatory Mint/LMDE ARM64):** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
-- **Drop → Debian Stock (equal or < +3%):** 255
+- **Drop → Debian Stock (equal or < +3%):** 256
 - **Stock (no CPU benchmark yet):** 370
 - **Failed:** 3
 
@@ -290,6 +290,7 @@
 | `mjpegtools` | `gcc_o2_lto_ipapta` | +0.1% | 0.1909 | 0.1908 | testsuite |
 | `cairo` | `gcc_o2_lto` | +0.1% | 0.2173 | 0.2172 | custom-bench |
 | `libfido2` | `gcc_o2_lto` | +0.0% | 10.1148 | 10.1109 | testsuite |
+| `librist` | `gcc_o2_lto` | +0.0% | 37.053 | 37.0389 | testsuite |
 | `lua5.4` | `gcc_o2_lto` | +0.0% | 1.1868 | 1.1864 | testsuite |
 | `libnice` | `gcc_o2_lto` | +0.0% | 37.9828 | 37.9733 | testsuite |
 | `libsamplerate` | `clang_o3_thinlto_dsp_pgo_smf` | +0.0% | 28.4287 | 28.4229 | testsuite |
