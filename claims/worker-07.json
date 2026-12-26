@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798318492,
-  "claimed_utc": "2026-12-26 20:54:52 UTC",
-  "package": "libgtop2",
-  "worker": 7
+  "worker": 7,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
