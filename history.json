@@ -5181,6 +5181,20 @@
       "winner": "gcc_o3_lto"
     }
   ],
+  "libclone-perl": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798326588,
+      "ver": "0.47-1",
+      "winner": "clang_o2_thinlto"
+    }
+  ],
   "libcloudproviders": [
     {
       "cand_speedups": {
