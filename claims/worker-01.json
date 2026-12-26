@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798312128,
-  "claimed_utc": "2026-12-26 19:08:48 UTC",
-  "package": "gst-plugins-bad1.0",
-  "worker": 1
+  "worker": 1,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
