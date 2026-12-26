@@ -4112,6 +4112,29 @@
       "winner": "gcc_o3_lto"
     }
   ],
+  "libcloudproviders": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -15.06,
+        "clang_o3_fulllto": -13.33,
+        "clang_o3_thinlto": -12.57,
+        "clang_o3_thinlto_pgo_smf": -13.74,
+        "gcc_o2_lto": -0.56,
+        "gcc_o3_lto": 1.58,
+        "gcc_o3_lto_ipapta": 1.32,
+        "gcc_o3_lto_pgo": 0.71
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 1.58,
+      "ts": 1798324827,
+      "ver": "0.3.6-2",
+      "winner": "gcc_o3_lto"
+    }
+  ],
   "libconfig": [
     {
       "cand_speedups": {},
