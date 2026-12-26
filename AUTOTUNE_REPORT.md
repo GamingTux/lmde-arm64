@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:44:35 UTC
+- **Updated:** 2026-12-26 22:44:53 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **557 / 762** packages tested (73.1%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:48 · W3:34 · W4:1 · W5:5 · W6:41 · W7:48 · W8:52 · W9:45 · W10:37`
-- **Currently Building (12 active):** `W1:gtk4 · W3:libgav1 · W6:glib-networking · W7:libftdi1 · W8:gupnp · W9:snowball · W10:pcre2 · W11:libffi · W12:cifs-utils · W13:ijs · W14:libglib-perl · W15:libusbmuxd`
-- **Keep (provably faster than Stock ≥ +3%):** 79
+- **Progress:** **558 / 762** packages tested (73.2%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:48 · W3:35 · W4:1 · W5:5 · W6:41 · W7:48 · W8:52 · W9:45 · W10:37`
+- **Currently Building (12 active):** `W1:gtk4 · W2:cinnamon-session · W6:glib-networking · W7:libftdi1 · W8:gupnp · W9:snowball · W10:pcre2 · W11:libffi · W12:cifs-utils · W13:ijs · W14:libglib-perl · W15:libusbmuxd`
+- **Keep (provably faster than Stock ≥ +3%):** 80
 - **Keep (mandatory Mint/LMDE ARM64):** 23
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 195
@@ -73,6 +73,7 @@
 | `shared-mime-info` | `gcc_o3_lto_ipapta` | **+4.9%** | - | n/a | 0.7031 | 0.6689 | 48.2 | testsuite |
 | `metacity` | `gcc_o2_lto` | **+4.7%** | - | n/a | 0.2582 | 0.246 | 356.0 | testsuite |
 | `alsa-lib` | `gcc_o3_lto_ipapta` | **+4.5%** | - | n/a | 0.4152 | 0.3967 | 898.4 | testsuite |
+| `libgav1` | `clang_o3_fulllto_pgo_smf` | **+4.3%** | - | n/a | 13.4032 | 12.8234 | 1342.3 | testsuite (check_unsplit) |
 | `libsndfile` | `clang_o3_fulllto_pgo_smf` | **+4.3%** | +2.7% (2×) | n/a | 9.9821 | 9.5527 | 474.6 | testsuite (check_unsplit) |
 | `ossp-uuid` | `gcc_o2_lto_ipapta` | **+4.3%** | - | n/a | 2.379 | 2.2766 | 21.2 | testsuite |
 | `rsync` | `clang_o2_fulllto` | **+4.3%** | +4.4% (2×) | **+3.9%** | 58.0807 | 55.5995 | 443.6 | testsuite |

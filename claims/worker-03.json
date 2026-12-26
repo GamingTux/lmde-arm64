@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798324000,
-  "claimed_utc": "2026-12-26 22:26:40 UTC",
-  "package": "libgav1",
-  "worker": 3
+  "worker": 3,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
