@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798322944,
-  "claimed_utc": "2026-12-26 22:09:04 UTC",
-  "package": "mpeg2dec",
-  "worker": 13
+  "worker": 13,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
