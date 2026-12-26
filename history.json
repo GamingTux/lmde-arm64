@@ -2015,6 +2015,29 @@
       "winner": "clang_o3_thinlto"
     }
   ],
+  "libcdio": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": 11.5,
+        "clang_o3_fulllto": 11.05,
+        "clang_o3_thinlto": 12.64,
+        "clang_o3_thinlto_pgo_smf": 11.41,
+        "gcc_o2_lto": 2.37,
+        "gcc_o3_lto": 15.45,
+        "gcc_o3_lto_ipapta": 14.34,
+        "gcc_o3_lto_pgo": 14.11
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 14.34,
+      "ts": 1798318170,
+      "ver": "2.2.0-4.1~deb13u1",
+      "winner": "gcc_o3_lto_ipapta"
+    }
+  ],
   "libdca": [
     {
       "method": "testsuite",

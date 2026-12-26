@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798317889,
-  "claimed_utc": "2026-12-26 20:44:49 UTC",
-  "package": "libcdio",
-  "worker": 12
+  "worker": 12,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
