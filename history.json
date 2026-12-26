@@ -4514,6 +4514,30 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "libavtp": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -14.63,
+        "clang_o3_fulllto": -14.29,
+        "clang_o3_thinlto": -14.15,
+        "clang_o3_thinlto_cspgo_smf": -13.48,
+        "clang_o3_thinlto_pgo_smf": -11.8,
+        "gcc_o2_lto": 0.43,
+        "gcc_o2_lto_ipapta": 0.77,
+        "gcc_o2_lto_ipapta_pgo": 0.58,
+        "gcc_o3_lto": -0.1
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.77,
+      "ts": 1798326254,
+      "ver": "0.2.0-2",
+      "winner": "gcc_o2_lto_ipapta"
+    }
+  ],
   "libayatana-appindicator": [
     {
       "cand_speedups": {},

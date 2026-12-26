@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798326209,
-  "claimed_utc": "2026-12-26 23:03:29 UTC",
-  "package": "libavtp",
-  "worker": 14
+  "worker": 14,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
