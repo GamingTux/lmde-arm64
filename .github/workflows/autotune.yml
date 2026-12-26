@@ -1,34 +1,34 @@
-name: Autotune Pi 5 Compiler Profiles (10x Parallel Sharded Workers)
+name: Autotune Pi 5 Compiler Profiles (15x Dynamic Work-Stealing Pool)
 
 on:
   workflow_dispatch:
     inputs:
-      shard:
-        description: 'Worker-Shard (1..total_shards, oder "all" um alle Shards parallel zu starten)'
+      worker:
+        description: 'Worker-ID (1..total_workers, oder "all" um den dynamischen Pool zu starten)'
         required: false
         default: 'all'
-      total_shards:
-        description: 'Gesamtanzahl paralleler Worker (Standard: 10)'
+      total_workers:
+        description: 'Gesamtanzahl paralleler Worker im dynamischen Pool (Standard: 15)'
         required: false
-        default: '10'
+        default: '15'
       packages_file:
-        description: 'Paketliste (Standard: packages.txt, oder packages-base-extra.txt)'
+        description: 'Paketliste (Standard: packages-autotune-all.txt = Grundsystem + Top-Apps)'
         required: false
-        default: 'packages.txt'
+        default: 'packages-autotune-all.txt'
       state_branch:
-        description: 'Ziel-Branch für Messdaten (Standard: autotune, oder autotune-base)'
+        description: 'Ziel-Branch für Messdaten (Standard: autotune)'
         required: false
         default: 'autotune'
       max_packages:
-        description: 'Maximale Pakete pro Batch pro Worker (Standard: 6)'
+        description: 'Maximale Pakete pro Batch pro Worker (Standard: 30)'
         required: false
-        default: '6'
+        default: '30'
       max_seconds:
-        description: 'Zeitbudget pro Batch in Sekunden (Standard: 2400 = 40 Min.)'
+        description: 'Zeitbudget pro Batch in Sekunden (Standard: 8400 = 140 Min.)'
         required: false
-        default: '2400'
+        default: '8400'
       only_packages:
-        description: 'Optional: bestimmte Pakete kommagetrennt testen (z. B. libzstd,sqlite3)'
+        description: 'Optional: bestimmte Pakete kommagetrennt testen (z. B. libjpeg-turbo,bzip2)'
         required: false
         default: ''
       retest:
@@ -37,17 +37,17 @@ on:
         type: boolean
         default: false
       auto_continue:
-        description: 'Automatisch Folgelauf je Shard starten, bis alle Pakete fertig sind?'
+        description: 'Automatisch Folgelauf pro Worker starten, solange noch offene Pakete in der Queue liegen?'
         required: false
         type: boolean
         default: true
   schedule:
-    # Sicherheitsnetz alle 2 Stunden: weckt noch offene Shards auf autotune & autotune-base wieder auf;
-    # beendet sich in wenigen Sekunden, sobald alles fertig ist oder STOP_AUTOTUNE existiert.
+    # Sicherheitsnetz alle 2 Stunden: weckt nur tatsächlich freie Worker auf, falls noch
+    # unbeanspruchte Pakete offen sind (oder ein Claim nach >60 Min. abgelaufen ist).
     - cron: '17 */2 * * *'
 
 concurrency:
-  group: lmde-autotune-${{ inputs.state_branch || 'autotune' }}-shard-${{ inputs.shard || 'cron' }}
+  group: lmde-autotune-${{ inputs.state_branch || 'autotune' }}-w-${{ inputs.worker || 'cron' }}
   cancel-in-progress: false
 
 permissions:
@@ -55,111 +55,128 @@ permissions:
   actions: write
 
 jobs:
-  # Leichtgewichtiger Dispatcher für cron oder shard="all"
+  # Leichtgewichtiger Dispatcher für cron oder worker="all"
   dispatch:
-    if: github.event_name == 'schedule' || inputs.shard == 'all'
+    if: github.event_name == 'schedule' || inputs.worker == 'all'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
     steps:
       - name: Checkout main repository
         uses: actions/checkout@v4
 
-      - name: Dispatch unfinished parallel worker shards
+      - name: Dispatch dynamic work-stealing workers
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TOTAL_SHARDS="${{ inputs.total_shards || '10' }}"
-          MAX_PKGS="${{ inputs.max_packages || '6' }}"
-          MAX_SECS="${{ inputs.max_seconds || '2400' }}"
+          TOTAL_WORKERS="${{ inputs.total_workers || '15' }}"
+          PKG_FILE="${{ inputs.packages_file || 'packages-autotune-all.txt' }}"
+          STATE_BRANCH="${{ inputs.state_branch || 'autotune' }}"
+          MAX_PKGS="${{ inputs.max_packages || '30' }}"
+          MAX_SECS="${{ inputs.max_seconds || '8400' }}"
           AUTO_CONT="${{ inputs.auto_continue || 'true' }}"
           RETEST="${{ inputs.retest || 'false' }}"
+          WORK_DIR="${GITHUB_WORKSPACE}/state-${STATE_BRANCH}"
 
           git config --global --add safe.directory '*'
 
-          dispatch_suite() {
-            local PKG_FILE="$1"
-            local STATE_BRANCH="$2"
-            local WORK_DIR="${GITHUB_WORKSPACE}/state-${STATE_BRANCH}"
+          if [[ ! -f "$PKG_FILE" ]]; then
+            echo "❌ Paketliste ${PKG_FILE} nicht vorhanden."
+            exit 1
+          fi
 
-            if [[ ! -f "$PKG_FILE" ]]; then
-              echo "ℹ️ Paketliste ${PKG_FILE} nicht vorhanden – überspringe ${STATE_BRANCH}."
-              return 0
+          rm -rf "$WORK_DIR"
+          if git clone --depth 1 --branch "$STATE_BRANCH" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$WORK_DIR" 2>/dev/null; then
+            echo "✅ Bestehenden Branch ${STATE_BRANCH} geladen."
+          else
+            if [[ "${{ github.event_name }}" == "schedule" ]]; then
+              echo "ℹ️ Branch ${STATE_BRANCH} existiert nicht – cron startet ihn nicht ungefragt."
+              exit 0
             fi
+            echo "🌱 Initialisiere sauberen dynamischen Pool-Branch ${STATE_BRANCH}..."
+            mkdir -p "${WORK_DIR}/shards" "${WORK_DIR}/claims"
+            git -C "$WORK_DIR" init -b "$STATE_BRANCH"
+            git -C "$WORK_DIR" remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            git -C "$WORK_DIR" config user.name "github-actions[bot]"
+            git -C "$WORK_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            touch "${WORK_DIR}/shards/.gitkeep" "${WORK_DIR}/claims/.gitkeep"
+            git -C "$WORK_DIR" add shards/.gitkeep claims/.gitkeep
+            git -C "$WORK_DIR" commit -m "chore(autotune): initialize clean dynamic pool branch ${STATE_BRANCH}"
+            git -C "$WORK_DIR" push -u origin "$STATE_BRANCH"
+          fi
 
-            rm -rf "$WORK_DIR"
-            if git clone --depth 1 --branch "$STATE_BRANCH" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$WORK_DIR" 2>/dev/null; then
-              echo "✅ Bestehenden Branch ${STATE_BRANCH} geladen."
-            else
-              if [[ "${{ github.event_name }}" == "schedule" ]]; then
-                echo "ℹ️ Branch ${STATE_BRANCH} existiert nicht – cron startet ihn nicht ungefragt."
-                return 0
-              fi
-              echo "🌱 Initialisiere sauberen Branch ${STATE_BRANCH} vor dem Parallel-Start..."
-              mkdir -p "${WORK_DIR}/shards"
-              git -C "$WORK_DIR" init -b "$STATE_BRANCH"
-              git -C "$WORK_DIR" remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-              git -C "$WORK_DIR" config user.name "github-actions[bot]"
-              git -C "$WORK_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-              touch "${WORK_DIR}/shards/.gitkeep"
-              git -C "$WORK_DIR" add shards/.gitkeep
-              git -C "$WORK_DIR" commit -m "chore(autotune): initialize clean sharded ${STATE_BRANCH} branch"
-              git -C "$WORK_DIR" push -u origin "$STATE_BRANCH"
-            fi
+          if [[ -f "${WORK_DIR}/STOP_AUTOTUNE" && "${{ github.event_name }}" == "schedule" ]]; then
+            echo "🛑 STOP_AUTOTUNE aktiv auf ${STATE_BRANCH} – übersprungen."
+            exit 0
+          fi
 
-            if [[ -f "${WORK_DIR}/STOP_AUTOTUNE" && "${{ github.event_name }}" == "schedule" ]]; then
-              echo "🛑 STOP_AUTOTUNE aktiv auf ${STATE_BRANCH} – übersprungen."
-              return 0
-            fi
+          WORKERS_TO_RUN=$(python3 - << PYEOF
+          import glob, json, time
 
-            SHARDS_TO_RUN=$(python3 - << PYEOF
-          import glob, json
-          pkgs = [l.strip() for l in open("${PKG_FILE}") if l.strip() and not l.strip().startswith("#")]
-          total_shards = int("${TOTAL_SHARDS}")
+          pkgs = []
+          seen = set()
+          for l in open("${PKG_FILE}"):
+              l = l.strip()
+              if l and not l.startswith("#") and l not in seen:
+                  seen.add(l)
+                  pkgs.append(l)
+
+          total_workers = int("${TOTAL_WORKERS}")
           retest = "${RETEST}" == "true"
+          is_cron = "${{ github.event_name }}" == "schedule"
+          now_ts = int(time.time())
+
           done = set()
-          for sf in glob.glob("${WORK_DIR}/shards/shard-*.json"):
+          for sf in glob.glob("${WORK_DIR}/shards/*.json"):
               try:
                   done.update(json.load(open(sf)).get("packages", {}).keys())
               except Exception:
                   pass
-          open_shards = []
-          for s in range(1, total_shards + 1):
-              s_pkgs = [p for i, p in enumerate(pkgs) if (i % total_shards) == (s - 1)]
-              rem = len(s_pkgs) if retest else sum(1 for p in s_pkgs if p not in done)
-              if rem > 0:
-                  open_shards.append(str(s))
-          print(" ".join(open_shards))
+
+          busy_workers = set()
+          claimed_pkgs = set()
+          for cf in glob.glob("${WORK_DIR}/claims/worker-*.json"):
+              try:
+                  cd = json.load(open(cf))
+                  wid = cd.get("worker")
+                  pkg = cd.get("package")
+                  cts = int(cd.get("claimed_ts") or 0)
+                  if wid is not None and pkg and (now_ts - cts) < 3600:
+                      busy_workers.add(int(wid))
+                      claimed_pkgs.add(pkg)
+              except Exception:
+                  pass
+
+          unclaimed = len(pkgs) if retest else sum(1 for p in pkgs if p not in done and p not in claimed_pkgs)
+          if unclaimed <= 0:
+              print("")
+          else:
+              # Bei Cron nur freie (nicht aktiv bauende) Worker wecken; bei manuellem Start bis zu min(total_workers, unclaimed)
+              candidates = [w for w in range(1, total_workers + 1) if (not is_cron or w not in busy_workers)]
+              chosen = candidates[:unclaimed]
+              print(" ".join(str(w) for w in chosen))
           PYEOF
-            )
+          )
 
-            if [[ -z "$SHARDS_TO_RUN" ]]; then
-              echo "🎉 [${STATE_BRANCH}] Alle Shards (1..${TOTAL_SHARDS}) sind vollständig fertig!"
-              return 0
-            fi
-
-            echo "🚀 [${STATE_BRANCH}] Starte parallele Worker-Shards: ${SHARDS_TO_RUN} (von ${TOTAL_SHARDS})"
-            for s in $SHARDS_TO_RUN; do
-              curl -sf -X POST \
-                -H "Accept: application/vnd.github+json" \
-                -H "Authorization: Bearer ${GH_TOKEN}" \
-                "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/autotune.yml/dispatches" \
-                -d "{\"ref\":\"main\",\"inputs\":{\"shard\":\"${s}\",\"total_shards\":\"${TOTAL_SHARDS}\",\"packages_file\":\"${PKG_FILE}\",\"state_branch\":\"${STATE_BRANCH}\",\"max_packages\":\"${MAX_PKGS}\",\"max_seconds\":\"${MAX_SECS}\",\"retest\":\"${RETEST}\",\"auto_continue\":\"${AUTO_CONT}\"}}"
-              echo "  ✅ [${STATE_BRANCH}] Shard ${s}/${TOTAL_SHARDS} gestartet."
-              sleep 1
-            done
-          }
-
-          if [[ "${{ github.event_name }}" == "schedule" ]]; then
-            dispatch_suite "packages.txt" "autotune"
-            dispatch_suite "packages-base-extra.txt" "autotune-base"
-          else
-            dispatch_suite "${{ inputs.packages_file || 'packages.txt' }}" "${{ inputs.state_branch || 'autotune' }}"
+          if [[ -z "$WORKERS_TO_RUN" ]]; then
+            echo "🎉 [${STATE_BRANCH}] Keine unbeanspruchten Pakete mehr in der Queue!"
+            exit 0
           fi
 
+          echo "🚀 [${STATE_BRANCH}] Starte dynamische Pool-Worker: ${WORKERS_TO_RUN} (Poolgröße: ${TOTAL_WORKERS})"
+          for w in $WORKERS_TO_RUN; do
+            curl -sf -X POST \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/autotune.yml/dispatches" \
+              -d "{\"ref\":\"main\",\"inputs\":{\"worker\":\"${w}\",\"total_workers\":\"${TOTAL_WORKERS}\",\"packages_file\":\"${PKG_FILE}\",\"state_branch\":\"${STATE_BRANCH}\",\"max_packages\":\"${MAX_PKGS}\",\"max_seconds\":\"${MAX_SECS}\",\"retest\":\"${RETEST}\",\"auto_continue\":\"${AUTO_CONT}\"}}"
+            echo "  ✅ [${STATE_BRANCH}] Worker ${w}/${TOTAL_WORKERS} gestartet."
+            sleep 1
+          done
+
   autotune:
-    if: github.event_name == 'workflow_dispatch' && inputs.shard != 'all'
+    if: github.event_name == 'workflow_dispatch' && inputs.worker != 'all'
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 120
+    timeout-minutes: 210
     container:
       image: debian:trixie
     defaults:
@@ -185,37 +202,56 @@ jobs:
             echo "✅ Bestehenden Branch ${STATE_BRANCH} geladen."
           else
             echo "🌱 Initialisiere neuen Orphan-Branch ${STATE_BRANCH}..."
-            mkdir -p "${GITHUB_WORKSPACE}/autotune-state/shards"
+            mkdir -p "${GITHUB_WORKSPACE}/autotune-state/shards" "${GITHUB_WORKSPACE}/autotune-state/claims"
             git -C "${GITHUB_WORKSPACE}/autotune-state" init -b "${STATE_BRANCH}"
             git -C "${GITHUB_WORKSPACE}/autotune-state" remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           fi
-
           git -C "${GITHUB_WORKSPACE}/autotune-state" config user.name "github-actions[bot]"
           git -C "${GITHUB_WORKSPACE}/autotune-state" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Check if work remains for this shard before installing build tools
+      - name: Check if dynamic queue still has unclaimed work before installing toolchain
         run: |
           python3 - << 'PYEOF'
-          import glob, json, os
-          pkg_file = "${{ inputs.packages_file || 'packages.txt' }}"
+          import glob, json, os, time
+
+          pkg_file = "${{ inputs.packages_file || 'packages-autotune-all.txt' }}"
           state_branch = "${{ inputs.state_branch || 'autotune' }}"
-          pkgs = [l.strip() for l in open(pkg_file) if l.strip() and not l.strip().startswith("#")]
-          shard = int("${{ inputs.shard || '1' }}")
-          total_shards = int("${{ inputs.total_shards || '10' }}")
+          worker = int("${{ inputs.worker || '1' }}")
+          total_workers = int("${{ inputs.total_workers || '15' }}")
           only = "${{ inputs.only_packages }}".strip()
           retest = "${{ inputs.retest }}" == "true"
+
+          pkgs = []
+          seen = set()
+          for l in open(pkg_file):
+              l = l.strip()
+              if l and not l.startswith("#") and l not in seen:
+                  seen.add(l)
+                  pkgs.append(l)
+
           done = set()
-          for sf in glob.glob("autotune-state/shards/shard-*.json"):
+          for sf in glob.glob("autotune-state/shards/*.json"):
               try:
                   done.update(json.load(open(sf)).get("packages", {}).keys())
               except Exception:
                   pass
-          s_pkgs = [p for i, p in enumerate(pkgs) if (i % total_shards) == (shard - 1)]
-          remaining = len(only.split(",")) if only else (len(s_pkgs) if retest else sum(1 for p in s_pkgs if p not in done))
-          print(f"[{state_branch} | Shard {shard}/{total_shards}] Gesamt: {len(done)}/{len(pkgs)} fertig | Dieser Shard: {remaining}/{len(s_pkgs)} offen.")
-          if remaining == 0:
+
+          now_ts = int(time.time())
+          claimed = set()
+          for cf in glob.glob("autotune-state/claims/worker-*.json"):
+              try:
+                  cd = json.load(open(cf))
+                  if cd.get("worker") != worker and cd.get("package") and (now_ts - int(cd.get("claimed_ts") or 0)) < 3600:
+                      claimed.add(cd["package"])
+              except Exception:
+                  pass
+
+          unclaimed = len(only.split(",")) if only else (len(pkgs) if retest else sum(1 for p in pkgs if p not in done and p not in claimed))
+          stop_flag = os.path.exists("autotune-state/STOP_AUTOTUNE") and not only
+          print(f"[{state_branch} | Worker {worker}/{total_workers}] Fertig: {len(done)}/{len(pkgs)} | Aktiv geclaimt: {len(claimed)} | Frei in Queue: {unclaimed}")
+          if unclaimed == 0 or stop_flag:
               with open(os.environ["GITHUB_ENV"], "a") as f:
-                  f.write("SKIP_RUN=1\nAUTOTUNE_SHARD_REMAINING=0\n")
+                  f.write("SKIP_RUN=1\nAUTOTUNE_QUEUE_REMAINING=0\n")
           PYEOF
 
       - name: Install GCC 14, Clang 22, LLD 22, LLVM 22 & benchmark tools
@@ -238,9 +274,16 @@ jobs:
             xz-utils \
             pkgconf \
             cmake \
-            zlib1g-dev \
             ffmpeg \
-            libpam0g-dev
+            libpam0g-dev \
+            libncurses6 \
+            fonts-dejavu-core
+
+          # Optionale Header/Libs für C-Harnesses (zlib, cairo, freetype, glib, fftw3, soxr, imagequant)
+          for p in zlib1g-dev libcairo2-dev libfreetype-dev libglib2.0-dev libsoxr-dev libimagequant-dev libfftw3-dev; do
+            apt-get install -y --no-install-recommends "$p" || true
+          done
+          apt-get clean
 
           # Standard-Symlinks auf LLVM/Clang 22 setzen (100% ABI-kompatibel zu Trixie libstdc++-14)
           for tool in clang clang++ lld ld.lld llvm-ar llvm-nm llvm-ranlib llvm-profdata; do
@@ -296,9 +339,9 @@ jobs:
           Pin: origin "archive.raspberrypi.com"
           Pin-Priority: 990
 
-          # Mint/Cinnamon-eigene Bibliotheken aus unserem Repo bevorzugen (600 > Debian 500),
-          # damit Build-Deps von cinnamon/muffin/nemo/cinnamon-settings-daemon (6.6+gigi) sauber passen
-          Package: libcvc* gir1.2-cvc* libcinnamon* gir1.2-cmenu* gir1.2-cdesktop* libmuffin* gir1.2-meta-muffin* libxapp* gir1.2-xapp* libcjs* libnemo* libadapta*
+          # Alle Mint/Cinnamon-eigenen Bibliotheken + Common-Pakete aus unserem Repo bevorzugen (600 > Debian 500),
+          # damit Build-Deps von cinnamon/muffin/nemo/csd/xreader/xviewer (6.6+gigi) sauber passen
+          Package: libcvc* gir1.2-cvc* libcinnamon* gir1.2-cinnamon* gir1.2-cmenu* cinnamon-desktop-data cinnamon-l10n libmuffin* gir1.2-meta-muffin* muffin-common libxapp* xapps-common gir1.2-xapp* libcjs* libnemo* gir1.2-nemo* libadapta* gir1.2-adapta* libxreader* gir1.2-xreader*
           Pin: origin "gamingtux.github.io"
           Pin-Priority: 600
 
@@ -309,7 +352,7 @@ jobs:
           EOF
           apt-get update
 
-      - name: Run autotune shard worker
+      - name: Run dynamic work-stealing autotune worker
         if: env.SKIP_RUN != '1'
         run: |
           chmod +x ./autotune-worker.py
@@ -321,13 +364,13 @@ jobs:
             EXTRA_ARGS+=(--retest)
           fi
           python3 ./autotune-worker.py \
-            --packages-file "./${{ inputs.packages_file || 'packages.txt' }}" \
+            --packages-file "./${{ inputs.packages_file || 'packages-autotune-all.txt' }}" \
             --results-dir ./autotune-state \
             --state-branch "${{ inputs.state_branch || 'autotune' }}" \
-            --shard "${{ inputs.shard || '1' }}" \
-            --total-shards "${{ inputs.total_shards || '10' }}" \
-            --max-packages "${{ inputs.max_packages || '6' }}" \
-            --max-seconds "${{ inputs.max_seconds || '2400' }}" \
+            --worker "${{ inputs.worker || '1' }}" \
+            --total-workers "${{ inputs.total_workers || '15' }}" \
+            --max-packages "${{ inputs.max_packages || '30' }}" \
+            --max-seconds "${{ inputs.max_seconds || '8400' }}" \
             --push-each \
             "${EXTRA_ARGS[@]}"
 
@@ -338,8 +381,8 @@ jobs:
             head -n 80 ./autotune-state/AUTOTUNE_REPORT.md >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Chain next batch for this shard if packages remain
-        if: always() && env.SKIP_RUN != '1' && env.AUTOTUNE_SHARD_REMAINING != '0' && env.AUTOTUNE_SHARD_REMAINING != '' && inputs.only_packages == ''
+      - name: Chain next batch if unclaimed packages remain in dynamic queue
+        if: always() && env.SKIP_RUN != '1' && env.AUTOTUNE_QUEUE_REMAINING != '0' && env.AUTOTUNE_QUEUE_REMAINING != '' && inputs.only_packages == ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -347,15 +390,15 @@ jobs:
             echo "⏹️ Auto-Continue deaktiviert oder STOP_AUTOTUNE vorhanden."
             exit 0
           fi
-          SHARD="${{ inputs.shard || '1' }}"
-          TOTAL_SHARDS="${{ inputs.total_shards || '10' }}"
-          PKG_FILE="${{ inputs.packages_file || 'packages.txt' }}"
+          WORKER="${{ inputs.worker || '1' }}"
+          TOTAL_WORKERS="${{ inputs.total_workers || '15' }}"
+          PKG_FILE="${{ inputs.packages_file || 'packages-autotune-all.txt' }}"
           STATE_BRANCH="${{ inputs.state_branch || 'autotune' }}"
-          MAX_PKGS="${{ inputs.max_packages || '6' }}"
-          MAX_SECS="${{ inputs.max_seconds || '2400' }}"
-          echo "🔄 [${STATE_BRANCH} | Shard ${SHARD}/${TOTAL_SHARDS}] Noch ${AUTOTUNE_SHARD_REMAINING} Pakete in diesem Shard offen – starte Folgelauf..."
+          MAX_PKGS="${{ inputs.max_packages || '30' }}"
+          MAX_SECS="${{ inputs.max_seconds || '8400' }}"
+          echo "🔄 [${STATE_BRANCH} | Worker ${WORKER}/${TOTAL_WORKERS}] Noch ${AUTOTUNE_QUEUE_REMAINING} unbeanspruchte Pakete in der Queue – starte Folgelauf..."
           curl -sf -X POST \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer ${GH_TOKEN}" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/autotune.yml/dispatches" \
-            -d "{\"ref\":\"main\",\"inputs\":{\"shard\":\"${SHARD}\",\"total_shards\":\"${TOTAL_SHARDS}\",\"packages_file\":\"${PKG_FILE}\",\"state_branch\":\"${STATE_BRANCH}\",\"max_packages\":\"${MAX_PKGS}\",\"max_seconds\":\"${MAX_SECS}\",\"auto_continue\":\"true\"}}" || true
+            -d "{\"ref\":\"main\",\"inputs\":{\"worker\":\"${WORKER}\",\"total_workers\":\"${TOTAL_WORKERS}\",\"packages_file\":\"${PKG_FILE}\",\"state_branch\":\"${STATE_BRANCH}\",\"max_packages\":\"${MAX_PKGS}\",\"max_seconds\":\"${MAX_SECS}\",\"auto_continue\":\"true\"}}" || true
