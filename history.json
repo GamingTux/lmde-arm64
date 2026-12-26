@@ -1446,6 +1446,29 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "farmhash": [
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -12.59,
+        "clang_o2_thinlto": -12.46,
+        "clang_o2_thinlto_pgo_smf": -14.18,
+        "clang_o3_thinlto": -13.48,
+        "gcc_o2_lto": 0.0,
+        "gcc_o3_lto": 0.57,
+        "gcc_o3_lto_ipapta": -0.57,
+        "gcc_o3_lto_pgo": -0.66
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.0,
+      "ts": 1798323695,
+      "ver": "0~git20190513.0d859a8-3",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "fastfetch": [
     {
       "cand_speedups": {},
