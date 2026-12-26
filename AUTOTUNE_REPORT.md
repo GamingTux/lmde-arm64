@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 21:17:19 UTC
+- **Updated:** 2026-12-26 21:17:25 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **244 / 762** packages tested (32.0%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:19 · W3:23 · W4:1 · W5:5 · W6:21 · W7:23 · W8:24 · W9:23 · W10:20`
-- **Currently Building (12 active):** `W1:gtk4 · W2:cdrkit · W3:gtksourceview3 · W6:pocketsphinx · W7:libsoup3 · W9:zeromq3 · W10:zxing-cpp · W11:libpipeline · W12:flac · W13:slang2 · W14:libsoup2.4 · W15:lzo2`
-- **Keep (provably faster than Stock ≥ +3%):** 51
+- **Progress:** **245 / 762** packages tested (32.2%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:19 · W3:23 · W4:1 · W5:5 · W6:21 · W7:23 · W8:24 · W9:23 · W10:20 · W11:16 · W12:20 · W13:12 · W14:13 · W15:15`
+- **Currently Building (12 active):** `W1:gtk4 · W2:cdrkit · W3:gtksourceview3 · W6:pocketsphinx · W7:libsoup3 · W8:avahi · W9:zeromq3 · W10:zxing-cpp · W11:libpipeline · W13:slang2 · W14:libsoup2.4 · W15:lzo2`
+- **Keep (provably faster than Stock ≥ +3%):** 52
 - **Keep (mandatory Mint/LMDE ARM64):** 11
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 78
@@ -36,6 +36,7 @@
 | `mpfr4` | `clang_o2_fulllto_pgo_smf` | **+10.5%** | +10.8% (2×) | n/a | 6.0278 | 5.3937 | 729.5 | testsuite (check_unsplit) |
 | `zsh` | `gcc_o3_lto` | **+10.3%** | +10.1% (2×) | **+1.1%** | 0.1137 | 0.102 | 3567.4 | custom-bench |
 | `sed` | `clang_o3_thinlto_cspgo_smf` | **+10.0%** | +10.6% (2×) | **-1.5%** | 0.0977 | 0.0879 | 79.6 | custom-bench (cspgo_split) |
+| `flac` | `clang_o3_thinlto_pgo_smf` | **+9.9%** | +11.4% (2×) | **+0.6%** | 0.2153 | 0.1939 | 334.2 | custom-bench (custom_split) |
 | `jpeg-xl` | `gcc_o3_lto` | **+9.4%** | +11.4% (2×) | **+9.8%** | 0.49 | 0.4441 | 23949.3 | testsuite |
 | `gettext` | `gcc_o3_lto` | **+9.3%** | - | n/a | 54.0971 | 49.0817 | 1372.6 | testsuite |
 | `kbd` | `gcc_o3_lto_ipapta` | **+8.6%** | +7.4% (2×) | **+8.8%** | 0.566 | 0.5175 | 160.9 | testsuite |
