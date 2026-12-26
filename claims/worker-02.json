@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798316001,
-  "claimed_utc": "2026-12-26 20:13:21 UTC",
-  "package": "modemmanager",
-  "worker": 2
+  "worker": 2,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
