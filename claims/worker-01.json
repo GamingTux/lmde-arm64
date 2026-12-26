@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798312683,
-  "claimed_utc": "2026-12-26 19:18:03 UTC",
-  "package": "glibmm2.68",
-  "worker": 1
+  "worker": 1,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
