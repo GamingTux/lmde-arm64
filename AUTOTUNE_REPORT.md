@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 20:32:09 UTC
+- **Updated:** 2026-12-26 20:32:20 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **164 / 762** packages tested (21.5%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:13 · W3:16 · W4:1 · W5:5 · W6:14 · W7:15 · W8:17 · W9:18 · W10:13`
-- **Currently Building (12 active):** `W1:gtk4 · W3:libtasn1-6 · W6:liburcu · W7:pthreadpool · W8:libmbim · W9:libgpiod · W10:mpfr4 · W11:libnice · W12:tar · W13:raptor2 · W14:readline · W15:zvbi`
-- **Keep (provably faster than Stock ≥ +3%):** 37
+- **Progress:** **165 / 762** packages tested (21.7%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:13 · W3:16 · W4:1 · W5:5 · W6:14 · W7:15 · W8:17 · W9:18 · W10:14`
+- **Currently Building (12 active):** `W1:gtk4 · W2:libnl3 · W3:libtasn1-6 · W6:liburcu · W7:pthreadpool · W8:libmbim · W9:libgpiod · W11:libnice · W12:tar · W13:raptor2 · W14:readline · W15:zvbi`
+- **Keep (provably faster than Stock ≥ +3%):** 38
 - **Keep (mandatory Mint/LMDE ARM64):** 6
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 45
@@ -30,6 +30,7 @@
 | `glslang` | `clang_o2_fulllto_pgo_smf` | **+13.2%** | +15.8% (2×) | n/a | 6.9714 | 6.0535 | 5837.8 | testsuite (check_unsplit) |
 | `libwebp` | `clang_o2_fulllto_pgo_smf` | **+12.1%** | +13.1% (2×) | **-2.4%** | 0.6211 | 0.5457 | 744.5 | custom-bench (custom_split) |
 | `freetype` | `clang_o3_fulllto_pgo_smf` | **+11.0%** | +10.9% (2×) | **-0.1%** | 0.1118 | 0.0995 | 1346.8 | custom-bench (custom_split) |
+| `mpfr4` | `clang_o2_fulllto_pgo_smf` | **+10.5%** | +10.8% (2×) | n/a | 6.0278 | 5.3937 | 729.5 | testsuite (check_unsplit) |
 | `zsh` | `gcc_o3_lto` | **+10.3%** | +10.1% (2×) | **+1.1%** | 0.1137 | 0.102 | 3567.4 | custom-bench |
 | `sed` | `clang_o3_thinlto_cspgo_smf` | **+10.0%** | +10.6% (2×) | **-1.5%** | 0.0977 | 0.0879 | 79.6 | custom-bench (cspgo_split) |
 | `jpeg-xl` | `gcc_o3_lto` | **+9.4%** | +11.4% (2×) | **+9.8%** | 0.49 | 0.4441 | 23949.3 | testsuite |
