@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798315877,
-  "claimed_utc": "2026-12-26 20:11:17 UTC",
-  "package": "libmateweather",
-  "worker": 12
+  "worker": 12,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
