@@ -1491,6 +1491,20 @@
       "winner": "gcc_o3_lto_ipapta"
     }
   ],
+  "vim": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798301128,
+      "ver": "2:9.1.1230-2+deb13u2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "vte2.91": [
     {
       "method": "testsuite",
