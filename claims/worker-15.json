@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798320282,
-  "claimed_utc": "2026-12-26 21:24:42 UTC",
-  "package": "gobject-introspection",
-  "worker": 15
+  "worker": 15,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
