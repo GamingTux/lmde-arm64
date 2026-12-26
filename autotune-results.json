@@ -2,6 +2,109 @@
   "clang_version": "Debian clang version 22.1.8 (1~deb13u5)",
   "gcc_version": "gcc (Debian 14.2.0-19) 14.2.0",
   "packages": {
+    "audacity": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 12522.2
+        },
+        "clang_o2": {
+          "build_s": 324.9,
+          "error": "-aarch64-linux-gnu && make -j4 \"INSTALL=install --strip-program=true\" VERBOSE=1 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w1-g0cwosfl/audacity/v_clang_o2/audacity-3.7.3+dfsg/obj-aarch64-linux-gnu'\nmake: *** [debian/rules:52: binary] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 347.1,
+          "error": "-aarch64-linux-gnu && make -j4 \"INSTALL=install --strip-program=true\" VERBOSE=1 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w1-g0cwosfl/audacity/v_clang_o3/audacity-3.7.3+dfsg/obj-aarch64-linux-gnu'\nmake: *** [debian/rules:52: binary] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "clang_o3_dsp": {
+          "build_s": 345.8,
+          "error": "ch64-linux-gnu && make -j4 \"INSTALL=install --strip-program=true\" VERBOSE=1 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w1-g0cwosfl/audacity/v_clang_o3_dsp/audacity-3.7.3+dfsg/obj-aarch64-linux-gnu'\nmake: *** [debian/rules:52: binary] Error 25",
+          "id": "clang_o3_dsp",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 666.5,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 9868.3
+        },
+        "gcc_o3_lto": {
+          "build_s": 636.3,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 9868.3
+        },
+        "gcc_o3_lto_dsp": {
+          "build_s": 635.9,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": true,
+          "id": "gcc_o3_lto_dsp",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 9872.6
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "recommendation": "review_drop_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "audacity",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": null,
+      "tested_ts": 1798305034,
+      "total_build_s": 4096.7,
+      "version": "3.7.3+dfsg-1",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": null,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 9868.3
+      }
+    },
     "bash": {
       "bench_hash": "e68210413b1d",
       "candidates": {
@@ -2215,9 +2318,9 @@
     }
   },
   "schema_version": 4,
-  "updated_utc": "2026-12-26 17:06:28 UTC",
+  "updated_utc": "2026-12-26 17:10:34 UTC",
   "worker_counts": {
-    "01": 1,
+    "01": 2,
     "02": 1,
     "03": 1,
     "04": 1,
