@@ -6346,6 +6346,20 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "libnotify": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798325929,
+      "ver": "0.8.6-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "libnvme": [
     {
       "cand_speedups": {
