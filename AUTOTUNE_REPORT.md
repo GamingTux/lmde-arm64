@@ -1,12 +1,12 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 21:24:30 UTC
+- **Updated:** 2026-12-26 21:24:34 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **257 / 762** packages tested (33.7%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:21 · W3:24 · W4:1 · W5:5 · W6:21 · W7:24 · W8:25 · W9:23 · W10:22`
-- **Currently Building (9 active):** `W1:gtk4 · W3:packagekit · W6:pocketsphinx · W7:x264 · W8:ntfs-3g · W9:zeromq3 · W10:clutter-gst-3.0 · W11:libxslt · W12:zlib`
+- **Progress:** **258 / 762** packages tested (33.9%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:21 · W3:25 · W4:1 · W5:5 · W6:21 · W7:24 · W8:25 · W9:23 · W10:22`
+- **Currently Building (9 active):** `W1:gtk4 · W2:cinnamon · W6:pocketsphinx · W7:x264 · W8:ntfs-3g · W9:zeromq3 · W10:clutter-gst-3.0 · W11:libxslt · W12:zlib`
 - **Keep (provably faster than Stock ≥ +3%):** 53
-- **Keep (mandatory Mint/LMDE ARM64):** 11
+- **Keep (mandatory Mint/LMDE ARM64):** 12
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 82
 - **Stock (no CPU benchmark yet):** 109
@@ -169,6 +169,7 @@
 | `libadwaita-1` | `gcc_o2_lto` | 758.9 | testsuite |
 | `muffin` | `gcc_o2_lto` | 1879.8 | build+size |
 | `nemo` | `gcc_o2_lto` | 2111.8 | build+size |
+| `packagekit` | `gcc_o2_lto` | 693.7 | build+size |
 | `pix` | `gcc_o2_lto` | 1492.0 | testsuite |
 | `transmission` | `gcc_o2_lto` | 10016.3 | build+size |
 | `warpinator` | `gcc_o2_lto` | 6283.6 | build+size |
