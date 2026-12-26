@@ -434,6 +434,26 @@
       "winner": "gcc_o3_lto"
     }
   ],
+  "ghostscript": [
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -7.86,
+        "clang_o2_thinlto": -8.27,
+        "clang_o3_thinlto": -11.77,
+        "gcc_o2_lto": 0.5,
+        "gcc_o3_lto": 0.52
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.5,
+      "ts": 1798306974,
+      "ver": "10.05.1~dfsg-1+deb13u3",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "git": [
     {
       "cand_speedups": {
