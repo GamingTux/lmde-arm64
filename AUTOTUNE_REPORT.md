@@ -1,15 +1,15 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:57:19 UTC
+- **Updated:** 2026-12-26 22:57:28 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **648 / 762** packages tested (85.0%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:57 · W3:41 · W4:1 · W5:5 · W6:49 · W7:53 · W8:66 · W9:48 · W10:41 · W11:47 · W12:50 · W13:72 · W14:57 · W15:51`
-- **Currently Building (12 active):** `W1:gtk4 · W2:cairomm · W3:xapp · W6:shine · W7:gssdp · W8:nemo-filename-repairer · W9:lcms2 · W10:luit · W11:nemo-seahorse · W12:libogg · W14:cjson · W15:xenity`
+- **Progress:** **649 / 762** packages tested (85.2%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:57 · W3:41 · W4:1 · W5:5 · W6:49 · W7:53 · W8:66 · W9:48 · W10:42`
+- **Currently Building (12 active):** `W1:gtk4 · W2:cairomm · W3:xapp · W6:shine · W7:gssdp · W8:nemo-filename-repairer · W9:lcms2 · W11:nemo-seahorse · W12:libogg · W13:sord · W14:cjson · W15:xenity`
 - **Keep (provably faster than Stock ≥ +3%):** 85
 - **Keep (mandatory Mint/LMDE ARM64):** 28
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 222
-- **Stock (no CPU benchmark yet):** 310
+- **Stock (no CPU benchmark yet):** 311
 - **Failed:** 3
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
@@ -364,7 +364,7 @@
 
 ## 📦 Debian Stock (No Automated CPU Benchmark Yet)
 
-310 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
+311 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
 
 ## ❌ Failed Packages
 
