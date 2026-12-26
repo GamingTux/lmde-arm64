@@ -1,14 +1,14 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:41:14 UTC
+- **Updated:** 2026-12-26 22:41:23 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **538 / 762** packages tested (70.6%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:43 · W3:34 · W4:1 · W5:5 · W6:40 · W7:46 · W8:52 · W9:44 · W10:37 · W11:41 · W12:43 · W13:56 · W14:44 · W15:42`
-- **Currently Building (11 active):** `W1:gtk4 · W2:jxrlib · W3:libgav1 · W6:json-glib · W7:libdrm · W8:gupnp · W9:logrotate · W10:pcre2 · W12:rtkit · W13:xcb-util-keysyms · W15:xcb-util-cursor`
+- **Progress:** **539 / 762** packages tested (70.7%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:43 · W3:34 · W4:1 · W5:5 · W6:40 · W7:47 · W8:52 · W9:44 · W10:37`
+- **Currently Building (11 active):** `W1:gtk4 · W2:jxrlib · W3:libgav1 · W6:json-glib · W8:gupnp · W9:logrotate · W10:pcre2 · W11:libffi · W12:rtkit · W13:xcb-util-keysyms · W15:xcb-util-cursor`
 - **Keep (provably faster than Stock ≥ +3%):** 79
 - **Keep (mandatory Mint/LMDE ARM64):** 23
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
-- **Drop → Debian Stock (equal or < +3%):** 190
+- **Drop → Debian Stock (equal or < +3%):** 191
 - **Stock (no CPU benchmark yet):** 243
 - **Failed:** 3
 
@@ -102,6 +102,7 @@
 | :--- | :--- | :---: | :---: | :---: | :--- |
 | `html2text` | `gcc_o3_lto_ipapta_pgo` | +3.0% | 0.2458 | 0.2385 | testsuite |
 | `ngtcp2` | `gcc_o3_lto_ipapta` | +2.9% | 0.6969 | 0.6767 | testsuite |
+| `libdrm` | `gcc_o3_lto_ipapta` | +2.9% | 0.7916 | 0.769 | testsuite |
 | `chromaprint` | `gcc_o2_lto` | +2.7% | 0.3175 | 0.3088 | testsuite |
 | `libxslt` | `clang_o2_fulllto` | +2.7% | 16.5815 | 16.1302 | testsuite |
 | `libgphoto2` | `gcc_o2_lto` | +2.6% | 0.4697 | 0.4576 | testsuite |
