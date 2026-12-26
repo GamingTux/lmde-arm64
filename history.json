@@ -1757,6 +1757,29 @@
       "winner": "gcc_o3_lto_ipapta"
     }
   ],
+  "libnvme": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -4.54,
+        "clang_o3_fulllto": -3.07,
+        "clang_o3_fulllto_pgo_smf": -3.18,
+        "clang_o3_thinlto": -4.12,
+        "gcc_o2_lto": 0.96,
+        "gcc_o2_lto_ipapta": 1.85,
+        "gcc_o2_lto_ipapta_pgo": 0.85,
+        "gcc_o3_lto": -0.14
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 1.85,
+      "ts": 1798315300,
+      "ver": "1.13-2",
+      "winner": "gcc_o2_lto_ipapta"
+    }
+  ],
   "libopenmpt": [
     {
       "cand_speedups": {},
