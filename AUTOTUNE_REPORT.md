@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 20:31:24 UTC
+- **Updated:** 2026-12-26 20:31:43 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **161 / 762** packages tested (21.1%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:12 · W3:16 · W4:1 · W5:5 · W6:14 · W7:15 · W8:17 · W9:18 · W10:13`
-- **Currently Building (12 active):** `W1:gtk4 · W2:libblockdev · W6:liburcu · W7:pthreadpool · W8:libmbim · W9:libgpiod · W10:mpfr4 · W11:libnice · W12:tar · W13:libsndfile · W14:gnome-keyring · W15:zvbi`
-- **Keep (provably faster than Stock ≥ +3%):** 36
+- **Progress:** **162 / 762** packages tested (21.3%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:12 · W3:16 · W4:1 · W5:5 · W6:14 · W7:15 · W8:17 · W9:18 · W10:13 · W11:8 · W12:11 · W13:7 · W14:6 · W15:9`
+- **Currently Building (12 active):** `W1:gtk4 · W2:libblockdev · W3:libtasn1-6 · W6:liburcu · W7:pthreadpool · W8:libmbim · W9:libgpiod · W10:mpfr4 · W11:libnice · W12:tar · W14:gnome-keyring · W15:zvbi`
+- **Keep (provably faster than Stock ≥ +3%):** 37
 - **Keep (mandatory Mint/LMDE ARM64):** 6
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 44
@@ -46,6 +46,7 @@
 | `glib2.0` | `clang_o3_fulllto_pgo_smf` | **+6.2%** | +6.1% (2×) | **+7.3%** | 0.0704 | 0.066 | 5790.0 | custom-bench (custom_split) |
 | `vte2.91` | `gcc_o3_lto` | **+5.4%** | +4.5% (2×) | **+5.4%** | 22.226 | 21.0276 | 906.9 | testsuite |
 | `qpdf` | `clang_o2_thinlto_pgo_smf` | **+5.1%** | +14.1% (2×) | **+4.2%** | 0.1051 | 0.0997 | 1994.4 | custom-bench (custom_split) |
+| `libsndfile` | `clang_o3_fulllto_pgo_smf` | **+4.3%** | +2.7% (2×) | n/a | 9.9821 | 9.5527 | 474.6 | testsuite (check_unsplit) |
 | `groff` | `clang_o3_thinlto_cspgo_smf` | **+4.1%** | - | n/a | 3.593 | 3.4453 | 2085.8 | testsuite (cspgo_unsplit) |
 | `mate-panel` | `gcc_o2_lto` | **+3.6%** | - | n/a | 1.5131 | 1.4586 | 543.6 | testsuite |
 | `x265` | `gcc_o2_lto_ipapta` | **+3.5%** | - | n/a | 0.5365 | 0.518 | 7619.9 | custom-bench |

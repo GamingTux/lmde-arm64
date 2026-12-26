@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798316399,
-  "claimed_utc": "2026-12-26 20:19:59 UTC",
-  "package": "libsndfile",
-  "worker": 13
+  "worker": 13,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
