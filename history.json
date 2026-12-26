@@ -5704,6 +5704,20 @@
       "winner": "gcc_o3_lto_ipapta_pgo"
     }
   ],
+  "libgsm": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798326362,
+      "ver": "1.0.22-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "libgtop2": [
     {
       "method": "build+size",
