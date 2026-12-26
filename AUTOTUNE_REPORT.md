@@ -1,15 +1,15 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:08:35 UTC
+- **Updated:** 2026-12-26 22:08:41 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **384 / 762** packages tested (50.4%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:30 · W3:34 · W4:1 · W5:5 · W6:27 · W7:34 · W8:39 · W9:34 · W10:27 · W11:28 · W12:32 · W13:30 · W14:27 · W15:26`
-- **Currently Building (12 active):** `W1:gtk4 · W2:xserver-xorg-video-ati · W3:libgav1 · W6:kmod · W7:openh264 · W8:libmodplug · W9:libnetfilter-conntrack · W10:pixman · W11:gst-plugins-ugly1.0 · W12:libbsd · W13:libdaemon · W14:libselinux`
+- **Progress:** **385 / 762** packages tested (50.5%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:30 · W3:34 · W4:1 · W5:5 · W6:27 · W7:34 · W8:39 · W9:34 · W10:27 · W11:28 · W12:32 · W13:30 · W14:28 · W15:26`
+- **Currently Building (12 active):** `W1:gtk4 · W2:xserver-xorg-video-ati · W3:libgav1 · W6:kmod · W7:openh264 · W8:libmodplug · W9:libnetfilter-conntrack · W10:pixman · W11:gst-plugins-ugly1.0 · W12:libbsd · W13:libdaemon · W15:libconfig`
 - **Keep (provably faster than Stock ≥ +3%):** 66
 - **Keep (mandatory Mint/LMDE ARM64):** 17
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 140
-- **Stock (no CPU benchmark yet):** 159
+- **Stock (no CPU benchmark yet):** 160
 - **Failed:** 2
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
@@ -252,7 +252,7 @@
 
 ## 📦 Debian Stock (No Automated CPU Benchmark Yet)
 
-159 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
+160 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
 
 ## ❌ Failed Packages
 
