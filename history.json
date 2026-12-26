@@ -8054,6 +8054,20 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "xserver-xorg-video-amdgpu": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798322871,
+      "ver": "23.0.0-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "xviewer": [
     {
       "method": "testsuite",
