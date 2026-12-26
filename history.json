@@ -12496,6 +12496,18 @@
       "ts": 1798293630,
       "ver": "3.44.6+lmde7",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798325918,
+      "ver": "3.44.6+lmde7",
+      "winner": "gcc_o2_lto"
     }
   ],
   "xfonts-utils": [
