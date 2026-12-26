@@ -1,6 +1,6 @@
 {
-  "worker": 2,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798318150,
+  "claimed_utc": "2026-12-26 20:49:10 UTC",
+  "package": "e2fsprogs",
+  "worker": 2
 }
