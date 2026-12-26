@@ -1,6 +1,6 @@
 {
-  "worker": 15,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798319292,
+  "claimed_utc": "2026-12-26 21:08:12 UTC",
+  "package": "fakeroot",
+  "worker": 15
 }
