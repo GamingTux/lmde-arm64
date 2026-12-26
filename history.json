@@ -995,6 +995,20 @@
       "winner": "clang_o3_thinlto_cspgo_smf"
     }
   ],
+  "fakeroot": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798319450,
+      "ver": "1.37.1.1-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "fcitx": [
     {
       "method": "build+size",
