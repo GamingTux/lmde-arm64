@@ -2999,6 +2999,20 @@
       "winner": "clang_o3_thinlto"
     }
   ],
+  "hidapi": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798325010,
+      "ver": "0.14.0-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "highway": [
     {
       "cand_speedups": {},
