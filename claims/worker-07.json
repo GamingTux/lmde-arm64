@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798319024,
-  "claimed_utc": "2026-12-26 21:03:44 UTC",
-  "package": "libbluray",
-  "worker": 7
+  "worker": 7,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
