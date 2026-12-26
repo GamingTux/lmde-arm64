@@ -1,6 +1,6 @@
 {
-  "worker": 13,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798322887,
+  "claimed_utc": "2026-12-26 22:08:07 UTC",
+  "package": "libdaemon",
+  "worker": 13
 }
