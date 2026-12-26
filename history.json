@@ -11207,6 +11207,20 @@
       "winner": "gcc_o2_lto_ipapta"
     }
   ],
+  "rtmpdump": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798326174,
+      "ver": "2.4+20151223.gitfa8646d.1-2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "rubberband": [
     {
       "cand_speedups": {
