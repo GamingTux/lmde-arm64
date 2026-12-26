@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798317873,
-  "claimed_utc": "2026-12-26 20:44:33 UTC",
-  "package": "libevent",
-  "worker": 6
+  "worker": 6,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
