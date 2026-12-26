@@ -1422,6 +1422,24 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "libsdl2": [
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": 0.0,
+        "gcc_o2_lto_ipapta": 0.1,
+        "gcc_o3_lto": -0.28
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.1,
+      "ts": 1798312647,
+      "ver": "2.32.4+dfsg-1",
+      "winner": "gcc_o2_lto_ipapta"
+    }
+  ],
   "libsndfile": [
     {
       "method": "testsuite",
