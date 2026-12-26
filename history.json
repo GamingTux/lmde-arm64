@@ -1360,6 +1360,20 @@
       "winner": "gcc_o3_lto_ipapta_pgo"
     }
   ],
+  "gparted": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798318062,
+      "ver": "1.6.0-2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "grep": [
     {
       "method": "custom-bench",
