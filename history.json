@@ -8111,6 +8111,29 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "xserver-xorg-input-libinput": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -14.75,
+        "clang_o3_fulllto": -12.17,
+        "clang_o3_fulllto_pgo_smf": -13.46,
+        "clang_o3_thinlto": -13.61,
+        "gcc_o2_lto": 0.4,
+        "gcc_o2_lto_ipapta": 0.4,
+        "gcc_o2_lto_pgo": 0.05,
+        "gcc_o3_lto": -0.15
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.4,
+      "ts": 1798322899,
+      "ver": "1.5.0-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "xserver-xorg-video-amdgpu": [
     {
       "cand_speedups": {},
