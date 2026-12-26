@@ -9113,6 +9113,18 @@
       "ts": 1798293629,
       "ver": "6.6.0+gigi",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798325874,
+      "ver": "6.6.0+gigi",
+      "winner": "gcc_o2_lto"
     }
   ],
   "nemo-fileroller": [
