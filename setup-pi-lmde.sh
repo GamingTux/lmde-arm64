@@ -47,7 +47,19 @@ Pin-Priority: 1001
 
 Package: *
 Pin: origin "archive.raspberrypi.com"
-Pin-Priority: 1000
+Pin-Priority: 1001
+
+Package: *
+Pin: release o=Debian,n=trixie
+Pin-Priority: 1001
+
+Package: *
+Pin: release o=Debian,n=trixie-security
+Pin-Priority: 1001
+
+Package: *
+Pin: release o=Debian,n=trixie-updates
+Pin-Priority: 1001
 
 Package: *:amd64
 Pin: origin "packages.linuxmint.com"
@@ -55,7 +67,7 @@ Pin-Priority: -1
 
 Package: *
 Pin: origin "packages.linuxmint.com"
-Pin-Priority: 700
+Pin-Priority: 1001
 EOF
 
 echo ">>> [5/6] Installing standard LMDE 7 Cinnamon desktop & official Mint tools..."

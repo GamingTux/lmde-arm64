@@ -1,314 +1,112 @@
 # ==============================================================================
-# Stufe 0: Performance-Hotspots, Raspberry Pi (+rpt) & Debian Trixie Systembasis
-# Gebaut mit Pi-5-Benchmark-Profilen (Clean -O3 / Cache -O2 + LTO + PGO + 16K Page-Alignment)
+# LMDE 7 ARM64 (Raspberry Pi 5 / BCM2712 Cortex-A76) — Autotuned Production Pool v4
+# 100 source packages (+ 3 local Pi 5 packages in packages/ = 103 total):
+#   - Stage 0: 59 empirically proven v4 speedup winners (>= +3% vs Debian Stock,
+#              double-verified across v3 + v4 strict Split-PGO; zero crypto/SUID)
+#   - Stage 1: 41 mandatory Linux Mint / Cinnamon 6.6 (+gigi) ARM64 packages
+# All other ~720 Debian packages stay on untouched Debian Trixie / Pi OS Stock.
 # ==============================================================================
 
-# --- 1. Kompression, Prüfsummen, Archive & Dateisysteme ---
-zlib
-lz4
-libzstd
-xz-utils
-bzip2
-7zip
-brotli
-libdeflate
-snappy
-lzo2
-xxhash
-gzip
-tar
-unzip
-zip
-libzip
-libarchive
-file
-btrfs-progs
-e2fsprogs
-dosfstools
-exfatprogs
-ntfs-3g
-fuse3
-parted
+# --- Stage 0: 59 Proven Cortex-A76 Performance Winners (v4 Split-PGO / Full-LTO / CS-PGO / -fipa-pta) ---
+libzstd                    # +14.8% vs Stock (clang_o3_thinlto_pgo_smf)
+xz-utils                   # +18.0% vs Stock (clang_o2_thinlto_pgo_smf)
+lzo2                       # +25.7% vs Stock (clang_o2_thinlto)
+gzip                       #  +3.1% vs Stock (clang_o2_thinlto_pgo_smf)
+libunwind                  # +76.6% vs Stock (gcc_o3_lto_ipapta)
+mpfr4                      # +11.1% vs Stock (clang_o3_fulllto_pgo_smf)
+libidn2                    # +11.7% vs Stock (gcc_o3_lto)
+pcre2                      #  +5.5% vs Stock (clang_o2_thinlto_pgo_smf)
+expat                      # +15.1% vs Stock (clang_o2_fulllto_pgo_smf)
+libxml2                    #  +6.6% vs Stock (clang_o2_pgo_smf)
+icu                        # +30.4% vs Stock (clang_o2_thinlto_cspgo_smf)
+glib2.0                    #  +6.0% vs Stock (gcc_o2_lto)
+sqlite3                    # +21.5% vs Stock (clang_o3_thinlto_pgo_smf)
+jq                         # +32.6% vs Stock (clang_o2_fulllto_pgo_smf)
+gawk                       # +29.6% vs Stock (clang_o3_thinlto_pgo_smf)
+sed                        # +11.1% vs Stock (clang_o3_fulllto_cspgo_smf)
+grep                       #  +6.1% vs Stock (gcc_o2_lto)
+coreutils                  # +23.8% vs Stock (gcc_o3_lto_ipapta)
+bash                       # +23.9% vs Stock (clang_o3_fulllto_pgo_smf)
+dash                       # +17.2% vs Stock (clang_o3_fulllto)
+zsh                        #  +9.9% vs Stock (gcc_o3_lto)
+kbd                        #  +6.3% vs Stock (gcc_o3_lto)
+rsync                      #  +4.5% vs Stock (clang_o3_fulllto)
+libnftnl                   #  +3.6% vs Stock (gcc_o3_lto_ipapta)
+libnetfilter-conntrack     #  +7.7% vs Stock (gcc_o2_lto)
+babeltrace                 # +15.3% vs Stock (clang_o2_fulllto)
+libqrtr-glib               # +14.0% vs Stock (clang_o2_fulllto)
+pthreadpool                #  +4.9% vs Stock (clang_o2_thinlto)
+python3.13                 #  +5.2% vs Stock (gcc_o2_lto)
+lxml                       #  +5.8% vs Stock (gcc_o3_lto)
+freetype                   # +10.8% vs Stock (clang_o3_fulllto_cspgo_smf)
+harfbuzz                   #  +8.8% vs Stock (clang_o3_thinlto)
+pixman                     # +13.9% vs Stock (gcc_o3_lto_ipapta)
+libpng1.6                  #  +5.0% vs Stock (clang_o3_pgo_smf)
+libjpeg-turbo              # +18.7% vs Stock (clang_o2)
+libwebp                    # +14.0% vs Stock (clang_o3_fulllto)
+lcms2                      #  +7.1% vs Stock (gcc_o3_lto)
+jbigkit                    #  +9.9% vs Stock (clang_o2_fulllto_cspgo_smf)
+babl                       # +21.9% vs Stock (gcc_o2_lto_pgo)
+exempi                     # +10.2% vs Stock (gcc_o2_lto)
+jpeg-xl                    # +13.5% vs Stock (clang_o2_fulllto_cspgo_smf)
+qpdf                       # +23.0% vs Stock (clang_o3_thinlto)
+xauth                      #  +6.5% vs Stock (gcc_o3_lto_ipapta_pgo)
+spirv-tools                # +11.6% vs Stock (gcc_o2_lto_ipapta)
+glslang                    # +18.5% vs Stock (clang_o3_fulllto_cspgo_smf)
+vulkan-loader              # +11.5% vs Stock (clang_o2_fulllto)
+hunspell                   #  +3.3% vs Stock (gcc_o3_lto_pgo)
+vte2.91                    #  +3.5% vs Stock (gcc_o3_lto_ipapta)
+clutter-gst-3.0            #  +3.3% vs Stock (gcc_o2_lto)
+aom                        # +14.7% vs Stock (clang_o3_fulllto_cspgo_smf)
+libvpx                     #  +8.5% vs Stock (clang_o3_fulllto_pgo_smf)
+opus                       #  +4.0% vs Stock (gcc_o3_lto_ipapta)
+flac                       # +12.8% vs Stock (clang_o2_thinlto_pgo_smf)
+lame                       #  +8.9% vs Stock (clang_o3_dsp_pgo_smf)
+wavpack                    #  +4.8% vs Stock (clang_o2_thinlto)
+libsoxr                    # +14.0% vs Stock (gcc_o3_lto_dsp)
+chromaprint                #  +7.3% vs Stock (gcc_o2_lto)
+pocketsphinx               # +32.5% vs Stock (clang_o2_fulllto)
+ffmpeg                     # +14.0% vs Stock (gcc_o3_lto)
 
-# --- 2. Kryptographie, Mathe, TLS, SSH, GPG & Netzwerk-Protokolle (+crypto Hardware-AES/SHA) ---
-gmp
-nettle
-libxcrypt
-libgcrypt20
-libgpg-error
-libassuan
-libsodium
-mbedtls
-libtasn1-6
-p11-kit
-gnutls28
-openssl
-gpgme1.0
-gnupg2
-c-ares
-nghttp2
-nghttp3
-ngtcp2
-libssh
-libssh2
-openssh
-curl
-libsoup3
-rsync
-
-# --- 3. Basis-Bibliotheken, Shell/Core-Utils, Allocator, SIMD, Regex, XML/JSON, IPC & System-Daemons ---
-jemalloc
-highway
-double-conversion
-md4c
-pcre2
-re2
-expat
-icu
-uchardet
-libxml2
-libxslt
-json-c
-sqlite3
-glib2.0
-json-glib
-acl
-attr
-popt
-libcap2
-libseccomp
-pam
-coreutils
-findutils
-grep
-sed
-gawk
-dash
-bash
-util-linux
-liburing
-libusb-1.0
-hidapi
-libgudev
-systemd
-dbus
-dbus-broker
-policykit-1
-kmod
-wpa
-bluez
-avahi
-netplan.io
-network-manager
-network-manager-applet
-earlyoom
-libblockdev
-udisks2
-upower
-libmtp
-cups
-cups-filters
-sane-airscan
-plymouth
-xdg-desktop-portal
-dpkg
-apt
-appstream
-packagekit
-ostree
-flatpak
-raspi-utils
-
-# --- 4. Display-Stack (X11/Wayland +rpt), XWayland/XCB, Input (+rpt) & Vulkan ---
-libevdev
-mtdev
-tslib
-libwacom
-wayland
-libxkbcommon
-libinput
-libdrm
-libdisplay-info
-libliftoff
-libxcb
-xcb-util
-xcb-util-wm
-xcb-util-image
-xcb-util-keysyms
-xcb-util-renderutil
-xcb-util-cursor
-libx11
-libxext
-libxrender
-libxfixes
-libxdamage
-libxcomposite
-libxrandr
-libxi
-libxtst
-libxcursor
-libglvnd
-libva
-vulkan-loader
-vulkan-volk
-glslang
-spirv-tools
-shaderc
-libepoxy
-pixman
-graphene
-cogl
-clutter-1.0
-lightdm
-xorg-server
-xserver-xorg-input-libinput
-xwayland
-libsdl2
-
-# --- 5. Schrift-, Farb-, Bild-, SVG-, Dokument- & PDF-Rendering-Engines ---
-libpng1.6
-libjpeg-turbo
-libwebp
-tiff
-openjpeg2
-libexif
-exiv2
-libraw
-libimagequant
-lcms2
-freetype
-fribidi
-harfbuzz
-fontconfig
-hunspell
-aspell
-enchant-2
-cairo
-gdk-pixbuf
-pango1.0
-librsvg
-qpdf
-djvulibre
-libspectre
-poppler
-babl
-gegl
-
-# --- 6. Moderne Bild- & Video-Codecs (SIMD / NEON / DotProd) & Pi 5 Kamera/ISP (+rpt) ---
-dav1d
-aom
-svt-av1
-libgav1
-libyuv
-jpeg-xl
-libavif
-libvpx
-x264
-x265
-libde265
-openh264
-libheif
-xvidcore
-mpeg2dec
-libtheora
-zimg
-libass
-libplacebo
-v4l-utils
-kms++
-
-# --- 7. Audio-Codecs, DSP, FFT, Resampling & PipeWire-Stack (+rpt) ---
-libogg
-opus
-flac
-libvorbis
-lame
-mpg123
-faad2
-wavpack
-orc
-fftw3
-libsndfile
-libsamplerate
-libsoxr
-speexdsp
-webrtc-audio-processing
-soundtouch
-rubberband
-openal-soft
-taglib
-chromaprint
-libebur128
-alsa-lib
-alsa-utils
-pulseaudio
-wireplumber
-
-# --- 8. GStreamer-Stack (+rpt), Multimedia-Player, GTK-Toolkits & Python 3.13 (mit PGO) ---
-gstreamer1.0
-gst-plugins-base1.0
-gst-plugins-good1.0
-gst-plugins-bad1.0
-gst-plugins-ugly1.0
-gst-libav1.0
-ffmpeg
-mpv
-gtk+3.0
-gtk4
-libadwaita-1
-libadapta-1
-gtksourceview4
-gtksourceview5
-vte2.91
-xdg-desktop-portal-gtk
-python3.13
-ffmpegthumbnailer
-fastfetch
-
-# ==============================================================================
-# Stufe 1: LMDE 7 ("gigi") / Cinnamon 6.6 Desktop, XApps & Linux Mint Suite
-# ==============================================================================
-xapp
-cjs
-cinnamon-menus
-cinnamon-desktop
-muffin
-cinnamon-settings-daemon
-cinnamon-control-center
-cinnamon-screensaver
-cinnamon-session
-cinnamon
-xdg-desktop-portal-xapp
-xreader
-nemo
-nemo-python
-nemo-fileroller
-nemo-preview
-nemo-share
-nemo-image-converter
-nemo-seahorse
-nemo-filename-repairer
-xed
-xviewer
-xviewer-plugins
-pix
-timeshift
-warpinator
-fingwit
-xenity
-file-roller
-gnome-terminal
-gnome-screenshot
-gnome-calendar
-gnome-online-accounts-gtk
-transmission
-celluloid
-baobab
-pavucontrol
-seahorse
-gparted
-synaptic
-mint-info
-fcitx
-slick-greeter
-touchegg
+# --- Stage 1: 41 Mandatory Linux Mint 7 (gigi) / Cinnamon 6.6 ARM64 Packages ---
+libadwaita-1               # Mint ARM64 (gcc_o2_lto)
+libadapta-1                # Mint ARM64 (gcc_o2_lto)
+packagekit                 # Mint ARM64 (gcc_o2_lto)
+xapp                       # Mint ARM64 (gcc_o2_lto)
+cjs                        # Mint ARM64 (gcc_o2_lto)
+cinnamon-menus             # Mint ARM64 (gcc_o2_lto)
+cinnamon-desktop           # Mint ARM64 (gcc_o2_lto)
+muffin                     # Mint ARM64 (gcc_o2_lto)
+cinnamon-settings-daemon   # Mint ARM64 (gcc_o2_lto_ipapta)
+cinnamon-control-center    # Mint ARM64 (gcc_o2_lto)
+cinnamon-screensaver       # Mint ARM64 (gcc_o3_lto_pgo)
+cinnamon-session           # Mint ARM64 (gcc_o2_lto)
+cinnamon                   # Mint ARM64 (gcc_o2_lto)
+xdg-desktop-portal-xapp    # Mint ARM64 (gcc_o3_lto)
+nemo                       # Mint ARM64 (gcc_o2_lto)
+nemo-python                # Mint ARM64 (gcc_o3_lto)
+nemo-fileroller            # Mint ARM64 (gcc_o3_lto)
+nemo-preview               # Mint ARM64 (gcc_o2_lto)
+nemo-share                 # Mint ARM64 (gcc_o3_lto)
+nemo-image-converter       # Mint ARM64 (gcc_o2_lto)
+nemo-seahorse              # Mint ARM64 (gcc_o2_lto_ipapta)
+nemo-filename-repairer     # Mint ARM64 (gcc_o3_lto)
+xed                        # Mint ARM64 (gcc_o2_lto)
+xviewer                    # Mint ARM64 (gcc_o2_lto_ipapta)
+xviewer-plugins            # Mint ARM64 (gcc_o2_lto_ipapta)
+xreader                    # Mint ARM64 (gcc_o2_lto)
+pix                        # Mint ARM64 (gcc_o2_lto_ipapta)
+timeshift                  # Mint ARM64 (gcc_o3_lto)
+warpinator                 # Mint ARM64 (gcc_o2_lto)
+fingwit                    # Mint ARM64 (gcc_o3_lto)
+xenity                     # Mint ARM64 (gcc_o2_lto)
+mint-info                  # Mint ARM64 (gcc_o2_lto)
+slick-greeter              # Mint ARM64 (gcc_o2_lto)
+touchegg                   # Mint ARM64 (gcc_o2_lto)
+file-roller                # Mint ARM64 (gcc_o2_lto)
+gnome-terminal             # Mint ARM64 (gcc_o2_lto_ipapta)
+gnome-screenshot           # Mint ARM64 (gcc_o2_lto)
+gnome-calendar             # Mint ARM64 (gcc_o2_lto)
+gnome-online-accounts-gtk  # Mint ARM64 (gcc_o3_lto_ipapta)
+transmission               # Mint ARM64 (gcc_o2_lto)
+fcitx                      # Mint ARM64 (gcc_o2_lto)

@@ -1,3 +1,4 @@
+/etc/apt/preferences.d/99-lmde-stock-revert.pref
 /etc/sysctl.d/99-lmde-pi5.conf
 /etc/rpi/swap.conf.d/99-lmde-zram.conf
 /etc/systemd/zram-generator.conf
