@@ -2854,6 +2854,24 @@
       "ts": 1798292606,
       "ver": "1:2.1.5-4",
       "winner": "clang_o2"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2": 1.89,
+        "clang_o3": 2.22,
+        "gcc_o2_lto": 0.06,
+        "gcc_o2_lto_ipapta": 0.06,
+        "gcc_o3_lto": 0.06
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 1.89,
+      "ts": 1798319783,
+      "ver": "1:2.1.5-4",
+      "winner": "clang_o2"
     }
   ],
   "libmateweather": [
