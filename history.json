@@ -12285,6 +12285,20 @@
       "winner": "gcc_o3_lto_pgo"
     }
   ],
+  "spidev": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798326505,
+      "ver": "3.6-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "spirv-tools": [
     {
       "method": "custom-bench",
