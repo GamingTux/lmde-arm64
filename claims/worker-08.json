@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798319842,
-  "claimed_utc": "2026-12-26 21:17:22 UTC",
-  "package": "avahi",
-  "worker": 8
+  "worker": 8,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
