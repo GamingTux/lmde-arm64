@@ -61334,6 +61334,52 @@
         "text_kb": 290.7
       }
     },
+    "vulkan-tools": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 743.1
+        },
+        "clang_o2": {
+          "build_s": 18.3,
+          "error": "ild: error: cd build && make -j4 \"INSTALL=install --strip-program=true\" VERBOSE=1 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w14-pb5q33s2/vulkan-tools/v_clang_o2/vulkan-tools-1.4.304.0+dfsg1/build'\nmake: *** [debian/rules:12: binary] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 18.6,
+          "error": "ild: error: cd build && make -j4 \"INSTALL=install --strip-program=true\" VERBOSE=1 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w14-pb5q33s2/vulkan-tools/v_clang_o3/vulkan-tools-1.4.304.0+dfsg1/build'\nmake: *** [debian/rules:12: binary] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2": {
+          "build_s": 18.6,
+          "error": "build: error: cd build && make -j4 \"INSTALL=install --strip-program=true\" VERBOSE=1 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w14-pb5q33s2/vulkan-tools/v_gcc_o2/vulkan-tools-1.4.304.0+dfsg1/build'\nmake: *** [debian/rules:12: binary] Error 25",
+          "id": "gcc_o2",
+          "ok": false
+        },
+        "gcc_o3": {
+          "build_s": 20.6,
+          "error": "build: error: cd build && make -j4 \"INSTALL=install --strip-program=true\" VERBOSE=1 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w14-pb5q33s2/vulkan-tools/v_gcc_o3/vulkan-tools-1.4.304.0+dfsg1/build'\nmake: *** [debian/rules:12: binary] Error 25",
+          "id": "gcc_o3",
+          "ok": false
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "recommendation": "failed",
+      "schema_version": 4,
+      "source": "vulkan-tools",
+      "tested_ts": 1798324585,
+      "total_build_s": 194.5,
+      "version": "1.4.304.0+dfsg1-1",
+      "winner": null
+    },
     "warpinator": {
       "bench_hash": "",
       "candidates": {
@@ -66967,7 +67013,7 @@
     }
   },
   "schema_version": 4,
-  "updated_utc": "2026-12-26 22:36:21 UTC",
+  "updated_utc": "2026-12-26 22:36:26 UTC",
   "worker_counts": {
     "01": 10,
     "02": 39,
@@ -66982,7 +67028,7 @@
     "11": 38,
     "12": 41,
     "13": 51,
-    "14": 41,
+    "14": 42,
     "15": 40
   }
 }
