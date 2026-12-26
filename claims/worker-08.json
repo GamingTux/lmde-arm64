@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798318972,
-  "claimed_utc": "2026-12-26 21:02:52 UTC",
-  "package": "libadapta-1",
-  "worker": 8
+  "worker": 8,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }

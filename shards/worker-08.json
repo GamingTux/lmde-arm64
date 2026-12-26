@@ -1085,6 +1085,88 @@
         "text_kb": 4318.2
       }
     },
+    "libadapta-1": {
+      "bench_hash": "",
+      "candidates": {
+        "0_current": {
+          "detail": "no-custom-bench",
+          "id": "0_current",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 650.0,
+          "version": "1.5.0+gigi+c0pi5"
+        },
+        "clang_o2": {
+          "build_s": 14.8,
+          "error": ")' attribute to the declaration of 'debug_theme' [-Werror,-Wmissing-format-attribute]\ndh_auto_build: error: cd obj-aarch64-linux-gnu && LC_ALL=C.UTF-8 ninja -j4 -v returned exit code 1\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nninja: build stopped: subcommand failed.\nmake: *** [debian/rules:16: binary] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 14.8,
+          "error": ")' attribute to the declaration of 'debug_theme' [-Werror,-Wmissing-format-attribute]\ndh_auto_build: error: cd obj-aarch64-linux-gnu && LC_ALL=C.UTF-8 ninja -j4 -v returned exit code 1\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nninja: build stopped: subcommand failed.\nmake: *** [debian/rules:16: binary] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 64.3,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 650.0
+        },
+        "gcc_o3_lto": {
+          "build_s": 65.7,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 759.6
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": true,
+      "method": "build+size",
+      "recommendation": "keep_mandatory_mint",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "libadapta-1",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": null,
+      "tested_ts": 1798319199,
+      "total_build_s": 225.5,
+      "version": "1.5.0+gigi",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": null,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 650.0
+      }
+    },
     "libmbim": {
       "bench_hash": "",
       "candidates": {
@@ -2243,6 +2325,6 @@
   },
   "schema_version": 4,
   "total_workers": 10,
-  "updated_utc": "2026-12-26 21:02:51 UTC",
+  "updated_utc": "2026-12-26 21:06:39 UTC",
   "worker": 8
 }
