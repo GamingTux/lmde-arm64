@@ -3823,6 +3823,20 @@
       "winner": "clang_o2_thinlto_cspgo_smf"
     }
   ],
+  "lua5.1": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798320704,
+      "ver": "5.1.5-11",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "lua5.4": [
     {
       "cand_speedups": {
