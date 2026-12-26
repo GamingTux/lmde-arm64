@@ -2221,6 +2221,28 @@
       "winner": "gcc_o3_lto_ipapta"
     }
   ],
+  "libnice": [
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": 0.68,
+        "clang_o2_thinlto": 0.83,
+        "clang_o3_thinlto": 0.74,
+        "gcc_o2_lto": 0.03,
+        "gcc_o3_lto": 0.1,
+        "gcc_o3_lto_ipapta": -0.21,
+        "gcc_o3_lto_pgo": -0.22
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.03,
+      "ts": 1798317497,
+      "ver": "0.1.22-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "libnvme": [
     {
       "cand_speedups": {

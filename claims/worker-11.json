@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798316414,
-  "claimed_utc": "2026-12-26 20:20:14 UTC",
-  "package": "libnice",
-  "worker": 11
+  "worker": 11,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
