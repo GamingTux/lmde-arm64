@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:40:50 UTC
+- **Updated:** 2026-12-26 22:40:54 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **534 / 762** packages tested (70.1%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:43 · W3:34 · W4:1 · W5:5 · W6:39 · W7:46 · W8:52 · W9:44 · W10:37 · W11:40 · W12:43 · W13:55 · W14:43 · W15:42`
-- **Currently Building (12 active):** `W1:gtk4 · W2:jxrlib · W3:libgav1 · W6:libqrtr-glib · W7:libdrm · W8:gupnp · W9:logrotate · W10:pcre2 · W11:libxinerama · W12:rtkit · W13:libxss · W14:libdeflate`
-- **Keep (provably faster than Stock ≥ +3%):** 77
+- **Progress:** **535 / 762** packages tested (70.2%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:43 · W3:34 · W4:1 · W5:5 · W6:39 · W7:46 · W8:52 · W9:44 · W10:37 · W11:40 · W12:43 · W13:55 · W14:44 · W15:42`
+- **Currently Building (12 active):** `W1:gtk4 · W2:jxrlib · W3:libgav1 · W6:libqrtr-glib · W7:libdrm · W8:gupnp · W9:logrotate · W10:pcre2 · W11:libxinerama · W12:rtkit · W13:libxss · W15:xcb-util-cursor`
+- **Keep (provably faster than Stock ≥ +3%):** 78
 - **Keep (mandatory Mint/LMDE ARM64):** 23
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 190
@@ -86,6 +86,7 @@
 | `libimobiledevice-glue` | `gcc_o3_lto_ipapta` | **+3.6%** | - | n/a | 0.1512 | 0.1458 | 55.2 | testsuite |
 | `spandsp` | `gcc_o2_lto_ipapta` | **+3.5%** | - | n/a | 0.1949 | 0.1881 | 362.8 | testsuite |
 | `x265` | `gcc_o2_lto_ipapta` | **+3.5%** | - | n/a | 0.5365 | 0.518 | 7619.9 | custom-bench |
+| `libdeflate` | `clang_o3_fulllto_pgo_smf` | **+3.4%** | - | n/a | 0.306 | 0.2956 | 79.6 | custom-bench (custom_split) |
 | `pthreadpool` | `clang_o3_fulllto` | **+3.4%** | +4.2% (2×) | **+8.4%** | 1.7269 | 1.6685 | 48.2 | testsuite |
 | `device-tree-compiler` | `gcc_o2_lto_ipapta` | **+3.4%** | - | n/a | 2.9234 | 2.8256 | 172.1 | testsuite |
 | `speex` | `gcc_o2_lto` | **+3.3%** | +2.1% (2×) | n/a | 0.2708 | 0.2618 | 89.9 | testsuite |

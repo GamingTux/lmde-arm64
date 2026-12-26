@@ -4289,6 +4289,29 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "libdeflate": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": 1.8,
+        "clang_o3_fulllto": 3.04,
+        "clang_o3_fulllto_pgo_smf": 3.4,
+        "clang_o3_thinlto": 1.86,
+        "gcc_o2_lto": -0.56,
+        "gcc_o2_lto_ipapta": -0.33,
+        "gcc_o2_lto_ipapta_pgo": -6.83,
+        "gcc_o3_lto": -2.32
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 3.4,
+      "ts": 1798324848,
+      "ver": "1.23-2",
+      "winner": "clang_o3_fulllto_pgo_smf"
+    }
+  ],
   "libdisplay-info": [
     {
       "method": "testsuite",
