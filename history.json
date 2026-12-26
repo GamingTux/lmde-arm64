@@ -2872,6 +2872,27 @@
       "winner": "clang_o2_thinlto"
     }
   ],
+  "jansson": [
+    {
+      "cand_speedups": {
+        "clang_o2": -3.07,
+        "clang_o3": -2.0,
+        "gcc_o2_lto": 1.26,
+        "gcc_o3_lto": 1.64,
+        "gcc_o3_lto_ipapta": 1.31,
+        "gcc_o3_lto_pgo": 0.18
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 1.26,
+      "ts": 1798323662,
+      "ver": "2.14-2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "jbig2dec": [
     {
       "cand_speedups": {
