@@ -1033,6 +1033,87 @@
         "text_kb": 4318.2
       }
     },
+    "gtkmm4.0": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 1755.7
+        },
+        "clang_o2": {
+          "build_s": 328.8,
+          "error": "(warning_level: 1, werror: false)\ndpkg-gensymbols: error: some new symbols appeared in the symbols file: see diff output below\ndh_makeshlibs: error: failing due to earlier errors\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\n  gdkmm_SignalProxy_async_callback@Base 4.15.0\nmake: *** [debian/rules:16: binary] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 344.0,
+          "error": "(warning_level: 1, werror: false)\ndpkg-gensymbols: error: some new symbols appeared in the symbols file: see diff output below\ndh_makeshlibs: error: failing due to earlier errors\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\n  gdkmm_SignalProxy_async_callback@Base 4.15.0\nmake: *** [debian/rules:16: binary] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 307.1,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 1756.1
+        },
+        "gcc_o3_lto": {
+          "build_s": 313.6,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 1962.6
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "recommendation": "review_drop_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "gtkmm4.0",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": null,
+      "tested_ts": 1798307139,
+      "total_build_s": 1997.9,
+      "version": "4.18.0-1",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": null,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 1756.1
+      }
+    },
     "harfbuzz": {
       "bench_hash": "",
       "candidates": {
@@ -3681,10 +3762,10 @@
     }
   },
   "schema_version": 4,
-  "updated_utc": "2026-12-26 17:42:54 UTC",
+  "updated_utc": "2026-12-26 17:45:39 UTC",
   "worker_counts": {
     "01": 2,
-    "02": 2,
+    "02": 3,
     "03": 3,
     "04": 1,
     "05": 4,
