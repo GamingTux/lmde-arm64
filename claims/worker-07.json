@@ -1,6 +1,6 @@
 {
-  "worker": 7,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798313693,
+  "claimed_utc": "2026-12-26 19:34:53 UTC",
+  "package": "v4l-utils",
+  "worker": 7
 }
