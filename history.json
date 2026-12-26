@@ -7429,6 +7429,20 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "policykit-1": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798323812,
+      "ver": "126-2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "poppler": [
     {
       "cand_speedups": {
