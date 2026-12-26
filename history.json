@@ -4886,6 +4886,24 @@
       "winner": "gcc_o2_lto_pgo"
     }
   ],
+  "libsigc++-3.0": [
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": -0.29,
+        "gcc_o2_lto_ipapta": 0.52,
+        "gcc_o3_lto": -2.41
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": -0.29,
+      "ts": 1798323456,
+      "ver": "3.6.0-2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "libsixel": [
     {
       "cand_speedups": {
