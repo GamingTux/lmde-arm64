@@ -2910,6 +2910,129 @@
         "text_kb": 903.3
       }
     },
+    "clutter-gst-3.0": {
+      "bench_hash": "",
+      "candidates": {
+        "0_current": {
+          "detail": "testsuite-ld-override",
+          "id": "0_current",
+          "median_s": 0.2346,
+          "ok": true,
+          "text_kb": 67.1,
+          "version": "3.0.27-4+0pi5"
+        },
+        "0_stock": {
+          "detail": "testsuite-ld-override",
+          "id": "0_stock",
+          "median_s": 0.2372,
+          "ok": true,
+          "text_kb": 72.5
+        },
+        "clang_o2": {
+          "build_s": 23.4,
+          "error": "ibclutter-gst-3.0.so.0.27.0 returned exit code 1\ndh_dwz: error: dwz -- debian/gstreamer1.0-clutter-3.0/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libcluttergst3.so returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:7: binary] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 23.9,
+          "error": "ibclutter-gst-3.0.so.0.27.0 returned exit code 1\ndh_dwz: error: dwz -- debian/gstreamer1.0-clutter-3.0/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libcluttergst3.so returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:7: binary] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 30.2,
+          "compiler": "gcc",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.2353,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 67.1
+        },
+        "gcc_o3_lto": {
+          "build_s": 30.4,
+          "compiler": "gcc",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.2321,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 85.7
+        },
+        "gcc_o3_lto_ipapta": {
+          "build_s": 30.3,
+          "compiler": "gcc",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o3_lto_ipapta",
+          "ipa_pta": true,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.2341,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 85.7
+        },
+        "gcc_o3_lto_pgo": {
+          "build_s": 31.0,
+          "compiler": "gcc",
+          "detail": "pgo(17 gcda) dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o3_lto_pgo",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.236,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "check_unsplit",
+          "split_mf": false,
+          "text_kb": 91.1
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "history_median_speedup_pct": 2.04,
+      "history_runs": 2,
+      "mandatory_arm64": false,
+      "method": "testsuite",
+      "recommendation": "drop_use_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": 0.8,
+      "source": "clutter-gst-3.0",
+      "speedup_vs_current_pct": -0.3,
+      "speedup_vs_stock_pct": 0.8,
+      "tested_ts": 1798320451,
+      "total_build_s": 287.4,
+      "version": "3.0.27-4",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": 0.2353,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 67.1
+      }
+    },
     "codec2": {
       "bench_hash": "",
       "candidates": {
@@ -33515,7 +33638,7 @@
     }
   },
   "schema_version": 4,
-  "updated_utc": "2026-12-26 21:25:20 UTC",
+  "updated_utc": "2026-12-26 21:27:32 UTC",
   "worker_counts": {
     "01": 10,
     "02": 21,
@@ -33526,7 +33649,7 @@
     "07": 25,
     "08": 25,
     "09": 23,
-    "10": 22,
+    "10": 23,
     "11": 17,
     "12": 21,
     "13": 13,
