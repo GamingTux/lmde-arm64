@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://gamingtux.github.io/lmde-arm64/sitemap.xml

@@ -1,0 +1,42 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Architectures: arm64
+Codename: gigi
+Components: main
+Date: Sat, 26 Dec 2026 20:28:35 +0000
+Label: LMDE-ARM64
+Origin: LMDE-ARM64
+Suite: gigi
+MD5Sum:
+ e79bb0fc05ebd34ed64646de2efc5080              140 Release
+ ccf48fb26bc668a2f20f2cdaf8917845           418164 main/binary-arm64/Packages
+ ecab022ee93ca22597b9f850acec8549           104514 main/binary-arm64/Packages.gz
+SHA1:
+ a7d4080af14a06b5f0f95e1470904c8a6a28e320              140 Release
+ c7d725d9de1a748927b83938705b95121465ecac           418164 main/binary-arm64/Packages
+ 1187eacd16ac2a526377cf5128fbc61020a2b608           104514 main/binary-arm64/Packages.gz
+SHA256:
+ 23b88df72cae079a7ed677710a07c0dc1f6c46726105a798d2048a7d57448388              140 Release
+ d779b9407741f32a520ebecdee11b5ef6bd3837eebf5eb17246d70e052d2b08f           418164 main/binary-arm64/Packages
+ 103f06f6b62e1aece040da75bfb87c0f86b2ff595a1d2c043935ac3bbbe7f69d           104514 main/binary-arm64/Packages.gz
+SHA512:
+ 685e7398e7c8b8cfa60dd66480817dfa72dbe61f1a26e0b93b1e0c272910119c2922029ea22b959ae8f1a65c2e0a6db2bd58935bd266d4abd939e49bfc2a74c8              140 Release
+ f787febd4605133bd94d5ee5ee71134e6c70cfc198111f5a12399669f9ee462ae8b08c14111c3def7c82f2e02682724247ea0523e5d511cb1c151932e13ec729           418164 main/binary-arm64/Packages
+ 8f4480521b3ff62eff0aa4d255f7c681cd9eb468df7479969bbfd4d1a25e70bb5002dbfcebe0bfac3d2dfd7678679674030fff8caeb0aa2ee95858291b95058b           104514 main/binary-arm64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCgAdFiEEdIFhZ3xIjkTrcM7iR8CM4VXYJxkFAmswI3MACgkQR8CM4VXY
+JxncKxAAtf9hKxxWCmtSE9RF5/tjr8GLODfNwb1NGqclqMyFuq1Nc2p+zeqCecYe
+LyWQ8umUC6x7XTbp754DnLZIweR+mOh5v9p7Mv09F5EmY+nJ6gH0SbWqFIIv/LTK
+VKShjWV9TeqEQQSQfwma20HPf/ShjJKc0ojJnwCZxipAqcdJQMOAx1TKNqqZ1I6W
+FTXj5lbTx+hx+Jbuyq6alm983cTQPfOi8GbjFpmqByOd6iJjr6jI6hVThGSYuI4v
+lFpkSmxhcoMn91bx/76xAumiB+3zSd1y0jhvBCb06CBOF841bkYq/YYTiRc/eYbR
+7DQ0YXjEf1ojB/LPtB4HYz+wfkzcd4QlF7mddmJlvi4fr2RWUOpzajIJKdmhRek0
+6IdJ4NMxlV/1YeY8Qa+dXtobx0FL4W1qpebGUlX32rS26TCLQJvkiopLpJrrhy2+
+YZm1C0s7gws6TLcScBLuncwx0cSV4SdCvIvL/69aKhmQBnI5iWsSF8bbUxdsYAkL
+ZHTOdR61h+Q4ZEyYf+deuESQu6d6S37wDJtcZqH0zB+rVbGT/MYKvEu6luME3Xmq
+GKJy8+khzXezyJNLFBIm4XAOwNVwlhAw8InGBxb85U7WGbjSXRw58nOzo0bySG11
+Mg3sMKeskz+e52kfO4ANqzVxFpQNrFDD3u3v//hDXi8eYDFrEcQ=
+=9iHz
+-----END PGP SIGNATURE-----
