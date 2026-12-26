@@ -3710,6 +3710,20 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "hostname": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798326576,
+      "ver": "3.25",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "html2text": [
     {
       "method": "testsuite",
