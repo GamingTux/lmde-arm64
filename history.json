@@ -6060,6 +6060,29 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "mawk": [
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -16.48,
+        "clang_o2_fulllto_pgo_smf": -15.99,
+        "clang_o2_thinlto": -17.47,
+        "clang_o3_thinlto": -18.33,
+        "gcc_o2_lto": 0.62,
+        "gcc_o3_lto": 1.66,
+        "gcc_o3_lto_ipapta": -0.68,
+        "gcc_o3_lto_pgo": 0.06
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.62,
+      "ts": 1798323494,
+      "ver": "1.3.4.20250131-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "mesa-demos": [
     {
       "method": "testsuite",
