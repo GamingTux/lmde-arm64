@@ -13648,6 +13648,52 @@
         "text_kb": 240.6
       }
     },
+    "libcaca": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 114.2
+        },
+        "clang_o2": {
+          "build_s": 18.3,
+          "error": "ex: No such file or directory\ncat: refman.log: No such file or directory\ndh_auto_build: error: make -j4 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w8-3uvy9vqk/libcaca/v_clang_o2/libcaca-0.99.beta20'\nmake: *** [debian/rules:6: binary] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 18.3,
+          "error": "ex: No such file or directory\ncat: refman.log: No such file or directory\ndh_auto_build: error: make -j4 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w8-3uvy9vqk/libcaca/v_clang_o3/libcaca-0.99.beta20'\nmake: *** [debian/rules:6: binary] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2": {
+          "build_s": 16.5,
+          "error": "atex: No such file or directory\ncat: refman.log: No such file or directory\ndh_auto_build: error: make -j4 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w8-3uvy9vqk/libcaca/v_gcc_o2/libcaca-0.99.beta20'\nmake: *** [debian/rules:6: binary] Error 25",
+          "id": "gcc_o2",
+          "ok": false
+        },
+        "gcc_o3": {
+          "build_s": 16.6,
+          "error": "atex: No such file or directory\ncat: refman.log: No such file or directory\ndh_auto_build: error: make -j4 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w8-3uvy9vqk/libcaca/v_gcc_o3/libcaca-0.99.beta20'\nmake: *** [debian/rules:6: binary] Error 25",
+          "id": "gcc_o3",
+          "ok": false
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "recommendation": "failed",
+      "schema_version": 4,
+      "source": "libcaca",
+      "tested_ts": 1798319839,
+      "total_build_s": 172.9,
+      "version": "0.99.beta20-5+deb13u1",
+      "winner": null
+    },
     "libcamera": {
       "bench_hash": "",
       "candidates": {
@@ -31509,7 +31555,7 @@
     }
   },
   "schema_version": 4,
-  "updated_utc": "2026-12-26 21:17:04 UTC",
+  "updated_utc": "2026-12-26 21:17:19 UTC",
   "worker_counts": {
     "01": 10,
     "02": 19,
@@ -31518,7 +31564,7 @@
     "05": 5,
     "06": 21,
     "07": 23,
-    "08": 23,
+    "08": 24,
     "09": 23,
     "10": 20,
     "11": 16,
