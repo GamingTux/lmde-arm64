@@ -274,6 +274,20 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "ayatana-ido": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798324064,
+      "ver": "0.10.4-1",
+      "winner": "clang_o2_thinlto"
+    }
+  ],
   "babeltrace": [
     {
       "method": "testsuite",
