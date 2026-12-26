@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798317086,
-  "claimed_utc": "2026-12-26 20:31:26 UTC",
-  "package": "libtasn1-6",
-  "worker": 3
+  "worker": 3,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
