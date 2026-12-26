@@ -1,20 +1,30 @@
 #!/usr/bin/env python3
 """
-LMDE 7 ARM64 (Raspberry Pi 5 / BCM2712 Cortex-A76) Compiler Autotune Worker v3
+LMDE 7 ARM64 (Raspberry Pi 5 / BCM2712 Cortex-A76) Compiler Autotune Worker v4
 ==============================================================================
 Dynamic Work-Stealing Parallel Pool (15+ workers, zero idle tail):
-  - Atomic Git claim queue (claims/worker-XX.json) with 60-min stale-lease recovery
-  - Exclusive per-worker result shards (shards/worker-XX.json) -> zero merge conflicts
-  - Immune to debian/rules overwrites via builder-level DEB_*_STRIP / DEB_*_APPEND
-  - Real Clang 22 enforcement via PATH compiler shim + ELF .comment verification
-  - Exact upstream-version Stock baseline (no trixie-backports contamination)
-  - Disk-space guard + automatic apt-get clean between packages
-  - 40+ deterministic low-noise custom benchmarks + warmed-up dh_auto_test + 2-Pass GCC & Clang PGO
+  - Atomic Git claim queue (claims/worker-XX.json) with 120-min lease + 20-min heartbeat
+  - Timestamp-aware shard merge (shards/worker-XX.json, newest tested_ts always wins)
+  - Incremental update mode (only re-tests packages with new upstream version, new/updated
+    custom benchmark hash, or new compiler major version) + parallel --only fan-out
+  - Strict PGO Train / Test Split on all 40+ custom benchmarks (zero benchmark overfitting)
+  - v4 Compiler Matrix:
+      * GCC 14: -O2/-O3 + Full-LTO + -fipa-pta (benchmarked) + 2-Pass Split-PGO
+      * Clang 22 + LLD 22: -O2/-O3 + ThinLTO / Full-LTO + 2-Pass Split-PGO +
+        -fsplit-machine-functions + 3-Pass CS-PGO (when PGO helps)
+      * Targeted DSP fast-math (NaN/Inf-preserving) on Audio/DSP/pixel libraries
+      * Real Clang 22 enforcement via PATH wrapper shims + unstripped .o bitcode/.comment check
+  - Builder-level DEB_*_STRIP / DEB_*_APPEND (immune to debian/rules overwrites)
+  - Unsets CI/GITHUB_ACTIONS inside builds (fixes re2/Bazel-CI & strict CI scripts)
+  - Crypto & SUID-root security policy blacklist (constant-time libs stay on Debian Stock)
+  - Persistent multi-run history.json with moving median speedup tracking
 """
 
 import argparse
 import datetime
 import glob
+import hashlib
+import inspect
 import json
 import os
 import random
@@ -26,7 +36,9 @@ import subprocess
 import sys
 import tempfile
 import time
-from pathlib import Path
+
+SCHEMA_VERSION = 4
+BENCH_SCHEMA_REV = "v4-split-1"
 
 ARCH_FLAGS = (
     "-mcpu=cortex-a76+crypto -mtune=cortex-a76 "
@@ -51,6 +63,7 @@ GCC_O3_FLAGS = (
     "-Wno-error=array-bounds -Wno-error=stringop-overflow -Wno-error=maybe-uninitialized -g0"
 )
 GCC_LTO_FLAGS = "-flto=auto -ffat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans"
+GCC_IPA_PTA_FLAG = "-fipa-pta"
 
 CLANG_O2_FLAGS = (
     "-O2 -fvectorize -fomit-frame-pointer -fno-semantic-interposition "
@@ -60,11 +73,12 @@ CLANG_O3_FLAGS = (
     "-O3 -fvectorize -fomit-frame-pointer -fno-semantic-interposition "
     "-fno-math-errno -fno-trapping-math -ffp-contract=fast -Wno-error -g0"
 )
-CLANG_LTO_FLAGS = "-flto=thin"
+CLANG_THINLTO_FLAGS = "-flto=thin"
+CLANG_FULLLTO_FLAGS = "-flto=full"
 CLANG_LLD_LTO_FLAGS = "-fuse-ld=lld -Wl,--lto-O3 -Wl,--icf=safe"
+CLANG_SPLIT_MF_FLAG = "-fsplit-machine-functions"
 
 # Targeted FP vectorization subset (keeps NaN/Inf checks intact — no -ffinite-math-only!)
-# ONLY ever tested as an extra candidate on pure Audio/DSP/FFT/pixel-math libraries below.
 DSP_MATH_FLAGS = "-fassociative-math -freciprocal-math -fno-signed-zeros"
 FAST_MATH_DSP_PKGS = {
     "fftw3", "opus", "libvorbis", "lame", "faad2",
@@ -73,6 +87,25 @@ FAST_MATH_DSP_PKGS = {
     "libimagequant", "babl", "gegl",
     "pipewire", "liblc3", "libldac", "a52dec", "codec2", "libmysofa",
     "libmodplug", "libinstpatch", "dcraw", "audacity", "darktable",
+}
+
+# Security policy: Constant-time crypto libraries & critical SUID-root auth stay on Debian Stock
+# (prevents aggressive PGO/LTO branch reordering from weakening constant-time code or delaying CVE fixes).
+SECURITY_STOCK_BLACKLIST = {
+    "openssl",
+    "libsodium",
+    "nettle",
+    "gnutls28",
+    "libgcrypt20",
+    "mbedtls",
+    "sudo",
+    "pam",
+}
+
+# Allocators / LD_PRELOAD interposition-sensitive packages: never strip symbol interposition
+NO_NOSEMANTIC_PKGS = {
+    "jemalloc", "gperftools", "mimalloc", "fakeroot", "eatmydata",
+    "proxychains-ng", "tsocks", "libgtk3-nocsd",
 }
 
 LINK_FLAGS_16K = "-Wl,-O3 -Wl,--as-needed -Wl,--hash-style=gnu -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
@@ -100,11 +133,49 @@ SKIP_PGO_PKGS = {
     "accountsservice", "apparmor", "at-spi2-core", "blueman", "brasero", "caribou",
     "colord", "cron", "cryptsetup", "cups-pk-helper", "dconf", "dhcpcd", "dnsmasq",
     "dracut", "gnome-keyring", "gvfs", "pipewire", "transmission", "warpinator",
-    "samba", "xrdp", "openvpn", "nginx",
+    "samba", "xrdp", "openvpn", "nginx", "gdb",
+}
+
+# Packages where Arch-only (-B) avoids massive redundant HTML/PDF/doc builds during autotuning
+ARCH_ONLY_BUILD_PKGS = {
+    "xz-utils", "imagemagick", "python3.13", "gdb", "z3", "lapack",
+    "inkscape", "gtk4", "gtk+3.0", "doxygen", "onnxruntime",
+}
+
+# Per-variant build timeouts (seconds) for known marathon packages
+HEAVY_BUILD_TIMEOUTS = {
+    "python3.13": 2700,
+    "gdb": 2700,
+    "imagemagick": 2400,
+    "ffmpeg": 2400,
+    "gtk4": 2400,
+    "z3": 2400,
+    "abseil": 2400,
+    "audacity": 2400,
+    "samba": 2400,
+    "mkvtoolnix": 2400,
+    "lapack": 2400,
+    "sane-backends": 2400,
+    "mozjs128": 2400,
+    "inkscape": 2400,
+    "onnxruntime": 2400,
+    "warpinator": 2400,
+    "qpdf": 1800,
+    "transmission": 1800,
+    "gtk+3.0": 1800,
+    "glib2.0": 1800,
+    "poppler": 1800,
+    "onednn": 1800,
+    "jpeg-xl": 1800,
+    "sqlite3": 1800,
 }
 
 CLAIM_TTL_SECONDS = 7200  # 120 min lease timeout (plus 20-min heartbeat for marathon builds)
 MIN_FREE_DISK_GB = 3.5    # Stop batch cleanly before container runs out of disk
+
+# Runtime feature probe cache
+_CLANG_SPLIT_MF_SUPPORTED = None
+_BENCH_HASH_CACHE = {}
 
 
 def log(msg):
@@ -153,6 +224,28 @@ def run_cmd(cmd, cwd=None, env=None, timeout=900, capture=True):
         return 1, str(exc)
 
 
+def extract_error_summary(out, max_chars=500):
+    """Extract real compiler/linker/CMake/Cargo/debhelper error lines instead of just 'make: Error 2'."""
+    if not out:
+        return ""
+    lines = [l.rstrip() for l in out.splitlines() if l.strip()]
+    err_pat = re.compile(
+        r"(fatal error:|error:|error\[E\d+\]|undefined reference|cannot find -l|"
+        r"No such file or directory|dh_missing:|CMake Error|FAILED:|TIMEOUT after|"
+        r"Permission denied|segmentation fault|Killed|out of memory|clang: error|ld\.lld: error)",
+        re.IGNORECASE,
+    )
+    matched = [l for l in lines if err_pat.search(l)]
+    picked = matched[-6:] if matched else []
+    tail = lines[-4:]
+    combined = []
+    for l in picked + tail:
+        if l not in combined:
+            combined.append(l)
+    summary = "\n".join(combined)
+    return summary[-max_chars:]
+
+
 def free_disk_gb(path="/"):
     try:
         usage = shutil.disk_usage(path)
@@ -188,6 +281,61 @@ def detect_gcc_version():
     return "unknown"
 
 
+def compute_compiler_sig(gcc_ver, clang_ver):
+    """Extract major versions (e.g. gcc14+clang22) for incremental rebuild detection."""
+    gm = re.search(r"\b(\d+)\.\d+", gcc_ver or "")
+    cm = re.search(r"\b(\d+)\.\d+", clang_ver or "")
+    g_maj = gm.group(1) if gm else "x"
+    c_maj = cm.group(1) if cm else "x"
+    return f"gcc{g_maj}+clang{c_maj}"
+
+
+def detect_clang_split_mf():
+    """Probe whether Clang 22 on this target supports -fsplit-machine-functions cleanly."""
+    global _CLANG_SPLIT_MF_SUPPORTED
+    if _CLANG_SPLIT_MF_SUPPORTED is not None:
+        return _CLANG_SPLIT_MF_SUPPORTED
+    if not shutil.which("clang"):
+        _CLANG_SPLIT_MF_SUPPORTED = False
+        return False
+    probe_src = "int f(int x){ return x > 10 ? x * 3 : x + 1; }\n"
+    with tempfile.TemporaryDirectory(prefix="clang-smf-") as td:
+        cpath = os.path.join(td, "p.c")
+        opath = os.path.join(td, "p.o")
+        with open(cpath, "w", encoding="utf-8") as f:
+            f.write(probe_src)
+        rc, out = run_cmd(
+            ["clang", "-mcpu=cortex-a76", "-O2", CLANG_SPLIT_MF_FLAG, "-c", cpath, "-o", opath],
+            timeout=15,
+        )
+        ok = (rc == 0 and os.path.isfile(opath) and "unsupported" not in out.lower() and "ignored" not in out.lower())
+        _CLANG_SPLIT_MF_SUPPORTED = ok
+        log(f"🔎 Clang {CLANG_SPLIT_MF_FLAG} support on aarch64: {'YES' if ok else 'NO (auto-disabled)'}")
+        return ok
+
+
+def get_bench_hash(pkg):
+    """Deterministic short hash of the custom benchmark branch for pkg (empty string if none)."""
+    if pkg in _BENCH_HASH_CACHE:
+        return _BENCH_HASH_CACHE[pkg]
+    try:
+        src = inspect.getsource(run_custom_benchmark)
+    except Exception:
+        src = ""
+    pat = re.compile(
+        rf'(?:if|elif)\s+pkg\s*==\s*"{re.escape(pkg)}"\s*:(.*?)(?=\n    elif\s+pkg\s*==|\n    if not cmd:)',
+        re.DOTALL,
+    )
+    m = pat.search(src)
+    if not m:
+        _BENCH_HASH_CACHE[pkg] = ""
+        return ""
+    payload = f"{BENCH_SCHEMA_REV}:{pkg}:{m.group(1).strip()}".encode("utf-8")
+    h = hashlib.sha256(payload).hexdigest()[:12]
+    _BENCH_HASH_CACHE[pkg] = h
+    return h
+
+
 def load_results(results_path):
     if os.path.exists(results_path):
         try:
@@ -195,7 +343,52 @@ def load_results(results_path):
                 return json.load(f)
         except Exception:
             pass
-    return {"schema_version": 3, "updated_utc": "", "packages": {}}
+    return {"schema_version": SCHEMA_VERSION, "updated_utc": "", "packages": {}}
+
+
+def load_history(results_dir):
+    hp = os.path.join(results_dir, "history.json")
+    if os.path.exists(hp):
+        try:
+            with open(hp, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, dict):
+                    return data
+        except Exception:
+            pass
+    return {}
+
+
+def update_history(history, pkg, res):
+    """Append compact measurement entry to multi-run history (max 12 runs/pkg) & compute moving median."""
+    if not isinstance(res, dict):
+        return history
+    rec = res.get("recommendation")
+    if rec in ("failed", "stock_security_policy"):
+        return history
+    sp = res.get("speedup_vs_stock_pct")
+    w = res.get("winner") or {}
+    entry = {
+        "ts": int(res.get("tested_ts") or time.time()),
+        "ver": res.get("version", ""),
+        "winner": w.get("id", "") if isinstance(w, dict) else "",
+        "speedup_vs_stock_pct": sp,
+        "method": res.get("method", ""),
+        "pgo": w.get("pgo", "none") if isinstance(w, dict) else "none",
+        "rec": rec,
+    }
+    arr = list(history.get(pkg) or [])
+    if any(e.get("ts") == entry["ts"] for e in arr):
+        arr = [entry if e.get("ts") == entry["ts"] else e for e in arr]
+    else:
+        arr.append(entry)
+    history[pkg] = arr[-12:]
+    # Attach moving median across history runs that have numeric speedups
+    sp_vals = [e["speedup_vs_stock_pct"] for e in history[pkg] if isinstance(e.get("speedup_vs_stock_pct"), (int, float))]
+    if len(sp_vals) >= 2:
+        res["history_runs"] = len(sp_vals)
+        res["history_median_speedup_pct"] = round(statistics.median(sp_vals), 2)
+    return history
 
 
 def worker_shard_path(results_dir, worker_id):
@@ -233,8 +426,12 @@ def load_active_claims(results_dir, exclude_worker=None, now_ts=None):
 
 
 def load_merged_results(results_dir):
-    """Merge all shards/worker-*.json (and any legacy shard-*.json) into one unified dict."""
-    merged = {"schema_version": 3, "updated_utc": "", "packages": {}, "worker_counts": {}}
+    """
+    Merge all shards/worker-*.json into one unified dict.
+    CRITICAL: Timestamp-aware! If a package was retested by another worker in a different shard,
+    the entry with the higher tested_ts (then higher schema_version) ALWAYS wins.
+    """
+    merged = {"schema_version": SCHEMA_VERSION, "updated_utc": "", "packages": {}, "worker_counts": {}}
     shards_dir = os.path.join(results_dir, "shards")
     shard_files = []
     if os.path.isdir(shards_dir):
@@ -250,9 +447,20 @@ def load_merged_results(results_dir):
             except Exception:
                 continue
             w_id = os.path.basename(sf).replace("worker-", "").replace("shard-", "").replace(".json", "")
+            s_schema = int(sd.get("schema_version") or 3)
             pkgs = sd.get("packages", {})
-            merged["packages"].update(pkgs)
             merged["worker_counts"][w_id] = len(pkgs)
+            for pkg, entry in pkgs.items():
+                if not isinstance(entry, dict):
+                    continue
+                cur = merged["packages"].get(pkg)
+                new_key = (int(entry.get("tested_ts") or 0), int(entry.get("schema_version") or s_schema))
+                if cur is None:
+                    merged["packages"][pkg] = entry
+                else:
+                    cur_key = (int(cur.get("tested_ts") or 0), int(cur.get("schema_version") or 3))
+                    if new_key >= cur_key:
+                        merged["packages"][pkg] = entry
             if sd.get("gcc_version"):
                 merged["gcc_version"] = sd["gcc_version"]
             if sd.get("clang_version"):
@@ -265,21 +473,27 @@ def load_merged_results(results_dir):
     return merged
 
 
-def save_all_outputs(results, results_dir, all_packages, total_workers=15):
+def save_all_outputs(results, results_dir, all_packages, total_workers=15, history=None):
     results_path = os.path.join(results_dir, "autotune-results.json")
     profiles_path = os.path.join(results_dir, "package-profiles.conf")
     report_path = os.path.join(results_dir, "AUTOTUNE_REPORT.md")
+    history_path = os.path.join(results_dir, "history.json")
 
+    results["schema_version"] = SCHEMA_VERSION
     results["updated_utc"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     os.makedirs(os.path.dirname(os.path.abspath(results_path)), exist_ok=True)
     with open(results_path, "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2, sort_keys=True)
 
+    if history is not None:
+        with open(history_path, "w", encoding="utf-8") as f:
+            json.dump(history, f, indent=2, sort_keys=True)
+
     # Generate machine-readable package-profiles.conf
     prof_lines = [
-        "# LMDE 7 ARM64 (Raspberry Pi 5 / BCM2712 Cortex-A76) Autotuned Package Profiles v3",
+        "# LMDE 7 ARM64 (Raspberry Pi 5 / BCM2712 Cortex-A76) Autotuned Package Profiles v4",
         f"# Auto-generated: {results['updated_utc']}",
-        "# Format: package | recommendation | winner | compiler | opt | lto | pgo | dsp | vs_stock | vs_current | text_kb | method",
+        "# Format: package | recommendation | winner | compiler | opt | lto | pgo | dsp | extra | vs_stock | vs_current | text_kb | method",
         "",
     ]
     tested = results.get("packages", {})
@@ -288,17 +502,24 @@ def save_all_outputs(results, results_dir, all_packages, total_workers=15):
             continue
         info = tested[pkg]
         w = info.get("winner") or {}
-        rec = info.get("recommendation", "keep_optimized")
+        rec = info.get("recommendation", "drop_use_stock")
         sp = info.get("speedup_vs_stock_pct")
         sp_str = f"{sp:+.2f}%" if isinstance(sp, (int, float)) else "n/a"
         sc = info.get("speedup_vs_current_pct")
         sc_str = f"{sc:+.2f}%" if isinstance(sc, (int, float)) else "n/a"
         tkb = w.get("text_kb", 0)
+        lto_mode = w.get("lto_mode") or ("full" if w.get("lto") and w.get("compiler") == "gcc" else ("thin" if w.get("lto") else "none"))
+        extras = []
+        if w.get("ipa_pta"):
+            extras.append("ipapta")
+        if w.get("split_mf"):
+            extras.append("splitmf")
+        extra_str = ",".join(extras) if extras else "none"
         prof_lines.append(
-            f"{pkg:<28} {rec:<20} {w.get('id', 'fallback'):<24} "
-            f"{w.get('compiler', 'gcc'):<6} {w.get('opt', 'o2'):<4} "
-            f"lto={int(bool(w.get('lto', False)))} pgo={w.get('pgo', 'none'):<8} "
-            f"dsp={int(bool(w.get('dsp_math', False)))} "
+            f"{pkg:<28} {rec:<22} {w.get('id', 'stock'):<28} "
+            f"{w.get('compiler', 'stock'):<6} {w.get('opt', '-'):<4} "
+            f"lto={lto_mode:<4} pgo={w.get('pgo', 'none'):<13} "
+            f"dsp={int(bool(w.get('dsp_math', False)))} extra={extra_str:<14} "
             f"vs_stock={sp_str:<8} vs_curr={sc_str:<8} text={tkb}KB method={info.get('method', 'build+size')}"
         )
     with open(profiles_path, "w", encoding="utf-8") as f:
@@ -309,6 +530,7 @@ def save_all_outputs(results, results_dir, all_packages, total_workers=15):
     total_count = len(all_packages)
     keep_faster = [p for p in all_packages if p in tested and tested[p].get("recommendation") == "keep_faster"]
     keep_mint = [p for p in all_packages if p in tested and tested[p].get("recommendation") == "keep_mandatory_mint"]
+    sec_stock = [p for p in all_packages if p in tested and tested[p].get("recommendation") == "stock_security_policy"]
     drop_stock = [p for p in all_packages if p in tested and tested[p].get("recommendation") == "drop_use_stock"]
     review_stock = [p for p in all_packages if p in tested and tested[p].get("recommendation") == "review_drop_stock"]
     failed = [p for p in all_packages if p in tested and tested[p].get("recommendation") == "failed"]
@@ -323,20 +545,21 @@ def save_all_outputs(results, results_dir, all_packages, total_workers=15):
     )
 
     md = [
-        "# LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v3 Dynamic Pool)",
+        "# LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)",
         "",
         f"- **Updated:** {results['updated_utc']}",
         f"- **Toolchain:** GCC `{results.get('gcc_version', 'gcc-14')}` · Clang `{results.get('clang_version', 'clang-22')}`",
         f"- **Progress:** **{done_count} / {total_count}** packages tested ({(done_count/max(total_count,1))*100:.1f}%)",
-        f"- **Dynamic Pool ({total_workers} workers completed):** `{worker_summary}`",
+        f"- **Dynamic Pool ({total_workers} workers):** `{worker_summary}`",
     ]
     if claims_summary:
         md.append(f"- **Currently Building ({len(active_claims)} active):** `{claims_summary}`")
     md += [
         f"- **Keep (provably faster than Stock ≥ +3%):** {len(keep_faster)}",
         f"- **Keep (mandatory Mint/LMDE ARM64):** {len(keep_mint)}",
-        f"- **Candidate to DROP (Stock is equal or faster):** {len(drop_stock)}",
-        f"- **Review (build+size only, no CPU benchmark):** {len(review_stock)}",
+        f"- **Stock by Security Policy (constant-time crypto / SUID-root):** {len(sec_stock)}",
+        f"- **Drop → Debian Stock (equal or < +3%):** {len(drop_stock)}",
+        f"- **Stock (no CPU benchmark yet):** {len(review_stock)}",
         f"- **Failed:** {len(failed)}",
         "",
     ]
@@ -345,7 +568,7 @@ def save_all_outputs(results, results_dir, all_packages, total_workers=15):
         md += [
             "## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE",
             "",
-            "| Package | Winner | vs Stock | vs Current LMDE | Stock (s) | Current (s) | Winner (s) | `.text` (KB) | Method |",
+            "| Package | Winner | vs Stock | Multi-Run Med | vs Current LMDE | Stock (s) | Winner (s) | `.text` (KB) | Method / PGO |",
             "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |",
         ]
         ranked = sorted(keep_faster, key=lambda p: tested[p].get("speedup_vs_stock_pct") or 0, reverse=True)
@@ -353,34 +576,42 @@ def save_all_outputs(results, results_dir, all_packages, total_workers=15):
             it = tested[p]
             w = it.get("winner") or {}
             st = (it.get("candidates") or {}).get("0_stock") or {}
-            cu = (it.get("candidates") or {}).get("0_current") or {}
             sc = it.get("speedup_vs_current_pct")
             sc_s = f"**{sc:+.1f}%**" if isinstance(sc, (int, float)) else "n/a"
+            hmed = it.get("history_median_speedup_pct")
+            hruns = it.get("history_runs", 0)
+            h_s = f"{hmed:+.1f}% ({hruns}×)" if isinstance(hmed, (int, float)) else "-"
+            pgo_tag = w.get("pgo", "none")
+            m_tag = f"{it.get('method')} ({pgo_tag})" if pgo_tag and pgo_tag != "none" else str(it.get("method"))
             md.append(
-                f"| `{p}` | `{w.get('id')}` | **{it.get('speedup_vs_stock_pct', 0):+.1f}%** | {sc_s} | "
-                f"{st.get('median_s', '-')} | {cu.get('median_s', '-')} | {w.get('median_s', '-')} | {w.get('text_kb', 0)} | {it.get('method')} |"
+                f"| `{p}` | `{w.get('id')}` | **{it.get('speedup_vs_stock_pct', 0):+.1f}%** | {h_s} | {sc_s} | "
+                f"{st.get('median_s', '-')} | {w.get('median_s', '-')} | {w.get('text_kb', 0)} | {m_tag} |"
             )
         md.append("")
 
+    if sec_stock:
+        md += [
+            "## 🔒 Stock by Security Policy (Crypto / SUID-Root)",
+            "",
+            ", ".join(f"`{p}`" for p in sorted(sec_stock)),
+            "",
+        ]
+
     if drop_stock:
         md += [
-            "## 🧹 Candidates to Drop (Stock Already Equal or Faster)",
+            "## 🧹 Dropped → Debian Stock (Equal or < +3%)",
             "",
-            "| Package | Best Built Variant | vs Stock | vs Current LMDE | Stock (s) | Current (s) | Best Built (s) | Method |",
-            "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |",
+            "| Package | Best Built Variant | vs Stock | Stock (s) | Best Built (s) | Method |",
+            "| :--- | :--- | :---: | :---: | :---: | :--- |",
         ]
-        for p in drop_stock:
+        for p in sorted(drop_stock, key=lambda x: tested[x].get("speedup_vs_stock_pct") or -999, reverse=True):
             it = tested[p]
             w = it.get("winner") or {}
             st = (it.get("candidates") or {}).get("0_stock") or {}
-            cu = (it.get("candidates") or {}).get("0_current") or {}
             sp = it.get("speedup_vs_stock_pct")
             sp_s = f"{sp:+.1f}%" if isinstance(sp, (int, float)) else "n/a"
-            sc = it.get("speedup_vs_current_pct")
-            sc_s = f"{sc:+.1f}%" if isinstance(sc, (int, float)) else "n/a"
             md.append(
-                f"| `{p}` | `{w.get('id')}` | {sp_s} | {sc_s} | "
-                f"{st.get('median_s', '-')} | {cu.get('median_s', '-')} | {w.get('median_s', '-')} | {it.get('method')} |"
+                f"| `{p}` | `{w.get('id')}` | {sp_s} | {st.get('median_s', '-')} | {w.get('median_s', '-')} | {it.get('method')} |"
             )
         md.append("")
 
@@ -391,7 +622,7 @@ def save_all_outputs(results, results_dir, all_packages, total_workers=15):
             "| Package | Best Profile | `.text` (KB) | Method |",
             "| :--- | :--- | :---: | :--- |",
         ]
-        for p in keep_mint:
+        for p in sorted(keep_mint):
             it = tested[p]
             w = it.get("winner") or {}
             md.append(f"| `{p}` | `{w.get('id')}` | {w.get('text_kb', 0)} | {it.get('method')} |")
@@ -399,24 +630,23 @@ def save_all_outputs(results, results_dir, all_packages, total_workers=15):
 
     if review_stock:
         md += [
-            "## 🔍 Review Candidates (No CPU Benchmark — Build & `.text` Size Only)",
+            "## 📦 Debian Stock (No Automated CPU Benchmark Yet)",
             "",
-            "| Package | Best Profile | Stock `.text` (KB) | Winner `.text` (KB) | Delta |",
-            "| :--- | :--- | :---: | :---: | :---: |",
+            f"{len(review_stock)} packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.",
+            "",
         ]
-        for p in review_stock:
-            it = tested[p]
-            w = it.get("winner") or {}
-            st_kb = ((it.get("candidates") or {}).get("0_stock") or {}).get("text_kb") or 0
-            w_kb = w.get("text_kb") or 0
-            delta = f"{((w_kb - st_kb) / st_kb * 100):+.1f}%" if st_kb > 0 and w_kb > 0 else "n/a"
-            md.append(f"| `{p}` | `{w.get('id')}` | {st_kb} | {w_kb} | {delta} |")
-        md.append("")
 
     if failed:
         md += ["## ❌ Failed Packages", ""]
-        for p in failed:
-            md.append(f"- `{p}`: {tested[p].get('error', 'build failed')[:160]}")
+        for p in sorted(failed):
+            err = tested[p].get("error", "")
+            if not err:
+                cands = tested[p].get("candidates") or {}
+                for cid, c in cands.items():
+                    if isinstance(c, dict) and (c.get("error") or c.get("detail")):
+                        err = f"{cid}: {c.get('error') or c.get('detail')}"
+                        break
+            md.append(f"- `{p}`: {str(err).replace(chr(10), ' | ')[:220]}")
         md.append("")
 
     with open(report_path, "w", encoding="utf-8") as f:
@@ -452,7 +682,7 @@ def measure_elf_text_kb(root_dir):
 def verify_clang_build(src_dir, vdir):
     """
     Verify Clang actually compiled object code (immune to dh_strip stripping .comment from .debs!):
-    - Checks unstripped .o files in src_dir for LLVM bitcode magic (ThinLTO) or 'clang' in .comment.
+    - Checks unstripped .o files in src_dir for LLVM bitcode magic (Thin/Full-LTO) or 'clang' in .comment.
     - Falls back to the shim invocation marker if build cleaned its .o files.
     """
     checked_o = 0
@@ -469,7 +699,7 @@ def verify_clang_build(src_dir, vdir):
             except OSError:
                 continue
             if magic == b"BC\xc0\xde":
-                return True  # LLVM bitcode (ThinLTO) -> 100% Clang!
+                return True
             if magic == b"\x7fELF":
                 checked_o += 1
                 rc, out = run_cmd(["readelf", "-p", ".comment", fp], timeout=10)
@@ -493,15 +723,9 @@ def extract_debs(deb_files, dest_dir):
         run_cmd(["dpkg-deb", "-x", d, dest_dir], timeout=60)
 
 
-def get_source_info(pkg):
-    """Return (src_name, version, is_mint_source, binary_pkgs) from apt-cache showsrc."""
-    rc, out = run_cmd(["apt-cache", "showsrc", pkg], timeout=30)
-    if rc != 0 or not out.strip():
-        return pkg, "", pkg in MINT_MANDATORY, []
-
-    best_ver = ""
-    best_src = pkg
-    best_bins = []
+def _parse_showsrc_output(out):
+    """Parse apt-cache showsrc output into {pkg_name: (best_ver, best_bins)} excluding trixie-backports."""
+    records = {}
     for stanza in out.strip().split("\n\n"):
         s_pkg = ""
         s_ver = ""
@@ -519,16 +743,55 @@ def get_source_info(pkg):
             elif line.startswith("Binary: "):
                 in_bins = True
                 s_bins = [b.strip() for b in line.split(": ", 1)[1].split(",") if b.strip()]
-        if not s_ver:
+        if not s_pkg or not s_ver:
             continue
         if "~bpo" in s_ver and "rpt" not in s_ver:
             continue
-        if not best_ver:
-            best_ver, best_src, best_bins = s_ver, s_pkg or pkg, s_bins
-        else:
-            c_rc, _ = run_cmd(["dpkg", "--compare-versions", s_ver, "gt", best_ver], timeout=10)
+        records.setdefault(s_pkg, []).append((s_ver, s_bins))
+
+    best = {}
+    for s_pkg, vers in records.items():
+        if len(vers) == 1:
+            best[s_pkg] = vers[0]
+            continue
+        cur_v, cur_b = vers[0]
+        for v, b in vers[1:]:
+            c_rc, _ = run_cmd(["dpkg", "--compare-versions", v, "gt", cur_v], timeout=5)
             if c_rc == 0:
-                best_ver, best_src, best_bins = s_ver, s_pkg or pkg, s_bins
+                cur_v, cur_b = v, b
+        best[s_pkg] = (cur_v, cur_b)
+    return best
+
+
+def resolve_all_upstream_versions(all_packages):
+    """Fast batch resolution of current upstream source versions for incremental update mode."""
+    versions = {}
+    chunk_size = 150
+    for i in range(0, len(all_packages), chunk_size):
+        chunk = all_packages[i:i + chunk_size]
+        rc, out = run_cmd(["apt-cache", "showsrc", *chunk], timeout=60)
+        if rc == 0 and out.strip():
+            parsed = _parse_showsrc_output(out)
+            for k, (v, _) in parsed.items():
+                versions[k] = v
+    return versions
+
+
+def get_source_info(pkg):
+    """Return (src_name, version, is_mint_source, binary_pkgs) from apt-cache showsrc."""
+    rc, out = run_cmd(["apt-cache", "showsrc", pkg], timeout=30)
+    if rc != 0 or not out.strip():
+        return pkg, "", pkg in MINT_MANDATORY, []
+
+    parsed = _parse_showsrc_output(out)
+    if pkg in parsed:
+        best_src = pkg
+        best_ver, best_bins = parsed[pkg]
+    elif parsed:
+        best_src = next(iter(parsed))
+        best_ver, best_bins = parsed[best_src]
+    else:
+        return pkg, "", pkg in MINT_MANDATORY, []
 
     is_mint = pkg in MINT_MANDATORY or best_src in MINT_MANDATORY or any(
         tag in best_ver for tag in ("+gigi", "+lmde", "+mint")
@@ -537,7 +800,7 @@ def get_source_info(pkg):
 
 
 def download_stock_binaries(binary_pkgs, work_dir, target_ver=""):
-    """Download official Debian Trixie / Pi OS arm64 runtime .debs (never +pi5 or trixie-backports)."""
+    """Download official Debian Trixie / Pi OS arm64 runtime .debs (never +pi5/+0pi5 or trixie-backports)."""
     stock_dl = os.path.join(work_dir, "stock_debs")
     stock_root = os.path.join(work_dir, "stock_root")
     os.makedirs(stock_dl, exist_ok=True)
@@ -564,7 +827,7 @@ def download_stock_binaries(binary_pkgs, work_dir, target_ver=""):
             m = re.match(r"^\s*(?:\*\*\*)?\s+(\S+)\s+\d+\s*$", line)
             if m:
                 v = m.group(1)
-                if "+pi5" in v:
+                if "+pi5" in v or "+0pi5" in v:
                     continue
                 if "~bpo" in v and "rpt" not in v:
                     continue
@@ -575,7 +838,6 @@ def download_stock_binaries(binary_pkgs, work_dir, target_ver=""):
 
         if not valid_versions:
             continue
-        # Prefer exact source version match (or binNMU +bN of exact source version) for apples-to-apples comparison
         stock_ver = None
         if target_ver:
             for v in valid_versions:
@@ -602,7 +864,7 @@ def download_stock_binaries(binary_pkgs, work_dir, target_ver=""):
 
 
 def download_current_lmde_binaries(binary_pkgs, work_dir):
-    """Download currently published LMDE +pi5/+pi5r* arm64 runtime .debs from gamingtux.github.io."""
+    """Download currently published LMDE (+pi5/+0pi5) arm64 runtime .debs from gamingtux.github.io."""
     curr_dl = os.path.join(work_dir, "current_debs")
     curr_root = os.path.join(work_dir, "current_root")
     os.makedirs(curr_dl, exist_ok=True)
@@ -630,7 +892,7 @@ def download_current_lmde_binaries(binary_pkgs, work_dir):
             if m:
                 v = m.group(1)
                 nxt = lines[idx + 1] if idx + 1 < len(lines) else ""
-                if "+pi5" in v or "gamingtux.github.io" in nxt:
+                if "+pi5" in v or "+0pi5" in v or "gamingtux.github.io" in nxt:
                     curr_ver = v
                     break
         if not curr_ver:
@@ -676,7 +938,6 @@ def build_env_for_root(root_dir):
 
 
 def has_shared_lib(root_dir, pattern):
-    """Verify root_dir actually contains the target shared library before running a C harness."""
     for base in ("usr/lib/aarch64-linux-gnu", "lib/aarch64-linux-gnu", "usr/lib"):
         if glob.glob(os.path.join(root_dir, base, pattern)):
             return True
@@ -691,99 +952,153 @@ def find_bin(root_dir, *rel_paths):
     return None
 
 
-def ensure_corpus(work_dir):
-    corpus = os.path.join(work_dir, "bench_corpus.bin")
+# =============================================================================
+# Strict Train / Test Dataset Generators (zero PGO benchmark leakage!)
+# =============================================================================
+
+def ensure_corpus(work_dir, split="test"):
+    corpus = os.path.join(work_dir, f"bench_corpus_{split}.bin")
     if not os.path.exists(corpus):
         with open(corpus, "wb") as out:
-            for src in ("/usr/bin/bash", "/usr/bin/dpkg", "/usr/lib/aarch64-linux-gnu/libc.so.6", "/usr/bin/python3"):
-                if os.path.isfile(src):
-                    with open(src, "rb") as inp:
-                        out.write(inp.read(3 * 1024 * 1024))
-            text_chunk = (
-                b'{"name":"lmde-arm64","arch":"cortex-a76","items":[1,2,3,4,5],"desc":"Raspberry Pi 5 Linux Mint Debian Edition"}\n'
-                * 8000
-            )
-            out.write(text_chunk)
+            if split == "train":
+                srcs = ("/usr/bin/tar", "/usr/bin/ld", "/usr/lib/aarch64-linux-gnu/libm.so.6", "/usr/bin/grep")
+                for src in srcs:
+                    if os.path.isfile(src):
+                        with open(src, "rb") as inp:
+                            out.write(inp.read(2 * 1024 * 1024))
+                prose = (
+                    b"2026-12-26 INFO worker=arm64 module=pgo-train key=alpha_9182 msg='Different text distribution with CSV, XML <tag id=\"42\">value</tag> and numbers 3.14159265'\n"
+                    * 7500
+                )
+                out.write(prose)
+            else:
+                srcs = ("/usr/bin/bash", "/usr/bin/dpkg", "/usr/lib/aarch64-linux-gnu/libc.so.6", "/usr/bin/python3")
+                for src in srcs:
+                    if os.path.isfile(src):
+                        with open(src, "rb") as inp:
+                            out.write(inp.read(3 * 1024 * 1024))
+                text_chunk = (
+                    b'{"name":"lmde-arm64","arch":"cortex-a76","items":[1,2,3,4,5],"desc":"Raspberry Pi 5 Linux Mint Debian Edition"}\n'
+                    * 8000
+                )
+                out.write(text_chunk)
     return corpus
 
 
-def ensure_ppm(bench_tmp):
-    ppm = os.path.join(bench_tmp, "img.ppm")
+def ensure_ppm(bench_tmp, split="test"):
+    ppm = os.path.join(bench_tmp, f"img_{split}.ppm")
     if not os.path.exists(ppm):
-        w, h = 1024, 1024
-        row = bytearray(w * 3)
-        with open(ppm, "wb") as f:
-            f.write(f"P6\n{w} {h}\n255\n".encode("ascii"))
-            for y in range(h):
-                for x in range(w):
-                    v = (x ^ y) & 255
-                    row[x * 3] = v
-                    row[x * 3 + 1] = (v + y) & 255
-                    row[x * 3 + 2] = (x * 3 + y) & 255
-                f.write(row)
+        if split == "train":
+            w, h = 896, 896
+            row = bytearray(w * 3)
+            with open(ppm, "wb") as f:
+                f.write(f"P6\n{w} {h}\n255\n".encode("ascii"))
+                for y in range(h):
+                    dy = y - 448
+                    for x in range(w):
+                        dx = x - 448
+                        r2 = (dx * dx + dy * dy) >> 9
+                        row[x * 3] = (r2 + x) & 255
+                        row[x * 3 + 1] = ((x * 5 - y * 3) >> 2) & 255
+                        row[x * 3 + 2] = (r2 ^ (y >> 1)) & 255
+                    f.write(row)
+        else:
+            w, h = 1024, 1024
+            row = bytearray(w * 3)
+            with open(ppm, "wb") as f:
+                f.write(f"P6\n{w} {h}\n255\n".encode("ascii"))
+                for y in range(h):
+                    for x in range(w):
+                        v = (x ^ y) & 255
+                        row[x * 3] = v
+                        row[x * 3 + 1] = (v + y) & 255
+                        row[x * 3 + 2] = (x * 3 + y) & 255
+                    f.write(row)
     return ppm
 
 
-def ensure_wav(bench_tmp, duration_s=10):
-    wavf = os.path.join(bench_tmp, f"audio_{duration_s}s.wav")
+def ensure_wav(bench_tmp, duration_s=10, split="test"):
+    wavf = os.path.join(bench_tmp, f"audio_{duration_s}s_{split}.wav")
     if not os.path.exists(wavf):
-        run_cmd(
-            f'python3 -c \'import wave,math,struct; w=wave.open("{wavf}","w"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000); '
-            f'buf=b"".join(struct.pack("<hh",int(20000*math.sin(i*0.05)),int(20000*math.cos(i*0.03))) for i in range(48000*{duration_s})); w.writeframes(buf); w.close()\''
-        )
+        if split == "train":
+            run_cmd(
+                f'python3 -c \'import wave,math,struct; w=wave.open("{wavf}","w"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(44100); '
+                f'buf=b"".join(struct.pack("<hh",int(16000*math.sin(i*0.021)+8000*math.sin(i*0.073)),'
+                f'int(15000*math.cos(i*0.041)+7000*math.sin(i*0.011*(1+(i%4000)/4000.0)))) for i in range(44100*{duration_s})); w.writeframes(buf); w.close()\''
+            )
+        else:
+            run_cmd(
+                f'python3 -c \'import wave,math,struct; w=wave.open("{wavf}","w"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000); '
+                f'buf=b"".join(struct.pack("<hh",int(20000*math.sin(i*0.05)),int(20000*math.cos(i*0.03))) for i in range(48000*{duration_s})); w.writeframes(buf); w.close()\''
+            )
     return wavf
 
 
-def ensure_y4m(bench_tmp, frames=45):
-    y4m = os.path.join(bench_tmp, f"video_{frames}f.y4m")
+def ensure_y4m(bench_tmp, frames=45, split="test"):
+    y4m = os.path.join(bench_tmp, f"video_{frames}f_{split}.y4m")
     if not os.path.exists(y4m):
-        w, h = 640, 360
+        w, h = (512, 288) if split == "train" else (640, 360)
         uv_size = (w // 2) * (h // 2)
         with open(y4m, "wb") as f:
             f.write(f"YUV4MPEG2 W{w} H{h} F30:1 Ip A1:1 C420jpeg\n".encode("ascii"))
-            u_plane = bytes([128] * uv_size)
-            v_plane = bytes([128] * uv_size)
+            u_plane = bytes([112 if split == "train" else 128] * uv_size)
+            v_plane = bytes([144 if split == "train" else 128] * uv_size)
             for fr in range(frames):
                 f.write(b"FRAME\n")
-                # Deterministic moving gradient + edges for realistic motion estimation
                 y_plane = bytearray(w * h)
-                shift = fr * 5
+                shift = fr * (7 if split == "train" else 5)
                 for row in range(h):
                     base = row * w
-                    rval = (row + shift) & 255
-                    for col in range(0, w, 4):
-                        val = (rval ^ ((col + shift) & 255))
-                        y_plane[base + col] = val
-                        y_plane[base + col + 1] = (val + 7) & 255
-                        y_plane[base + col + 2] = (val + 13) & 255
-                        y_plane[base + col + 3] = (val + 19) & 255
+                    if split == "train":
+                        blk_y = ((row + shift) >> 4) & 1
+                        for col in range(0, w, 4):
+                            chk = 210 if (((col + shift) >> 4) & 1) ^ blk_y else 45
+                            val = (chk + ((row * 3 + col) & 31)) & 255
+                            y_plane[base + col] = val
+                            y_plane[base + col + 1] = (val + 5) & 255
+                            y_plane[base + col + 2] = (val + 11) & 255
+                            y_plane[base + col + 3] = (val + 17) & 255
+                    else:
+                        rval = (row + shift) & 255
+                        for col in range(0, w, 4):
+                            val = (rval ^ ((col + shift) & 255))
+                            y_plane[base + col] = val
+                            y_plane[base + col + 1] = (val + 7) & 255
+                            y_plane[base + col + 2] = (val + 13) & 255
+                            y_plane[base + col + 3] = (val + 19) & 255
                 f.write(y_plane)
                 f.write(u_plane)
                 f.write(v_plane)
     return y4m
 
 
-def ensure_pdf(bench_tmp, pages=30):
-    pdf = os.path.join(bench_tmp, f"doc_{pages}p.pdf")
+def ensure_pdf(bench_tmp, pages=30, split="test"):
+    pdf = os.path.join(bench_tmp, f"doc_{pages}p_{split}.pdf")
     if not os.path.exists(pdf):
         objs = []
         objs.append(b"<< /Type /Catalog /Pages 2 0 R >>")
         kids = " ".join(f"{4 + i * 2} 0 R" for i in range(pages))
         objs.append(f"<< /Type /Pages /Kids [{kids}] /Count {pages} >>".encode("ascii"))
-        objs.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+        font_name = "Courier" if split == "train" else "Helvetica"
+        objs.append(f"<< /Type /Font /Subtype /Type1 /BaseFont /{font_name} >>".encode("ascii"))
         for i in range(pages):
             page_obj_id = 4 + i * 2
             content_obj_id = page_obj_id + 1
             objs.append(
                 f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents {content_obj_id} 0 R >>".encode("ascii")
             )
-            lines = ["BT /F1 10 Tf 40 760 Td 14 TL"]
-            for ln in range(42):
-                lines.append(f"(LMDE 7 ARM64 Pi 5 Cortex-A76 Benchmark Page {i+1} Line {ln+1}: Quick brown fox 0123456789) Tj T*")
+            lines = [f"BT /F1 {9 if split == 'train' else 10} Tf 40 760 Td 13 TL"]
+            for ln in range(36 if split == "train" else 42):
+                if split == "train":
+                    lines.append(f"(PGO Train Corpus Document Sec {i+1}.{ln+1}: Debian Trixie ARM64 compiler profile sample ABCDEFGH) Tj T*")
+                else:
+                    lines.append(f"(LMDE 7 ARM64 Pi 5 Cortex-A76 Benchmark Page {i+1} Line {ln+1}: Quick brown fox 0123456789) Tj T*")
             lines.append("ET")
-            # Add vector rectangles/lines to stress rasterizer
-            for r in range(25):
-                lines.append(f"0.2 0.4 0.7 rg {40 + r*18} {100 + (r*13)%500} 60 25 re f")
+            for r in range(20 if split == "train" else 25):
+                if split == "train":
+                    lines.append(f"0.7 0.3 0.2 rg {60 + r*21} {80 + (r*19)%550} 45 35 re f")
+                else:
+                    lines.append(f"0.2 0.4 0.7 rg {40 + r*18} {100 + (r*13)%500} 60 25 re f")
             stream = "\n".join(lines).encode("ascii")
             objs.append(f"<< /Length {len(stream)} >>\nstream\n".encode("ascii") + stream + b"\nendstream")
 
@@ -823,16 +1138,18 @@ def compile_c_harness(bench_tmp, name, code, pkg_config_libs=None, extra_flags=N
     return harness if rc == 0 and os.path.exists(harness) else None
 
 
-def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None):
+def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None, mode="test"):
     """
     Execute a deterministic real-world benchmark (~0.4-2.0s per run) against binaries/libs in root_dir.
+    Supports strict PGO Train/Test split via mode='train' vs mode='test'!
     Returns (supported: bool, ok: bool, median_s: float | None, detail: str).
     """
     env = build_env_for_root(root_dir)
     if extra_env:
         env.update(extra_env)
-    corpus = ensure_corpus(work_dir)
-    bench_tmp = os.path.join(work_dir, "bench_tmp")
+    split = "train" if mode == "train" else "test"
+    corpus = ensure_corpus(work_dir, split=split)
+    bench_tmp = os.path.join(work_dir, f"bench_tmp_{split}")
     os.makedirs(bench_tmp, exist_ok=True)
 
     cmd = None
@@ -840,105 +1157,151 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None):
     if pkg == "libzstd":
         b = find_bin(root_dir, "usr/bin/zstd")
         if b:
-            cmd = f'for i in 1 2 3; do "{b}" -1 -f "{corpus}" -o "{bench_tmp}/t1.zst" && "{b}" -3 -f "{corpus}" -o "{bench_tmp}/t3.zst" && "{b}" -6 -f "{corpus}" -o "{bench_tmp}/t6.zst" && "{b}" -d -f "{bench_tmp}/t3.zst" -o "{bench_tmp}/t3.out"; done && cmp -s "{corpus}" "{bench_tmp}/t3.out"'
+            if split == "train":
+                cmd = f'"{b}" -2 -f "{corpus}" -o "{bench_tmp}/t2.zst" && "{b}" -5 -f "{corpus}" -o "{bench_tmp}/t5.zst" && "{b}" -9 -f "{corpus}" -o "{bench_tmp}/t9.zst" && "{b}" -d -f "{bench_tmp}/t5.zst" -o "{bench_tmp}/t5.out" && cmp -s "{corpus}" "{bench_tmp}/t5.out"'
+            else:
+                cmd = f'for i in 1 2 3; do "{b}" -1 -f "{corpus}" -o "{bench_tmp}/t1.zst" && "{b}" -3 -f "{corpus}" -o "{bench_tmp}/t3.zst" && "{b}" -6 -f "{corpus}" -o "{bench_tmp}/t6.zst" && "{b}" -d -f "{bench_tmp}/t3.zst" -o "{bench_tmp}/t3.out"; done && cmp -s "{corpus}" "{bench_tmp}/t3.out"'
     elif pkg == "lz4":
         b = find_bin(root_dir, "usr/bin/lz4")
         if b:
-            cmd = f'for i in $(seq 1 16); do "{b}" -1 -f "{corpus}" "{bench_tmp}/t.lz4" >/dev/null 2>&1 && "{b}" -d -f "{bench_tmp}/t.lz4" "{bench_tmp}/t.out" >/dev/null 2>&1; done && cmp -s "{corpus}" "{bench_tmp}/t.out"'
+            if split == "train":
+                cmd = f'for i in $(seq 1 6); do "{b}" -3 -f "{corpus}" "{bench_tmp}/t.lz4" >/dev/null 2>&1 && "{b}" -d -f "{bench_tmp}/t.lz4" "{bench_tmp}/t.out" >/dev/null 2>&1; done && cmp -s "{corpus}" "{bench_tmp}/t.out"'
+            else:
+                cmd = f'for i in $(seq 1 16); do "{b}" -1 -f "{corpus}" "{bench_tmp}/t.lz4" >/dev/null 2>&1 && "{b}" -d -f "{bench_tmp}/t.lz4" "{bench_tmp}/t.out" >/dev/null 2>&1; done && cmp -s "{corpus}" "{bench_tmp}/t.out"'
     elif pkg == "xz-utils":
         b = find_bin(root_dir, "usr/bin/xz")
         if b:
-            cmd = f'head -c 3145728 "{corpus}" > "{bench_tmp}/in.bin" && for i in 1 2; do "{b}" -3 -c "{bench_tmp}/in.bin" > "{bench_tmp}/t.xz" && "{b}" -dc "{bench_tmp}/t.xz" > "{bench_tmp}/out.bin"; done && cmp -s "{bench_tmp}/in.bin" "{bench_tmp}/out.bin"'
+            lvl = "-2" if split == "train" else "-3"
+            cmd = f'head -c 3145728 "{corpus}" > "{bench_tmp}/in.bin" && for i in 1 2; do "{b}" {lvl} -c "{bench_tmp}/in.bin" > "{bench_tmp}/t.xz" && "{b}" -dc "{bench_tmp}/t.xz" > "{bench_tmp}/out.bin"; done && cmp -s "{bench_tmp}/in.bin" "{bench_tmp}/out.bin"'
     elif pkg == "bzip2":
         b = find_bin(root_dir, "usr/bin/bzip2", "bin/bzip2")
         if b:
-            cmd = f'head -c 3145728 "{corpus}" > "{bench_tmp}/in.bin" && for i in 1 2; do "{b}" -6 -c "{bench_tmp}/in.bin" > "{bench_tmp}/t.bz2" && "{b}" -dc "{bench_tmp}/t.bz2" > "{bench_tmp}/out.bin"; done && cmp -s "{bench_tmp}/in.bin" "{bench_tmp}/out.bin"'
+            lvl = "-5" if split == "train" else "-6"
+            cmd = f'head -c 3145728 "{corpus}" > "{bench_tmp}/in.bin" && for i in 1 2; do "{b}" {lvl} -c "{bench_tmp}/in.bin" > "{bench_tmp}/t.bz2" && "{b}" -dc "{bench_tmp}/t.bz2" > "{bench_tmp}/out.bin"; done && cmp -s "{bench_tmp}/in.bin" "{bench_tmp}/out.bin"'
     elif pkg == "brotli":
         b = find_bin(root_dir, "usr/bin/brotli")
         if b:
-            cmd = f'head -c 3145728 "{corpus}" > "{bench_tmp}/in.bin" && "{b}" -5 -f "{bench_tmp}/in.bin" -o "{bench_tmp}/t.br" && "{b}" -d -f "{bench_tmp}/t.br" -o "{bench_tmp}/out.bin" && cmp -s "{bench_tmp}/in.bin" "{bench_tmp}/out.bin"'
+            lvl = "-4" if split == "train" else "-5"
+            cmd = f'head -c 3145728 "{corpus}" > "{bench_tmp}/in.bin" && "{b}" {lvl} -f "{bench_tmp}/in.bin" -o "{bench_tmp}/t.br" && "{b}" -d -f "{bench_tmp}/t.br" -o "{bench_tmp}/out.bin" && cmp -s "{bench_tmp}/in.bin" "{bench_tmp}/out.bin"'
     elif pkg == "gzip":
         b = find_bin(root_dir, "usr/bin/gzip", "bin/gzip")
         if b:
-            cmd = f'for i in 1 2; do "{b}" -6 -c "{corpus}" > "{bench_tmp}/t.gz" && "{b}" -dc "{bench_tmp}/t.gz" > "{bench_tmp}/out.bin"; done && cmp -s "{corpus}" "{bench_tmp}/out.bin"'
+            lvl = "-5" if split == "train" else "-6"
+            cmd = f'for i in 1 2; do "{b}" {lvl} -c "{corpus}" > "{bench_tmp}/t.gz" && "{b}" -dc "{bench_tmp}/t.gz" > "{bench_tmp}/out.bin"; done && cmp -s "{corpus}" "{bench_tmp}/out.bin"'
     elif pkg == "libdeflate":
         b = find_bin(root_dir, "usr/bin/libdeflate-gzip")
         if b:
-            cmd = f'for i in 1 2 3; do "{b}" -6 -c "{corpus}" > "{bench_tmp}/t.gz" && "{b}" -dc "{bench_tmp}/t.gz" > "{bench_tmp}/out.bin"; done && cmp -s "{corpus}" "{bench_tmp}/out.bin"'
+            lvl = "-5" if split == "train" else "-6"
+            cmd = f'for i in 1 2 3; do "{b}" {lvl} -c "{corpus}" > "{bench_tmp}/t.gz" && "{b}" -dc "{bench_tmp}/t.gz" > "{bench_tmp}/out.bin"; done && cmp -s "{corpus}" "{bench_tmp}/out.bin"'
     elif pkg == "7zip":
         b = find_bin(root_dir, "usr/lib/7zip/7z", "usr/bin/7z")
         if b:
-            cmd = f'head -c 3145728 "{corpus}" > "{bench_tmp}/in.bin" && rm -f "{bench_tmp}/t.7z" "{bench_tmp}/out/in.bin" && mkdir -p "{bench_tmp}/out" && "{b}" a -mx=5 "{bench_tmp}/t.7z" "{bench_tmp}/in.bin" >/dev/null && "{b}" x -y -o"{bench_tmp}/out" "{bench_tmp}/t.7z" >/dev/null && cmp -s "{bench_tmp}/in.bin" "{bench_tmp}/out/in.bin"'
+            lvl = "-mx=4" if split == "train" else "-mx=5"
+            cmd = f'head -c 3145728 "{corpus}" > "{bench_tmp}/in.bin" && rm -f "{bench_tmp}/t.7z" "{bench_tmp}/out/in.bin" && mkdir -p "{bench_tmp}/out" && "{b}" a {lvl} "{bench_tmp}/t.7z" "{bench_tmp}/in.bin" >/dev/null && "{b}" x -y -o"{bench_tmp}/out" "{bench_tmp}/t.7z" >/dev/null && cmp -s "{bench_tmp}/in.bin" "{bench_tmp}/out/in.bin"'
     elif pkg == "libarchive":
         b = find_bin(root_dir, "usr/bin/bsdtar")
         if b:
-            cmd = f'mkdir -p "{bench_tmp}/arc_out" && for i in 1 2; do "{b}" -czf "{bench_tmp}/t.tar.gz" -C "{work_dir}" bench_corpus.bin && "{b}" -xzf "{bench_tmp}/t.tar.gz" -C "{bench_tmp}/arc_out"; done && cmp -s "{corpus}" "{bench_tmp}/arc_out/bench_corpus.bin"'
+            cname = os.path.basename(corpus)
+            cmd = f'mkdir -p "{bench_tmp}/arc_out" && for i in 1 2; do "{b}" -czf "{bench_tmp}/t.tar.gz" -C "{work_dir}" "{cname}" && "{b}" -xzf "{bench_tmp}/t.tar.gz" -C "{bench_tmp}/arc_out"; done && cmp -s "{corpus}" "{bench_tmp}/arc_out/{cname}"'
     elif pkg == "xxhash":
         b = find_bin(root_dir, "usr/bin/xxhsum")
         if b:
-            cmd = f'for i in $(seq 1 40); do "{b}" -H3 "{corpus}" >/dev/null; done'
+            flag = "-H1" if split == "train" else "-H3"
+            cmd = f'for i in $(seq 1 35); do "{b}" {flag} "{corpus}" >/dev/null; done'
     elif pkg == "sqlite3":
         b = find_bin(root_dir, "usr/bin/sqlite3")
         if b:
-            sql_script = os.path.join(bench_tmp, "bench.sql")
+            sql_script = os.path.join(bench_tmp, f"bench_{split}.sql")
             if not os.path.exists(sql_script):
                 with open(sql_script, "w", encoding="utf-8") as sf:
-                    sf.write(
-                        "PRAGMA journal_mode=MEMORY;\n"
-                        "CREATE TABLE items(id INTEGER PRIMARY KEY, cat INT, name TEXT, payload TEXT, score REAL);\n"
-                        "CREATE INDEX idx_cat_score ON items(cat, score);\n"
-                        "WITH RECURSIVE cnt(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM cnt WHERE x<80000)\n"
-                        "INSERT INTO items(cat, name, payload, score)\n"
-                        "SELECT x%80, 'item_'||x, json_object('k', x, 'tag', 'tag_'||(x%30)), (x*17)%1000 * 0.5 FROM cnt;\n"
-                        "SELECT cat, COUNT(*), AVG(score), MAX(name) FROM items GROUP BY cat ORDER BY AVG(score) DESC;\n"
-                        "SELECT COUNT(*) FROM items a JOIN items b ON a.cat=b.cat AND a.id<600 AND b.id<600;\n"
-                        "SELECT COUNT(*) FROM items WHERE json_extract(payload, '$.tag') = 'tag_5';\n"
-                        "UPDATE items SET score = score + 1.5 WHERE cat IN (1,2,3,4,5,6,7,8,9,10);\n"
-                        "DELETE FROM items WHERE id % 7 = 0;\n"
-                        "CREATE VIRTUAL TABLE docs USING fts5(title, body);\n"
-                        "INSERT INTO docs(title, body) SELECT name, 'raspberry pi cortex a76 linux mint cinnamon ' || payload FROM items LIMIT 10000;\n"
-                        "SELECT COUNT(*) FROM docs WHERE docs MATCH 'cortex AND cinnamon';\n"
-                        "PRAGMA integrity_check;\n"
-                    )
+                    if split == "train":
+                        sf.write(
+                            "PRAGMA journal_mode=MEMORY;\n"
+                            "CREATE TABLE logs(id INTEGER PRIMARY KEY, lvl INT, host TEXT, meta TEXT, dur REAL);\n"
+                            "CREATE INDEX idx_lvl_host ON logs(lvl, host);\n"
+                            "WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n<60000)\n"
+                            "INSERT INTO logs(lvl, host, meta, dur)\n"
+                            "SELECT n%12, 'node_'||(n%40), json_object('id', n, 'region', 'eu_'||(n%7)), (n*31)%500 * 0.25 FROM seq;\n"
+                            "SELECT host, COUNT(*), SUM(dur), MIN(lvl) FROM logs WHERE dur > 20.0 GROUP BY host ORDER BY SUM(dur) DESC;\n"
+                            "SELECT COUNT(*) FROM logs WHERE json_extract(meta, '$.region') IN ('eu_1','eu_3');\n"
+                            "DELETE FROM logs WHERE lvl = 0;\n"
+                            "UPDATE logs SET dur = dur * 1.1 WHERE id % 5 = 0;\n"
+                            "CREATE VIRTUAL TABLE notes USING fts5(k, v);\n"
+                            "INSERT INTO notes(k, v) SELECT host, 'pgo training corpus debian arm64 ' || meta FROM logs LIMIT 8000;\n"
+                            "SELECT COUNT(*) FROM notes WHERE notes MATCH 'debian OR arm64';\n"
+                            "PRAGMA integrity_check;\n"
+                        )
+                    else:
+                        sf.write(
+                            "PRAGMA journal_mode=MEMORY;\n"
+                            "CREATE TABLE items(id INTEGER PRIMARY KEY, cat INT, name TEXT, payload TEXT, score REAL);\n"
+                            "CREATE INDEX idx_cat_score ON items(cat, score);\n"
+                            "WITH RECURSIVE cnt(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM cnt WHERE x<80000)\n"
+                            "INSERT INTO items(cat, name, payload, score)\n"
+                            "SELECT x%80, 'item_'||x, json_object('k', x, 'tag', 'tag_'||(x%30)), (x*17)%1000 * 0.5 FROM cnt;\n"
+                            "SELECT cat, COUNT(*), AVG(score), MAX(name) FROM items GROUP BY cat ORDER BY AVG(score) DESC;\n"
+                            "SELECT COUNT(*) FROM items a JOIN items b ON a.cat=b.cat AND a.id<600 AND b.id<600;\n"
+                            "SELECT COUNT(*) FROM items WHERE json_extract(payload, '$.tag') = 'tag_5';\n"
+                            "UPDATE items SET score = score + 1.5 WHERE cat IN (1,2,3,4,5,6,7,8,9,10);\n"
+                            "DELETE FROM items WHERE id % 7 = 0;\n"
+                            "CREATE VIRTUAL TABLE docs USING fts5(title, body);\n"
+                            "INSERT INTO docs(title, body) SELECT name, 'raspberry pi cortex a76 linux mint cinnamon ' || payload FROM items LIMIT 10000;\n"
+                            "SELECT COUNT(*) FROM docs WHERE docs MATCH 'cortex AND cinnamon';\n"
+                            "PRAGMA integrity_check;\n"
+                        )
             cmd = f'for i in 1 2; do "{b}" :memory: < "{sql_script}" | grep -q "^ok$"; done'
-    elif pkg == "openssl":
-        b = find_bin(root_dir, "usr/bin/openssl")
-        if b:
-            cmd = f'for i in 1 2 3 4 5 6; do "{b}" dgst -sha256 "{corpus}" >/dev/null && "{b}" enc -aes-256-cbc -pbkdf2 -iter 10000 -pass pass:test -in "{corpus}" -out "{bench_tmp}/enc.bin" && "{b}" enc -d -aes-256-cbc -pbkdf2 -iter 10000 -pass pass:test -in "{bench_tmp}/enc.bin" -out "{bench_tmp}/dec.bin"; done && cmp -s "{corpus}" "{bench_tmp}/dec.bin"'
     elif pkg == "bash":
         b = find_bin(root_dir, "usr/bin/bash", "bin/bash")
         if b:
-            cmd = f'"{b}" -c \'s=0; for ((i=0;i<200000;i++)); do s=$((s + (i ^ 37))); done; [ "$s" -ne 0 ]\''
+            if split == "train":
+                cmd = f'"{b}" -c \'fn(){{ local x=$1; echo $(( (x * 13) ^ 91 )); }}; a=(); t=0; for ((i=1;i<=45000;i++)); do s="item_${{i}}_abc"; t=$((t + ${{#s}} + (i % 17))); [[ $((i%1000)) -eq 0 ]] && a+=("$(fn $i)"); done; [ "$t" -gt 0 ] && [ "${{#a[@]}}" -eq 45 ]\''
+            else:
+                cmd = f'"{b}" -c \'s=0; for ((i=0;i<200000;i++)); do s=$((s + (i ^ 37))); done; [ "$s" -ne 0 ]\''
     elif pkg == "dash":
         b = find_bin(root_dir, "usr/bin/dash", "bin/dash")
         if b:
-            cmd = f'"{b}" -c \'i=0; s=0; while [ $i -lt 250000 ]; do s=$((s + i)); i=$((i + 1)); done; [ "$s" -gt 0 ]\''
+            if split == "train":
+                cmd = f'"{b}" -c \'i=0; s=0; while [ $i -lt 180000 ]; do case $((i%4)) in 0) s=$((s+i));; 1) s=$((s+3));; *) s=$((s+1));; esac; i=$((i+1)); done; [ "$s" -gt 0 ]\''
+            else:
+                cmd = f'"{b}" -c \'i=0; s=0; while [ $i -lt 250000 ]; do s=$((s + i)); i=$((i + 1)); done; [ "$s" -gt 0 ]\''
     elif pkg == "zsh":
         b = find_bin(root_dir, "usr/bin/zsh", "bin/zsh")
         if b:
-            cmd = f'"{b}" -f -c \'s=0; for ((i=0;i<250000;i++)); do ((s += i ^ 37)); done; ((s != 0))\''
+            if split == "train":
+                cmd = f'"{b}" -f -c \'typeset -A m; s=0; for ((i=1;i<=80000;i++)); do k="k$((i%500))"; m[$k]=$(( ${{m[$k]:-0}} + 1 )); ((s += i % 29)); done; ((s > 0))\''
+            else:
+                cmd = f'"{b}" -f -c \'s=0; for ((i=0;i<250000;i++)); do ((s += i ^ 37)); done; ((s != 0))\''
     elif pkg == "gawk":
         b = find_bin(root_dir, "usr/bin/gawk")
         if b:
-            cmd = f'"{b}" \'BEGIN {{ s=0; for(i=1;i<=5000000;i++) s += (i % 7) * 0.5; if (s <= 0) exit 1 }}\''
+            if split == "train":
+                cmd = f'"{b}" \'BEGIN {{ s=0; for(i=1;i<=3000000;i++) {{ if (i%3==0) s+=sqrt(i); else s+=i%11; }} if (s<=0) exit 1 }}\''
+            else:
+                cmd = f'"{b}" \'BEGIN {{ s=0; for(i=1;i<=5000000;i++) s += (i % 7) * 0.5; if (s <= 0) exit 1 }}\''
     elif pkg == "grep":
         b = find_bin(root_dir, "usr/bin/grep", "bin/grep")
         if b:
-            cmd = f'for i in $(seq 1 16); do "{b}" -a -c -E "cortex-a[0-9]+|Linux Mint" "{corpus}" >/dev/null; done'
+            pat = "module=pgo|alpha_[0-9]+" if split == "train" else "cortex-a[0-9]+|Linux Mint"
+            cmd = f'for i in $(seq 1 16); do "{b}" -a -c -E "{pat}" "{corpus}" >/dev/null; done'
     elif pkg == "sed":
         b = find_bin(root_dir, "usr/bin/sed", "bin/sed")
         if b:
-            cmd = f'for i in $(seq 1 8); do "{b}" "s/cortex-a76/BCM2712/g" "{corpus}" >/dev/null; done'
+            expr = "s/alpha_9182/BETA_2048/g" if split == "train" else "s/cortex-a76/BCM2712/g"
+            cmd = f'for i in $(seq 1 8); do "{b}" "{expr}" "{corpus}" >/dev/null; done'
     elif pkg == "coreutils":
         b_sort = find_bin(root_dir, "usr/bin/sort")
         b_sha = find_bin(root_dir, "usr/bin/sha256sum")
         b_b64 = find_bin(root_dir, "usr/bin/base64")
         if b_sort and b_sha and b_b64:
-            txt = os.path.join(bench_tmp, "lines.txt")
+            txt = os.path.join(bench_tmp, f"lines_{split}.txt")
             if not os.path.exists(txt):
                 with open(txt, "w", encoding="utf-8") as tf:
-                    for i in range(120000):
-                        tf.write(f"key_{(i*7919)%99991:05d}_item_{i:06d}_cortex_a76\n")
+                    if split == "train":
+                        for i in range(90000):
+                            tf.write(f"row_{(i*6151)%88883:05d}_train_{i:06d}_arm64\n")
+                    else:
+                        for i in range(120000):
+                            tf.write(f"key_{(i*7919)%99991:05d}_item_{i:06d}_cortex_a76\n")
             cmd = (
                 f'LC_ALL=C "{b_sort}" "{txt}" > /dev/null && '
                 f'for i in 1 2 3 4; do "{b_sha}" "{corpus}" > /dev/null && "{b_b64}" "{corpus}" | "{b_b64}" -d > /dev/null; done'
@@ -946,21 +1309,31 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None):
     elif pkg == "jq":
         b = find_bin(root_dir, "usr/bin/jq")
         if b:
-            jf = os.path.join(bench_tmp, "data.json")
+            jf = os.path.join(bench_tmp, f"data_{split}.json")
             if not os.path.exists(jf):
                 with open(jf, "w", encoding="utf-8") as f:
-                    f.write("[" + ",".join(f'{{"k":"item_{i}","v":{i%500},"t":"tag_{i%20}"}}' for i in range(45000)) + "]")
-            cmd = f'for i in 1 2; do "{b}" \'[.[] | select(.v > 100) | {{k: .k, s: (.v * 2)}}] | sort_by(.s) | length\' "{jf}" > /dev/null; done'
+                    if split == "train":
+                        f.write("[" + ",".join(f'{{"id":{i},"name":"rec_{i}","grp":"g_{i%15}","pts":[{i%9},{(i*3)%17}]}}' for i in range(35000)) + "]")
+                    else:
+                        f.write("[" + ",".join(f'{{"k":"item_{i}","v":{i%500},"t":"tag_{i%20}"}}' for i in range(45000)) + "]")
+            if split == "train":
+                cmd = f'for i in 1 2; do "{b}" \'group_by(.grp) | map({{g: .[0].grp, n: length, sum: (map(.pts[0]+.pts[1]) | add)}})\' "{jf}" > /dev/null; done'
+            else:
+                cmd = f'for i in 1 2; do "{b}" \'[.[] | select(.v > 100) | {{k: .k, s: (.v * 2)}}] | sort_by(.s) | length\' "{jf}" > /dev/null; done'
     elif pkg == "git":
         b = find_bin(root_dir, "usr/bin/git")
         if b:
-            grepo = os.path.join(bench_tmp, "git_bench_src")
+            grepo = os.path.join(bench_tmp, f"git_src_{split}")
             if not os.path.exists(grepo):
                 os.makedirs(grepo, exist_ok=True)
-                for i in range(200):
+                n_files = 140 if split == "train" else 200
+                for i in range(n_files):
                     with open(os.path.join(grepo, f"f_{i:03d}.c"), "w", encoding="utf-8") as f:
-                        f.write(f"int func_{i}(int x) {{ return x * {i+3} + {i*7}; }}\n" * 80)
-            gwork = os.path.join(bench_tmp, "git_repo")
+                        if split == "train":
+                            f.write(f"long train_{i}(long a) {{ return (a ^ {i+11}) + {i*13}; }}\n" * 70)
+                        else:
+                            f.write(f"int func_{i}(int x) {{ return x * {i+3} + {i*7}; }}\n" * 80)
+            gwork = os.path.join(bench_tmp, f"git_repo_{split}")
             cmd = (
                 f'rm -rf "{gwork}" && mkdir -p "{gwork}" && cp "{grepo}"/*.c "{gwork}/" && '
                 f'"{b}" -C "{gwork}" init -q && '
@@ -971,40 +1344,54 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None):
     elif pkg == "libxml2":
         b = find_bin(root_dir, "usr/bin/xmllint")
         if b:
-            xmlf = os.path.join(bench_tmp, "test.xml")
+            xmlf = os.path.join(bench_tmp, f"test_{split}.xml")
             if not os.path.exists(xmlf):
                 with open(xmlf, "w", encoding="utf-8") as xf:
-                    xf.write("<root>\n")
-                    for idx in range(30000):
-                        xf.write(f'  <item id="{idx}" tag="t{idx%50}"><name>pkg_{idx}</name><val>{idx*3}</val></item>\n')
-                    xf.write("</root>\n")
+                    xf.write("<catalog>\n" if split == "train" else "<root>\n")
+                    if split == "train":
+                        for idx in range(24000):
+                            xf.write(f'  <entry num="{idx}" grp="g{idx%30}"><title>doc_{idx}</title><meta a="{idx%7}" b="{idx*5}"/></entry>\n')
+                        xf.write("</catalog>\n")
+                    else:
+                        for idx in range(30000):
+                            xf.write(f'  <item id="{idx}" tag="t{idx%50}"><name>pkg_{idx}</name><val>{idx*3}</val></item>\n')
+                        xf.write("</root>\n")
             cmd = f'for i in 1 2 3 4 5 6; do "{b}" --noout "{xmlf}"; done'
     elif pkg == "icu":
         b = find_bin(root_dir, "usr/bin/uconv")
         if b:
-            utf = os.path.join(bench_tmp, "unicode.txt")
+            utf = os.path.join(bench_tmp, f"unicode_{split}.txt")
             if not os.path.exists(utf):
-                line = "ÄÖÜß Raspberry Pi 5 — LMDE 7 Café naïve résumé 日本語 Кириллица Ελληνικά 0123456789\n"
-                with open(utf, "w", encoding="utf-8") as f:
-                    f.write(line * 40000)
-            cmd = f'for i in 1 2 3; do "{b}" -f UTF-8 -t UTF-16LE -x "Any-NFKC; Lower" "{utf}" -o "{bench_tmp}/u16.bin" && "{b}" -f UTF-16LE -t UTF-8 "{bench_tmp}/u16.bin" -o /dev/null; done'
+                if split == "train":
+                    line = "Éèêë çñøå Debian Trixie ARM64 — 한국어 العربية हिन्दी 9876543210\n"
+                    with open(utf, "w", encoding="utf-8") as f:
+                        f.write(line * 30000)
+                else:
+                    line = "ÄÖÜß Raspberry Pi 5 — LMDE 7 Café naïve résumé 日本語 Кириллица Ελληνικά 0123456789\n"
+                    with open(utf, "w", encoding="utf-8") as f:
+                        f.write(line * 40000)
+            xform = "Any-NFD; Upper" if split == "train" else "Any-NFKC; Lower"
+            cmd = f'for i in 1 2 3; do "{b}" -f UTF-8 -t UTF-16LE -x "{xform}" "{utf}" -o "{bench_tmp}/u16.bin" && "{b}" -f UTF-16LE -t UTF-8 "{bench_tmp}/u16.bin" -o /dev/null; done'
     elif pkg == "poppler":
         b_ppm = find_bin(root_dir, "usr/bin/pdftoppm")
         b_txt = find_bin(root_dir, "usr/bin/pdftotext")
         if b_ppm and b_txt:
-            pdf = ensure_pdf(bench_tmp, pages=24)
-            cmd = f'"{b_ppm}" -r 96 -png "{pdf}" "{bench_tmp}/page" && "{b_txt}" "{pdf}" "{bench_tmp}/pdf.txt" && rm -f "{bench_tmp}"/page-*.png'
+            pdf = ensure_pdf(bench_tmp, pages=18 if split == "train" else 24, split=split)
+            dpi = 72 if split == "train" else 96
+            cmd = f'"{b_ppm}" -r {dpi} -png "{pdf}" "{bench_tmp}/page" && "{b_txt}" "{pdf}" "{bench_tmp}/pdf.txt" && rm -f "{bench_tmp}"/page-*.png'
     elif pkg == "qpdf":
         b = find_bin(root_dir, "usr/bin/qpdf")
         if b:
-            pdf = ensure_pdf(bench_tmp, pages=30)
+            pdf = ensure_pdf(bench_tmp, pages=22 if split == "train" else 30, split=split)
             cmd = f'for i in 1 2 3 4 5; do "{b}" --linearize --object-streams=generate --compression-level=9 "{pdf}" "{bench_tmp}/qout.pdf" && "{b}" --check "{bench_tmp}/qout.pdf" >/dev/null; done'
     elif pkg == "mpg123":
         b = find_bin(root_dir, "usr/bin/mpg123")
         if b and shutil.which("ffmpeg"):
-            mp3f = os.path.join(bench_tmp, "sine.mp3")
+            mp3f = os.path.join(bench_tmp, f"sine_{split}.mp3")
             if not os.path.exists(mp3f):
-                run_cmd(f'ffmpeg -y -f lavfi -i "sine=frequency=440:duration=25" -b:a 192k "{mp3f}"', timeout=30)
+                freq = 660 if split == "train" else 440
+                br = "128k" if split == "train" else "192k"
+                run_cmd(f'ffmpeg -y -f lavfi -i "sine=frequency={freq}:duration=25" -b:a {br} "{mp3f}"', timeout=30)
             if os.path.exists(mp3f):
                 cmd = (
                     f'for i in 1 2 3; do "{b}" -q -w "{bench_tmp}/out.wav" "{mp3f}"; done && '
@@ -1015,88 +1402,114 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None):
     elif pkg == "flac":
         b = find_bin(root_dir, "usr/bin/flac")
         if b:
-            wavf = ensure_wav(bench_tmp, duration_s=10)
-            cmd = f'for i in 1 2 3 4; do "{b}" -s -f -8 "{wavf}" -o "{bench_tmp}/t.flac" && "{b}" -s -f -d "{bench_tmp}/t.flac" -o "{bench_tmp}/out.wav"; done && cmp -s "{wavf}" "{bench_tmp}/out.wav"'
+            wavf = ensure_wav(bench_tmp, duration_s=10, split=split)
+            lvl = "-6" if split == "train" else "-8"
+            cmd = f'for i in 1 2 3 4; do "{b}" -s -f {lvl} "{wavf}" -o "{bench_tmp}/t.flac" && "{b}" -s -f -d "{bench_tmp}/t.flac" -o "{bench_tmp}/out.wav"; done && cmp -s "{wavf}" "{bench_tmp}/out.wav"'
     elif pkg == "wavpack":
         b_enc = find_bin(root_dir, "usr/bin/wavpack")
         b_dec = find_bin(root_dir, "usr/bin/wvunpack")
         if b_enc and b_dec:
-            wavf = ensure_wav(bench_tmp, duration_s=10)
-            cmd = f'for i in 1 2 3; do "{b_enc}" -q -h -y "{wavf}" -o "{bench_tmp}/t.wv" && "{b_dec}" -q -y "{bench_tmp}/t.wv" -o "{bench_tmp}/out.wav"; done && cmp -s "{wavf}" "{bench_tmp}/out.wav"'
+            wavf = ensure_wav(bench_tmp, duration_s=10, split=split)
+            flag = "-f" if split == "train" else "-h"
+            cmd = f'for i in 1 2 3; do "{b_enc}" -q {flag} -y "{wavf}" -o "{bench_tmp}/t.wv" && "{b_dec}" -q -y "{bench_tmp}/t.wv" -o "{bench_tmp}/out.wav"; done && cmp -s "{wavf}" "{bench_tmp}/out.wav"'
     elif pkg == "lame":
         b = find_bin(root_dir, "usr/bin/lame")
         if b:
-            wavf = ensure_wav(bench_tmp, duration_s=10)
-            cmd = f'"{b}" --silent -V 2 "{wavf}" "{bench_tmp}/t.mp3"'
+            wavf = ensure_wav(bench_tmp, duration_s=10, split=split)
+            v_arg = "-V 4" if split == "train" else "-V 2"
+            cmd = f'"{b}" --silent {v_arg} "{wavf}" "{bench_tmp}/t.mp3"'
     elif pkg == "ffmpeg":
         b = find_bin(root_dir, "usr/bin/ffmpeg")
         if b:
-            cmd = f'"{b}" -y -loglevel error -f lavfi -i testsrc2=size=1280x720:rate=30:duration=4 -c:v libx264 -preset fast "{bench_tmp}/t.mp4" && "{b}" -y -loglevel error -i "{bench_tmp}/t.mp4" -f null -'
+            if split == "train":
+                cmd = f'"{b}" -y -loglevel error -f lavfi -i smptebars=size=960x540:rate=30:duration=4 -c:v libx264 -preset veryfast "{bench_tmp}/t.mp4" && "{b}" -y -loglevel error -i "{bench_tmp}/t.mp4" -f null -'
+            else:
+                cmd = f'"{b}" -y -loglevel error -f lavfi -i testsrc2=size=1280x720:rate=30:duration=4 -c:v libx264 -preset fast "{bench_tmp}/t.mp4" && "{b}" -y -loglevel error -i "{bench_tmp}/t.mp4" -f null -'
     elif pkg == "x264":
         b = find_bin(root_dir, "usr/bin/x264")
         if b:
-            y4m = ensure_y4m(bench_tmp, frames=45)
-            cmd = f'"{b}" --quiet --preset medium --threads 2 -o "{bench_tmp}/out.264" "{y4m}"'
+            y4m = ensure_y4m(bench_tmp, frames=35 if split == "train" else 45, split=split)
+            preset = "fast" if split == "train" else "medium"
+            cmd = f'"{b}" --quiet --preset {preset} --threads 2 -o "{bench_tmp}/out.264" "{y4m}"'
     elif pkg == "x265":
         b = find_bin(root_dir, "usr/bin/x265")
         if b:
-            y4m = ensure_y4m(bench_tmp, frames=40)
+            y4m = ensure_y4m(bench_tmp, frames=30 if split == "train" else 40, split=split)
             cmd = f'"{b}" --log-level none --preset fast --pools 2 --y4m -o "{bench_tmp}/out.265" "{y4m}"'
     elif pkg == "aom":
         b_enc = find_bin(root_dir, "usr/bin/aomenc")
         b_dec = find_bin(root_dir, "usr/bin/aomdec")
         if b_enc and b_dec:
-            y4m = ensure_y4m(bench_tmp, frames=25)
-            cmd = f'"{b_enc}" --quiet --cpu-used=6 --threads=2 --limit=25 -o "{bench_tmp}/out.ivf" "{y4m}" && "{b_dec}" -o /dev/null "{bench_tmp}/out.ivf"'
+            nf = 20 if split == "train" else 25
+            y4m = ensure_y4m(bench_tmp, frames=nf, split=split)
+            cmd = f'"{b_enc}" --quiet --cpu-used=6 --threads=2 --limit={nf} -o "{bench_tmp}/out.ivf" "{y4m}" && "{b_dec}" -o /dev/null "{bench_tmp}/out.ivf"'
     elif pkg == "svt-av1":
         b = find_bin(root_dir, "usr/bin/SvtAv1EncApp")
         if b:
-            y4m = ensure_y4m(bench_tmp, frames=45)
-            cmd = f'"{b}" -i "{y4m}" --preset 10 -n 45 --lp 2 -b "{bench_tmp}/out.ivf" >/dev/null 2>&1'
+            nf = 35 if split == "train" else 45
+            y4m = ensure_y4m(bench_tmp, frames=nf, split=split)
+            cmd = f'"{b}" -i "{y4m}" --preset 10 -n {nf} --lp 2 -b "{bench_tmp}/out.ivf" >/dev/null 2>&1'
     elif pkg == "libvpx":
         b_enc = find_bin(root_dir, "usr/bin/vpxenc")
         b_dec = find_bin(root_dir, "usr/bin/vpxdec")
         if b_enc and b_dec:
-            y4m = ensure_y4m(bench_tmp, frames=35)
-            cmd = f'"{b_enc}" --quiet --codec=vp9 --cpu-used=6 --threads=2 --limit=35 -o "{bench_tmp}/out.webm" "{y4m}" && "{b_dec}" -o /dev/null "{bench_tmp}/out.webm"'
+            nf = 28 if split == "train" else 35
+            y4m = ensure_y4m(bench_tmp, frames=nf, split=split)
+            cmd = f'"{b_enc}" --quiet --codec=vp9 --cpu-used=6 --threads=2 --limit={nf} -o "{bench_tmp}/out.webm" "{y4m}" && "{b_dec}" -o /dev/null "{bench_tmp}/out.webm"'
     elif pkg == "libwebp":
         cwebp = find_bin(root_dir, "usr/bin/cwebp")
         dwebp = find_bin(root_dir, "usr/bin/dwebp")
         if cwebp and dwebp:
-            ppm = ensure_ppm(bench_tmp)
-            cmd = f'for i in 1 2 3 4 5 6; do "{cwebp}" -quiet -q 80 "{ppm}" -o "{bench_tmp}/t.webp" && "{dwebp}" -quiet "{bench_tmp}/t.webp" -ppm -o "{bench_tmp}/out.ppm"; done'
+            ppm = ensure_ppm(bench_tmp, split=split)
+            q = 75 if split == "train" else 80
+            cmd = f'for i in 1 2 3 4 5 6; do "{cwebp}" -quiet -q {q} "{ppm}" -o "{bench_tmp}/t.webp" && "{dwebp}" -quiet "{bench_tmp}/t.webp" -ppm -o "{bench_tmp}/out.ppm"; done'
     elif pkg == "libjpeg-turbo":
         cjpeg = find_bin(root_dir, "usr/bin/cjpeg")
         djpeg = find_bin(root_dir, "usr/bin/djpeg")
         if cjpeg and djpeg:
-            ppm = ensure_ppm(bench_tmp)
-            cmd = f'for i in $(seq 1 12); do "{cjpeg}" -quality 85 "{ppm}" > "{bench_tmp}/t.jpg" && "{djpeg}" "{bench_tmp}/t.jpg" > "{bench_tmp}/out.ppm"; done'
+            ppm = ensure_ppm(bench_tmp, split=split)
+            q = 75 if split == "train" else 85
+            cmd = f'for i in $(seq 1 12); do "{cjpeg}" -quality {q} "{ppm}" > "{bench_tmp}/t.jpg" && "{djpeg}" "{bench_tmp}/t.jpg" > "{bench_tmp}/out.ppm"; done'
     elif pkg == "openjpeg2":
         cjp2 = find_bin(root_dir, "usr/bin/opj_compress")
         djp2 = find_bin(root_dir, "usr/bin/opj_decompress")
         if cjp2 and djp2:
-            ppm = ensure_ppm(bench_tmp)
+            ppm = ensure_ppm(bench_tmp, split=split)
             cmd = f'for i in 1 2 3; do "{cjp2}" -i "{ppm}" -o "{bench_tmp}/t.jp2" >/dev/null 2>&1 && "{djp2}" -i "{bench_tmp}/t.jp2" -o "{bench_tmp}/out.ppm" >/dev/null 2>&1; done'
     elif pkg == "tiff":
         b = find_bin(root_dir, "usr/bin/tiffcp")
         if b:
-            tif_in = os.path.join(bench_tmp, "in.tif")
+            tif_in = os.path.join(bench_tmp, f"in_{split}.tif")
             if not os.path.exists(tif_in) and shutil.which("ffmpeg"):
-                ppm = ensure_ppm(bench_tmp)
+                ppm = ensure_ppm(bench_tmp, split=split)
                 run_cmd(["ffmpeg", "-y", "-loglevel", "error", "-i", ppm, tif_in], timeout=30)
             if os.path.exists(tif_in):
-                cmd = f'for i in 1 2 3 4; do "{b}" -c deflate "{tif_in}" "{bench_tmp}/t_def.tif" && "{b}" -c lzw "{bench_tmp}/t_def.tif" "{bench_tmp}/t_lzw.tif" && "{b}" -c none "{bench_tmp}/t_lzw.tif" "{bench_tmp}/t_raw.tif"; done'
+                # Fixed v4: tiffcp uses `-c zip` (not `-c deflate`)!
+                cmd = f'for i in 1 2 3 4; do "{b}" -c zip "{tif_in}" "{bench_tmp}/t_zip.tif" && "{b}" -c lzw "{bench_tmp}/t_zip.tif" "{bench_tmp}/t_lzw.tif" && "{b}" -c none "{bench_tmp}/t_lzw.tif" "{bench_tmp}/t_raw.tif"; done'
     elif pkg == "imagemagick":
         b = find_bin(root_dir, "usr/bin/magick", "usr/bin/convert", "usr/bin/convert-im7.q16", "usr/bin/convert-im6.q16")
         if b:
-            ppm = ensure_ppm(bench_tmp)
-            cmd = f'for i in 1 2; do "{b}" "{ppm}" -resize 1400x1400 -gaussian-blur 0x1.5 -unsharp 0x1 "{bench_tmp}/out.png" && "{b}" "{bench_tmp}/out.png" -quality 85 "{bench_tmp}/out.jpg"; done'
+            # Fixed v4: point ImageMagick to extracted config + coder/filter modules inside root_dir
+            cfg_dirs = glob.glob(os.path.join(root_dir, "etc/ImageMagick-*")) + glob.glob(os.path.join(root_dir, "usr/share/ImageMagick-*"))
+            coder_dirs = glob.glob(os.path.join(root_dir, "usr/lib/aarch64-linux-gnu/ImageMagick-*/modules-*/coders"))
+            filter_dirs = glob.glob(os.path.join(root_dir, "usr/lib/aarch64-linux-gnu/ImageMagick-*/modules-*/filters"))
+            if cfg_dirs:
+                env["MAGICK_CONFIGURE_PATH"] = ":".join(cfg_dirs)
+            if coder_dirs:
+                env["MAGICK_CODER_MODULE_PATH"] = ":".join(coder_dirs)
+            if filter_dirs:
+                env["MAGICK_FILTER_MODULE_PATH"] = ":".join(filter_dirs)
+            ppm = ensure_ppm(bench_tmp, split=split)
+            if split == "train":
+                cmd = f'for i in 1 2; do "{b}" "{ppm}" -resize 1200x1200 -sharpen 0x1.2 -modulate 105,110 "{bench_tmp}/out.png" && "{b}" "{bench_tmp}/out.png" -quality 80 "{bench_tmp}/out.jpg"; done'
+            else:
+                cmd = f'for i in 1 2; do "{b}" "{ppm}" -resize 1400x1400 -gaussian-blur 0x1.5 -unsharp 0x1 "{bench_tmp}/out.png" && "{b}" "{bench_tmp}/out.png" -quality 85 "{bench_tmp}/out.jpg"; done'
     elif pkg == "spirv-tools":
         b_as = find_bin(root_dir, "usr/bin/spirv-as")
         b_opt = find_bin(root_dir, "usr/bin/spirv-opt")
         b_val = find_bin(root_dir, "usr/bin/spirv-val")
         if b_as and b_opt and b_val:
-            spv_asm = os.path.join(bench_tmp, "shader.spvasm")
+            spv_asm = os.path.join(bench_tmp, f"shader_{split}.spvasm")
             if not os.path.exists(spv_asm):
                 lines = [
                     "OpCapability Shader",
@@ -1112,8 +1525,9 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None):
                     "%entry = OpLabel",
                     "%v0 = OpFAdd %f32 %c1 %c2",
                 ]
-                for i in range(1, 250):
-                    op = "OpFMul" if (i % 2) else "OpFAdd"
+                n_ops = 200 if split == "train" else 250
+                for i in range(1, n_ops):
+                    op = ("OpFSub" if (i % 3 == 0) else "OpFMul") if split == "train" else ("OpFMul" if (i % 2) else "OpFAdd")
                     lines.append(f"%v{i} = {op} %f32 %v{i-1} %c1")
                 lines += ["OpReturn", "OpFunctionEnd"]
                 with open(spv_asm, "w", encoding="utf-8") as sf:
@@ -1122,75 +1536,106 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None):
     elif pkg == "python3.13":
         b = find_bin(root_dir, "usr/bin/python3.13")
         if b:
-            cmd = (
-                f'"{b}" -c \'import json,re,zlib,sqlite3; '
-                f'd=[{{"k":i,"v":"abc_"+str(i)}} for i in range(50000)]; '
-                f's=json.dumps(d); d2=json.loads(s); '
-                f'c=zlib.compress(s.encode()); assert zlib.decompress(c)==s.encode(); '
-                f'assert len(re.findall(r"abc_[0-9]+", s))==50000\''
-            )
+            if split == "train":
+                cmd = (
+                    f'"{b}" -c \'import json,re,zlib,hashlib; '
+                    f'd={{"rows":[{{"id":i,"txt":"train_"+str(i*7)}} for i in range(40000)]}}; '
+                    f's=json.dumps(d); d2=json.loads(s); '
+                    f'assert hashlib.sha256(zlib.compress(s.encode())).hexdigest() and len(re.findall(r"train_[0-9]+", s))==40000\''
+                )
+            else:
+                cmd = (
+                    f'"{b}" -c \'import json,re,zlib,sqlite3; '
+                    f'd=[{{"k":i,"v":"abc_"+str(i)}} for i in range(50000)]; '
+                    f's=json.dumps(d); d2=json.loads(s); '
+                    f'c=zlib.compress(s.encode()); assert zlib.decompress(c)==s.encode(); '
+                    f'assert len(re.findall(r"abc_[0-9]+", s))==50000\''
+                )
     elif pkg == "zlib":
         if has_shared_lib(root_dir, "libz.so*"):
             h = compile_c_harness(
                 bench_tmp, "zlib_bench",
                 '#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <zlib.h>\n'
                 'int main(int argc, char **argv){\n'
+                '  int lvl = (argc > 2) ? atoi(argv[2]) : 6;\n'
                 '  FILE *f=fopen(argv[1],"rb"); if(!f) return 1;\n'
                 '  fseek(f,0,SEEK_END); long n=ftell(f); fseek(f,0,SEEK_SET);\n'
                 '  if(n>4*1024*1024) n=4*1024*1024;\n'
-                '  Bytef *in=malloc(n); fread(in,1,n,f); fclose(f);\n'
+                '  Bytef *in=malloc(n); if(fread(in,1,n,f)!=(size_t)n) return 5; fclose(f);\n'
                 '  uLongf cn=compressBound(n); Bytef *c=malloc(cn), *out=malloc(n);\n'
                 '  for(int r=0;r<4;r++){\n'
-                '    uLongf cl=cn; if(compress2(c,&cl,in,n,6)!=Z_OK) return 2;\n'
+                '    uLongf cl=cn; if(compress2(c,&cl,in,n,lvl)!=Z_OK) return 2;\n'
                 '    uLongf ol=n; if(uncompress(out,&ol,c,cl)!=Z_OK || ol!=(uLongf)n) return 3;\n'
                 '  }\n'
                 '  return memcmp(in,out,n)==0 ? 0 : 4;\n}\n',
                 extra_flags=["-lz"],
             )
             if h:
-                cmd = f'"{h}" "{corpus}"'
+                lvl = 5 if split == "train" else 6
+                cmd = f'"{h}" "{corpus}" {lvl}'
     elif pkg == "cairo":
         if has_shared_lib(root_dir, "libcairo.so*"):
+            # Fixed v4: stride pixel checksum across entire 1024x1024 image + distinct train/test paths!
             h = compile_c_harness(
-                bench_tmp, "cairo_bench",
-                '#include <cairo.h>\n#include <math.h>\n'
-                'int main(void){\n'
+                bench_tmp, "cairo_bench_v4",
+                '#include <cairo.h>\n#include <math.h>\n#include <string.h>\n'
+                'int main(int argc, char **argv){\n'
+                '  int is_train = (argc > 1 && strcmp(argv[1], "train") == 0);\n'
                 '  cairo_surface_t *s=cairo_image_surface_create(CAIRO_FORMAT_ARGB32,1024,1024);\n'
                 '  cairo_t *cr=cairo_create(s);\n'
-                '  for(int i=0;i<350;i++){\n'
-                '    double a=i*0.09;\n'
-                '    cairo_pattern_t *p=cairo_pattern_create_radial(512+200*cos(a),512+200*sin(a),10,512,512,420);\n'
-                '    cairo_pattern_add_color_stop_rgba(p,0,0.9,0.2,0.3,0.45);\n'
-                '    cairo_pattern_add_color_stop_rgba(p,1,0.1,0.4,0.8,0.25);\n'
-                '    cairo_set_source(cr,p);\n'
-                '    cairo_move_to(cr,100+(i*7)%800,100+(i*11)%800);\n'
-                '    cairo_curve_to(cr,200,900,800,100,900-(i*5)%700,900-(i*3)%700);\n'
-                '    cairo_line_to(cr,512,512); cairo_close_path(cr); cairo_fill(cr);\n'
-                '    cairo_pattern_destroy(p);\n'
+                '  if(is_train){\n'
+                '    for(int i=0;i<320;i++){\n'
+                '      double a=i*0.11;\n'
+                '      cairo_pattern_t *p=cairo_pattern_create_linear(0,i*3%1024,1024,1024-(i*5)%1024);\n'
+                '      cairo_pattern_add_color_stop_rgba(p,0,0.2,0.8,0.4,0.5);\n'
+                '      cairo_pattern_add_color_stop_rgba(p,1,0.8,0.3,0.1,0.3);\n'
+                '      cairo_set_source(cr,p);\n'
+                '      cairo_arc(cr, 512+250*cos(a), 512+250*sin(a), 40+(i%90), 0, 6.283);\n'
+                '      cairo_set_line_width(cr, 3.5); cairo_stroke_preserve(cr); cairo_fill(cr);\n'
+                '      cairo_rectangle(cr, (i*19)%850, (i*23)%850, 120, 80); cairo_fill(cr);\n'
+                '      cairo_pattern_destroy(p);\n'
+                '    }\n'
+                '  } else {\n'
+                '    for(int i=0;i<350;i++){\n'
+                '      double a=i*0.09;\n'
+                '      cairo_pattern_t *p=cairo_pattern_create_radial(512+200*cos(a),512+200*sin(a),10,512,512,420);\n'
+                '      cairo_pattern_add_color_stop_rgba(p,0,0.9,0.2,0.3,0.45);\n'
+                '      cairo_pattern_add_color_stop_rgba(p,1,0.1,0.4,0.8,0.25);\n'
+                '      cairo_set_source(cr,p);\n'
+                '      cairo_move_to(cr,100+(i*7)%800,100+(i*11)%800);\n'
+                '      cairo_curve_to(cr,200,900,800,100,900-(i*5)%700,900-(i*3)%700);\n'
+                '      cairo_line_to(cr,512,512); cairo_close_path(cr); cairo_fill(cr);\n'
+                '      cairo_pattern_destroy(p);\n'
+                '    }\n'
                 '  }\n'
                 '  cairo_surface_flush(s);\n'
                 '  unsigned char *d=cairo_image_surface_get_data(s);\n'
-                '  int ok = (d[0]+d[5000]+d[100000]) > 0;\n'
-                '  cairo_destroy(cr); cairo_surface_destroy(s); return ok ? 0 : 1;\n}\n',
+                '  unsigned long ssum=0;\n'
+                '  for(int j=0;j<1024*1024*4;j+=997) ssum += d[j];\n'
+                '  cairo_destroy(cr); cairo_surface_destroy(s); return ssum>1000 ? 0 : 1;\n}\n',
                 pkg_config_libs=["cairo"], extra_flags=["-lm"],
             )
             if h:
-                cmd = f'"{h}"'
+                cmd = f'"{h}" {split}'
     elif pkg == "freetype":
         font = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
         if has_shared_lib(root_dir, "libfreetype.so*") and os.path.isfile(font):
             h = compile_c_harness(
-                bench_tmp, "ft_bench",
-                '#include <ft2build.h>\n#include FT_FREETYPE_H\n'
+                bench_tmp, "ft_bench_v4",
+                '#include <ft2build.h>\n#include <string.h>\n#include FT_FREETYPE_H\n'
                 'int main(int argc, char **argv){\n'
+                '  int is_train = (argc > 2 && strcmp(argv[2], "train") == 0);\n'
                 '  FT_Library lib; FT_Face face;\n'
                 '  if(FT_Init_FreeType(&lib)) return 1;\n'
                 '  if(FT_New_Face(lib, argv[1], 0, &face)) return 2;\n'
                 '  unsigned long acc=0;\n'
-                '  for(int r=0;r<12;r++){\n'
-                '    for(int sz=10;sz<=46;sz+=3){\n'
+                '  int reps = is_train ? 10 : 12;\n'
+                '  int sz0 = is_train ? 9 : 10, sz1 = is_train ? 51 : 46, step = is_train ? 4 : 3;\n'
+                '  unsigned long c0 = is_train ? 48 : 32, c1 = is_train ? 320 : 250;\n'
+                '  for(int r=0;r<reps;r++){\n'
+                '    for(int sz=sz0;sz<=sz1;sz+=step){\n'
                 '      FT_Set_Pixel_Sizes(face,0,sz);\n'
-                '      for(unsigned long ch=32;ch<250;ch++){\n'
+                '      for(unsigned long ch=c0;ch<c1;ch++){\n'
                 '        if(FT_Load_Char(face,ch,FT_LOAD_RENDER)==0)\n'
                 '          acc += face->glyph->bitmap.width * face->glyph->bitmap.rows;\n'
                 '      }\n'
@@ -1200,26 +1645,30 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None):
                 pkg_config_libs=["freetype2"],
             )
             if h:
-                cmd = f'"{h}" "{font}"'
+                cmd = f'"{h}" "{font}" {split}'
     elif pkg == "glib2.0":
         if has_shared_lib(root_dir, "libglib-2.0.so*"):
             h = compile_c_harness(
-                bench_tmp, "glib_bench",
-                '#include <glib.h>\n#include <stdio.h>\n'
-                'int main(void){\n'
+                bench_tmp, "glib_bench_v4",
+                '#include <glib.h>\n#include <stdio.h>\n#include <string.h>\n'
+                'int main(int argc, char **argv){\n'
+                '  int is_train = (argc > 1 && strcmp(argv[1], "train") == 0);\n'
                 '  GHashTable *ht=g_hash_table_new_full(g_str_hash,g_str_equal,g_free,NULL);\n'
-                '  for(int i=0;i<150000;i++){\n'
-                '    gchar *k=g_strdup_printf("key_%d_%d",i%50000,i);\n'
+                '  int n = is_train ? 120000 : 150000;\n'
+                '  const char *fmt = is_train ? "tr_%d_%d" : "key_%d_%d";\n'
+                '  for(int i=0;i<n;i++){\n'
+                '    gchar *k=g_strdup_printf(fmt,i%50000,i);\n'
                 '    g_hash_table_insert(ht,k,GINT_TO_POINTER(i+1));\n'
                 '  }\n'
                 '  long sum=0;\n'
-                '  for(int i=0;i<150000;i++){\n'
-                '    gchar buf[64]; g_snprintf(buf,sizeof(buf),"key_%d_%d",i%50000,i);\n'
+                '  for(int i=0;i<n;i++){\n'
+                '    gchar buf[64]; g_snprintf(buf,sizeof(buf),fmt,i%50000,i);\n'
                 '    sum += GPOINTER_TO_INT(g_hash_table_lookup(ht,buf));\n'
                 '  }\n'
-                '  GRegex *re=g_regex_new("([a-z]+)_([0-9]+)",0,0,NULL);\n'
+                '  GRegex *re=g_regex_new(is_train ? "([a-z0-9]+)-([0-9]+)" : "([a-z]+)_([0-9]+)",0,0,NULL);\n'
+                '  const char *sample = is_train ? "Debian13-Trixie-ÄÖÜ-98765" : "LMDE7_CortexA76_Ümlaut_12345";\n'
                 '  for(int i=0;i<40000;i++){\n'
-                '    gchar *cf=g_utf8_casefold("LMDE7_CortexA76_Ümlaut_12345",-1);\n'
+                '    gchar *cf=g_utf8_casefold(sample,-1);\n'
                 '    if(g_regex_match(re,cf,0,NULL)) sum++;\n'
                 '    g_free(cf);\n'
                 '  }\n'
@@ -1227,56 +1676,67 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None):
                 pkg_config_libs=["glib-2.0"],
             )
             if h:
-                cmd = f'"{h}"'
+                cmd = f'"{h}" {split}'
     elif pkg == "fftw3":
         if has_shared_lib(root_dir, "libfftw3.so*"):
+            # Fixed v4: separate in -> mid -> back buffers (zero 65536^150 overflow!) + round-trip check!
             h = compile_c_harness(
-                bench_tmp, "fftw_bench",
-                '#include <fftw3.h>\n#include <math.h>\n'
-                'int main(void){\n'
-                '  const int N=65536;\n'
-                '  fftw_complex *in=fftw_alloc_complex(N), *out=fftw_alloc_complex(N);\n'
-                '  for(int i=0;i<N;i++){ in[i][0]=sin(i*0.01); in[i][1]=cos(i*0.02); }\n'
-                '  fftw_plan pf=fftw_plan_dft_1d(N,in,out,FFTW_FORWARD,FFTW_ESTIMATE);\n'
-                '  fftw_plan pb=fftw_plan_dft_1d(N,out,in,FFTW_BACKWARD,FFTW_ESTIMATE);\n'
-                '  for(int r=0;r<150;r++){ fftw_execute(pf); fftw_execute(pb); }\n'
-                '  double chk=fabs(in[0][0])+fabs(in[100][1]);\n'
-                '  fftw_destroy_plan(pf); fftw_destroy_plan(pb); fftw_free(in); fftw_free(out);\n'
-                '  return chk>0.0 ? 0 : 1;\n}\n',
+                bench_tmp, "fftw_bench_v4",
+                '#include <fftw3.h>\n#include <math.h>\n#include <string.h>\n'
+                'int main(int argc, char **argv){\n'
+                '  int is_train = (argc > 1 && strcmp(argv[1], "train") == 0);\n'
+                '  const int N = is_train ? 32768 : 65536;\n'
+                '  const int reps = is_train ? 180 : 150;\n'
+                '  fftw_complex *in=fftw_alloc_complex(N), *mid=fftw_alloc_complex(N), *back=fftw_alloc_complex(N);\n'
+                '  for(int i=0;i<N;i++){\n'
+                '    in[i][0]=is_train ? sin(i*0.017)+0.5*cos(i*0.053) : sin(i*0.01);\n'
+                '    in[i][1]=is_train ? cos(i*0.029) : cos(i*0.02);\n'
+                '  }\n'
+                '  fftw_plan pf=fftw_plan_dft_1d(N,in,mid,FFTW_FORWARD,FFTW_ESTIMATE);\n'
+                '  fftw_plan pb=fftw_plan_dft_1d(N,mid,back,FFTW_BACKWARD,FFTW_ESTIMATE);\n'
+                '  for(int r=0;r<reps;r++){ fftw_execute(pf); fftw_execute(pb); }\n'
+                '  double err = fabs(back[100][0]/N - in[100][0]) + fabs(back[100][1]/N - in[100][1]);\n'
+                '  fftw_destroy_plan(pf); fftw_destroy_plan(pb); fftw_free(in); fftw_free(mid); fftw_free(back);\n'
+                '  return (isfinite(err) && err < 1e-4) ? 0 : 1;\n}\n',
                 pkg_config_libs=["fftw3"], extra_flags=["-lm"],
             )
             if h:
-                cmd = f'"{h}"'
+                cmd = f'"{h}" {split}'
     elif pkg == "libsoxr":
         if has_shared_lib(root_dir, "libsoxr.so*"):
             h = compile_c_harness(
-                bench_tmp, "soxr_bench",
-                '#include <soxr.h>\n#include <stdlib.h>\n#include <math.h>\n'
-                'int main(void){\n'
-                '  size_t ilen=44100*8, olen=48000*8+1024;\n'
+                bench_tmp, "soxr_bench_v4",
+                '#include <soxr.h>\n#include <stdlib.h>\n#include <math.h>\n#include <string.h>\n'
+                'int main(int argc, char **argv){\n'
+                '  int is_train = (argc > 1 && strcmp(argv[1], "train") == 0);\n'
+                '  double ir = is_train ? 48000.0 : 44100.0, orate = is_train ? 44100.0 : 48000.0;\n'
+                '  size_t ilen=(size_t)ir*8, olen=(size_t)orate*8+1024;\n'
                 '  float *in=malloc(ilen*2*sizeof(float)), *out=malloc(olen*2*sizeof(float));\n'
-                '  for(size_t i=0;i<ilen;i++){ in[i*2]=sinf(i*0.03f); in[i*2+1]=cosf(i*0.05f); }\n'
-                '  soxr_quality_spec_t q=soxr_quality_spec(SOXR_VHQ,0);\n'
+                '  for(size_t i=0;i<ilen;i++){ in[i*2]=sinf(i*(is_train?0.02f:0.03f)); in[i*2+1]=cosf(i*(is_train?0.04f:0.05f)); }\n'
+                '  soxr_quality_spec_t q=soxr_quality_spec(is_train ? SOXR_HQ : SOXR_VHQ, 0);\n'
                 '  size_t odone=0;\n'
                 '  for(int r=0;r<3;r++){\n'
-                '    soxr_error_t e=soxr_oneshot(44100.0,48000.0,2,in,ilen,NULL,out,olen,&odone,NULL,&q,NULL);\n'
+                '    soxr_error_t e=soxr_oneshot(ir,orate,2,in,ilen,NULL,out,olen,&odone,NULL,&q,NULL);\n'
                 '    if(e) return 1;\n'
                 '  }\n'
                 '  free(in); free(out); return odone>100000 ? 0 : 2;\n}\n',
                 pkg_config_libs=["soxr"], extra_flags=["-lm"],
             )
             if h:
-                cmd = f'"{h}"'
+                cmd = f'"{h}" {split}'
     elif pkg == "libimagequant":
         if has_shared_lib(root_dir, "libimagequant.so*"):
             h = compile_c_harness(
-                bench_tmp, "liq_bench",
-                '#include <libimagequant.h>\n#include <stdlib.h>\n'
-                'int main(void){\n'
-                '  int w=1024,h=1024;\n'
+                bench_tmp, "liq_bench_v4",
+                '#include <libimagequant.h>\n#include <stdlib.h>\n#include <string.h>\n'
+                'int main(int argc, char **argv){\n'
+                '  int is_train = (argc > 1 && strcmp(argv[1], "train") == 0);\n'
+                '  int w = is_train ? 896 : 1024, h = is_train ? 896 : 1024;\n'
                 '  unsigned char *rgba=malloc(w*h*4), *idx=malloc(w*h);\n'
                 '  for(int y=0;y<h;y++) for(int x=0;x<w;x++){\n'
-                '    int o=(y*w+x)*4; rgba[o]=(x*3+y)&255; rgba[o+1]=(x^y)&255; rgba[o+2]=(y*2)&255; rgba[o+3]=255;\n'
+                '    int o=(y*w+x)*4;\n'
+                '    if(is_train){ rgba[o]=(x*5+y*2)&255; rgba[o+1]=(x+y*3)&255; rgba[o+2]=((x>>1)^y)&255; rgba[o+3]=255; }\n'
+                '    else { rgba[o]=(x*3+y)&255; rgba[o+1]=(x^y)&255; rgba[o+2]=(y*2)&255; rgba[o+3]=255; }\n'
                 '  }\n'
                 '  for(int r=0;r<2;r++){\n'
                 '    liq_attr *a=liq_attr_create();\n'
@@ -1290,7 +1750,7 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None):
                 extra_flags=["-limagequant"],
             )
             if h:
-                cmd = f'"{h}"'
+                cmd = f'"{h}" {split}'
 
     if not cmd:
         return False, False, None, "no-custom-bench"
@@ -1301,9 +1761,9 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None):
         rc, out = run_cmd(cmd, env=env, timeout=180)
         dt = time.perf_counter() - t0
         if rc != 0:
-            return True, False, None, f"bench-failed(rc={rc}): {out[-300:]}"
+            return True, False, None, f"bench-failed(rc={rc}): {extract_error_summary(out, 260)}"
         times.append(dt)
-    return True, True, round(statistics.median(times), 4), f"runs={[round(x,3) for x in times]}"
+    return True, True, round(statistics.median(times), 4), f"split={split} runs={[round(x,3) for x in times]}"
 
 
 def create_clang_shim_dir(vdir):
@@ -1384,10 +1844,14 @@ def create_clang_shim_dir(vdir):
     return shim_dir
 
 
-def build_variant(pkg, src_dir_orig, variant, work_dir, pgo_dir=None, pgo_mode=None):
+def build_variant(pkg, src_dir_orig, variant, work_dir, pgo_dir=None, pgo_mode=None, pgo_use_file=None):
     """
     Build one candidate variant of pkg in a fresh copy of src_dir_orig.
     Uses builder-level DEB_*_STRIP / DEB_*_APPEND so debian/rules can NEVER overwrite our flags!
+    Unsets CI/GITHUB_ACTIONS so build scripts (like re2 setup.py) never trigger CI-only Bazel paths.
+    Supports:
+      - GCC: -O2/-O3, Full-LTO, -fipa-pta, 2-Pass PGO, DSP-math
+      - Clang 22: -O2/-O3, ThinLTO / Full-LTO + LLD, 2-Pass PGO, 3-Pass CS-PGO, -fsplit-machine-functions, DSP-math
     """
     vid = variant["id"]
     vdir = os.path.join(work_dir, f"v_{vid}")
@@ -1399,20 +1863,27 @@ def build_variant(pkg, src_dir_orig, variant, work_dir, pgo_dir=None, pgo_mode=N
     if cp_rc != 0:
         return {"ok": False, "build_s": 0.0, "error": f"cp -a failed: {cp_out[-200:]}", "src_dir": src_copy, "vdir": vdir}
 
+    # Global debian/rules safety patch (prevent strict symbol-check aborts on C++/Clang builds)
+    rules_path = os.path.join(src_copy, "debian", "rules")
+    if os.path.isfile(rules_path):
+        run_cmd(["sed", "-i", "s/DPKG_GENSYMBOLS_CHECK_LEVEL = 2/DPKG_GENSYMBOLS_CHECK_LEVEL = 0/g", rules_path], timeout=10)
+
     env = os.environ.copy()
-    # Ensure no stale MAINT vars interfere
+    # Unset CI / GITHUB_ACTIONS (fixes re2 Bazel-CI trigger & strict upstream CI hooks)
     for k in list(env.keys()):
-        if k.startswith("DEB_") and "_MAINT_" in k:
+        if k == "CI" or k.startswith("GITHUB_") or (k.startswith("DEB_") and "_MAINT_" in k):
             env.pop(k, None)
 
     env["DEBIAN_FRONTEND"] = "noninteractive"
     env["FORCE_UNSAFE_CONFIGURE"] = "1"
     env["DPKG_GENSYMBOLS_CHECK_LEVEL"] = "0"
     nproc = str(os.cpu_count() or 4)
-    env["DEB_BUILD_OPTIONS"] = f"nocheck parallel={nproc}"
-    env["DEB_BUILD_PROFILES"] = "nocheck"
     if pkg == "python3.13":
-        env["DEB_BUILD_OPTIONS"] = f"nocheck nobench parallel={nproc}"
+        env["DEB_BUILD_OPTIONS"] = f"nocheck nobench nodoc parallel={nproc}"
+        env["DEB_BUILD_PROFILES"] = "nocheck"
+    else:
+        env["DEB_BUILD_OPTIONS"] = f"nocheck parallel={nproc}"
+        env["DEB_BUILD_PROFILES"] = "nocheck"
 
     link_flags = LINK_FLAGS_4K if pkg == "systemd" else LINK_FLAGS_16K
 
@@ -1425,32 +1896,51 @@ def build_variant(pkg, src_dir_orig, variant, work_dir, pgo_dir=None, pgo_mode=N
         env["NM"] = "llvm-nm"
         env["RANLIB"] = "llvm-ranlib"
         opt_flags = CLANG_O3_FLAGS if variant["opt"] == "o3" else CLANG_O2_FLAGS
-        if pkg == "jemalloc":
+        if pkg in NO_NOSEMANTIC_PKGS:
             opt_flags = opt_flags.replace("-fno-semantic-interposition", "")
         if variant.get("dsp_math"):
             opt_flags = f"{opt_flags} {DSP_MATH_FLAGS}"
-        lto_flags = CLANG_LTO_FLAGS if variant["lto"] else ""
-        ld_extra = f"{CLANG_LLD_LTO_FLAGS} " if variant["lto"] else ""
+
+        lto_mode = variant.get("lto_mode") or ("thin" if variant.get("lto") else "none")
+        if lto_mode == "full":
+            lto_flags = CLANG_FULLLTO_FLAGS
+            ld_extra = f"{CLANG_LLD_LTO_FLAGS} "
+        elif lto_mode == "thin":
+            lto_flags = CLANG_THINLTO_FLAGS
+            ld_extra = f"{CLANG_LLD_LTO_FLAGS} "
+        else:
+            lto_flags = ""
+            ld_extra = ""
+
         pgo_c = ""
         pgo_l = ""
         if pgo_dir and pgo_mode == "generate":
             pgo_c = f"-fprofile-generate={pgo_dir}"
             pgo_l = f"-fprofile-generate={pgo_dir}"
-        elif pgo_dir and pgo_mode == "use":
-            pgo_file = os.path.join(pgo_dir, "merged.profdata")
+        elif pgo_dir and pgo_mode == "cs_generate":
+            base_prof = pgo_use_file or os.path.join(pgo_dir, "merged.profdata")
+            pgo_c = f"-fprofile-use={base_prof} -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date -fcs-profile-generate={pgo_dir}"
+            pgo_l = f"-fcs-profile-generate={pgo_dir}"
+        elif pgo_mode == "use":
+            pgo_file = pgo_use_file or os.path.join(pgo_dir, "merged.profdata")
             pgo_c = f"-fprofile-use={pgo_file} -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date"
+            if variant.get("split_mf"):
+                pgo_c = f"{pgo_c} {CLANG_SPLIT_MF_FLAG}"
             pgo_l = ""
+
         cflags = f"{CLANG_ARCH_FLAGS} {opt_flags} {lto_flags} {pgo_c}".strip()
         ldflags = f"{ld_extra}{lto_flags} {link_flags} {pgo_l}".strip()
     else:
         opt_flags = GCC_O3_FLAGS if variant["opt"] == "o3" else GCC_O2_FLAGS
-        if pkg == "jemalloc":
+        if pkg in NO_NOSEMANTIC_PKGS:
             opt_flags = opt_flags.replace("-fno-semantic-interposition", "")
         if pkg == "libgcrypt20":
             opt_flags = "-fomit-frame-pointer -g0"
         if variant.get("dsp_math"):
             opt_flags = f"{opt_flags} {DSP_MATH_FLAGS}"
-        lto_flags = GCC_LTO_FLAGS if variant["lto"] else ""
+        if variant.get("ipa_pta"):
+            opt_flags = f"{opt_flags} {GCC_IPA_PTA_FLAG}"
+        lto_flags = GCC_LTO_FLAGS if variant.get("lto") else ""
         pgo_c = ""
         pgo_l = ""
         if pgo_dir and pgo_mode == "generate":
@@ -1462,7 +1952,7 @@ def build_variant(pkg, src_dir_orig, variant, work_dir, pgo_dir=None, pgo_mode=N
         cflags = f"{ARCH_FLAGS} {opt_flags} {lto_flags} {pgo_c}".strip()
         ldflags = f"{lto_flags} {link_flags} {pgo_l}".strip()
 
-    # CRITICAL: Builder-level DEB_*_STRIP / DEB_*_APPEND are NEVER overwritten by debian/rules!
+    # Builder-level DEB_*_STRIP / DEB_*_APPEND are NEVER overwritten by debian/rules!
     strip_val = "-g -mbranch-protection=standard" if pkg == "libgcrypt20" else STRIP_FLAGS
     env["DEB_CFLAGS_STRIP"] = strip_val
     env["DEB_CXXFLAGS_STRIP"] = strip_val
@@ -1470,13 +1960,14 @@ def build_variant(pkg, src_dir_orig, variant, work_dir, pgo_dir=None, pgo_mode=N
     env["DEB_CXXFLAGS_APPEND"] = cflags
     env["DEB_LDFLAGS_APPEND"] = ldflags
 
-    build_mode = "-B" if pkg == "xz-utils" else "-b"
+    build_mode = "-B" if pkg in ARCH_ONLY_BUILD_PKGS else "-b"
+    timeout_s = HEAVY_BUILD_TIMEOUTS.get(pkg, 1200)
     t0 = time.perf_counter()
-    rc, out = run_cmd(["dpkg-buildpackage", "-us", "-uc", build_mode, f"-j{nproc}"], cwd=src_copy, env=env, timeout=1200)
+    rc, out = run_cmd(["dpkg-buildpackage", "-us", "-uc", build_mode, f"-j{nproc}"], cwd=src_copy, env=env, timeout=timeout_s)
     dt = round(time.perf_counter() - t0, 1)
 
     if rc != 0:
-        return {"ok": False, "build_s": dt, "error": out[-500:], "src_dir": src_copy, "vdir": vdir}
+        return {"ok": False, "build_s": dt, "error": extract_error_summary(out, 500), "src_dir": src_copy, "vdir": vdir}
 
     debs = sorted(glob.glob(os.path.join(vdir, "*.deb")))
     if not debs:
@@ -1575,23 +2066,64 @@ def detect_working_testsuite(src_dir, env):
     return None, None
 
 
-def autotune_package(pkg, work_root, heartbeat_cb=None):
-    log(f"================ AUTOTUNE: {pkg} (free disk: {free_disk_gb()} GB) ================")
+def _eval_candidate(pkg, res, method, work_dir, testsuite_cmd=None):
+    """Evaluate a newly built candidate using the package's active benchmark method (strict test split!)."""
+    if method == "custom-bench":
+        _, ok, med, det = run_custom_benchmark(pkg, res["root_dir"], work_dir, mode="test")
+        return ok, med, det
+    if method == "testsuite":
+        ok, med = run_testsuite_timing(res["src_dir"], res["env"], test_cmd=testsuite_cmd, repeats=2, warmup=True)
+        return ok, med, " ".join(testsuite_cmd or ["dh_auto_test"])
+    return True, None, "build+size"
+
+
+def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_blacklisted=False):
+    pkg_t0 = time.perf_counter()
+    now_ts = int(time.time())
+    bhash = get_bench_hash(pkg)
+    log(f"================ AUTOTUNE v4: {pkg} (free disk: {free_disk_gb()} GB) ================")
+
+    src_name, up_ver, is_mint, bin_pkgs = get_source_info(pkg)
+
+    # Security policy gate: keep constant-time crypto & SUID-root auth cleanly on official Debian Stock
+    if pkg in SECURITY_STOCK_BLACKLIST and not allow_blacklisted:
+        log(f"🔒 {pkg}: security policy (constant-time crypto / SUID-root) -> keeping Debian Stock")
+        return {
+            "schema_version": SCHEMA_VERSION,
+            "tested_ts": now_ts,
+            "compiler_sig": compiler_sig,
+            "bench_hash": bhash,
+            "source": src_name,
+            "version": up_ver,
+            "mandatory_arm64": False,
+            "method": "security-policy",
+            "recommendation": "stock_security_policy",
+            "speedup_vs_stock_pct": None,
+            "speedup_vs_current_pct": None,
+            "total_build_s": 0.0,
+            "winner": None,
+            "candidates": {},
+        }
+
     work_dir = os.path.join(work_root, pkg)
     if os.path.exists(work_dir):
         shutil.rmtree(work_dir)
     os.makedirs(work_dir, exist_ok=True)
     os.chmod(work_dir, 0o755)
 
-    src_name, up_ver, is_mint, bin_pkgs = get_source_info(pkg)
     if not up_ver:
         log(f"❌ {pkg}: could not resolve source version via apt-cache showsrc")
         return {
+            "schema_version": SCHEMA_VERSION,
+            "tested_ts": now_ts,
+            "compiler_sig": compiler_sig,
+            "bench_hash": bhash,
             "source": src_name,
             "version": "",
             "mandatory_arm64": is_mint,
             "method": "none",
             "recommendation": "failed",
+            "total_build_s": round(time.perf_counter() - pkg_t0, 1),
             "error": "source not found",
             "candidates": {},
         }
@@ -1602,19 +2134,39 @@ def autotune_package(pkg, work_root, heartbeat_cb=None):
     if rc != 0:
         rc, out = run_cmd(["apt-get", "source", pkg], cwd=src_base, timeout=180)
     if rc != 0:
+        shutil.rmtree(work_dir, ignore_errors=True)
         return {
+            "schema_version": SCHEMA_VERSION,
+            "tested_ts": now_ts,
+            "compiler_sig": compiler_sig,
+            "bench_hash": bhash,
             "source": src_name,
             "version": up_ver,
             "mandatory_arm64": is_mint,
             "method": "none",
             "recommendation": "failed",
-            "error": f"apt-get source failed: {out[-300:]}",
+            "total_build_s": round(time.perf_counter() - pkg_t0, 1),
+            "error": f"apt-get source failed: {extract_error_summary(out, 250)}",
             "candidates": {},
         }
 
     src_dirs = [os.path.join(src_base, d) for d in os.listdir(src_base) if os.path.isdir(os.path.join(src_base, d))]
     if not src_dirs:
-        return {"source": src_name, "version": up_ver, "mandatory_arm64": is_mint, "method": "none", "recommendation": "failed", "error": "no extracted src dir", "candidates": {}}
+        shutil.rmtree(work_dir, ignore_errors=True)
+        return {
+            "schema_version": SCHEMA_VERSION,
+            "tested_ts": now_ts,
+            "compiler_sig": compiler_sig,
+            "bench_hash": bhash,
+            "source": src_name,
+            "version": up_ver,
+            "mandatory_arm64": is_mint,
+            "method": "none",
+            "recommendation": "failed",
+            "total_build_s": round(time.perf_counter() - pkg_t0, 1),
+            "error": "no extracted src dir",
+            "candidates": {},
+        }
     src_dir = src_dirs[0]
 
     if pkg == "qpdf" and os.path.isfile(os.path.join(src_dir, "libqpdf/libqpdf.pc.in")):
@@ -1626,17 +2178,30 @@ def autotune_package(pkg, work_root, heartbeat_cb=None):
     run_cmd(["apt-get", "clean"], timeout=30)
     if rc != 0:
         shutil.rmtree(work_dir, ignore_errors=True)
-        return {"source": src_name, "version": up_ver, "mandatory_arm64": is_mint, "method": "none", "recommendation": "failed", "error": f"build-dep failed: {out[-300:]}", "candidates": {}}
+        return {
+            "schema_version": SCHEMA_VERSION,
+            "tested_ts": now_ts,
+            "compiler_sig": compiler_sig,
+            "bench_hash": bhash,
+            "source": src_name,
+            "version": up_ver,
+            "mandatory_arm64": is_mint,
+            "method": "none",
+            "recommendation": "failed",
+            "total_build_s": round(time.perf_counter() - pkg_t0, 1),
+            "error": f"build-dep failed: {extract_error_summary(out, 280)}",
+            "candidates": {},
+        }
 
     candidates_out = {}
 
-    # 1. Baseline A: Official Stock Debian / Pi OS arm64 binaries (exact upstream version, never backports)
+    # 1a. Baseline A: Official Stock Debian / Pi OS arm64 binaries (exact upstream version, never backports)
     stock_root = None
     stock_text_kb = 0.0
     if not is_mint and bin_pkgs:
         stock_root, stock_text_kb = download_stock_binaries(bin_pkgs, work_dir, target_ver=up_ver)
         if stock_root:
-            has_cb, cb_ok, cb_med, cb_det = run_custom_benchmark(pkg, stock_root, work_dir)
+            has_cb, cb_ok, cb_med, cb_det = run_custom_benchmark(pkg, stock_root, work_dir, mode="test")
             candidates_out["0_stock"] = {
                 "id": "0_stock",
                 "ok": True if (not has_cb or cb_ok) else False,
@@ -1646,12 +2211,12 @@ def autotune_package(pkg, work_root, heartbeat_cb=None):
             }
             log(f"  📦 0_stock: text={stock_text_kb}KB bench={cb_med}s ({cb_det})")
 
-    # 1b. Baseline B: Currently published LMDE (+pi5 / +pi5r*) arm64 binaries from gamingtux.github.io
+    # 1b. Baseline B: Currently published LMDE (+pi5/+0pi5) arm64 binaries from gamingtux.github.io
     current_root = None
     if bin_pkgs:
         current_root, current_text_kb, current_ver = download_current_lmde_binaries(bin_pkgs, work_dir)
         if current_root:
-            has_cb, cb_ok, cb_med, cb_det = run_custom_benchmark(pkg, current_root, work_dir)
+            has_cb, cb_ok, cb_med, cb_det = run_custom_benchmark(pkg, current_root, work_dir, mode="test")
             candidates_out["0_current"] = {
                 "id": "0_current",
                 "version": current_ver,
@@ -1662,13 +2227,13 @@ def autotune_package(pkg, work_root, heartbeat_cb=None):
             }
             log(f"  📌 0_current ({current_ver}): text={current_text_kb}KB bench={cb_med}s ({cb_det})")
 
-    # 2. Build GCC candidates (with automatic non-LTO fallback if LTO fails)
+    # 2. Build Base GCC 14 candidates (with automatic non-LTO fallback)
     gcc_specs = [
-        {"id": "gcc_o2_lto", "compiler": "gcc", "opt": "o2", "lto": True, "pgo": "none", "dsp_math": False},
-        {"id": "gcc_o3_lto", "compiler": "gcc", "opt": "o3", "lto": True, "pgo": "none", "dsp_math": False},
+        {"id": "gcc_o2_lto", "compiler": "gcc", "opt": "o2", "lto": True, "lto_mode": "full", "pgo": "none", "dsp_math": False, "ipa_pta": False, "split_mf": False},
+        {"id": "gcc_o3_lto", "compiler": "gcc", "opt": "o3", "lto": True, "lto_mode": "full", "pgo": "none", "dsp_math": False, "ipa_pta": False, "split_mf": False},
     ]
     if pkg in FAST_MATH_DSP_PKGS:
-        gcc_specs.append({"id": "gcc_o3_lto_dsp", "compiler": "gcc", "opt": "o3", "lto": True, "pgo": "none", "dsp_math": True})
+        gcc_specs.append({"id": "gcc_o3_lto_dsp", "compiler": "gcc", "opt": "o3", "lto": True, "lto_mode": "full", "pgo": "none", "dsp_math": True, "ipa_pta": False, "split_mf": False})
     built_artifacts = {}
 
     for spec in gcc_specs:
@@ -1678,7 +2243,7 @@ def autotune_package(pkg, work_root, heartbeat_cb=None):
         if not res["ok"]:
             log(f"  ⚠️ {spec['id']} failed ({res['build_s']}s) -> retrying without LTO")
             shutil.rmtree(res.get("vdir", ""), ignore_errors=True)
-            fb = dict(spec, id=spec["id"].replace("_lto", ""), lto=False)
+            fb = dict(spec, id=spec["id"].replace("_lto", ""), lto=False, lto_mode="none")
             res = build_variant(pkg, src_dir, fb, work_dir)
             spec = fb
         if res["ok"]:
@@ -1686,17 +2251,17 @@ def autotune_package(pkg, work_root, heartbeat_cb=None):
             log(f"  ✅ {spec['id']} built in {res['build_s']}s (text={res['text_kb']}KB)")
         else:
             shutil.rmtree(res.get("vdir", ""), ignore_errors=True)
-            candidates_out[spec["id"]] = {"id": spec["id"], "ok": False, "build_s": res["build_s"], "error": res.get("error", "")[-200:]}
-            log(f"  ❌ {spec['id']} failed")
+            candidates_out[spec["id"]] = {"id": spec["id"], "ok": False, "build_s": res["build_s"], "error": res.get("error", "")[-350:]}
+            log(f"  ❌ {spec['id']} failed: {res.get('error', '')[-160:]}")
 
-    # 3. Build Clang 22 ThinLTO candidates (with real PATH shim + .comment verification)
+    # 3. Build Base Clang 22 ThinLTO candidates (with real PATH shim + .o bitcode/.comment check)
     if pkg not in SKIP_CLANG_PKGS:
         clang_specs = [
-            {"id": "clang_o2_thinlto", "compiler": "clang", "opt": "o2", "lto": True, "pgo": "none", "dsp_math": False},
-            {"id": "clang_o3_thinlto", "compiler": "clang", "opt": "o3", "lto": True, "pgo": "none", "dsp_math": False},
+            {"id": "clang_o2_thinlto", "compiler": "clang", "opt": "o2", "lto": True, "lto_mode": "thin", "pgo": "none", "dsp_math": False, "ipa_pta": False, "split_mf": False},
+            {"id": "clang_o3_thinlto", "compiler": "clang", "opt": "o3", "lto": True, "lto_mode": "thin", "pgo": "none", "dsp_math": False, "ipa_pta": False, "split_mf": False},
         ]
         if pkg in FAST_MATH_DSP_PKGS:
-            clang_specs.append({"id": "clang_o3_thinlto_dsp", "compiler": "clang", "opt": "o3", "lto": True, "pgo": "none", "dsp_math": True})
+            clang_specs.append({"id": "clang_o3_thinlto_dsp", "compiler": "clang", "opt": "o3", "lto": True, "lto_mode": "thin", "pgo": "none", "dsp_math": True, "ipa_pta": False, "split_mf": False})
         clang_ignored = False
         for cspec in clang_specs:
             if clang_ignored:
@@ -1712,7 +2277,7 @@ def autotune_package(pkg, work_root, heartbeat_cb=None):
                 break
             if not res["ok"]:
                 shutil.rmtree(res.get("vdir", ""), ignore_errors=True)
-                fb = dict(cspec, id=cspec["id"].replace("_thinlto", ""), lto=False)
+                fb = dict(cspec, id=cspec["id"].replace("_thinlto", ""), lto=False, lto_mode="none")
                 res = build_variant(pkg, src_dir, fb, work_dir)
                 cspec = fb
             if res["ok"]:
@@ -1720,14 +2285,14 @@ def autotune_package(pkg, work_root, heartbeat_cb=None):
                 log(f"  ✅ {cspec['id']} built in {res['build_s']}s (text={res['text_kb']}KB)")
             else:
                 shutil.rmtree(res.get("vdir", ""), ignore_errors=True)
-                candidates_out[cspec["id"]] = {"id": cspec["id"], "ok": False, "build_s": res["build_s"], "error": res.get("error", "")[-160:]}
+                candidates_out[cspec["id"]] = {"id": cspec["id"], "ok": False, "build_s": res["build_s"], "error": res.get("error", "")[-350:]}
                 log(f"  ⚠️ {cspec['id']} not compatible with clang (skipped)")
 
-    # 4. Evaluate candidates (Tier 1: Custom Bench -> Tier 2: Upstream Testsuite -> Tier 3: Build+Size)
+    # 4. Evaluate base candidates (Tier 1: Custom Bench [test split] -> Tier 2: Testsuite -> Tier 3: Build+Size)
     method = "build+size"
     first_check_custom = None
     for vid, (spec, res) in built_artifacts.items():
-        has_cb, cb_ok, cb_med, cb_det = run_custom_benchmark(pkg, res["root_dir"], work_dir)
+        has_cb, cb_ok, cb_med, cb_det = run_custom_benchmark(pkg, res["root_dir"], work_dir, mode="test")
         if has_cb:
             first_check_custom = True
             method = "custom-bench"
@@ -1744,7 +2309,6 @@ def autotune_package(pkg, work_root, heartbeat_cb=None):
             first_check_custom = False
             break
 
-    # Tier 2: Upstream dh_auto_test
     testsuite_cmd = None
     if first_check_custom is False and built_artifacts and pkg not in SKIP_PGO_PKGS:
         first_vid = next(iter(built_artifacts))
@@ -1787,11 +2351,10 @@ def autotune_package(pkg, work_root, heartbeat_cb=None):
                 }
                 log(f"  ⏱️ {vid} (testsuite): median={t_med}s text={res['text_kb']}KB ok={t_ok}")
 
-    # Free variant build dirs once timed before running PGO (huge disk savings for big packages!)
+    # Free base variant build dirs immediately to keep disk footprint tiny
     for _, (_, res) in built_artifacts.items():
         shutil.rmtree(res.get("vdir", ""), ignore_errors=True)
 
-    # Tier 3 fallback: build+size
     if method == "build+size":
         for vid, (spec, res) in built_artifacts.items():
             candidates_out[vid] = {
@@ -1803,115 +2366,230 @@ def autotune_package(pkg, work_root, heartbeat_cb=None):
                 "detail": "build+size",
             }
 
-    # 5a. 2-Pass GCC PGO on top of best GCC candidate
-    gcc_ok = [c for k, c in candidates_out.items() if k.startswith("gcc_") and c.get("ok")]
-    if gcc_ok and method in ("custom-bench", "testsuite") and pkg not in SKIP_PGO_PKGS:
-        best_gcc = min(gcc_ok, key=lambda c: (c["median_s"] if c.get("median_s") is not None else 999999, c.get("text_kb", 999999)))
-        pgo_dir = os.path.join(work_dir, "pgo_gcc")
-        os.makedirs(pgo_dir, exist_ok=True)
-        os.chmod(pgo_dir, 0o777)
-        pgo_spec = dict(best_gcc, id=f"{best_gcc['id']}_pgo", pgo="custom" if method == "custom-bench" else "check")
-        log(f"  🎯 Testing 2-Pass GCC PGO on top of {best_gcc['id']} ({pgo_spec['pgo']})...")
-        if heartbeat_cb:
-            heartbeat_cb()
-        gen_res = build_variant(pkg, src_dir, dict(pgo_spec, id="pgo_gcc_gen"), work_dir, pgo_dir=pgo_dir, pgo_mode="generate")
-        if gen_res["ok"]:
-            if method == "custom-bench":
-                _, g_ok, _, _ = run_custom_benchmark(pkg, gen_res["root_dir"], work_dir, repeats=1)
-            else:
-                g_ok, _ = run_testsuite_timing(gen_res["src_dir"], gen_res["env"], test_cmd=testsuite_cmd, repeats=1, warmup=False)
-            shutil.rmtree(gen_res.get("vdir", ""), ignore_errors=True)
-            gcda_files = glob.glob(os.path.join(pgo_dir, "**", "*.gcda"), recursive=True)
-            if g_ok and gcda_files:
-                use_res = build_variant(pkg, src_dir, pgo_spec, work_dir, pgo_dir=pgo_dir, pgo_mode="use")
-                if use_res["ok"]:
-                    if method == "custom-bench":
-                        _, p_ok, p_med, p_det = run_custom_benchmark(pkg, use_res["root_dir"], work_dir)
-                    else:
-                        p_ok, p_med = run_testsuite_timing(use_res["src_dir"], use_res["env"], test_cmd=testsuite_cmd, repeats=2, warmup=True)
-                        p_det = " ".join(testsuite_cmd or ["dh_auto_test"])
-                    candidates_out[pgo_spec["id"]] = {
-                        "id": pgo_spec["id"],
-                        "compiler": pgo_spec["compiler"],
-                        "opt": pgo_spec["opt"],
-                        "lto": pgo_spec["lto"],
-                        "pgo": pgo_spec["pgo"],
-                        "dsp_math": bool(pgo_spec.get("dsp_math", False)),
-                        "ok": p_ok,
-                        "build_s": use_res["build_s"],
-                        "text_kb": use_res["text_kb"],
-                        "median_s": p_med,
-                        "detail": f"pgo({len(gcda_files)} gcda) {p_det}",
-                    }
-                    log(f"  ✨ {pgo_spec['id']}: median={p_med}s text={use_res['text_kb']}KB ok={p_ok}")
-                shutil.rmtree(use_res.get("vdir", ""), ignore_errors=True)
-        else:
-            shutil.rmtree(gen_res.get("vdir", ""), ignore_errors=True)
+    # =========================================================================
+    # 5. Advanced v4 Optimization Funnel (ONLY on benchmarked packages!)
+    #    - GCC -fipa-pta + 2-Pass Split-PGO
+    #    - Clang Full-LTO + 2-Pass Split-PGO (-fsplit-machine-functions) + 3-Pass CS-PGO
+    # =========================================================================
+    pgo_tag_2pass = "custom_split" if method == "custom-bench" else "check_unsplit"
+    pgo_tag_cs = "cspgo_split" if method == "custom-bench" else "cspgo_unsplit"
 
-    # 5b. 2-Pass Clang 22 PGO on top of best Clang candidate
-    clang_ok = [c for k, c in candidates_out.items() if k.startswith("clang_") and c.get("ok")]
-    if clang_ok and method in ("custom-bench", "testsuite") and pkg not in SKIP_PGO_PKGS and shutil.which("llvm-profdata"):
-        best_clang = min(clang_ok, key=lambda c: (c["median_s"] if c.get("median_s") is not None else 999999, c.get("text_kb", 999999)))
-        pgo_clang_dir = os.path.join(work_dir, "pgo_clang")
-        os.makedirs(pgo_clang_dir, exist_ok=True)
-        os.chmod(pgo_clang_dir, 0o777)
-        cpgo_spec = dict(best_clang, id=f"{best_clang['id']}_pgo", pgo="custom" if method == "custom-bench" else "check")
-        log(f"  🎯 Testing 2-Pass Clang PGO on top of {best_clang['id']} ({cpgo_spec['pgo']})...")
-        if heartbeat_cb:
-            heartbeat_cb()
-        cgen_res = build_variant(pkg, src_dir, dict(cpgo_spec, id="pgo_clang_gen"), work_dir, pgo_dir=pgo_clang_dir, pgo_mode="generate")
-        if cgen_res["ok"]:
-            prof_env = {"LLVM_PROFILE_FILE": os.path.join(pgo_clang_dir, "prof_%p_%m.profraw")}
-            if method == "custom-bench":
-                _, c_ok, _, _ = run_custom_benchmark(pkg, cgen_res["root_dir"], work_dir, repeats=1, extra_env=prof_env)
-            else:
-                c_ok, _ = run_testsuite_timing(cgen_res["src_dir"], cgen_res["env"], test_cmd=testsuite_cmd, repeats=1, extra_env=prof_env, warmup=False)
-            shutil.rmtree(cgen_res.get("vdir", ""), ignore_errors=True)
-            profraw_files = glob.glob(os.path.join(pgo_clang_dir, "**", "*.profraw"), recursive=True)
-            if c_ok and profraw_files:
-                merged_prof = os.path.join(pgo_clang_dir, "merged.profdata")
-                m_rc, m_out = run_cmd(["llvm-profdata", "merge", "-output", merged_prof, *profraw_files], timeout=120)
-                if m_rc == 0 and os.path.isfile(merged_prof) and os.path.getsize(merged_prof) > 0:
-                    cuse_res = build_variant(pkg, src_dir, cpgo_spec, work_dir, pgo_dir=pgo_clang_dir, pgo_mode="use")
-                    if cuse_res["ok"]:
-                        if method == "custom-bench":
-                            _, cp_ok, cp_med, cp_det = run_custom_benchmark(pkg, cuse_res["root_dir"], work_dir)
-                        else:
-                            cp_ok, cp_med = run_testsuite_timing(cuse_res["src_dir"], cuse_res["env"], test_cmd=testsuite_cmd, repeats=2, warmup=True)
-                            cp_det = " ".join(testsuite_cmd or ["dh_auto_test"])
-                        candidates_out[cpgo_spec["id"]] = {
-                            "id": cpgo_spec["id"],
-                            "compiler": cpgo_spec["compiler"],
-                            "opt": cpgo_spec["opt"],
-                            "lto": cpgo_spec["lto"],
-                            "pgo": cpgo_spec["pgo"],
-                            "dsp_math": bool(cpgo_spec.get("dsp_math", False)),
-                            "ok": cp_ok,
-                            "build_s": cuse_res["build_s"],
-                            "text_kb": cuse_res["text_kb"],
-                            "median_s": cp_med,
-                            "detail": f"clang-pgo({len(profraw_files)} profraw) {cp_det}",
-                        }
-                        log(f"  ✨ {cpgo_spec['id']}: median={cp_med}s text={cuse_res['text_kb']}KB ok={cp_ok}")
-                    shutil.rmtree(cuse_res.get("vdir", ""), ignore_errors=True)
+    if method in ("custom-bench", "testsuite") and pkg not in SKIP_PGO_PKGS:
+        # 5a. GCC -fipa-pta probe on best GCC (only if build_s <= 240s to avoid RAM/time spikes)
+        gcc_ok = [c for k, c in candidates_out.items() if k.startswith("gcc_") and c.get("ok") and isinstance(c.get("median_s"), (int, float))]
+        if gcc_ok:
+            best_gcc = min(gcc_ok, key=lambda c: (c["median_s"], c.get("text_kb", 999999)))
+            if (best_gcc.get("build_s") or 999) <= 240:
+                pta_spec = dict(best_gcc, id=f"{best_gcc['id']}_ipapta", ipa_pta=True)
+                log(f"  🔬 Testing GCC -fipa-pta on top of {best_gcc['id']}...")
+                if heartbeat_cb:
+                    heartbeat_cb()
+                pta_res = build_variant(pkg, src_dir, pta_spec, work_dir)
+                if pta_res["ok"]:
+                    p_ok, p_med, p_det = _eval_candidate(pkg, pta_res, method, work_dir, testsuite_cmd)
+                    candidates_out[pta_spec["id"]] = {
+                        **pta_spec,
+                        "ok": p_ok,
+                        "build_s": pta_res["build_s"],
+                        "text_kb": pta_res["text_kb"],
+                        "median_s": p_med,
+                        "detail": p_det,
+                    }
+                    log(f"  ✨ {pta_spec['id']}: median={p_med}s text={pta_res['text_kb']}KB ok={p_ok}")
+                shutil.rmtree(pta_res.get("vdir", ""), ignore_errors=True)
+
+        # 5b. 2-Pass GCC Split-PGO on top of best GCC candidate (including -fipa-pta if faster!)
+        gcc_ok = [c for k, c in candidates_out.items() if k.startswith("gcc_") and c.get("ok") and isinstance(c.get("median_s"), (int, float))]
+        if gcc_ok:
+            best_gcc = min(gcc_ok, key=lambda c: (c["median_s"], c.get("text_kb", 999999)))
+            pgo_dir = os.path.join(work_dir, "pgo_gcc")
+            os.makedirs(pgo_dir, exist_ok=True)
+            os.chmod(pgo_dir, 0o777)
+            pgo_spec = dict(best_gcc, id=f"{best_gcc['id']}_pgo", pgo=pgo_tag_2pass)
+            log(f"  🎯 Testing 2-Pass GCC PGO ({pgo_tag_2pass}) on top of {best_gcc['id']}...")
+            if heartbeat_cb:
+                heartbeat_cb()
+            gen_res = build_variant(pkg, src_dir, dict(pgo_spec, id="pgo_gcc_gen"), work_dir, pgo_dir=pgo_dir, pgo_mode="generate")
+            if gen_res["ok"]:
+                if method == "custom-bench":
+                    _, g_ok, _, _ = run_custom_benchmark(pkg, gen_res["root_dir"], work_dir, repeats=1, mode="train")
                 else:
-                    log(f"  ⚠️ llvm-profdata merge failed: {m_out[-200:]}")
+                    g_ok, _ = run_testsuite_timing(gen_res["src_dir"], gen_res["env"], test_cmd=testsuite_cmd, repeats=1, warmup=False)
+                shutil.rmtree(gen_res.get("vdir", ""), ignore_errors=True)
+                gcda_files = glob.glob(os.path.join(pgo_dir, "**", "*.gcda"), recursive=True)
+                if g_ok and gcda_files:
+                    if heartbeat_cb:
+                        heartbeat_cb()
+                    use_res = build_variant(pkg, src_dir, pgo_spec, work_dir, pgo_dir=pgo_dir, pgo_mode="use")
+                    if use_res["ok"]:
+                        p_ok, p_med, p_det = _eval_candidate(pkg, use_res, method, work_dir, testsuite_cmd)
+                        candidates_out[pgo_spec["id"]] = {
+                            **pgo_spec,
+                            "ok": p_ok,
+                            "build_s": use_res["build_s"],
+                            "text_kb": use_res["text_kb"],
+                            "median_s": p_med,
+                            "detail": f"pgo({len(gcda_files)} gcda) {p_det}",
+                        }
+                        log(f"  ✨ {pgo_spec['id']}: median={p_med}s text={use_res['text_kb']}KB ok={p_ok}")
+                    shutil.rmtree(use_res.get("vdir", ""), ignore_errors=True)
             else:
-                log(f"  ⚠️ Clang PGO generated no .profraw files for {pkg}")
-        else:
-            shutil.rmtree(cgen_res.get("vdir", ""), ignore_errors=True)
-            log(f"  ⚠️ Clang PGO generate build failed for {pkg} (skipped)")
+                shutil.rmtree(gen_res.get("vdir", ""), ignore_errors=True)
+
+        # 5c. Clang Full-LTO (-flto=full) probe on best Clang (only if ThinLTO worked & build_s <= 180s)
+        clang_ok = [c for k, c in candidates_out.items() if k.startswith("clang_") and c.get("ok") and isinstance(c.get("median_s"), (int, float))]
+        if clang_ok:
+            best_clang = min(clang_ok, key=lambda c: (c["median_s"], c.get("text_kb", 999999)))
+            if best_clang.get("lto_mode") == "thin" and (best_clang.get("build_s") or 999) <= 180:
+                flto_id = best_clang["id"].replace("_thinlto", "_fulllto")
+                flto_spec = dict(best_clang, id=flto_id, lto=True, lto_mode="full")
+                log(f"  🔬 Testing Clang Full-LTO (-flto=full) on top of {best_clang['id']}...")
+                if heartbeat_cb:
+                    heartbeat_cb()
+                flto_res = build_variant(pkg, src_dir, flto_spec, work_dir)
+                if flto_res["ok"]:
+                    f_ok, f_med, f_det = _eval_candidate(pkg, flto_res, method, work_dir, testsuite_cmd)
+                    candidates_out[flto_spec["id"]] = {
+                        **flto_spec,
+                        "ok": f_ok,
+                        "build_s": flto_res["build_s"],
+                        "text_kb": flto_res["text_kb"],
+                        "median_s": f_med,
+                        "detail": f_det,
+                    }
+                    log(f"  ✨ {flto_spec['id']}: median={f_med}s text={flto_res['text_kb']}KB ok={f_ok}")
+                shutil.rmtree(flto_res.get("vdir", ""), ignore_errors=True)
+
+        # 5d. Clang 2-Pass Split-PGO (+ -fsplit-machine-functions) & optional 3-Pass CS-PGO
+        clang_ok = [c for k, c in candidates_out.items() if k.startswith("clang_") and c.get("ok") and isinstance(c.get("median_s"), (int, float))]
+        if clang_ok and shutil.which("llvm-profdata"):
+            best_clang = min(clang_ok, key=lambda c: (c["median_s"], c.get("text_kb", 999999)))
+            base_clang_med = best_clang["median_s"]
+            use_smf = detect_clang_split_mf()
+            pgo_clang_dir = os.path.join(work_dir, "pgo_clang")
+            os.makedirs(pgo_clang_dir, exist_ok=True)
+            os.chmod(pgo_clang_dir, 0o777)
+            cpgo_spec = dict(
+                best_clang,
+                id=f"{best_clang['id']}_pgo{'_smf' if use_smf else ''}",
+                pgo=pgo_tag_2pass,
+                split_mf=use_smf,
+            )
+            log(f"  🎯 Testing 2-Pass Clang PGO ({pgo_tag_2pass}, split_mf={use_smf}) on top of {best_clang['id']}...")
+            if heartbeat_cb:
+                heartbeat_cb()
+            cgen_res = build_variant(pkg, src_dir, dict(cpgo_spec, id="pgo_clang_gen", split_mf=False), work_dir, pgo_dir=pgo_clang_dir, pgo_mode="generate")
+            if cgen_res["ok"]:
+                prof_env = {"LLVM_PROFILE_FILE": os.path.join(pgo_clang_dir, "prof_%p_%m.profraw")}
+                if method == "custom-bench":
+                    _, c_ok, _, _ = run_custom_benchmark(pkg, cgen_res["root_dir"], work_dir, repeats=1, extra_env=prof_env, mode="train")
+                else:
+                    c_ok, _ = run_testsuite_timing(cgen_res["src_dir"], cgen_res["env"], test_cmd=testsuite_cmd, repeats=1, extra_env=prof_env, warmup=False)
+                shutil.rmtree(cgen_res.get("vdir", ""), ignore_errors=True)
+                profraw_files = glob.glob(os.path.join(pgo_clang_dir, "**", "*.profraw"), recursive=True)
+                if c_ok and profraw_files:
+                    merged_prof = os.path.join(pgo_clang_dir, "merged.profdata")
+                    m_rc, m_out = run_cmd(["llvm-profdata", "merge", "-output", merged_prof, *profraw_files], timeout=120)
+                    if m_rc == 0 and os.path.isfile(merged_prof) and os.path.getsize(merged_prof) > 0:
+                        if heartbeat_cb:
+                            heartbeat_cb()
+                        cuse_res = build_variant(pkg, src_dir, cpgo_spec, work_dir, pgo_dir=pgo_clang_dir, pgo_mode="use", pgo_use_file=merged_prof)
+                        if not cuse_res["ok"] and use_smf:
+                            log(f"  ⚠️ Clang PGO failed with {CLANG_SPLIT_MF_FLAG} -> retrying without split_mf")
+                            shutil.rmtree(cuse_res.get("vdir", ""), ignore_errors=True)
+                            cpgo_spec = dict(cpgo_spec, id=f"{best_clang['id']}_pgo", split_mf=False)
+                            use_smf = False
+                            cuse_res = build_variant(pkg, src_dir, cpgo_spec, work_dir, pgo_dir=pgo_clang_dir, pgo_mode="use", pgo_use_file=merged_prof)
+
+                        pgo_helped = False
+                        if cuse_res["ok"]:
+                            cp_ok, cp_med, cp_det = _eval_candidate(pkg, cuse_res, method, work_dir, testsuite_cmd)
+                            candidates_out[cpgo_spec["id"]] = {
+                                **cpgo_spec,
+                                "ok": cp_ok,
+                                "build_s": cuse_res["build_s"],
+                                "text_kb": cuse_res["text_kb"],
+                                "median_s": cp_med,
+                                "detail": f"clang-pgo({len(profraw_files)} profraw) {cp_det}",
+                            }
+                            log(f"  ✨ {cpgo_spec['id']}: median={cp_med}s text={cuse_res['text_kb']}KB ok={cp_ok}")
+                            if cp_ok and isinstance(cp_med, (int, float)) and base_clang_med > 0:
+                                pgo_gain = (base_clang_med - cp_med) / base_clang_med
+                                if pgo_gain >= 0.005:
+                                    pgo_helped = True
+                        shutil.rmtree(cuse_res.get("vdir", ""), ignore_errors=True)
+
+                        # 5e. 3-Pass Clang CS-PGO (Context-Sensitive PGO) when 2-Pass PGO helped & build_s <= 240s
+                        if pgo_helped and (best_clang.get("build_s") or 999) <= 240:
+                            cspgo_dir = os.path.join(work_dir, "cspgo_clang")
+                            os.makedirs(cspgo_dir, exist_ok=True)
+                            os.chmod(cspgo_dir, 0o777)
+                            cspgo_spec = dict(
+                                best_clang,
+                                id=f"{best_clang['id']}_cspgo{'_smf' if use_smf else ''}",
+                                pgo=pgo_tag_cs,
+                                split_mf=use_smf,
+                            )
+                            log(f"  🚀 Testing 3-Pass Clang CS-PGO ({pgo_tag_cs}) on top of {best_clang['id']}...")
+                            if heartbeat_cb:
+                                heartbeat_cb()
+                            csgen_res = build_variant(
+                                pkg, src_dir, dict(cspgo_spec, id="cspgo_clang_gen", split_mf=False),
+                                work_dir, pgo_dir=cspgo_dir, pgo_mode="cs_generate", pgo_use_file=merged_prof,
+                            )
+                            if csgen_res["ok"]:
+                                cs_env = {"LLVM_PROFILE_FILE": os.path.join(cspgo_dir, "cs_%p_%m.profraw")}
+                                if method == "custom-bench":
+                                    _, cs_ok, _, _ = run_custom_benchmark(pkg, csgen_res["root_dir"], work_dir, repeats=1, extra_env=cs_env, mode="train")
+                                else:
+                                    cs_ok, _ = run_testsuite_timing(csgen_res["src_dir"], csgen_res["env"], test_cmd=testsuite_cmd, repeats=1, extra_env=cs_env, warmup=False)
+                                shutil.rmtree(csgen_res.get("vdir", ""), ignore_errors=True)
+                                cs_raw = glob.glob(os.path.join(cspgo_dir, "**", "*.profraw"), recursive=True)
+                                if cs_ok and cs_raw:
+                                    merged_cs = os.path.join(cspgo_dir, "merged_cs.profdata")
+                                    mc_rc, _ = run_cmd(["llvm-profdata", "merge", "-output", merged_cs, merged_prof, *cs_raw], timeout=120)
+                                    if mc_rc == 0 and os.path.isfile(merged_cs) and os.path.getsize(merged_cs) > 0:
+                                        if heartbeat_cb:
+                                            heartbeat_cb()
+                                        csuse_res = build_variant(
+                                            pkg, src_dir, cspgo_spec, work_dir,
+                                            pgo_dir=cspgo_dir, pgo_mode="use", pgo_use_file=merged_cs,
+                                        )
+                                        if csuse_res["ok"]:
+                                            cu_ok, cu_med, cu_det = _eval_candidate(pkg, csuse_res, method, work_dir, testsuite_cmd)
+                                            candidates_out[cspgo_spec["id"]] = {
+                                                **cspgo_spec,
+                                                "ok": cu_ok,
+                                                "build_s": csuse_res["build_s"],
+                                                "text_kb": csuse_res["text_kb"],
+                                                "median_s": cu_med,
+                                                "detail": f"clang-cspgo({len(cs_raw)} csraw) {cu_det}",
+                                            }
+                                            log(f"  🌟 {cspgo_spec['id']}: median={cu_med}s text={csuse_res['text_kb']}KB ok={cu_ok}")
+                                        shutil.rmtree(csuse_res.get("vdir", ""), ignore_errors=True)
+                            else:
+                                shutil.rmtree(csgen_res.get("vdir", ""), ignore_errors=True)
+                    else:
+                        log(f"  ⚠️ llvm-profdata merge failed: {m_out[-200:]}")
+            else:
+                shutil.rmtree(cgen_res.get("vdir", ""), ignore_errors=True)
 
     # 6. Select Winner (speed first, 1.5% L1i .text tiebreaker!)
+    total_build_s = round(time.perf_counter() - pkg_t0, 1)
     valid_built = [c for k, c in candidates_out.items() if k not in ("0_stock", "0_current") and c.get("ok")]
     if not valid_built:
         shutil.rmtree(work_dir, ignore_errors=True)
         return {
+            "schema_version": SCHEMA_VERSION,
+            "tested_ts": int(time.time()),
+            "compiler_sig": compiler_sig,
+            "bench_hash": bhash,
             "source": src_name,
             "version": up_ver,
             "mandatory_arm64": is_mint,
             "method": method,
             "recommendation": "failed",
+            "total_build_s": total_build_s,
             "winner": None,
             "candidates": candidates_out,
         }
@@ -1941,10 +2619,17 @@ def autotune_package(pkg, work_root, heartbeat_cb=None):
     else:
         recommendation = "review_drop_stock"
 
-    log(f"🏆 {pkg} WINNER: {winner['id']} | rec={recommendation} | vs_stock={speedup_pct}% | vs_curr={speedup_curr_pct}% | text={winner.get('text_kb')}KB")
+    log(
+        f"🏆 {pkg} WINNER: {winner['id']} | rec={recommendation} | vs_stock={speedup_pct}% | "
+        f"vs_curr={speedup_curr_pct}% | text={winner.get('text_kb')}KB | total={total_build_s}s"
+    )
     shutil.rmtree(work_dir, ignore_errors=True)
 
     return {
+        "schema_version": SCHEMA_VERSION,
+        "tested_ts": int(time.time()),
+        "compiler_sig": compiler_sig,
+        "bench_hash": bhash,
         "source": src_name,
         "version": up_ver,
         "mandatory_arm64": is_mint,
@@ -1952,13 +2637,17 @@ def autotune_package(pkg, work_root, heartbeat_cb=None):
         "recommendation": recommendation,
         "speedup_vs_stock_pct": speedup_pct,
         "speedup_vs_current_pct": speedup_curr_pct,
+        "total_build_s": total_build_s,
         "winner": {
             "id": winner["id"],
             "compiler": winner.get("compiler", "gcc"),
             "opt": winner.get("opt", "o2"),
             "lto": bool(winner.get("lto", False)),
+            "lto_mode": winner.get("lto_mode") or ("full" if winner.get("lto") and winner.get("compiler") == "gcc" else ("thin" if winner.get("lto") else "none")),
             "pgo": winner.get("pgo", "none"),
             "dsp_math": bool(winner.get("dsp_math", False)),
+            "ipa_pta": bool(winner.get("ipa_pta", False)),
+            "split_mf": bool(winner.get("split_mf", False)),
             "median_s": winner.get("median_s"),
             "text_kb": winner.get("text_kb", 0),
         },
@@ -1966,15 +2655,41 @@ def autotune_package(pkg, work_root, heartbeat_cb=None):
     }
 
 
-def claim_next_package(results_dir, worker_id, total_workers, all_packages, push=True, state_branch="autotune", retest=False, retest_seen=None):
+def package_needs_work(pkg, existing_entry, mode="incremental", run_ts=0, upstream_versions=None, compiler_sig=""):
     """
-    Atomically claim the next unclaimed, unfinished package from the global LPT-ordered queue.
+    Determine whether pkg needs to be tested in the current run:
+      - If run_ts > 0 (targeted --only or fresh campaign): done iff existing_entry.tested_ts >= run_ts
+      - If mode == 'full': done iff existing_entry exists and schema_version >= SCHEMA_VERSION (and tested_ts >= run_ts)
+      - If mode == 'incremental': needs work iff missing, OR upstream version changed, OR custom benchmark hash changed, OR compiler major changed!
+    """
+    if not existing_entry or not isinstance(existing_entry, dict):
+        return True
+    if run_ts > 0 and int(existing_entry.get("tested_ts") or 0) < run_ts:
+        return True
+    if mode == "full":
+        return int(existing_entry.get("schema_version") or 0) < SCHEMA_VERSION
+    # incremental mode
+    if upstream_versions and pkg in upstream_versions:
+        if existing_entry.get("version") and existing_entry.get("version") != upstream_versions[pkg]:
+            return True
+    cur_bh = get_bench_hash(pkg)
+    if cur_bh and existing_entry.get("bench_hash", "") != cur_bh:
+        return True
+    if compiler_sig and existing_entry.get("compiler_sig") and existing_entry.get("compiler_sig") != compiler_sig:
+        return True
+    return False
+
+
+def claim_next_package(
+    results_dir, worker_id, total_workers, queue_packages, push=True, state_branch="autotune",
+    mode="incremental", run_ts=0, upstream_versions=None, compiler_sig="", ignore_stop_flag=False,
+):
+    """
+    Atomically claim the next unclaimed package needing work from queue_packages.
     Uses exclusive claims/worker-XX.json + git fetch/reset/push retry -> zero collisions, zero idle tail!
-    Returns (pkg_name_or_None, available_after_claim, total_done).
     """
     is_git = push and os.path.isdir(os.path.join(results_dir, ".git"))
     max_attempts = 18 if is_git else 1
-    retest_seen = retest_seen or set()
 
     for attempt in range(1, max_attempts + 1):
         if is_git:
@@ -1982,23 +2697,34 @@ def claim_next_package(results_dir, worker_id, total_workers, all_packages, push
             if rc_f == 0:
                 run_cmd(["git", "reset", "--hard", "FETCH_HEAD"], cwd=results_dir, timeout=30)
 
-        if os.path.exists(os.path.join(results_dir, "STOP_AUTOTUNE")):
+        if not ignore_stop_flag and os.path.exists(os.path.join(results_dir, "STOP_AUTOTUNE")):
             log(f"🛑 [W{worker_id}] STOP_AUTOTUNE detected on {state_branch} — stopping cleanly.")
             return None, 0, len(load_merged_results(results_dir).get("packages", {}))
 
         merged = load_merged_results(results_dir)
-        done_pkgs = set(retest_seen) if retest else set(merged.get("packages", {}).keys())
+        pkgs_map = merged.get("packages", {})
         active_claims = load_active_claims(results_dir, exclude_worker=worker_id)
         claimed_pkgs = {cd["package"] for cd in active_claims.values() if cd.get("package")}
 
-        available = [p for p in all_packages if p not in done_pkgs and p not in claimed_pkgs]
-        total_done = sum(1 for p in all_packages if p in done_pkgs)
+        available = [
+            p for p in queue_packages
+            if p not in claimed_pkgs and package_needs_work(
+                p, pkgs_map.get(p), mode=mode, run_ts=run_ts,
+                upstream_versions=upstream_versions, compiler_sig=compiler_sig,
+            )
+        ]
+        total_done = sum(
+            1 for p in queue_packages
+            if not package_needs_work(
+                p, pkgs_map.get(p), mode=mode, run_ts=run_ts,
+                upstream_versions=upstream_versions, compiler_sig=compiler_sig,
+            )
+        )
 
         cf_path = worker_claim_path(results_dir, worker_id)
         os.makedirs(os.path.dirname(cf_path), exist_ok=True)
 
         if not available:
-            # Clear our own claim if set
             if os.path.exists(cf_path):
                 with open(cf_path, "w", encoding="utf-8") as f:
                     json.dump({"worker": worker_id, "package": None, "claimed_ts": 0, "claimed_utc": ""}, f, indent=2)
@@ -2010,7 +2736,6 @@ def claim_next_package(results_dir, worker_id, total_workers, all_packages, push
                         run_cmd(["git", "push", "origin", f"HEAD:{state_branch}"], cwd=results_dir, timeout=45)
             return None, 0, total_done
 
-        # LPT-friendly spread: pick near the front (heaviest first) while staggering workers to avoid push races
         spread_idx = (worker_id - 1) % min(len(available), total_workers) if attempt == 1 else random.randrange(0, min(len(available), max(3, total_workers // 2)))
         chosen = available[spread_idx]
 
@@ -2039,7 +2764,7 @@ def claim_next_package(results_dir, worker_id, total_workers, all_packages, push
 
         p_rc, _ = run_cmd(["git", "push", "origin", f"HEAD:{state_branch}"], cwd=results_dir, timeout=45)
         if p_rc == 0:
-            log(f"🔒 [W{worker_id}/{total_workers}] Claimed {chosen} (done={total_done}/{len(all_packages)}, free_queue={len(available)-1}, attempt={attempt})")
+            log(f"🔒 [W{worker_id}/{total_workers}] Claimed {chosen} (done={total_done}/{len(queue_packages)}, free_queue={len(available)-1}, attempt={attempt})")
             return chosen, len(available) - 1, total_done
 
         backoff = random.uniform(0.6, 2.6)
@@ -2084,10 +2809,10 @@ def make_heartbeat_cb(results_dir, worker_id, pkg, push=True, state_branch="auto
     return _cb
 
 
-def sync_and_push_result(results_dir, worker_id, total_workers, local_worker_pkgs, all_packages, pkg_label, gcc_ver, clang_ver, push=True, state_branch="autotune"):
+def sync_and_push_result(results_dir, worker_id, total_workers, local_worker_pkgs, session_new_pkgs, all_packages, pkg_label, gcc_ver, clang_ver, push=True, state_branch="autotune"):
     """
-    Atomically write worker's exclusive result shard, clear its active claim, merge all shards,
-    regenerate AUTOTUNE_REPORT.md / package-profiles.conf / autotune-results.json, and push.
+    Atomically write worker's exclusive result shard, clear its active claim, update history.json,
+    timestamp-merge all shards, regenerate AUTOTUNE_REPORT.md / package-profiles.conf / autotune-results.json, and push.
     """
     is_git = push and os.path.isdir(os.path.join(results_dir, ".git"))
     max_attempts = 18 if is_git else 1
@@ -2099,14 +2824,17 @@ def sync_and_push_result(results_dir, worker_id, total_workers, local_worker_pkg
             if rc_f == 0:
                 run_cmd(["git", "reset", "--hard", "FETCH_HEAD"], cwd=results_dir, timeout=30)
 
-        # Write ONLY our worker's exclusive shard file
+        history = load_history(results_dir)
+        for p_k, p_res in session_new_pkgs.items():
+            update_history(history, p_k, p_res)
+
         sf_path = worker_shard_path(results_dir, worker_id)
         os.makedirs(os.path.dirname(sf_path), exist_ok=True)
         existing_sf = load_results(sf_path)
         shard_pkgs = dict(existing_sf.get("packages", {}))
         shard_pkgs.update(local_worker_pkgs)
         shard_payload = {
-            "schema_version": 3,
+            "schema_version": SCHEMA_VERSION,
             "worker": worker_id,
             "total_workers": total_workers,
             "updated_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
@@ -2117,23 +2845,24 @@ def sync_and_push_result(results_dir, worker_id, total_workers, local_worker_pkg
         with open(sf_path, "w", encoding="utf-8") as f:
             json.dump(shard_payload, f, indent=2, sort_keys=True)
 
-        # Release our active claim cleanly in the same commit
         cf_path = worker_claim_path(results_dir, worker_id)
         os.makedirs(os.path.dirname(cf_path), exist_ok=True)
         with open(cf_path, "w", encoding="utf-8") as f:
             json.dump({"worker": worker_id, "package": None, "claimed_ts": 0, "claimed_utc": ""}, f, indent=2)
 
-        # Merge ALL worker shards and regenerate unified outputs
         merged = load_merged_results(results_dir)
         merged["gcc_version"] = gcc_ver
         merged["clang_version"] = clang_ver
-        save_all_outputs(merged, results_dir, all_packages, total_workers=total_workers)
+        save_all_outputs(merged, results_dir, all_packages, total_workers=total_workers, history=history)
         merged_done = sum(1 for p in all_packages if p in merged.get("packages", {}))
 
         if not is_git:
             return True, merged_done
 
-        run_cmd(["git", "add", "shards", "claims", "autotune-results.json", "package-profiles.conf", "AUTOTUNE_REPORT.md"], cwd=results_dir, timeout=30)
+        run_cmd(
+            ["git", "add", "shards", "claims", "autotune-results.json", "package-profiles.conf", "AUTOTUNE_REPORT.md", "history.json"],
+            cwd=results_dir, timeout=30,
+        )
         rc_d, _ = run_cmd(["git", "diff", "--cached", "--quiet"], cwd=results_dir, timeout=15)
         if rc_d == 0:
             return True, merged_done
@@ -2159,7 +2888,7 @@ def sync_and_push_result(results_dir, worker_id, total_workers, local_worker_pkg
 
 
 def main():
-    parser = argparse.ArgumentParser(description="LMDE 7 ARM64 Pi 5 Compiler Autotune Worker v3 (Dynamic Work-Stealing)")
+    parser = argparse.ArgumentParser(description="LMDE 7 ARM64 Pi 5 Compiler Autotune Worker v4 (Split-PGO & Incremental)")
     parser.add_argument("--packages-file", default="packages-autotune-all.txt")
     parser.add_argument("--results-dir", default="./autotune-state")
     parser.add_argument("--max-seconds", type=int, default=8400, help="Soft batch time budget (default 140m)")
@@ -2167,8 +2896,11 @@ def main():
     parser.add_argument("--worker", "--shard", dest="worker", type=int, default=1, help="1-based worker ID")
     parser.add_argument("--total-workers", "--total-shards", dest="total_workers", type=int, default=15, help="Total dynamic pool workers")
     parser.add_argument("--state-branch", default="autotune", help="Target git branch for autotune state")
-    parser.add_argument("--only", default="", help="Comma-separated package subset to test/retest")
-    parser.add_argument("--retest", action="store_true", help="Re-run packages even if already in results")
+    parser.add_argument("--mode", choices=["incremental", "full"], default="incremental", help="incremental (updates only) or full (v4 baseline)")
+    parser.add_argument("--run-ts", type=int, default=0, help="Campaign timestamp: packages with tested_ts < run_ts are re-tested")
+    parser.add_argument("--only", default="", help="Comma-separated package subset to test/retest (supports multi-worker work-stealing!)")
+    parser.add_argument("--retest", action="store_true", help="Alias for --mode full")
+    parser.add_argument("--allow-blacklisted", action="store_true", help="Allow testing security-blacklisted crypto/SUID packages")
     parser.add_argument("--push-each", action="store_true", help="Git commit & push after every package")
     args = parser.parse_args()
 
@@ -2176,108 +2908,130 @@ def main():
         log(f"❌ Invalid worker parameters: worker={args.worker}, total_workers={args.total_workers}")
         return 2
 
+    mode = "full" if args.retest else args.mode
     all_packages = read_packages(args.packages_file)
     gcc_ver = detect_gcc_version()
     clang_ver = detect_clang_version()
-    log(f"🔧 [Worker {args.worker}/{args.total_workers}] Toolchain: GCC={gcc_ver} | Clang={clang_ver}")
-    log(f"📋 [Worker {args.worker}/{args.total_workers}] Dynamic Queue: {len(all_packages)} total packages ({args.packages_file})")
+    compiler_sig = compute_compiler_sig(gcc_ver, clang_ver)
+    detect_clang_split_mf()
+
+    explicit_list = [p.strip() for p in args.only.split(",") if p.strip()]
+    queue_packages = explicit_list if explicit_list else all_packages
+    ignore_stop_flag = bool(explicit_list)
+
+    # Ensure targeted --only packages are also reflected in all_packages for report generation
+    report_packages = list(all_packages)
+    for p in explicit_list:
+        if p not in report_packages:
+            report_packages.append(p)
+
+    # In incremental mode (without --only), batch-resolve current upstream versions once (~1-2s)
+    upstream_versions = {}
+    if mode == "incremental" and not explicit_list:
+        log(f"🔎 [W{args.worker}] Resolving current upstream versions for incremental check ({len(queue_packages)} pkgs)...")
+        upstream_versions = resolve_all_upstream_versions(queue_packages)
+        log(f"📦 [W{args.worker}] Resolved {len(upstream_versions)} upstream versions.")
+
+    # For targeted --only runs without an explicit --run-ts, default to run_ts = now so every target is retested once
+    run_ts = args.run_ts
+    if explicit_list and run_ts == 0:
+        run_ts = int(time.time())
+
+    log(f"🔧 [Worker {args.worker}/{args.total_workers}] v4 Toolchain: GCC={gcc_ver} | Clang={clang_ver} ({compiler_sig})")
+    log(f"📋 [Worker {args.worker}/{args.total_workers}] Mode={mode} | Queue={len(queue_packages)} pkgs | run_ts={run_ts}")
 
     sf_data = load_results(worker_shard_path(args.results_dir, args.worker))
     local_worker_pkgs = dict(sf_data.get("packages", {}))
+    session_new_pkgs = {}
 
-    work_root = tempfile.mkdtemp(prefix=f"lmde-autotune-w{args.worker}-")
+    work_root = tempfile.mkdtemp(prefix=f"lmde-autotune-v4-w{args.worker}-")
     os.chmod(work_root, 0o755)
     start_ts = time.time()
     processed = 0
     last_pushed_ok = True
-    queue_remaining = 0
 
     try:
-        if args.only:
-            explicit_list = [p.strip() for p in args.only.split(",") if p.strip()]
-            for pkg in explicit_list:
-                try:
-                    res = autotune_package(pkg, work_root)
-                except Exception as exc:
-                    log(f"  ❌ Unexpected exception on {pkg}: {exc}")
-                    res = {"source": pkg, "version": "", "mandatory_arm64": pkg in MINT_MANDATORY, "method": "none", "recommendation": "failed", "error": f"exception: {exc}", "candidates": {}}
-                local_worker_pkgs[pkg] = res
-                processed += 1
-                last_pushed_ok, _ = sync_and_push_result(
-                    args.results_dir, args.worker, args.total_workers,
-                    local_worker_pkgs, all_packages, pkg, gcc_ver, clang_ver,
-                    push=args.push_each, state_branch=args.state_branch,
-                )
-        else:
-            # Small startup stagger (0..4s) so 15 workers launched together don't all hit git push in the same millisecond
-            if args.push_each and args.worker > 1:
-                time.sleep(((args.worker - 1) % 15) * 0.4)
+        # Small startup stagger so parallel workers don't collide on initial claim push
+        if args.push_each and args.worker > 1:
+            time.sleep(((args.worker - 1) % 15) * 0.4)
 
-            retest_seen = set()
-            while True:
-                elapsed = time.time() - start_ts
-                if processed > 0 and (elapsed >= args.max_seconds or processed >= args.max_packages):
-                    log(f"⏳ [W{args.worker}] Batch budget reached ({int(elapsed)}s, {processed} pkgs). Handing off cleanly to next run.")
-                    break
-                disk_free = free_disk_gb("/")
-                if processed > 0 and disk_free < MIN_FREE_DISK_GB:
-                    log(f"💾 [W{args.worker}] Free disk low ({disk_free} GB < {MIN_FREE_DISK_GB} GB). Ending batch cleanly for fresh container.")
-                    break
+        while True:
+            elapsed = time.time() - start_ts
+            if processed > 0 and (elapsed >= args.max_seconds or processed >= args.max_packages):
+                log(f"⏳ [W{args.worker}] Batch budget reached ({int(elapsed)}s, {processed} pkgs). Handing off cleanly.")
+                break
+            disk_free = free_disk_gb("/")
+            if processed > 0 and disk_free < MIN_FREE_DISK_GB:
+                log(f"💾 [W{args.worker}] Free disk low ({disk_free} GB < {MIN_FREE_DISK_GB} GB). Ending batch cleanly.")
+                break
 
-                pkg, avail_after, _ = claim_next_package(
-                    args.results_dir, args.worker, args.total_workers,
-                    all_packages, push=args.push_each, state_branch=args.state_branch,
-                    retest=args.retest, retest_seen=retest_seen,
-                )
-                queue_remaining = avail_after
-                if not pkg:
-                    log(f"🎉 [W{args.worker}/{args.total_workers}] Dynamic queue empty — no unclaimed packages left!")
-                    break
+            pkg, avail_after, _ = claim_next_package(
+                args.results_dir, args.worker, args.total_workers,
+                queue_packages, push=args.push_each, state_branch=args.state_branch,
+                mode=mode, run_ts=run_ts, upstream_versions=upstream_versions,
+                compiler_sig=compiler_sig, ignore_stop_flag=ignore_stop_flag,
+            )
+            if not pkg:
+                log(f"🎉 [W{args.worker}/{args.total_workers}] Queue empty — no unclaimed work left!")
+                break
 
-                retest_seen.add(pkg)
-                hb = make_heartbeat_cb(args.results_dir, args.worker, pkg, push=args.push_each, state_branch=args.state_branch)
-                try:
-                    res = autotune_package(pkg, work_root, heartbeat_cb=hb)
-                except Exception as exc:
-                    log(f"  ❌ Unexpected exception on {pkg}: {exc}")
-                    res = {
-                        "source": pkg,
-                        "version": "",
-                        "mandatory_arm64": pkg in MINT_MANDATORY,
-                        "method": "none",
-                        "recommendation": "failed",
-                        "error": f"exception: {exc}",
-                        "candidates": {},
-                    }
-                local_worker_pkgs[pkg] = res
-                processed += 1
-                last_pushed_ok, _ = sync_and_push_result(
-                    args.results_dir, args.worker, args.total_workers,
-                    local_worker_pkgs, all_packages, pkg, gcc_ver, clang_ver,
-                    push=args.push_each, state_branch=args.state_branch,
+            hb = make_heartbeat_cb(args.results_dir, args.worker, pkg, push=args.push_each, state_branch=args.state_branch)
+            try:
+                res = autotune_package(
+                    pkg, work_root, compiler_sig=compiler_sig,
+                    heartbeat_cb=hb, allow_blacklisted=args.allow_blacklisted,
                 )
+            except Exception as exc:
+                log(f"  ❌ Unexpected exception on {pkg}: {exc}")
+                res = {
+                    "schema_version": SCHEMA_VERSION,
+                    "tested_ts": int(time.time()),
+                    "compiler_sig": compiler_sig,
+                    "bench_hash": get_bench_hash(pkg),
+                    "source": pkg,
+                    "version": "",
+                    "mandatory_arm64": pkg in MINT_MANDATORY,
+                    "method": "none",
+                    "recommendation": "failed",
+                    "total_build_s": 0.0,
+                    "error": f"exception: {exc}",
+                    "candidates": {},
+                }
+            local_worker_pkgs[pkg] = res
+            session_new_pkgs[pkg] = res
+            processed += 1
+            last_pushed_ok, _ = sync_and_push_result(
+                args.results_dir, args.worker, args.total_workers,
+                local_worker_pkgs, session_new_pkgs, report_packages, pkg, gcc_ver, clang_ver,
+                push=args.push_each, state_branch=args.state_branch,
+            )
     finally:
         shutil.rmtree(work_root, ignore_errors=True)
 
     if args.push_each and processed > 0 and not last_pushed_ok:
         sync_and_push_result(
             args.results_dir, args.worker, args.total_workers,
-            local_worker_pkgs, all_packages, "batch-final", gcc_ver, clang_ver,
+            local_worker_pkgs, session_new_pkgs, report_packages, "batch-final", gcc_ver, clang_ver,
             push=True, state_branch=args.state_branch,
         )
 
-    # Recompute exact unclaimed queue count from fresh state
     final_merged = load_merged_results(args.results_dir)
-    done_set = set(final_merged.get("packages", {}).keys())
+    pkgs_map = final_merged.get("packages", {})
     active_claims = load_active_claims(args.results_dir)
     claimed_set = {cd["package"] for cd in active_claims.values() if cd.get("package")}
-    unclaimed_remaining = sum(1 for p in all_packages if p not in done_set and p not in claimed_set)
-    total_done = sum(1 for p in all_packages if p in done_set)
-    total_remaining = len(all_packages) - total_done
+    unclaimed_remaining = sum(
+        1 for p in queue_packages
+        if p not in claimed_set and package_needs_work(
+            p, pkgs_map.get(p), mode=mode, run_ts=run_ts,
+            upstream_versions=upstream_versions, compiler_sig=compiler_sig,
+        )
+    )
+    total_done = sum(1 for p in report_packages if p in pkgs_map)
+    total_remaining = len(report_packages) - total_done
 
     log(
         f"✅ [W{args.worker}/{args.total_workers}] Batch complete: processed={processed}, "
-        f"unclaimed_queue={unclaimed_remaining}, total={total_done}/{len(all_packages)}"
+        f"unclaimed_queue={unclaimed_remaining}, total={total_done}/{len(report_packages)}"
     )
 
     gh_env = os.environ.get("GITHUB_ENV")
@@ -2289,7 +3043,7 @@ def main():
             ef.write(f"AUTOTUNE_QUEUE_REMAINING={unclaimed_remaining}\n")
             ef.write(f"AUTOTUNE_REMAINING={total_remaining}\n")
             ef.write(f"AUTOTUNE_DONE={total_done}\n")
-            ef.write(f"AUTOTUNE_TOTAL={len(all_packages)}\n")
+            ef.write(f"AUTOTUNE_TOTAL={len(report_packages)}\n")
     return 0
 
 

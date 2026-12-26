@@ -1,4 +1,4 @@
-name: Autotune Pi 5 Compiler Profiles (15x Dynamic Work-Stealing Pool)
+name: Autotune Pi 5 Compiler Profiles (v4 Split-PGO & Incremental Pool)
 
 on:
   workflow_dispatch:
@@ -11,8 +11,16 @@ on:
         description: 'Gesamtanzahl paralleler Worker im dynamischen Pool (Standard: 15)'
         required: false
         default: '15'
+      mode:
+        description: 'Modus: "incremental" (nur neue/geänderte Pakete & Benchmarks) oder "full" (alle 820 auf v4)'
+        required: false
+        type: choice
+        options:
+          - incremental
+          - full
+        default: 'incremental'
       packages_file:
-        description: 'Paketliste (Standard: packages-autotune-all.txt = Grundsystem + Top-Apps)'
+        description: 'Paketliste (Standard: packages-autotune-all.txt = Grundsystem + Top-Apps, nach build_s sortiert)'
         required: false
         default: 'packages-autotune-all.txt'
       state_branch:
@@ -28,11 +36,15 @@ on:
         required: false
         default: '8400'
       only_packages:
-        description: 'Optional: bestimmte Pakete kommagetrennt testen (z. B. libjpeg-turbo,bzip2)'
+        description: 'Optional: bestimmte Pakete kommagetrennt parallel testen (z. B. cairo,fftw3,tiff)'
         required: false
         default: ''
-      retest:
-        description: 'Bereits getestete Pakete erneut vermessen?'
+      run_ts:
+        description: 'Optional: Kampagnen-Timestamp (wird bei worker="all" automatisch gesetzt)'
+        required: false
+        default: '0'
+      fresh_orphan:
+        description: 'Branch als sauberen Orphan neu starten (behält history.json, löscht alte Claim-Historie)?'
         required: false
         type: boolean
         default: false
@@ -42,8 +54,8 @@ on:
         type: boolean
         default: true
   schedule:
-    # Sicherheitsnetz alle 2 Stunden: weckt nur tatsächlich freie Worker auf, falls noch
-    # unbeanspruchte Pakete offen sind (oder ein Claim nach >60 Min. abgelaufen ist).
+    # Sicherheitsnetz alle 2 Stunden: weckt nur freie Worker auf, falls unbeanspruchte Arbeit offen ist
+    # (und STOP_AUTOTUNE nicht gesetzt ist).
     - cron: '17 */2 * * *'
 
 concurrency:
@@ -64,17 +76,20 @@ jobs:
       - name: Checkout main repository
         uses: actions/checkout@v4
 
-      - name: Dispatch dynamic work-stealing workers
+      - name: Dispatch dynamic work-stealing workers (v4)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TOTAL_WORKERS="${{ inputs.total_workers || '15' }}"
+          MODE="${{ inputs.mode || 'incremental' }}"
           PKG_FILE="${{ inputs.packages_file || 'packages-autotune-all.txt' }}"
           STATE_BRANCH="${{ inputs.state_branch || 'autotune' }}"
           MAX_PKGS="${{ inputs.max_packages || '30' }}"
           MAX_SECS="${{ inputs.max_seconds || '8400' }}"
+          ONLY_PKGS="${{ inputs.only_packages || '' }}"
           AUTO_CONT="${{ inputs.auto_continue || 'true' }}"
-          RETEST="${{ inputs.retest || 'false' }}"
+          FRESH_ORPHAN="${{ inputs.fresh_orphan || 'false' }}"
+          RUN_TS="${{ inputs.run_ts || '0' }}"
           WORK_DIR="${GITHUB_WORKSPACE}/state-${STATE_BRANCH}"
 
           git config --global --add safe.directory '*'
@@ -85,9 +100,36 @@ jobs:
           fi
 
           rm -rf "$WORK_DIR"
+          BRANCH_EXISTS=0
           if git clone --depth 1 --branch "$STATE_BRANCH" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$WORK_DIR" 2>/dev/null; then
             echo "✅ Bestehenden Branch ${STATE_BRANCH} geladen."
-          else
+            BRANCH_EXISTS=1
+          fi
+
+          # Optional: Frischer Orphan-Branch (z.B. für v4-Volllauf), nimmt history.json sauber mit!
+          if [[ "$FRESH_ORPHAN" == "true" && "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "🧹 Erstelle sauberen Orphan-Branch ${STATE_BRANCH} (history.json wird bewahrt)..."
+            HIST_BAK="${GITHUB_WORKSPACE}/history-bak.json"
+            rm -f "$HIST_BAK"
+            if [[ -f "${WORK_DIR}/history.json" ]]; then
+              cp "${WORK_DIR}/history.json" "$HIST_BAK"
+            fi
+            rm -rf "$WORK_DIR"
+            mkdir -p "${WORK_DIR}/shards" "${WORK_DIR}/claims"
+            git -C "$WORK_DIR" init -b "$STATE_BRANCH"
+            git -C "$WORK_DIR" remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            git -C "$WORK_DIR" config user.name "github-actions[bot]"
+            git -C "$WORK_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            touch "${WORK_DIR}/shards/.gitkeep" "${WORK_DIR}/claims/.gitkeep"
+            if [[ -f "$HIST_BAK" ]]; then
+              cp "$HIST_BAK" "${WORK_DIR}/history.json"
+              git -C "$WORK_DIR" add history.json
+            fi
+            git -C "$WORK_DIR" add shards/.gitkeep claims/.gitkeep
+            git -C "$WORK_DIR" commit -m "chore(autotune): start clean v4 orphan branch ${STATE_BRANCH}"
+            git -C "$WORK_DIR" push --force -u origin "$STATE_BRANCH"
+            BRANCH_EXISTS=1
+          elif [[ "$BRANCH_EXISTS" -eq 0 ]]; then
             if [[ "${{ github.event_name }}" == "schedule" ]]; then
               echo "ℹ️ Branch ${STATE_BRANCH} existiert nicht – cron startet ihn nicht ungefragt."
               exit 0
@@ -100,35 +142,77 @@ jobs:
             git -C "$WORK_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             touch "${WORK_DIR}/shards/.gitkeep" "${WORK_DIR}/claims/.gitkeep"
             git -C "$WORK_DIR" add shards/.gitkeep claims/.gitkeep
-            git -C "$WORK_DIR" commit -m "chore(autotune): initialize clean dynamic pool branch ${STATE_BRANCH}"
+            git -C "$WORK_DIR" commit -m "chore(autotune): initialize clean v4 pool branch ${STATE_BRANCH}"
             git -C "$WORK_DIR" push -u origin "$STATE_BRANCH"
           fi
 
           if [[ -f "${WORK_DIR}/STOP_AUTOTUNE" && "${{ github.event_name }}" == "schedule" ]]; then
-            echo "🛑 STOP_AUTOTUNE aktiv auf ${STATE_BRANCH} – übersprungen."
+            echo "🛑 STOP_AUTOTUNE aktiv auf ${STATE_BRANCH} – Cron übersprungen."
             exit 0
+          fi
+
+          # Bei manuellem --only oder --mode full automatisch gemeinsamen run_ts vergeben
+          # und veraltete Claims für only_packages sauber zurücksetzen
+          if [[ "$RUN_TS" == "0" && ( -n "$ONLY_PKGS" || "$MODE" == "full" ) ]]; then
+            RUN_TS="$(date +%s)"
+          fi
+          if [[ -n "$ONLY_PKGS" && "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            python3 - << PYCLR
+          import glob, json
+          targets = {p.strip() for p in "${ONLY_PKGS}".split(",") if p.strip()}
+          changed = False
+          for cf in glob.glob("${WORK_DIR}/claims/worker-*.json"):
+              try:
+                  cd = json.load(open(cf))
+                  if cd.get("package") in targets:
+                      cd["package"] = None
+                      cd["claimed_ts"] = 0
+                      cd["claimed_utc"] = ""
+                      json.dump(cd, open(cf, "w"), indent=2)
+                      changed = True
+              except Exception:
+                  pass
+          PYCLR
+            git -C "$WORK_DIR" add claims 2>/dev/null || true
+            if ! git -C "$WORK_DIR" diff --cached --quiet; then
+              git -C "$WORK_DIR" commit -m "chore(autotune): clear stale claims before targeted --only retest"
+              git -C "$WORK_DIR" push origin "HEAD:${STATE_BRANCH}" || true
+            fi
           fi
 
           WORKERS_TO_RUN=$(python3 - << PYEOF
           import glob, json, time
 
-          pkgs = []
-          seen = set()
-          for l in open("${PKG_FILE}"):
-              l = l.strip()
-              if l and not l.startswith("#") and l not in seen:
-                  seen.add(l)
-                  pkgs.append(l)
+          only_raw = "${ONLY_PKGS}".strip()
+          if only_raw:
+              pkgs = [p.strip() for p in only_raw.split(",") if p.strip()]
+          else:
+              pkgs = []
+              seen = set()
+              for l in open("${PKG_FILE}"):
+                  l = l.strip()
+                  if l and not l.startswith("#") and l not in seen:
+                      seen.add(l)
+                      pkgs.append(l)
 
           total_workers = int("${TOTAL_WORKERS}")
-          retest = "${RETEST}" == "true"
+          mode = "${MODE}"
+          run_ts = int("${RUN_TS}" or "0")
           is_cron = "${{ github.event_name }}" == "schedule"
           now_ts = int(time.time())
 
-          done = set()
+          done = {}
           for sf in glob.glob("${WORK_DIR}/shards/*.json"):
               try:
-                  done.update(json.load(open(sf)).get("packages", {}).keys())
+                  sd = json.load(open(sf))
+                  s_schema = int(sd.get("schema_version") or 3)
+                  for k, v in sd.get("packages", {}).items():
+                      if not isinstance(v, dict):
+                          continue
+                      cur = done.get(k)
+                      nk = (int(v.get("tested_ts") or 0), int(v.get("schema_version") or s_schema))
+                      if cur is None or nk >= (int(cur.get("tested_ts") or 0), int(cur.get("schema_version") or 3)):
+                          done[k] = v
               except Exception:
                   pass
 
@@ -146,11 +230,27 @@ jobs:
               except Exception:
                   pass
 
-          unclaimed = len(pkgs) if retest else sum(1 for p in pkgs if p not in done and p not in claimed_pkgs)
+          if only_raw:
+              unclaimed = len(pkgs)
+          elif mode == "full":
+              unclaimed = sum(
+                  1 for p in pkgs
+                  if p not in claimed_pkgs and (
+                      p not in done
+                      or int(done[p].get("schema_version") or 0) < 4
+                      or (run_ts > 0 and int(done[p].get("tested_ts") or 0) < run_ts)
+                  )
+              )
+          else:
+              # Incremental: dispatcher always checks missing packages; for updates, workers resolve apt versions
+              unclaimed = sum(1 for p in pkgs if p not in done and p not in claimed_pkgs)
+              if not is_cron and unclaimed == 0:
+                  # Manual incremental dispatch -> wake workers so they can detect Debian/Mint version updates!
+                  unclaimed = min(total_workers, len(pkgs))
+
           if unclaimed <= 0:
               print("")
           else:
-              # Bei Cron nur freie (nicht aktiv bauende) Worker wecken; bei manuellem Start bis zu min(total_workers, unclaimed)
               candidates = [w for w in range(1, total_workers + 1) if (not is_cron or w not in busy_workers)]
               chosen = candidates[:unclaimed]
               print(" ".join(str(w) for w in chosen))
@@ -158,17 +258,32 @@ jobs:
           )
 
           if [[ -z "$WORKERS_TO_RUN" ]]; then
-            echo "🎉 [${STATE_BRANCH}] Keine unbeanspruchten Pakete mehr in der Queue!"
+            echo "🎉 [${STATE_BRANCH}] Keine offene Arbeit in der Queue!"
             exit 0
           fi
 
-          echo "🚀 [${STATE_BRANCH}] Starte dynamische Pool-Worker: ${WORKERS_TO_RUN} (Poolgröße: ${TOTAL_WORKERS})"
+          echo "🚀 [${STATE_BRANCH}] Starte v4 Pool-Worker: ${WORKERS_TO_RUN} (mode=${MODE}, run_ts=${RUN_TS}, only='${ONLY_PKGS}')"
           for w in $WORKERS_TO_RUN; do
+            PAYLOAD=$(python3 -c 'import json,sys; print(json.dumps({
+              "ref": "main",
+              "inputs": {
+                "worker": sys.argv[1],
+                "total_workers": sys.argv[2],
+                "mode": sys.argv[3],
+                "packages_file": sys.argv[4],
+                "state_branch": sys.argv[5],
+                "max_packages": sys.argv[6],
+                "max_seconds": sys.argv[7],
+                "only_packages": sys.argv[8],
+                "run_ts": sys.argv[9],
+                "auto_continue": sys.argv[10],
+              }
+            }))' "$w" "$TOTAL_WORKERS" "$MODE" "$PKG_FILE" "$STATE_BRANCH" "$MAX_PKGS" "$MAX_SECS" "$ONLY_PKGS" "$RUN_TS" "$AUTO_CONT")
             curl -sf -X POST \
               -H "Accept: application/vnd.github+json" \
               -H "Authorization: Bearer ${GH_TOKEN}" \
               "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/autotune.yml/dispatches" \
-              -d "{\"ref\":\"main\",\"inputs\":{\"worker\":\"${w}\",\"total_workers\":\"${TOTAL_WORKERS}\",\"packages_file\":\"${PKG_FILE}\",\"state_branch\":\"${STATE_BRANCH}\",\"max_packages\":\"${MAX_PKGS}\",\"max_seconds\":\"${MAX_SECS}\",\"retest\":\"${RETEST}\",\"auto_continue\":\"${AUTO_CONT}\"}}"
+              -d "$PAYLOAD"
             echo "  ✅ [${STATE_BRANCH}] Worker ${w}/${TOTAL_WORKERS} gestartet."
             sleep 1
           done
@@ -209,47 +324,14 @@ jobs:
           git -C "${GITHUB_WORKSPACE}/autotune-state" config user.name "github-actions[bot]"
           git -C "${GITHUB_WORKSPACE}/autotune-state" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Check if dynamic queue still has unclaimed work before installing toolchain
+      - name: Fast pre-check before installing toolchain
         run: |
           python3 - << 'PYEOF'
-          import glob, json, os, time
-
-          pkg_file = "${{ inputs.packages_file || 'packages-autotune-all.txt' }}"
-          state_branch = "${{ inputs.state_branch || 'autotune' }}"
-          worker = int("${{ inputs.worker || '1' }}")
-          total_workers = int("${{ inputs.total_workers || '15' }}")
+          import os
           only = "${{ inputs.only_packages }}".strip()
-          retest = "${{ inputs.retest }}" == "true"
-
-          pkgs = []
-          seen = set()
-          for l in open(pkg_file):
-              l = l.strip()
-              if l and not l.startswith("#") and l not in seen:
-                  seen.add(l)
-                  pkgs.append(l)
-
-          done = set()
-          for sf in glob.glob("autotune-state/shards/*.json"):
-              try:
-                  done.update(json.load(open(sf)).get("packages", {}).keys())
-              except Exception:
-                  pass
-
-          now_ts = int(time.time())
-          claimed = set()
-          for cf in glob.glob("autotune-state/claims/worker-*.json"):
-              try:
-                  cd = json.load(open(cf))
-                  if cd.get("worker") != worker and cd.get("package") and (now_ts - int(cd.get("claimed_ts") or 0)) < 7200:
-                      claimed.add(cd["package"])
-              except Exception:
-                  pass
-
-          unclaimed = len(only.split(",")) if only else (len(pkgs) if retest else sum(1 for p in pkgs if p not in done and p not in claimed))
           stop_flag = os.path.exists("autotune-state/STOP_AUTOTUNE") and not only
-          print(f"[{state_branch} | Worker {worker}/{total_workers}] Fertig: {len(done)}/{len(pkgs)} | Aktiv geclaimt: {len(claimed)} | Frei in Queue: {unclaimed}")
-          if unclaimed == 0 or stop_flag:
+          if stop_flag:
+              print("🛑 STOP_AUTOTUNE aktiv – überspringe Lauf sauber.")
               with open(os.environ["GITHUB_ENV"], "a") as f:
                   f.write("SKIP_RUN=1\nAUTOTUNE_QUEUE_REMAINING=0\n")
           PYEOF
@@ -279,13 +361,11 @@ jobs:
             libncurses6 \
             fonts-dejavu-core
 
-          # Optionale Header/Libs für C-Harnesses (zlib, cairo, freetype, glib, fftw3, soxr, imagequant)
           for p in zlib1g-dev libcairo2-dev libfreetype-dev libglib2.0-dev libsoxr-dev libimagequant-dev libfftw3-dev; do
             apt-get install -y --no-install-recommends "$p" || true
           done
           apt-get clean
 
-          # Standard-Symlinks auf LLVM/Clang 22 setzen (100% ABI-kompatibel zu Trixie libstdc++-14)
           for tool in clang clang++ lld ld.lld llvm-ar llvm-nm llvm-ranlib llvm-profdata; do
             if [[ -x "/usr/bin/${tool}-22" ]]; then
               ln -sf "/usr/bin/${tool}-22" "/usr/local/bin/${tool}"
@@ -296,17 +376,18 @@ jobs:
           ld.lld --version | head -n 1 || true
           llvm-profdata --version | head -n 1 || true
 
-          # Debhelper dh_missing Wrapper (verhindert Abbrüche durch optionale Doku-/Tool-Dateien)
+          # Debhelper dh_missing Wrapper (v4 fix: erzwingt --list-missing auch bei compat >= 13!)
+          # Behebt Abbrüche bei libxklavier, mesa-demos, p11-kit u.ä.
           if [[ -x /usr/bin/dh_missing && ! -f /usr/bin/dh_missing.distrib ]]; then
             dpkg-divert --local --rename --add /usr/bin/dh_missing >/dev/null
             cat << 'WRAP' > /usr/bin/dh_missing
           #!/bin/bash
           args=()
           for arg in "$@"; do
-            [[ "$arg" == "--fail-missing" ]] && continue
+            [[ "$arg" == "--fail-missing" || "$arg" == "--list-missing" ]] && continue
             args+=("$arg")
           done
-          exec /usr/bin/dh_missing.distrib "${args[@]}"
+          exec /usr/bin/dh_missing.distrib --list-missing "${args[@]}"
           WRAP
             chmod +x /usr/bin/dh_missing
           fi
@@ -339,20 +420,17 @@ jobs:
           Pin: origin "archive.raspberrypi.com"
           Pin-Priority: 990
 
-          # Alle Mint/Cinnamon-eigenen Bibliotheken + Common-Pakete aus unserem Repo bevorzugen (600 > Debian 500),
-          # damit Build-Deps von cinnamon/muffin/nemo/csd/xreader/xviewer (6.6+gigi) sauber passen
           Package: libcvc* gir1.2-cvc* libcinnamon* gir1.2-cinnamon* gir1.2-cmenu* cinnamon-desktop-data cinnamon-l10n libmuffin* gir1.2-meta-muffin* muffin-common libxapp* xapps-common gir1.2-xapp* libcjs* libnemo* gir1.2-nemo* libadapta* gir1.2-adapta* libxreader* gir1.2-xreader*
           Pin: origin "gamingtux.github.io"
           Pin-Priority: 600
 
-          # Alle übrigen Pakete aus unserem Repo nur als Fallback (400 < Debian 500)
           Package: *
           Pin: origin "gamingtux.github.io"
           Pin-Priority: 400
           EOF
           apt-get update
 
-      - name: Run dynamic work-stealing autotune worker
+      - name: Run dynamic work-stealing autotune worker (v4)
         if: env.SKIP_RUN != '1'
         run: |
           chmod +x ./autotune-worker.py
@@ -360,13 +438,14 @@ jobs:
           if [[ -n "${{ inputs.only_packages }}" ]]; then
             EXTRA_ARGS+=(--only "${{ inputs.only_packages }}")
           fi
-          if [[ "${{ inputs.retest }}" == "true" ]]; then
-            EXTRA_ARGS+=(--retest)
+          if [[ -n "${{ inputs.run_ts }}" && "${{ inputs.run_ts }}" != "0" ]]; then
+            EXTRA_ARGS+=(--run-ts "${{ inputs.run_ts }}")
           fi
           python3 ./autotune-worker.py \
             --packages-file "./${{ inputs.packages_file || 'packages-autotune-all.txt' }}" \
             --results-dir ./autotune-state \
             --state-branch "${{ inputs.state_branch || 'autotune' }}" \
+            --mode "${{ inputs.mode || 'incremental' }}" \
             --worker "${{ inputs.worker || '1' }}" \
             --total-workers "${{ inputs.total_workers || '15' }}" \
             --max-packages "${{ inputs.max_packages || '30' }}" \
@@ -381,7 +460,7 @@ jobs:
             head -n 80 ./autotune-state/AUTOTUNE_REPORT.md >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Chain next batch if unclaimed packages remain in dynamic queue
+      - name: Chain next batch if unclaimed work remains in dynamic queue
         if: always() && env.SKIP_RUN != '1' && env.AUTOTUNE_QUEUE_REMAINING != '0' && env.AUTOTUNE_QUEUE_REMAINING != '' && inputs.only_packages == ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -390,15 +469,23 @@ jobs:
             echo "⏹️ Auto-Continue deaktiviert oder STOP_AUTOTUNE vorhanden."
             exit 0
           fi
-          WORKER="${{ inputs.worker || '1' }}"
-          TOTAL_WORKERS="${{ inputs.total_workers || '15' }}"
-          PKG_FILE="${{ inputs.packages_file || 'packages-autotune-all.txt' }}"
-          STATE_BRANCH="${{ inputs.state_branch || 'autotune' }}"
-          MAX_PKGS="${{ inputs.max_packages || '30' }}"
-          MAX_SECS="${{ inputs.max_seconds || '8400' }}"
-          echo "🔄 [${STATE_BRANCH} | Worker ${WORKER}/${TOTAL_WORKERS}] Noch ${AUTOTUNE_QUEUE_REMAINING} unbeanspruchte Pakete in der Queue – starte Folgelauf..."
+          PAYLOAD=$(python3 -c 'import json,sys; print(json.dumps({
+            "ref": "main",
+            "inputs": {
+              "worker": sys.argv[1],
+              "total_workers": sys.argv[2],
+              "mode": sys.argv[3],
+              "packages_file": sys.argv[4],
+              "state_branch": sys.argv[5],
+              "max_packages": sys.argv[6],
+              "max_seconds": sys.argv[7],
+              "run_ts": sys.argv[8],
+              "auto_continue": "true",
+            }
+          }))' "${{ inputs.worker || '1' }}" "${{ inputs.total_workers || '15' }}" "${{ inputs.mode || 'incremental' }}" "${{ inputs.packages_file || 'packages-autotune-all.txt' }}" "${{ inputs.state_branch || 'autotune' }}" "${{ inputs.max_packages || '30' }}" "${{ inputs.max_seconds || '8400' }}" "${{ inputs.run_ts || '0' }}")
+          echo "🔄 Noch ${AUTOTUNE_QUEUE_REMAINING} unbeanspruchte Pakete in der Queue – starte Folgelauf..."
           curl -sf -X POST \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer ${GH_TOKEN}" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/autotune.yml/dispatches" \
-            -d "{\"ref\":\"main\",\"inputs\":{\"worker\":\"${WORKER}\",\"total_workers\":\"${TOTAL_WORKERS}\",\"packages_file\":\"${PKG_FILE}\",\"state_branch\":\"${STATE_BRANCH}\",\"max_packages\":\"${MAX_PKGS}\",\"max_seconds\":\"${MAX_SECS}\",\"auto_continue\":\"true\"}}" || true
+            -d "$PAYLOAD" || true
