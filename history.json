@@ -4280,6 +4280,20 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "lg-gpio": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798326124,
+      "ver": "0.2.2-1~rpt1+trixie",
+      "winner": "clang_o2_thinlto"
+    }
+  ],
   "libaacs": [
     {
       "cand_speedups": {},
