@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798316851,
-  "claimed_utc": "2026-12-26 20:27:31 UTC",
-  "package": "zvbi",
-  "worker": 15
+  "worker": 15,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }

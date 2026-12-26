@@ -4409,5 +4409,28 @@
       "ver": "5.9-8",
       "winner": "gcc_o3_lto"
     }
+  ],
+  "zvbi": [
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -5.62,
+        "clang_o2_fulllto_pgo_smf": -8.13,
+        "clang_o2_thinlto": -6.84,
+        "clang_o3_thinlto": -7.27,
+        "gcc_o2": 0.34,
+        "gcc_o3": 0.82,
+        "gcc_o3_ipapta": 0.33,
+        "gcc_o3_pgo": 0.45
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.34,
+      "ts": 1798317346,
+      "ver": "0.2.44-1",
+      "winner": "gcc_o2"
+    }
   ]
 }
