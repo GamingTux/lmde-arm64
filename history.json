@@ -5891,5 +5891,19 @@
       "ver": "0.2.44-1",
       "winner": "gcc_o2"
     }
+  ],
+  "zxing-cpp": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798319954,
+      "ver": "2.3.0-4",
+      "winner": "gcc_o2_lto"
+    }
   ]
 }
