@@ -2278,6 +2278,20 @@
       "winner": "gcc_o3_lto"
     }
   ],
+  "neovim": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798314451,
+      "ver": "0.10.4-8+deb13u1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "net-snmp": [
     {
       "cand_speedups": {},
