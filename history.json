@@ -4067,6 +4067,29 @@
       "winner": "clang_o2_fulllto"
     }
   ],
+  "libxt": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -0.33,
+        "clang_o3_fulllto": -0.38,
+        "clang_o3_thinlto": -0.26,
+        "clang_o3_thinlto_pgo_smf": -0.53,
+        "gcc_o2_lto": 0.02,
+        "gcc_o3_lto": 0.1,
+        "gcc_o3_lto_ipapta": 0.15,
+        "gcc_o3_lto_ipapta_pgo": -0.1
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": -0.53,
+      "ts": 1798321258,
+      "ver": "1:1.2.1-1.2",
+      "winner": "clang_o3_thinlto_pgo_smf"
+    }
+  ],
   "libzstd": [
     {
       "method": "custom-bench",
