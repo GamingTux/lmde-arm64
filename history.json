@@ -3398,6 +3398,20 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "openexr": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798317841,
+      "ver": "3.2.12-1~deb13u2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "openldap": [
     {
       "cand_speedups": {},
