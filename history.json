@@ -367,6 +367,29 @@
       "winner": "gcc_o3_lto"
     }
   ],
+  "baobab": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -15.78,
+        "clang_o3_fulllto": -13.83,
+        "clang_o3_thinlto": -12.02,
+        "clang_o3_thinlto_pgo_smf": -13.92,
+        "gcc_o2_lto": 0.5,
+        "gcc_o3_lto": 1.5,
+        "gcc_o3_lto_ipapta": -0.5,
+        "gcc_o3_lto_pgo": -0.77
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.5,
+      "ts": 1798325318,
+      "ver": "48.0-2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "bash": [
     {
       "method": "custom-bench",
