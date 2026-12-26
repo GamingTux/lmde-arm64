@@ -1800,6 +1800,30 @@
       "winner": "clang_o2_thinlto"
     }
   ],
+  "mate-panel": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -0.53,
+        "clang_o3_fulllto": -2.56,
+        "clang_o3_thinlto": 0.1,
+        "clang_o3_thinlto_cspgo_smf": 1.65,
+        "clang_o3_thinlto_pgo_smf": 3.63,
+        "gcc_o2_lto": 3.6,
+        "gcc_o3_lto": 4.28,
+        "gcc_o3_lto_ipapta": 2.86,
+        "gcc_o3_lto_pgo": -6.64
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 3.6,
+      "ts": 1798313234,
+      "ver": "1.27.1-4.1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "mesa-demos": [
     {
       "method": "testsuite",
