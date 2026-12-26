@@ -1958,6 +1958,20 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "ncurses": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798313364,
+      "ver": "6.5+20250216-2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "nemo": [
     {
       "method": "build+size",
