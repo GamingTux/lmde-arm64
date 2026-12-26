@@ -1,16 +1,22 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 16:36:12 UTC
+- **Updated:** 2026-12-26 16:38:37 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **14 / 762** packages tested (1.8%)
-- **Dynamic Pool (10 workers):** `W1:1 · W2:1 · W3:1 · W4:1 · W5:1 · W6:1 · W7:1 · W8:3 · W9:4 · W10:0`
-- **Currently Building (9 active):** `W1:audacity · W2:qpdf · W3:python3.13 · W4:gtk4 · W5:git · W6:jpeg-xl · W7:sqlite3 · W9:bash · W10:ffmpeg`
-- **Keep (provably faster than Stock ≥ +3%):** 0
+- **Progress:** **15 / 762** packages tested (2.0%)
+- **Dynamic Pool (10 workers):** `W1:1 · W2:1 · W3:1 · W4:1 · W5:1 · W6:2 · W7:1 · W8:3 · W9:4 · W10:0`
+- **Currently Building (9 active):** `W1:audacity · W2:qpdf · W3:python3.13 · W4:gtk4 · W5:git · W7:sqlite3 · W8:net-snmp · W9:bash · W10:ffmpeg`
+- **Keep (provably faster than Stock ≥ +3%):** 1
 - **Keep (mandatory Mint/LMDE ARM64):** 3
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 1
 - **Stock (no CPU benchmark yet):** 9
 - **Failed:** 1
+
+## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
+
+| Package | Winner | vs Stock | Multi-Run Med | vs Current LMDE | Stock (s) | Winner (s) | `.text` (KB) | Method / PGO |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `jpeg-xl` | `gcc_o3_lto` | **+9.4%** | +11.4% (2×) | **+9.8%** | 0.49 | 0.4441 | 23949.3 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
