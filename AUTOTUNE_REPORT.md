@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:48:21 UTC
+- **Updated:** 2026-12-26 22:48:25 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **577 / 762** packages tested (75.7%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:51 · W3:35 · W4:1 · W5:5 · W6:42 · W7:50 · W8:55 · W9:46 · W10:37 · W11:43 · W12:45 · W13:62 · W14:48 · W15:47`
-- **Currently Building (12 active):** `W1:gtk4 · W2:attr · W3:libltc · W6:xcb-util-renderutil · W7:libgxps · W8:msgraph · W9:gdisk · W10:pcre2 · W11:numactl · W12:lilv · W13:baobab · W14:gst-libav1.0`
-- **Keep (provably faster than Stock ≥ +3%):** 81
+- **Progress:** **578 / 762** packages tested (75.9%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:51 · W3:36 · W4:1 · W5:5 · W6:42 · W7:50 · W8:55 · W9:46 · W10:37`
+- **Currently Building (12 active):** `W1:gtk4 · W2:attr · W6:xcb-util-renderutil · W7:libgxps · W8:msgraph · W9:gdisk · W10:pcre2 · W11:numactl · W12:lilv · W13:baobab · W14:gst-libav1.0 · W15:zix`
+- **Keep (provably faster than Stock ≥ +3%):** 82
 - **Keep (mandatory Mint/LMDE ARM64):** 25
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 198
@@ -93,6 +93,7 @@
 | `pthreadpool` | `clang_o3_fulllto` | **+3.4%** | +4.2% (2×) | **+8.4%** | 1.7269 | 1.6685 | 48.2 | testsuite |
 | `device-tree-compiler` | `gcc_o2_lto_ipapta` | **+3.4%** | - | n/a | 2.9234 | 2.8256 | 172.1 | testsuite |
 | `speex` | `gcc_o2_lto` | **+3.3%** | +2.1% (2×) | n/a | 0.2708 | 0.2618 | 89.9 | testsuite |
+| `libltc` | `gcc_o2_lto_pgo` | **+3.3%** | - | n/a | 0.2098 | 0.2029 | 14.2 | testsuite (check_unsplit) |
 | `zbar` | `gcc_o3_lto` | **+3.3%** | +3.1% (2×) | n/a | 12.9705 | 12.5451 | 384.6 | testsuite |
 | `cpio` | `gcc_o3_lto_ipapta` | **+3.2%** | - | n/a | 0.4866 | 0.4708 | 157.9 | testsuite |
 | `svt-av1` | `clang_o2_thinlto_cspgo_smf` | **+3.2%** | - | n/a | 0.2769 | 0.268 | 2872.9 | custom-bench (cspgo_split) |
