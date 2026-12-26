@@ -1,12 +1,12 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 23:08:42 UTC
+- **Updated:** 2026-12-26 23:08:46 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **739 / 762** packages tested (97.0%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:68 · W3:46 · W4:1 · W5:5 · W6:57 · W7:59 · W8:76 · W9:48 · W10:49 · W11:58 · W12:57 · W13:81 · W14:72 · W15:52`
-- **Currently Building (12 active):** `W1:gtk4 · W2:ed · W3:fingwit · W6:libfile-fcntllock-perl · W7:libxcvt · W8:i2c-tools · W9:lcms2 · W10:libfreeaptx · W12:libebur128 · W13:initramfs-tools · W14:mint-info · W15:librist`
+- **Progress:** **740 / 762** packages tested (97.1%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:68 · W3:46 · W4:1 · W5:5 · W6:57 · W7:59 · W8:76 · W9:48 · W10:49 · W11:58 · W12:57 · W13:81 · W14:73 · W15:52`
+- **Currently Building (12 active):** `W1:gtk4 · W2:ed · W3:fingwit · W6:libfile-fcntllock-perl · W7:libxcvt · W8:i2c-tools · W9:lcms2 · W10:libfreeaptx · W11:earlyoom · W12:libebur128 · W13:initramfs-tools · W15:librist`
 - **Keep (provably faster than Stock ≥ +3%):** 89
-- **Keep (mandatory Mint/LMDE ARM64):** 39
+- **Keep (mandatory Mint/LMDE ARM64):** 40
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 251
 - **Stock (no CPU benchmark yet):** 357
@@ -382,6 +382,7 @@
 | `gnome-terminal` | `gcc_o2_lto` | 206.3 | testsuite |
 | `libadapta-1` | `gcc_o2_lto` | 650.0 | build+size |
 | `libadwaita-1` | `gcc_o2_lto` | 758.9 | testsuite |
+| `mint-info` | `gcc_o2_lto` | 0.0 | build+size |
 | `muffin` | `gcc_o2_lto` | 1879.8 | build+size |
 | `nemo` | `gcc_o2_lto` | 2111.8 | build+size |
 | `nemo-filename-repairer` | `gcc_o2_lto` | 10.2 | testsuite |
