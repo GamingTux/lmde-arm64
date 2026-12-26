@@ -1,12 +1,12 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:45:43 UTC
+- **Updated:** 2026-12-26 22:46:00 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **561 / 762** packages tested (73.6%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:48 · W3:35 · W4:1 · W5:5 · W6:41 · W7:49 · W8:52 · W9:46 · W10:37`
-- **Currently Building (10 active):** `W1:gtk4 · W2:cinnamon-session · W6:glib-networking · W8:gupnp · W9:gdisk · W10:pcre2 · W11:libffi · W12:cifs-utils · W13:ijs · W14:libglib-perl`
+- **Progress:** **562 / 762** packages tested (73.8%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:49 · W3:35 · W4:1 · W5:5 · W6:41 · W7:49 · W8:52 · W9:46 · W10:37`
+- **Currently Building (10 active):** `W1:gtk4 · W6:glib-networking · W7:nemo-preview · W8:gupnp · W9:gdisk · W10:pcre2 · W11:libffi · W12:cifs-utils · W13:ijs · W14:libglib-perl`
 - **Keep (provably faster than Stock ≥ +3%):** 80
-- **Keep (mandatory Mint/LMDE ARM64):** 23
+- **Keep (mandatory Mint/LMDE ARM64):** 24
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 195
 - **Stock (no CPU benchmark yet):** 260
@@ -304,6 +304,7 @@
 | `cinnamon` | `gcc_o2_lto` | 421.8 | build+size |
 | `cinnamon-control-center` | `gcc_o2_lto` | 293.8 | testsuite |
 | `cinnamon-screensaver` | `gcc_o2_lto_ipapta` | 134.8 | testsuite |
+| `cinnamon-session` | `gcc_o2_lto_ipapta` | 134.8 | testsuite |
 | `cinnamon-settings-daemon` | `gcc_o2_lto` | 259.0 | testsuite |
 | `cjs` | `gcc_o2_lto` | 585.8 | build+size |
 | `fcitx` | `gcc_o2_lto` | 684.9 | testsuite |
