@@ -1108,6 +1108,18 @@
       "ts": 1798293537,
       "ver": "44.5-1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798319462,
+      "ver": "44.5-1",
+      "winner": "gcc_o2_lto"
     }
   ],
   "findutils": [
