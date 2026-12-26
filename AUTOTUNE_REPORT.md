@@ -1,14 +1,14 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:06:06 UTC
+- **Updated:** 2026-12-26 22:06:32 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **372 / 762** packages tested (48.8%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:29 · W3:34 · W4:1 · W5:5 · W6:26 · W7:32 · W8:38 · W9:33 · W10:27 · W11:27 · W12:31 · W13:29 · W14:26 · W15:24`
-- **Currently Building (12 active):** `W1:gtk4 · W2:xserver-xorg-video-amdgpu · W3:libgav1 · W6:zenity · W7:libdc1394 · W8:jackd2 · W9:xserver-xorg-input-libinput · W10:pixman · W11:libxmlb · W12:libchamplain · W14:gdbm · W15:libpng1.6`
+- **Progress:** **373 / 762** packages tested (49.0%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:29 · W3:34 · W4:1 · W5:5 · W6:26 · W7:32 · W8:38 · W9:33 · W10:27 · W11:28 · W12:31 · W13:29 · W14:26 · W15:24`
+- **Currently Building (12 active):** `W1:gtk4 · W2:xserver-xorg-video-amdgpu · W3:libgav1 · W6:zenity · W7:libdc1394 · W8:jackd2 · W9:xserver-xorg-input-libinput · W10:pixman · W12:libchamplain · W13:html2text · W14:gdbm · W15:libpng1.6`
 - **Keep (provably faster than Stock ≥ +3%):** 65
 - **Keep (mandatory Mint/LMDE ARM64):** 17
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
-- **Drop → Debian Stock (equal or < +3%):** 134
+- **Drop → Debian Stock (equal or < +3%):** 135
 - **Stock (no CPU benchmark yet):** 154
 - **Failed:** 2
 
@@ -195,6 +195,7 @@
 | `libsoup2.4` | `gcc_o2_lto` | -0.1% | 13.2585 | 13.2664 | testsuite |
 | `fstrm` | `gcc_o3_lto_ipapta` | -0.1% | 3.6269 | 3.6291 | testsuite |
 | `alsa-utils` | `gcc_o2_lto` | -0.1% | 7.4984 | 7.5048 | testsuite |
+| `libxmlb` | `gcc_o2_lto_ipapta` | -0.1% | 0.5537 | 0.5542 | testsuite |
 | `gst-plugins-good1.0` | `clang_o2_thinlto_pgo_smf` | -0.1% | 24.307 | 24.3365 | testsuite |
 | `libarchive` | `gcc_o2_lto` | -0.1% | 0.6008 | 0.6015 | custom-bench |
 | `zlib` | `clang_o3_fulllto` | -0.2% | 0.7097 | 0.7111 | custom-bench |
