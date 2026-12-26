@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798313240,
-  "claimed_utc": "2026-12-26 19:27:20 UTC",
-  "package": "appstream",
-  "worker": 1
+  "worker": 1,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }

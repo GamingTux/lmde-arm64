@@ -50,6 +50,29 @@
       "winner": "clang_o3_fulllto_cspgo_smf"
     }
   ],
+  "appstream": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -0.1,
+        "clang_o3_fulllto": -0.12,
+        "clang_o3_thinlto": -0.06,
+        "clang_o3_thinlto_pgo_smf": -0.12,
+        "gcc_o2_lto": 0.05,
+        "gcc_o2_lto_ipapta": -0.41,
+        "gcc_o2_lto_pgo": -0.0,
+        "gcc_o3_lto": -1.11
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.05,
+      "ts": 1798314342,
+      "ver": "1.0.5-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "apt": [
     {
       "cand_speedups": {},
