@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 23:06:07 UTC
+- **Updated:** 2026-12-26 23:06:12 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **714 / 762** packages tested (93.7%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:68 · W3:44 · W4:1 · W5:5 · W6:55 · W7:58 · W8:74 · W9:48 · W10:46`
-- **Currently Building (10 active):** `W1:gtk4 · W3:jbigkit · W6:libimagequant · W9:lcms2 · W10:webp-pixbuf-loader · W11:libnet-dbus-perl · W12:preload · W13:libliftoff · W14:yajl · W15:librist`
-- **Keep (provably faster than Stock ≥ +3%):** 88
+- **Progress:** **715 / 762** packages tested (93.8%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:68 · W3:45 · W4:1 · W5:5 · W6:55 · W7:58 · W8:74 · W9:48 · W10:46`
+- **Currently Building (10 active):** `W1:gtk4 · W6:libimagequant · W7:raqm · W9:lcms2 · W10:webp-pixbuf-loader · W11:libnet-dbus-perl · W12:preload · W13:libliftoff · W14:yajl · W15:librist`
+- **Keep (provably faster than Stock ≥ +3%):** 89
 - **Keep (mandatory Mint/LMDE ARM64):** 39
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 242
@@ -50,6 +50,7 @@
 | `wavpack` | `clang_o3_thinlto_pgo_smf` | **+10.1%** | +7.4% (2×) | **+3.5%** | 0.1327 | 0.1193 | 262.1 | custom-bench (custom_split) |
 | `sed` | `clang_o3_thinlto_cspgo_smf` | **+10.0%** | +10.6% (2×) | **-1.5%** | 0.0977 | 0.0879 | 79.6 | custom-bench (cspgo_split) |
 | `flac` | `clang_o3_thinlto_pgo_smf` | **+9.9%** | +11.4% (2×) | **+0.6%** | 0.2153 | 0.1939 | 334.2 | custom-bench (custom_split) |
+| `jbigkit` | `clang_o2_fulllto_pgo_smf` | **+9.8%** | +9.8% (2×) | **+2.7%** | 4.4131 | 3.9804 | 58.8 | testsuite (check_unsplit) |
 | `jpeg-xl` | `gcc_o3_lto` | **+9.4%** | +11.4% (2×) | **+9.8%** | 0.49 | 0.4441 | 23949.3 | testsuite |
 | `gettext` | `gcc_o3_lto` | **+9.3%** | - | n/a | 54.0971 | 49.0817 | 1372.6 | testsuite |
 | `yelp` | `gcc_o2_lto_ipapta_pgo` | **+8.9%** | - | n/a | 0.1654 | 0.1506 | 171.7 | testsuite (check_unsplit) |
