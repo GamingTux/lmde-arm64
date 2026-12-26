@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:18:41 UTC
+- **Updated:** 2026-12-26 22:18:57 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **423 / 762** packages tested (55.5%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:33 · W3:34 · W4:1 · W5:5 · W6:30 · W7:37 · W8:43 · W9:36 · W10:31`
-- **Currently Building (12 active):** `W1:gtk4 · W2:graphite2 · W3:libgav1 · W6:mate-menus · W7:libmaxminddb · W8:jansson · W9:libfido2 · W11:ossp-uuid · W12:xawtv · W13:cinnamon-control-center · W14:libbytesize · W15:libnfs`
-- **Keep (provably faster than Stock ≥ +3%):** 69
+- **Progress:** **424 / 762** packages tested (55.6%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:33 · W3:34 · W4:1 · W5:5 · W6:30 · W7:37 · W8:43 · W9:36 · W10:31 · W11:31 · W12:34 · W13:38 · W14:31 · W15:30`
+- **Currently Building (12 active):** `W1:gtk4 · W2:graphite2 · W3:libgav1 · W6:mate-menus · W7:libmaxminddb · W8:jansson · W9:libfido2 · W10:farmhash · W12:xawtv · W13:cinnamon-control-center · W14:libbytesize · W15:libnfs`
+- **Keep (provably faster than Stock ≥ +3%):** 70
 - **Keep (mandatory Mint/LMDE ARM64):** 18
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 156
@@ -69,6 +69,7 @@
 | `metacity` | `gcc_o2_lto` | **+4.7%** | - | n/a | 0.2582 | 0.246 | 356.0 | testsuite |
 | `alsa-lib` | `gcc_o3_lto_ipapta` | **+4.5%** | - | n/a | 0.4152 | 0.3967 | 898.4 | testsuite |
 | `libsndfile` | `clang_o3_fulllto_pgo_smf` | **+4.3%** | +2.7% (2×) | n/a | 9.9821 | 9.5527 | 474.6 | testsuite (check_unsplit) |
+| `ossp-uuid` | `gcc_o2_lto_ipapta` | **+4.3%** | - | n/a | 2.379 | 2.2766 | 21.2 | testsuite |
 | `rsync` | `clang_o2_fulllto` | **+4.3%** | +4.4% (2×) | **+3.9%** | 58.0807 | 55.5995 | 443.6 | testsuite |
 | `groff` | `clang_o3_thinlto_cspgo_smf` | **+4.1%** | - | n/a | 3.593 | 3.4453 | 2085.8 | testsuite (cspgo_unsplit) |
 | `libass` | `gcc_o2_lto_ipapta` | **+4.0%** | +2.5% (2×) | n/a | 0.2101 | 0.2016 | 149.7 | testsuite |
