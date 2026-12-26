@@ -1,14 +1,14 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:22:11 UTC
+- **Updated:** 2026-12-26 22:22:20 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **436 / 762** packages tested (57.2%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:34 · W3:34 · W4:1 · W5:5 · W6:31 · W7:39 · W8:44 · W9:36 · W10:32`
-- **Currently Building (11 active):** `W1:gtk4 · W2:fluidsynth · W3:libgav1 · W7:flashrom · W9:libfido2 · W10:shared-mime-info · W11:device-tree-compiler · W12:xawtv · W13:librest · W14:libdv · W15:liburing`
+- **Progress:** **437 / 762** packages tested (57.3%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:34 · W3:34 · W4:1 · W5:5 · W6:31 · W7:39 · W8:44 · W9:36 · W10:32 · W11:32 · W12:34 · W13:40 · W14:33 · W15:32`
+- **Currently Building (12 active):** `W1:gtk4 · W2:fluidsynth · W3:libgav1 · W6:timeshift · W7:flashrom · W8:policykit-1 · W9:libfido2 · W10:shared-mime-info · W11:device-tree-compiler · W12:xawtv · W14:libdv · W15:liburing`
 - **Keep (provably faster than Stock ≥ +3%):** 70
 - **Keep (mandatory Mint/LMDE ARM64):** 19
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
-- **Drop → Debian Stock (equal or < +3%):** 161
+- **Drop → Debian Stock (equal or < +3%):** 162
 - **Stock (no CPU benchmark yet):** 184
 - **Failed:** 2
 
@@ -252,6 +252,7 @@
 | `zenity` | `gcc_o2_lto` | -1.7% | 0.3499 | 0.3559 | testsuite |
 | `librsvg` | `gcc_o2_lto` | -6.3% | 10.3141 | 10.9599 | testsuite |
 | `farmhash` | `gcc_o2_lto` | +0.0% | 0.2263 | 0.2263 | testsuite |
+| `librest` | `gcc_o2_lto` | +0.0% | 0.2037 | 0.2037 | testsuite |
 
 ## 🌿 Mandatory Mint / LMDE ARM64 Packages
 
