@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 18:28:33 UTC
+- **Updated:** 2026-12-26 18:34:55 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **49 / 762** packages tested (6.4%)
-- **Dynamic Pool (10 workers):** `W1:3 · W2:3 · W3:5 · W4:1 · W5:5 · W6:5 · W7:6 · W8:7 · W9:9 · W10:5`
-- **Currently Building (9 active):** `W1:glib2.0 · W2:qbittorrent · W3:evolution-data-server · W4:gtk4 · W5:zsh · W6:libidn · W7:libidn2 · W9:curl · W10:spirv-tools`
-- **Keep (provably faster than Stock ≥ +3%):** 11
+- **Progress:** **50 / 762** packages tested (6.6%)
+- **Dynamic Pool (10 workers):** `W1:3 · W2:3 · W3:5 · W4:1 · W5:5 · W6:5 · W7:7 · W8:7 · W9:9 · W10:5`
+- **Currently Building (9 active):** `W1:glib2.0 · W2:qbittorrent · W3:evolution-data-server · W4:gtk4 · W5:zsh · W6:libidn · W8:udisks2 · W9:curl · W10:spirv-tools`
+- **Keep (provably faster than Stock ≥ +3%):** 12
 - **Keep (mandatory Mint/LMDE ARM64):** 3
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 8
@@ -23,6 +23,7 @@
 | `ffmpeg` | `gcc_o3_lto` | **+13.7%** | +13.9% (2×) | **+13.4%** | 1.2874 | 1.1106 | 22876.1 | custom-bench |
 | `jpeg-xl` | `gcc_o3_lto` | **+9.4%** | +11.4% (2×) | **+9.8%** | 0.49 | 0.4441 | 23949.3 | testsuite |
 | `gettext` | `gcc_o3_lto` | **+9.3%** | - | n/a | 54.0971 | 49.0817 | 1372.6 | testsuite |
+| `libidn2` | `gcc_o3_lto` | **+8.3%** | +10.0% (2×) | n/a | 2.0221 | 1.8545 | 19.9 | testsuite |
 | `harfbuzz` | `clang_o3_thinlto` | **+7.6%** | +8.2% (2×) | **+7.6%** | 10.2197 | 9.4389 | 2126.2 | testsuite |
 | `7zip` | `gcc_o2_lto` | **+6.7%** | - | **+3.6%** | 0.4057 | 0.3784 | 6311.8 | custom-bench |
 | `vte2.91` | `gcc_o3_lto` | **+5.4%** | +4.5% (2×) | **+5.4%** | 22.226 | 21.0276 | 906.9 | testsuite |
