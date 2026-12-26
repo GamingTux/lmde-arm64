@@ -29585,6 +29585,87 @@
         "text_kb": 1280.7
       }
     },
+    "libffi": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 21.0
+        },
+        "clang_o2": {
+          "build_s": 15.5,
+          "error": "no input files\nclang: error: unsupported argument '--gdwarf-5' to option '-Wa,'\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: *** [Makefile:633: all] Error 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w11-0slcvgi3/libffi/v_clang_o2/libffi-3.4.8/build'\nmake: *** [debian/rules:71: stamp-build] Error 2",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 15.5,
+          "error": "no input files\nclang: error: unsupported argument '--gdwarf-5' to option '-Wa,'\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: *** [Makefile:633: all] Error 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w11-0slcvgi3/libffi/v_clang_o3/libffi-3.4.8/build'\nmake: *** [debian/rules:71: stamp-build] Error 2",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 18.6,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 19.9
+        },
+        "gcc_o3_lto": {
+          "build_s": 19.2,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 23.3
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "recommendation": "review_drop_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "libffi",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": null,
+      "tested_ts": 1798325198,
+      "total_build_s": 320.1,
+      "version": "3.4.8-2",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": null,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 19.9
+      }
+    },
     "libfido2": {
       "bench_hash": "",
       "candidates": {
@@ -73226,7 +73307,7 @@
     }
   },
   "schema_version": 4,
-  "updated_utc": "2026-12-26 22:46:31 UTC",
+  "updated_utc": "2026-12-26 22:46:38 UTC",
   "worker_counts": {
     "01": 10,
     "02": 49,
@@ -73238,7 +73319,7 @@
     "08": 53,
     "09": 46,
     "10": 37,
-    "11": 41,
+    "11": 42,
     "12": 45,
     "13": 61,
     "14": 46,
