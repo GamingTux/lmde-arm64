@@ -1848,6 +1848,29 @@
       "winner": "gcc_o3_lto_ipapta"
     }
   ],
+  "kms++": [
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -12.93,
+        "clang_o2_fulllto_pgo_smf": -12.87,
+        "clang_o2_thinlto": -13.39,
+        "clang_o3_thinlto": -15.64,
+        "gcc_o2_lto": 0.64,
+        "gcc_o2_lto_ipapta": -2.19,
+        "gcc_o2_lto_pgo": -0.37,
+        "gcc_o3_lto": -1.03
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.64,
+      "ts": 1798318251,
+      "ver": "0~git20250807.1813ada-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "lame": [
     {
       "method": "custom-bench",
