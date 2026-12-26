@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798314998,
-  "claimed_utc": "2026-12-26 19:56:38 UTC",
-  "package": "zsh",
-  "worker": 1
+  "worker": 1,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }

@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 20:14:44 UTC
+- **Updated:** 2026-12-26 20:15:59 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **140 / 762** packages tested (18.4%)
-- **Dynamic Pool (15 workers):** `W1:9 · W2:11 · W3:14 · W4:1 · W5:5 · W6:12 · W7:13 · W8:14 · W9:16 · W10:13 · W11:7 · W12:9 · W13:5 · W14:4 · W15:7`
-- **Currently Building (12 active):** `W1:zsh · W2:modemmanager · W3:cpio · W6:colord · W7:muffin · W8:fontconfig · W9:kbd · W10:mpfr4 · W12:pillow · W13:cwidget · W14:highway · W15:diffutils`
-- **Keep (provably faster than Stock ≥ +3%):** 32
+- **Progress:** **141 / 762** packages tested (18.5%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:11 · W3:14 · W4:1 · W5:5 · W6:12 · W7:13 · W8:14 · W9:16 · W10:13`
+- **Currently Building (12 active):** `W2:modemmanager · W3:cpio · W6:colord · W7:muffin · W8:fontconfig · W9:kbd · W10:mpfr4 · W11:cogl · W12:pillow · W13:cwidget · W14:highway · W15:diffutils`
+- **Keep (provably faster than Stock ≥ +3%):** 33
 - **Keep (mandatory Mint/LMDE ARM64):** 4
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 39
@@ -29,6 +29,7 @@
 | `glslang` | `clang_o2_fulllto_pgo_smf` | **+13.2%** | +15.8% (2×) | n/a | 6.9714 | 6.0535 | 5837.8 | testsuite (check_unsplit) |
 | `libwebp` | `clang_o2_fulllto_pgo_smf` | **+12.1%** | +13.1% (2×) | **-2.4%** | 0.6211 | 0.5457 | 744.5 | custom-bench (custom_split) |
 | `freetype` | `clang_o3_fulllto_pgo_smf` | **+11.0%** | +10.9% (2×) | **-0.1%** | 0.1118 | 0.0995 | 1346.8 | custom-bench (custom_split) |
+| `zsh` | `gcc_o3_lto` | **+10.3%** | +10.1% (2×) | **+1.1%** | 0.1137 | 0.102 | 3567.4 | custom-bench |
 | `sed` | `clang_o3_thinlto_cspgo_smf` | **+10.0%** | +10.6% (2×) | **-1.5%** | 0.0977 | 0.0879 | 79.6 | custom-bench (cspgo_split) |
 | `jpeg-xl` | `gcc_o3_lto` | **+9.4%** | +11.4% (2×) | **+9.8%** | 0.49 | 0.4441 | 23949.3 | testsuite |
 | `gettext` | `gcc_o3_lto` | **+9.3%** | - | n/a | 54.0971 | 49.0817 | 1372.6 | testsuite |

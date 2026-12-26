@@ -3957,6 +3957,22 @@
       "ts": 1798288553,
       "ver": "5.9-8",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": 7.83,
+        "gcc_o3_lto": 10.29,
+        "gcc_o3_lto_ipapta": 9.41
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 10.29,
+      "ts": 1798316158,
+      "ver": "5.9-8",
+      "winner": "gcc_o3_lto"
     }
   ]
 }
