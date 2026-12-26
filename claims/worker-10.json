@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798326459,
-  "claimed_utc": "2026-12-26 23:07:39 UTC",
-  "package": "libtext-charwidth-perl",
-  "worker": 10
+  "worker": 10,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
