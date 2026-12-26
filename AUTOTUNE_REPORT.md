@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 19:23:39 UTC
+- **Updated:** 2026-12-26 19:24:15 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **81 / 762** packages tested (10.6%)
-- **Dynamic Pool (15 workers):** `W1:6 · W2:6 · W3:8 · W4:1 · W5:5 · W6:7 · W7:9 · W8:10 · W9:12 · W10:9 · W11:1 · W12:3 · W13:1 · W14:1 · W15:2`
-- **Currently Building (14 active):** `W1:glibmm2.68 · W2:netpbm-free · W3:openldap · W4:gtk4 · W5:zsh · W6:libvpx · W7:x265 · W8:findutils · W9:mate-panel · W10:systemd · W11:libgdata · W13:webrtc-audio-processing · W14:libgphoto2 · W15:ncurses`
-- **Keep (provably faster than Stock ≥ +3%):** 16
+- **Progress:** **82 / 762** packages tested (10.8%)
+- **Dynamic Pool (10 workers):** `W1:6 · W2:6 · W3:8 · W4:1 · W5:5 · W6:8 · W7:9 · W8:10 · W9:12 · W10:9`
+- **Currently Building (14 active):** `W1:glibmm2.68 · W2:netpbm-free · W3:openldap · W4:gtk4 · W5:zsh · W7:x265 · W8:findutils · W9:mate-panel · W10:systemd · W11:libgdata · W12:opus · W13:webrtc-audio-processing · W14:libgphoto2 · W15:ncurses`
+- **Keep (provably faster than Stock ≥ +3%):** 17
 - **Keep (mandatory Mint/LMDE ARM64):** 3
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 21
@@ -24,6 +24,7 @@
 | `ffmpeg` | `gcc_o3_lto` | **+13.7%** | +13.9% (2×) | **+13.4%** | 1.2874 | 1.1106 | 22876.1 | custom-bench |
 | `jpeg-xl` | `gcc_o3_lto` | **+9.4%** | +11.4% (2×) | **+9.8%** | 0.49 | 0.4441 | 23949.3 | testsuite |
 | `gettext` | `gcc_o3_lto` | **+9.3%** | - | n/a | 54.0971 | 49.0817 | 1372.6 | testsuite |
+| `libvpx` | `clang_o3_fulllto` | **+8.5%** | +8.5% (2×) | n/a | 1.1514 | 1.0538 | 2409.0 | custom-bench |
 | `libidn2` | `gcc_o3_lto` | **+8.3%** | +10.0% (2×) | n/a | 2.0221 | 1.8545 | 19.9 | testsuite |
 | `harfbuzz` | `clang_o3_thinlto` | **+7.6%** | +8.2% (2×) | **+7.6%** | 10.2197 | 9.4389 | 2126.2 | testsuite |
 | `spirv-tools` | `gcc_o3_lto` | **+7.5%** | +9.6% (2×) | n/a | 0.1708 | 0.158 | 6187.5 | custom-bench |

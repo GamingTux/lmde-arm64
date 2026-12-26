@@ -1608,6 +1608,27 @@
       "ts": 1798288375,
       "ver": "1.15.0-2.1+deb13u1",
       "winner": "clang_o3_fulllto_pgo_smf"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": 8.19,
+        "clang_o3_fulllto": 8.48,
+        "clang_o3_thinlto": 8.7,
+        "clang_o3_thinlto_pgo_smf": 6.94,
+        "gcc_o2_lto": 1.11,
+        "gcc_o2_lto_ipapta": 1.08,
+        "gcc_o2_lto_pgo": -0.72,
+        "gcc_o3_lto": 0.98
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 8.48,
+      "ts": 1798313054,
+      "ver": "1.15.0-2.1+deb13u1",
+      "winner": "clang_o3_fulllto"
     }
   ],
   "libwacom": [
