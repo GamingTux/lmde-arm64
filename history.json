@@ -3887,6 +3887,20 @@
       "winner": "clang_o2_thinlto"
     }
   ],
+  "make-dfsg": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798320593,
+      "ver": "4.4.1-2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "man-db": [
     {
       "cand_speedups": {
