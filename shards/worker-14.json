@@ -137,6 +137,87 @@
         "text_kb": 917.2
       }
     },
+    "flite": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 203.1
+        },
+        "clang_o2": {
+          "build_s": 22.1,
+          "error": "nt pointer arguments\ndh_auto_build: error: make -j4 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: *** [debian/rules:28: override_dh_auto_build] Error 25\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w14-yn8ucjxx/flite/v_clang_o2/flite-2.2'\nmake: *** [debian/rules:4: binary] Error 2",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 22.2,
+          "error": "nt pointer arguments\ndh_auto_build: error: make -j4 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: *** [debian/rules:28: override_dh_auto_build] Error 25\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w14-yn8ucjxx/flite/v_clang_o3/flite-2.2'\nmake: *** [debian/rules:4: binary] Error 2",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 84.6,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 682.2
+        },
+        "gcc_o3_lto": {
+          "build_s": 79.4,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 777.9
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "recommendation": "review_drop_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "flite",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": null,
+      "tested_ts": 1798317663,
+      "total_build_s": 306.7,
+      "version": "2.2-7",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": null,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 682.2
+      }
+    },
     "gnome-keyring": {
       "bench_hash": "",
       "candidates": {
@@ -992,6 +1073,6 @@
   },
   "schema_version": 4,
   "total_workers": 15,
-  "updated_utc": "2026-12-26 20:35:52 UTC",
+  "updated_utc": "2026-12-26 20:41:03 UTC",
   "worker": 14
 }
