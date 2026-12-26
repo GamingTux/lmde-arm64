@@ -4363,6 +4363,87 @@
         "text_kb": 7800.7
       }
     },
+    "qbittorrent": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 6930.1
+        },
+        "clang_o2": {
+          "build_s": 473.3,
+          "error": "dh_dwz: error: dwz -- debian/qbittorrent-nox/usr/bin/qbittorrent-nox returned exit code 1\ndh_dwz: error: dwz -- debian/qbittorrent/usr/bin/qbittorrent returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:7: binary] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 478.0,
+          "error": "dh_dwz: error: dwz -- debian/qbittorrent-nox/usr/bin/qbittorrent-nox returned exit code 1\ndh_dwz: error: dwz -- debian/qbittorrent/usr/bin/qbittorrent returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:7: binary] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 601.5,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 5864.8
+        },
+        "gcc_o3_lto": {
+          "build_s": 590.5,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 5864.8
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "recommendation": "review_drop_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "qbittorrent",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": null,
+      "tested_ts": 1798310383,
+      "total_build_s": 3163.9,
+      "version": "5.1.0-2",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": null,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 5864.8
+      }
+    },
     "qpdf": {
       "bench_hash": "6cecaa6e8eb0",
       "candidates": {
@@ -5770,10 +5851,10 @@
     }
   },
   "schema_version": 4,
-  "updated_utc": "2026-12-26 18:35:46 UTC",
+  "updated_utc": "2026-12-26 18:39:43 UTC",
   "worker_counts": {
     "01": 3,
-    "02": 3,
+    "02": 4,
     "03": 6,
     "04": 1,
     "05": 5,
