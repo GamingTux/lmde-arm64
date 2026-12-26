@@ -1,14 +1,14 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:58:10 UTC
+- **Updated:** 2026-12-26 22:58:16 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **655 / 762** packages tested (86.0%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:59 · W3:41 · W4:1 · W5:5 · W6:50 · W7:53 · W8:67 · W9:48 · W10:42`
-- **Currently Building (12 active):** `W1:gtk4 · W3:xapp · W6:libnotify · W7:gssdp · W8:cinnamon-desktop · W9:lcms2 · W10:xvidcore · W11:nemo-python · W12:libogg · W13:sord · W14:libldac · W15:xenity`
+- **Progress:** **656 / 762** packages tested (86.1%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:59 · W3:41 · W4:1 · W5:5 · W6:50 · W7:53 · W8:67 · W9:48 · W10:42 · W11:48 · W12:50 · W13:73 · W14:58 · W15:51`
+- **Currently Building (12 active):** `W1:gtk4 · W2:lightdm-gtk-greeter · W3:xapp · W6:libnotify · W7:gssdp · W8:cinnamon-desktop · W9:lcms2 · W10:xvidcore · W11:nemo-python · W12:libogg · W14:libldac · W15:xenity`
 - **Keep (provably faster than Stock ≥ +3%):** 85
 - **Keep (mandatory Mint/LMDE ARM64):** 30
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
-- **Drop → Debian Stock (equal or < +3%):** 223
+- **Drop → Debian Stock (equal or < +3%):** 224
 - **Stock (no CPU benchmark yet):** 314
 - **Failed:** 3
 
@@ -210,6 +210,7 @@
 | `libevent` | `gcc_o3_lto_ipapta` | +0.7% | 0.2197 | 0.2182 | testsuite |
 | `cups-filters` | `gcc_o2_lto` | +0.7% | 0.284 | 0.2821 | testsuite |
 | `ocl-icd` | `gcc_o2_lto` | +0.7% | 0.5524 | 0.5487 | testsuite |
+| `sord` | `gcc_o2_lto` | +0.7% | 0.2128 | 0.2114 | testsuite |
 | `libcdio-paranoia` | `gcc_o2_lto` | +0.7% | 1.3095 | 1.301 | testsuite |
 | `kms++` | `gcc_o2_lto` | +0.6% | 0.3286 | 0.3265 | testsuite |
 | `libdc1394` | `gcc_o2_lto` | +0.6% | 0.1723 | 0.1712 | testsuite |

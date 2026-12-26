@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798325841,
-  "claimed_utc": "2026-12-26 22:57:21 UTC",
-  "package": "sord",
-  "worker": 13
+  "worker": 13,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
