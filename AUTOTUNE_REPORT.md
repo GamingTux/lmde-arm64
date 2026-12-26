@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 21:40:04 UTC
+- **Updated:** 2026-12-26 21:40:10 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **292 / 762** packages tested (38.3%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:24 · W3:27 · W4:1 · W5:5 · W6:22 · W7:27 · W8:29 · W9:25 · W10:25`
-- **Currently Building (12 active):** `W1:gtk4 · W2:evolution-ews · W3:xviewer · W6:rsync · W7:libsamplerate · W9:libxt · W10:libusb-1.0 · W11:gtksourceview4 · W12:libtool · W13:libnftnl · W14:jq · W15:gtk-layer-shell`
-- **Keep (provably faster than Stock ≥ +3%):** 55
+- **Progress:** **293 / 762** packages tested (38.5%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:24 · W3:27 · W4:1 · W5:5 · W6:22 · W7:27 · W8:29 · W9:25 · W10:25 · W11:19 · W12:24 · W13:18 · W14:18 · W15:19`
+- **Currently Building (12 active):** `W1:gtk4 · W2:evolution-ews · W3:xviewer · W6:rsync · W7:libsamplerate · W8:rust-zram-generator · W9:libxt · W10:libusb-1.0 · W11:gtksourceview4 · W12:libtool · W14:jq · W15:gtk-layer-shell`
+- **Keep (provably faster than Stock ≥ +3%):** 56
 - **Keep (mandatory Mint/LMDE ARM64):** 14
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 98
@@ -63,6 +63,7 @@
 | `brotli` | `clang_o3_thinlto` | **+3.9%** | - | n/a | 0.213 | 0.2046 | 756.6 | custom-bench |
 | `protobuf-c` | `gcc_o3_lto_ipapta` | **+3.7%** | - | n/a | 0.2599 | 0.2502 | 116.4 | testsuite |
 | `mate-panel` | `gcc_o2_lto` | **+3.6%** | - | n/a | 1.5131 | 1.4586 | 543.6 | testsuite |
+| `libnftnl` | `gcc_o3_lto` | **+3.6%** | +3.6% (2×) | **+2.4%** | 0.2577 | 0.2485 | 128.9 | testsuite |
 | `spandsp` | `gcc_o2_lto_ipapta` | **+3.5%** | - | n/a | 0.1949 | 0.1881 | 362.8 | testsuite |
 | `x265` | `gcc_o2_lto_ipapta` | **+3.5%** | - | n/a | 0.5365 | 0.518 | 7619.9 | custom-bench |
 | `pthreadpool` | `clang_o3_fulllto` | **+3.4%** | +4.2% (2×) | **+8.4%** | 1.7269 | 1.6685 | 48.2 | testsuite |
