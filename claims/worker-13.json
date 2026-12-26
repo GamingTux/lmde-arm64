@@ -1,6 +1,6 @@
 {
-  "worker": 13,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798321522,
+  "claimed_utc": "2026-12-26 21:45:22 UTC",
+  "package": "libxshmfence",
+  "worker": 13
 }
