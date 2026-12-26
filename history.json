@@ -1863,6 +1863,29 @@
       "winner": "gcc_o2_lto_ipapta"
     }
   ],
+  "geoclue-2.0": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -13.81,
+        "clang_o3_fulllto": -10.97,
+        "clang_o3_fulllto_pgo_smf": -10.56,
+        "clang_o3_thinlto": -13.69,
+        "gcc_o2_lto": -0.53,
+        "gcc_o3_lto": 0.09,
+        "gcc_o3_lto_ipapta": -0.24,
+        "gcc_o3_lto_pgo": -0.03
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": -0.53,
+      "ts": 1798323190,
+      "ver": "2.7.2-2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "gettext": [
     {
       "cand_speedups": {
