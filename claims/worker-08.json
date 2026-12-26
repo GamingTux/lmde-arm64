@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798326027,
-  "claimed_utc": "2026-12-26 23:00:27 UTC",
-  "package": "desktop-file-utils",
-  "worker": 8
+  "worker": 8,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
