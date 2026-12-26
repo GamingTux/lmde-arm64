@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 21:02:01 UTC
+- **Updated:** 2026-12-26 21:02:51 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **214 / 762** packages tested (28.1%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:17 · W3:20 · W4:1 · W5:5 · W6:19 · W7:20 · W8:19 · W9:22 · W10:18 · W11:12 · W12:17 · W13:11 · W14:10 · W15:13`
-- **Currently Building (12 active):** `W1:gtk4 · W2:fcitx · W3:libplacebo · W6:brotli · W7:libffado · W8:spandsp · W9:rubberband · W10:libtheora · W11:chromaprint · W13:nginx · W14:dbus-python · W15:patch`
-- **Keep (provably faster than Stock ≥ +3%):** 48
+- **Progress:** **215 / 762** packages tested (28.2%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:17 · W3:20 · W4:1 · W5:5 · W6:19 · W7:20 · W8:20 · W9:22 · W10:18`
+- **Currently Building (12 active):** `W1:gtk4 · W2:fcitx · W3:libplacebo · W6:brotli · W7:libffado · W9:rubberband · W10:libtheora · W11:chromaprint · W12:libinput · W13:nginx · W14:dbus-python · W15:patch`
+- **Keep (provably faster than Stock ≥ +3%):** 49
 - **Keep (mandatory Mint/LMDE ARM64):** 6
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 68
@@ -58,6 +58,7 @@
 | `groff` | `clang_o3_thinlto_cspgo_smf` | **+4.1%** | - | n/a | 3.593 | 3.4453 | 2085.8 | testsuite (cspgo_unsplit) |
 | `protobuf-c` | `gcc_o3_lto_ipapta` | **+3.7%** | - | n/a | 0.2599 | 0.2502 | 116.4 | testsuite |
 | `mate-panel` | `gcc_o2_lto` | **+3.6%** | - | n/a | 1.5131 | 1.4586 | 543.6 | testsuite |
+| `spandsp` | `gcc_o2_lto_ipapta` | **+3.5%** | - | n/a | 0.1949 | 0.1881 | 362.8 | testsuite |
 | `x265` | `gcc_o2_lto_ipapta` | **+3.5%** | - | n/a | 0.5365 | 0.518 | 7619.9 | custom-bench |
 | `pthreadpool` | `clang_o3_fulllto` | **+3.4%** | +4.2% (2×) | **+8.4%** | 1.7269 | 1.6685 | 48.2 | testsuite |
 | `zbar` | `gcc_o3_lto` | **+3.3%** | +3.1% (2×) | n/a | 12.9705 | 12.5451 | 384.6 | testsuite |
