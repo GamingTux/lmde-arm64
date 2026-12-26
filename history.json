@@ -761,6 +761,24 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "libcamera": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": 0.17,
+        "clang_o3_thinlto": 0.3,
+        "clang_o3_thinlto_pgo_smf": 0.41
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.3,
+      "ts": 1798305105,
+      "ver": "0.8.0+rpt20261104-1",
+      "winner": "clang_o3_thinlto"
+    }
+  ],
   "libdca": [
     {
       "method": "testsuite",
