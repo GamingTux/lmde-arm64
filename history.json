@@ -4861,6 +4861,25 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "sphinxbase": [
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": 14.47,
+        "gcc_o3_lto": 15.6,
+        "gcc_o3_lto_ipapta": -0.46,
+        "gcc_o3_lto_pgo": 29.65
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 29.65,
+      "ts": 1798319562,
+      "ver": "0.8+5prealpha+1-21",
+      "winner": "gcc_o3_lto_pgo"
+    }
+  ],
   "spirv-tools": [
     {
       "method": "custom-bench",
