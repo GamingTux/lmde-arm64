@@ -13662,6 +13662,87 @@
         "text_kb": 160.9
       }
     },
+    "klibc": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 260.2
+        },
+        "clang_o2": {
+          "build_s": 70.0,
+          "error": "c-utils/usr/lib/klibc/bin/sync debian/klibc-utils/usr/lib/klibc/bin/true debian/klibc-utils/usr/lib/klibc/bin/umount debian/klibc-utils/usr/lib/klibc/bin/uname returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:62: binary] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 86.4,
+          "error": "c-utils/usr/lib/klibc/bin/sync debian/klibc-utils/usr/lib/klibc/bin/true debian/klibc-utils/usr/lib/klibc/bin/umount debian/klibc-utils/usr/lib/klibc/bin/uname returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:62: binary] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 27.6,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 260.2
+        },
+        "gcc_o3_lto": {
+          "build_s": 32.8,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 260.2
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "recommendation": "review_drop_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "klibc",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": null,
+      "tested_ts": 1798320816,
+      "total_build_s": 361.6,
+      "version": "2.0.14-1",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": null,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 260.2
+      }
+    },
     "kms++": {
       "bench_hash": "",
       "candidates": {
@@ -35711,7 +35792,7 @@
     }
   },
   "schema_version": 4,
-  "updated_utc": "2026-12-26 21:33:19 UTC",
+  "updated_utc": "2026-12-26 21:33:36 UTC",
   "worker_counts": {
     "01": 10,
     "02": 23,
@@ -35722,7 +35803,7 @@
     "07": 26,
     "08": 27,
     "09": 25,
-    "10": 23,
+    "10": 24,
     "11": 17,
     "12": 23,
     "13": 15,
