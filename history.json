@@ -7237,6 +7237,28 @@
       "ts": 1798292124,
       "ver": "5.8.1-1",
       "winner": "clang_o2_thinlto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": 5.88,
+        "clang_o3_fulllto": 7.99,
+        "clang_o3_thinlto": 9.57,
+        "clang_o3_thinlto_cspgo_smf": 7.61,
+        "clang_o3_thinlto_pgo_smf": 10.1,
+        "gcc_o2_lto": 3.54,
+        "gcc_o3_lto": 5.88,
+        "gcc_o3_lto_ipapta": 5.5,
+        "gcc_o3_lto_pgo": -0.3
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 10.1,
+      "ts": 1798322421,
+      "ver": "5.8.1-1",
+      "winner": "clang_o3_thinlto_pgo_smf"
     }
   ],
   "webp-pixbuf-loader": [

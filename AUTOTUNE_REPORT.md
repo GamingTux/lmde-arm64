@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 21:59:59 UTC
+- **Updated:** 2026-12-26 22:00:21 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **350 / 762** packages tested (45.9%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:27 · W3:34 · W4:1 · W5:5 · W6:24 · W7:31 · W8:35 · W9:30 · W10:27`
-- **Currently Building (12 active):** `W1:gtk4 · W2:gcr4 · W6:libsidplay · W7:libcanberra · W8:libass · W9:gpm · W10:pixman · W11:libdatrie · W12:aspell · W13:wavpack · W14:vulkan-loader · W15:libpng1.6`
-- **Keep (provably faster than Stock ≥ +3%):** 62
+- **Progress:** **351 / 762** packages tested (46.1%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:27 · W3:34 · W4:1 · W5:5 · W6:24 · W7:31 · W8:35 · W9:30 · W10:27 · W11:26 · W12:29 · W13:25 · W14:23 · W15:24`
+- **Currently Building (12 active):** `W1:gtk4 · W2:gcr4 · W3:libgav1 · W6:libsidplay · W7:libcanberra · W8:libass · W9:gpm · W10:pixman · W11:libdatrie · W12:aspell · W14:vulkan-loader · W15:libpng1.6`
+- **Keep (provably faster than Stock ≥ +3%):** 63
 - **Keep (mandatory Mint/LMDE ARM64):** 17
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 128
@@ -40,6 +40,7 @@
 | `qrencode` | `clang_o3_fulllto` | **+10.5%** | - | n/a | 6.0573 | 5.4186 | 58.4 | testsuite |
 | `mpfr4` | `clang_o2_fulllto_pgo_smf` | **+10.5%** | +10.8% (2×) | n/a | 6.0278 | 5.3937 | 729.5 | testsuite (check_unsplit) |
 | `zsh` | `gcc_o3_lto` | **+10.3%** | +10.1% (2×) | **+1.1%** | 0.1137 | 0.102 | 3567.4 | custom-bench |
+| `wavpack` | `clang_o3_thinlto_pgo_smf` | **+10.1%** | +7.4% (2×) | **+3.5%** | 0.1327 | 0.1193 | 262.1 | custom-bench (custom_split) |
 | `sed` | `clang_o3_thinlto_cspgo_smf` | **+10.0%** | +10.6% (2×) | **-1.5%** | 0.0977 | 0.0879 | 79.6 | custom-bench (cspgo_split) |
 | `flac` | `clang_o3_thinlto_pgo_smf` | **+9.9%** | +11.4% (2×) | **+0.6%** | 0.2153 | 0.1939 | 334.2 | custom-bench (custom_split) |
 | `jpeg-xl` | `gcc_o3_lto` | **+9.4%** | +11.4% (2×) | **+9.8%** | 0.49 | 0.4441 | 23949.3 | testsuite |
