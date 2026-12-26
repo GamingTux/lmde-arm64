@@ -274,7 +274,7 @@ def strip_managed_block(text):
     return "\n".join(out) + ("\n" if out else "")
 
 
-def render_managed_block(params):
+def render_managed_block(params, base_cleaned=""):
     oc = params.get("oc_preset", "stock")
     fan = params.get("fan_preset", "standard")
     if oc not in OC_PRESETS:
@@ -296,7 +296,17 @@ def render_managed_block(params):
         fail(f"Overclocking blocked: PSU reports {psu_ma} mA (< 5000 mA)")
 
     managed = []
-    managed.extend(OC_PRESETS[oc])
+    if oc == "stock":
+        # If pre-existing manual config outside our block sets arm_freq/over_voltage_delta,
+        # explicitly restore stock defaults in our trailing [all] block without altering user lines.
+        has_manual_oc = any(
+            line.split("#", 1)[0].strip().startswith(("arm_freq=", "over_voltage_delta="))
+            for line in base_cleaned.splitlines()
+        )
+        if has_manual_oc:
+            managed.extend(["arm_freq=2400", "over_voltage_delta=0"])
+    else:
+        managed.extend(OC_PRESETS[oc])
     if pcie_gen3:
         managed.append("dtparam=pciex1")
         managed.append("dtparam=pciex1_gen=3")
@@ -348,7 +358,7 @@ def action_apply_boot_config(req):
             base_text = fp.read()
 
     cleaned = strip_managed_block(base_text)
-    block, risky = render_managed_block(req)
+    block, risky = render_managed_block(req, base_cleaned=cleaned)
     final_text = cleaned + block
 
     requested_mode = req.get("mode", "auto")
@@ -674,26 +684,45 @@ def detect_raspi_apt_meta():
     return suite, keyring
 
 
+def _has_external_raspi_beta():
+    for path in sorted(glob.glob(os.path.join(APT_SOURCES_DIR, "*.sources"))):
+        if os.path.abspath(path) == os.path.abspath(BETA_SOURCES):
+            continue
+        try:
+            txt = open(path, "r", encoding="utf-8", errors="replace").read()
+        except OSError:
+            continue
+        if "archive.raspberrypi.com" in txt:
+            for line in txt.splitlines():
+                s = line.strip()
+                if s.startswith("Components:") and "beta" in s.split(":", 1)[1].split():
+                    return path
+    return ""
+
+
 def action_set_rpi_beta_repo(req):
     enabled = bool(req.get("enabled", False))
+    manual_beta = os.path.join(APT_SOURCES_DIR, "raspi-beta.sources")
     if enabled:
-        suite, keyring = detect_raspi_apt_meta()
-        content = (
-            "# Managed by lmde-pi-settings — Official Raspberry Pi OS beta channel\n"
-            "Types: deb\n"
-            "URIs: http://archive.raspberrypi.com/debian/\n"
-            f"Suites: {suite}\n"
-            "Components: beta\n"
-            f"Signed-By: {keyring}\n"
-        )
-        atomic_write_ext(BETA_SOURCES, content, mode=0o644)
+        if not _has_external_raspi_beta():
+            suite, keyring = detect_raspi_apt_meta()
+            content = (
+                "# Managed by lmde-pi-settings — Official Raspberry Pi OS beta channel\n"
+                "Types: deb\n"
+                "URIs: http://archive.raspberrypi.com/debian/\n"
+                f"Suites: {suite}\n"
+                "Components: beta\n"
+                f"Signed-By: {keyring}\n"
+            )
+            atomic_write_ext(BETA_SOURCES, content, mode=0o644)
     else:
-        if os.path.isfile(BETA_SOURCES) and not os.path.islink(BETA_SOURCES):
-            try:
-                os.unlink(BETA_SOURCES)
-                fsync_dir(APT_SOURCES_DIR)
-            except OSError as exc:
-                fail(f"Failed removing {BETA_SOURCES}: {exc}")
+        for candidate in (BETA_SOURCES, manual_beta):
+            if os.path.isfile(candidate) and not os.path.islink(candidate):
+                try:
+                    os.unlink(candidate)
+                    fsync_dir(APT_SOURCES_DIR)
+                except OSError as exc:
+                    fail(f"Failed removing {candidate}: {exc}")
 
     env = os.environ.copy()
     env["DEBIAN_FRONTEND"] = "noninteractive"

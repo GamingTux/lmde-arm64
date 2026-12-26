@@ -1,36 +1,37 @@
-# Equal Pin-Priority 1001 across LMDE-ARM64 (+0pi5), Raspberry Pi OS (+rpt), and
-# official Debian Trixie (trixie / trixie-security / trixie-updates — never backports!):
-#   1. Smoothly transitions legacy +pi5/+pi5r2 installations to the slim v4 +0pi5 repo
-#      and reverts dropped packages cleanly to official Debian / Pi OS Stock.
-#   2. Because all three share priority 1001, APT compares exact dpkg versions:
-#        Stock (1.5.0-1) < Autotuned (1.5.0-1+0pi5) < Security Update (1.5.0-1+deb13u1)
-#        < Rebuilt Autotuned Security Update (1.5.0-1+deb13u1+0pi5)
-#      => Debian Security updates ALWAYS win immediately!
+# Equal Pin-Priority 700 across LMDE-ARM64 (+c0pi5), Raspberry Pi OS (+rpt),
+# official Linux Mint (o=linuxmint), and Debian Trixie (trixie / trixie-security / trixie-updates):
+#   1. Keeps Linux Mint's upstream layer at exact priority 700 so mintUpdate's
+#      hardcoded check_policy() ('700 ... /upstream ... Packages') passes 100%.
+#   2. Because all four share priority 700, APT compares exact dpkg versions:
+#        Stock (1.5.0-1) < binNMU (1.5.0-1+b9) < Autotuned (1.5.0-1+c0pi5)
+#        < Security Update (1.5.0-1+deb13u1) < Rebuilt Autotuned (1.5.0-1+deb13u1+c0pi5)
+#      => Debian Security updates ALWAYS win immediately with zero delay!
+#   3. Blocks amd64 packages from all Linux Mint mirrors (o=linuxmint) on ARM64.
 
 Package: *
 Pin: origin "gamingtux.github.io"
-Pin-Priority: 1001
+Pin-Priority: 700
 
 Package: *
 Pin: origin "archive.raspberrypi.com"
-Pin-Priority: 1001
+Pin-Priority: 700
 
 Package: *
 Pin: release o=Debian,n=trixie
-Pin-Priority: 1001
+Pin-Priority: 700
 
 Package: *
 Pin: release o=Debian,n=trixie-security
-Pin-Priority: 1001
+Pin-Priority: 700
 
 Package: *
 Pin: release o=Debian,n=trixie-updates
-Pin-Priority: 1001
+Pin-Priority: 700
 
 Package: *:amd64
-Pin: origin "packages.linuxmint.com"
+Pin: release o=linuxmint
 Pin-Priority: -1
 
 Package: *
-Pin: origin "packages.linuxmint.com"
-Pin-Priority: 1001
+Pin: release o=linuxmint
+Pin-Priority: 700

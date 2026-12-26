@@ -132,26 +132,38 @@ The operating system combines four package streams using strict APT pinning prio
 
 Package: *
 Pin: origin "gamingtux.github.io"
-Pin-Priority: 1001
+Pin-Priority: 700
 
 Package: *
 Pin: origin "archive.raspberrypi.com"
-Pin-Priority: 1000
+Pin-Priority: 700
+
+Package: *
+Pin: release o=Debian,n=trixie
+Pin-Priority: 700
+
+Package: *
+Pin: release o=Debian,n=trixie-security
+Pin-Priority: 700
+
+Package: *
+Pin: release o=Debian,n=trixie-updates
+Pin-Priority: 700
 
 Package: *:amd64
-Pin: origin "packages.linuxmint.com"
+Pin: release o=linuxmint
 Pin-Priority: -1
 
 Package: *
-Pin: origin "packages.linuxmint.com"
+Pin: release o=linuxmint
 Pin-Priority: 700
 ```
 
-1. **`gamingtux.github.io` (Priority 1001):** Delivers Cortex-A76 native ARM64 packages (`+pi5`) for Cinnamon, Muffin, Slick Greeter, Touchegg, and our Pi 5 tuning packages (`lmde-pi-default-settings`, `rpi-power-profiles`, `rpi-suspend`).
-2. **`archive.raspberrypi.com` (Priority 1000):** Supplies the official Raspberry Pi kernel (`linux-image-rpi-2712`), bootloader, EEPROM, Mesa VideoCore VII, glibc, PipeWire, and firmware.
-3. **`packages.linuxmint.com` (`*:amd64` Priority -1):** Safely blocks non-native `amd64` binary packages.
-4. **`packages.linuxmint.com` (Priority 700):** Delivers upstream architecture-independent (`Architecture: all`) packages (`mintupdate`, `mintinstall`, `mintsources`, `mint-artwork`, `mint-themes`, `mint-y-icons`).
-5. **`deb.debian.org` (Priority 500 / default):** Supplies the complete Debian 13 (Trixie) ARM64 software archive.
+Because all four streams share **Equal-700** priority (keeping Linux Mint's `upstream` layer at exact priority `700` for `mintUpdate`), APT compares exact package versions (`Stock < +b* < +c0pi5 < +deb13u*`):
+1. **`gamingtux.github.io` (Priority 700):** Delivers Cortex-A76 native ARM64 packages (`+c0pi5`) for Cinnamon, Muffin, Slick Greeter, Touchegg, 59 benchmark-proven speedup winners, and our Pi 5 system packages (`lmde-pi-settings`, `lmde-pi-default-settings`, `rpi-power-profiles`, `rpi-suspend`).
+2. **`archive.raspberrypi.com` (Priority 700):** Supplies the official Raspberry Pi kernel (`linux-image-rpi-2712`), bootloader, EEPROM, Mesa VideoCore VII, glibc, PipeWire, and firmware (`+rpt*`).
+3. **`o=linuxmint` (`*:amd64` Priority -1, `*` Priority 700):** Safely blocks `amd64` binaries while delivering architecture-independent (`Architecture: all`) Mint tools (`mintupdate`, `mintinstall`, `mintsources`, `mint-themes`, `mint-y-icons`) from any Mint mirror.
+4. **`o=Debian` `trixie` / `trixie-security` / `trixie-updates` (Priority 700):** Supplies the complete Debian 13 (Trixie) ARM64 archive with **zero-delay security updates** (`+deb13u*` always beats `+c0pi5`).
 
 ---
 

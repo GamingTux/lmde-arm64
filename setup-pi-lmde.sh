@@ -43,31 +43,31 @@ echo ">>> [4/6] Configuring APT pinning preferences (/etc/apt/preferences.d/lmde
 cat << 'EOF' > /etc/apt/preferences.d/lmde-pi5.pref
 Package: *
 Pin: origin "gamingtux.github.io"
-Pin-Priority: 1001
+Pin-Priority: 700
 
 Package: *
 Pin: origin "archive.raspberrypi.com"
-Pin-Priority: 1001
+Pin-Priority: 700
 
 Package: *
 Pin: release o=Debian,n=trixie
-Pin-Priority: 1001
+Pin-Priority: 700
 
 Package: *
 Pin: release o=Debian,n=trixie-security
-Pin-Priority: 1001
+Pin-Priority: 700
 
 Package: *
 Pin: release o=Debian,n=trixie-updates
-Pin-Priority: 1001
+Pin-Priority: 700
 
 Package: *:amd64
-Pin: origin "packages.linuxmint.com"
+Pin: release o=linuxmint
 Pin-Priority: -1
 
 Package: *
-Pin: origin "packages.linuxmint.com"
-Pin-Priority: 1001
+Pin: release o=linuxmint
+Pin-Priority: 700
 EOF
 
 echo ">>> [5/6] Installing standard LMDE 7 Cinnamon desktop & official Mint tools..."

@@ -914,7 +914,7 @@ def generate_html(repo_dir):
 
         <div class="grid-2" style="margin-top:24px">
           <div class="card card-pad">
-            <div class="card-hdr"><h3 data-i18n="pil1_t">Security-First Versioning (+c0pi5)</h3><span class="pill pill-mint">Equal-1001 Pinning</span></div>
+            <div class="card-hdr"><h3 data-i18n="pil1_t">Security-First Versioning (+c0pi5)</h3><span class="pill pill-mint">Equal-700 Pinning</span></div>
             <p style="font-size:.9rem;color:var(--text-sec)" data-i18n="pil1_d">Beats every Debian binNMU (+b*) while yielding immediately to every official trixie-security update (+deb13u*). A daily 03:15 UTC CI watch automatically rebuilds changed packages.</p>
             <div class="mini-code mono">1.5.0-1 <span class="term-cm">&lt;</span> 1.5.0-1+b9 <span class="term-cm">&lt;</span> <span class="term-str">1.5.0-1+c0pi5</span> <span class="term-cm">&lt;</span> <span class="term-flg">1.5.0-1+deb13u1 (CVE!)</span></div>
           </div>
@@ -1128,7 +1128,7 @@ def generate_html(repo_dir):
         </details>
         <details class="faq">
           <summary><span data-i18n="faq2_q">Does this repository delay official Debian security updates?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></summary>
-          <div class="faq-body" data-i18n="faq2_a">No — zero delay. Equal-1001 APT pinning and +c0pi5 versioning (+b* &lt; +c0pi5 &lt; +deb13u*) ensure official trixie-security updates always win immediately via apt or mintupdate. All 37 crypto/TLS/SSH/SUID packages remain untouched Debian Stock, and a daily 03:15 UTC CI watch automatically rebuilds updates.</div>
+          <div class="faq-body" data-i18n="faq2_a">No — zero delay. Equal-700 APT pinning (mintUpdate-compatible) and +c0pi5 versioning (+b* &lt; +c0pi5 &lt; +deb13u*) ensure official trixie-security updates always win immediately via apt or mintupdate. All 37 crypto/TLS/SSH/SUID packages remain untouched Debian Stock, and a daily 03:15 UTC CI watch automatically rebuilds updates.</div>
         </details>
         <details class="faq">
           <summary><span data-i18n="faq3_q">Does LMDE 7 ARM64 use X11 or Wayland?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></summary>
@@ -1140,7 +1140,7 @@ def generate_html(repo_dir):
         </details>
         <details class="faq">
           <summary><span data-i18n="faq5_q">How do I upgrade an older LMDE ARM64 (+pi5 / +pi5r2) installation?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></summary>
-          <div class="faq-body" data-i18n="faq5_a">Simply update via mintupdate or sudo apt update &amp;&amp; sudo apt full-upgrade. lmde-pi-default-settings (≥ 1.0.3) automatically deploys Equal-1001 pinning, migrates to the slim v4 +c0pi5 pool, and cleanly reverts dropped packages to Debian Stock without overwriting your settings.</div>
+          <div class="faq-body" data-i18n="faq5_a">Simply update via mintupdate or sudo apt update &amp;&amp; sudo apt full-upgrade. lmde-pi-default-settings (≥ 1.0.4) automatically deploys mintUpdate-compatible Equal-700 pinning across LMDE-ARM64, Linux Mint, Raspberry Pi OS, and Debian Trixie without overwriting your settings.</div>
         </details>
       </div>
     </section>
@@ -1228,13 +1228,13 @@ def generate_html(repo_dir):
         faq1_q: "Will LMDE 7 ARM64 run on Raspberry Pi 4, Pi 400, or Pi 3?",
         faq1_a: "No. All compiled binaries target BCM2712 Cortex-A76 (-mcpu=cortex-a76+crypto, ARMv8.2-A + FP16 + DotProd). Older ARMv8.0-A boards like Pi 4 (Cortex-A72) lack these instructions and crash with Illegal instruction (SIGILL). setup-pi-lmde.sh checks hardware automatically.",
         faq2_q: "Does this repository delay official Debian security updates?",
-        faq2_a: "No — zero delay. Equal-1001 APT pinning and +c0pi5 versioning (+b* < +c0pi5 < +deb13u*) ensure official trixie-security updates always win immediately via apt or mintupdate. All 37 crypto/TLS/SSH/SUID packages remain untouched Debian Stock, and a daily 03:15 UTC CI watch automatically rebuilds updates.",
+        faq2_a: "No — zero delay. Equal-700 APT pinning (mintUpdate-compatible) and +c0pi5 versioning (+b* < +c0pi5 < +deb13u*) ensure official trixie-security updates always win immediately via apt or mintupdate. All 37 crypto/TLS/SSH/SUID packages remain untouched Debian Stock, and a daily 03:15 UTC CI watch automatically rebuilds updates.",
         faq3_q: "Does LMDE 7 ARM64 use X11 or Wayland?",
         faq3_a: "Cinnamon X11 (vc4 KMS modesetting) is the default for full compatibility with Cinnamon applets, screen recording, Timeshift, GParted, and Synaptic. Cinnamon Wayland is pre-installed and selectable directly on the Slick Greeter login screen.",
         faq4_q: "Can I test newer Raspberry Pi OS beta kernels or Mesa drivers?",
         faq4_a: "Yes! Open Raspberry Pi Settings (System Settings → Hardware → Interfaces & Firmware) to toggle the official archive.raspberrypi.com beta repository via an isolated APT drop-in — zero conflict with +c0pi5 packages and clean rollback via apt full-upgrade.",
         faq5_q: "How do I upgrade an older LMDE ARM64 (+pi5 / +pi5r2) installation?",
-        faq5_a: "Simply update via mintupdate or sudo apt update && sudo apt full-upgrade. lmde-pi-default-settings (≥ 1.0.3) automatically deploys Equal-1001 pinning, migrates to the slim v4 +c0pi5 pool, and cleanly reverts dropped packages to Debian Stock without overwriting your settings.",
+        faq5_a: "Simply update via mintupdate or sudo apt update && sudo apt full-upgrade. lmde-pi-default-settings (≥ 1.0.4) automatically deploys mintUpdate-compatible Equal-700 pinning across LMDE-ARM64, Linux Mint, Raspberry Pi OS, and Debian Trixie without overwriting your settings.",
         footer_disc: "LMDE 7 ARM64 — Independent community project by GamingTux (not affiliated with Linux Mint or Raspberry Pi Ltd.)."
       }},
       de: {{
@@ -1281,13 +1281,13 @@ def generate_html(repo_dir):
         faq1_q: "Läuft LMDE 7 ARM64 auch auf Raspberry Pi 4, Pi 400 oder Pi 3?",
         faq1_a: "Nein. Alle Pakete sind gezielt für den BCM2712 Cortex-A76 (-mcpu=cortex-a76+crypto, ARMv8.2-A + FP16 + DotProd) kompiliert. Ältere ARMv8.0-A-Boards wie der Pi 4 (Cortex-A72) besitzen diese Instruktionen nicht und stürzen mit Illegal Instruction (SIGILL) ab. setup-pi-lmde.sh prüft das Hardware-Modell vorab automatisch.",
         faq2_q: "Verzögert dieses Repo offizielle Debian-Sicherheitsupdates?",
-        faq2_a: "Nein — null Verzögerung. Durch Equal-1001-Pinning und +c0pi5-Versionierung (+b* < +c0pi5 < +deb13u*) gewinnt jedes offizielle trixie-security-Update sofort via apt oder mintupdate. Alle 37 Krypto-/TLS-/SSH-/SUID-Pakete bleiben ohnehin 100 % unangetastet auf Debian Stock, und ein täglicher CI-Watch (03:15 UTC) baut geänderte Pakete automatisch nach.",
+        faq2_a: "Nein — null Verzögerung. Durch mintUpdate-kompatibles Equal-700-Pinning und +c0pi5-Versionierung (+b* < +c0pi5 < +deb13u*) gewinnt jedes offizielle trixie-security-Update sofort via apt oder mintupdate. Alle 37 Krypto-/TLS-/SSH-/SUID-Pakete bleiben ohnehin 100 % unangetastet auf Debian Stock, und ein täglicher CI-Watch (03:15 UTC) baut geänderte Pakete automatisch nach.",
         faq3_q: "Nutzt LMDE 7 ARM64 X11 oder Wayland?",
         faq3_a: "Standardmäßig startet Cinnamon unter X11 (vc4 KMS modesetting) für volle Kompatibilität mit allen Applets, Screen-Recording, Timeshift, GParted und Synaptic. Cinnamon Wayland ist vorinstalliert und lässt sich direkt im Anmeldebildschirm (Slick Greeter) auswählen.",
         faq4_q: "Kann ich neuere Raspberry-Pi-Beta-Kernel oder Mesa-Treiber testen?",
         faq4_a: "Ja! In den neuen Raspberry Pi-Einstellungen (Systemeinstellungen → Hardware → Schnittstellen & Firmware) lässt sich das offizielle archive.raspberrypi.com Beta-Repository per sauberer Drop-in-Datei ein- und ausschalten — mit 0 Konflikten zu unseren +c0pi5-Paketen und sauberem Rollback via apt full-upgrade.",
         faq5_q: "Wie aktualisiere ich eine ältere LMDE-ARM64-Installation (+pi5 / +pi5r2)?",
-        faq5_a: "Einfach normal per mintupdate oder sudo apt update && sudo apt full-upgrade. Das neue lmde-pi-default-settings (≥ 1.0.3) richtet automatisch Equal-1001-Pinning ein, migriert auf den schlanken v4 +c0pi5-Pool und führt aussortierte Pakete sauber auf Debian Stock zurück — ohne deine Einstellungen zu überschreiben.",
+        faq5_a: "Einfach normal per mintupdate oder sudo apt update && sudo apt full-upgrade. Das neue lmde-pi-default-settings (≥ 1.0.4) richtet automatisch das mintUpdate-kompatible Equal-700-Pinning über LMDE-ARM64, Linux Mint, Raspberry Pi OS und Debian Trixie ein — ohne deine Einstellungen zu überschreiben.",
         footer_disc: "LMDE 7 ARM64 — Unabhängiges Community-Projekt von GamingTux (nicht affiliiert mit Linux Mint oder Raspberry Pi Ltd.)."
       }}
     }};
@@ -1337,8 +1337,8 @@ def generate_html(repo_dir):
         }},
         apt: {{
           label: 'bash — Option 3: Add GPG-Signed APT Repository Only (+c0pi5 Security-Safe)',
-          raw: `# 1. Install GPG signing key\\nsudo mkdir -p /usr/share/keyrings\\nsudo curl -fsSL {SITE_URL}/lmde-arm64.gpg -o /usr/share/keyrings/lmde-arm64.gpg\\n\\n# 2. Add lmde-arm64 repository (Suite: gigi, Component: main)\\necho "deb [arch=arm64 signed-by=/usr/share/keyrings/lmde-arm64.gpg] {SITE_URL} gigi main" | sudo tee /etc/apt/sources.list.d/lmde-arm64.list\\n\\n# 3. Update & install Pi 5 hardware settings + Equal-1001 tuning\\nsudo apt update && sudo apt install lmde-pi-settings lmde-pi-default-settings`,
-          html: `<span class="term-cm"># 1. Install GPG signing key</span>\\nsudo mkdir <span class="term-flg">-p</span> /usr/share/keyrings\\nsudo curl <span class="term-flg">-fsSL</span> <span class="term-str">{SITE_URL}/lmde-arm64.gpg</span> <span class="term-flg">-o</span> /usr/share/keyrings/lmde-arm64.gpg\\n\\n<span class="term-cm"># 2. Add lmde-arm64 repository (Suite: gigi, Component: main)</span>\\necho <span class="term-str">"deb [arch=arm64 signed-by=/usr/share/keyrings/lmde-arm64.gpg] {SITE_URL} gigi main"</span> | sudo tee /etc/apt/sources.list.d/lmde-arm64.list\\n\\n<span class="term-cm"># 3. Update &amp; install Pi 5 hardware settings + Equal-1001 tuning</span>\\nsudo apt update &amp;&amp; sudo apt install lmde-pi-settings lmde-pi-default-settings`
+          raw: `# 1. Install GPG signing key\\nsudo mkdir -p /usr/share/keyrings\\nsudo curl -fsSL {SITE_URL}/lmde-arm64.gpg -o /usr/share/keyrings/lmde-arm64.gpg\\n\\n# 2. Add lmde-arm64 repository (Suite: gigi, Component: main)\\necho "deb [arch=arm64 signed-by=/usr/share/keyrings/lmde-arm64.gpg] {SITE_URL} gigi main" | sudo tee /etc/apt/sources.list.d/lmde-arm64.list\\n\\n# 3. Update & install Pi 5 hardware settings + Equal-700 tuning\\nsudo apt update && sudo apt install lmde-pi-settings lmde-pi-default-settings`,
+          html: `<span class="term-cm"># 1. Install GPG signing key</span>\\nsudo mkdir <span class="term-flg">-p</span> /usr/share/keyrings\\nsudo curl <span class="term-flg">-fsSL</span> <span class="term-str">{SITE_URL}/lmde-arm64.gpg</span> <span class="term-flg">-o</span> /usr/share/keyrings/lmde-arm64.gpg\\n\\n<span class="term-cm"># 2. Add lmde-arm64 repository (Suite: gigi, Component: main)</span>\\necho <span class="term-str">"deb [arch=arm64 signed-by=/usr/share/keyrings/lmde-arm64.gpg] {SITE_URL} gigi main"</span> | sudo tee /etc/apt/sources.list.d/lmde-arm64.list\\n\\n<span class="term-cm"># 3. Update &amp; install Pi 5 hardware settings + Equal-700 tuning</span>\\nsudo apt update &amp;&amp; sudo apt install lmde-pi-settings lmde-pi-default-settings`
         }}
       }};
     }}

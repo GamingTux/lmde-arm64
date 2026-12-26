@@ -8,6 +8,7 @@ import threading
 
 import gi
 
+gi.require_version("Gdk", "3.0")
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, Gio, GLib, Gtk
 
@@ -240,23 +241,23 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         grid = Gtk.Grid(column_spacing=10, row_spacing=10)
         grid.set_column_homogeneous(True)
 
-        self.tile_soc_val, self.tile_soc_sub, self.tile_soc_bar = self._make_sensor_tile(
+        tile_soc, self.tile_soc_val, self.tile_soc_sub, self.tile_soc_bar = self._make_sensor_tile(
             _("SoC Temperature"), icon_names=["lmde-pi-temp-symbolic", "weather-clear-symbolic"], with_bar=True
         )
-        self.tile_cpu_val, self.tile_cpu_sub, _ = self._make_sensor_tile(
+        tile_cpu, self.tile_cpu_val, self.tile_cpu_sub, _unused_cpu = self._make_sensor_tile(
             _("CPU Clock"), icon_names=["lmde-pi-chip-symbolic", "computer-symbolic"]
         )
-        self.tile_fan_val, self.tile_fan_sub, _ = self._make_sensor_tile(
+        tile_fan, self.tile_fan_val, self.tile_fan_sub, _unused_fan = self._make_sensor_tile(
             _("Cooling"), icon_names=["lmde-pi-fan-symbolic", "weather-windy-symbolic"]
         )
-        self.tile_aux_val, self.tile_aux_sub, _ = self._make_sensor_tile(
+        tile_aux, self.tile_aux_val, self.tile_aux_sub, _unused_aux = self._make_sensor_tile(
             _("NVMe & RP1"), icon_names=["drive-harddisk-solidstate-symbolic", "drive-harddisk-symbolic"]
         )
 
-        grid.attach(self.tile_soc_val.get_parent().get_parent(), 0, 0, 1, 1)
-        grid.attach(self.tile_cpu_val.get_parent().get_parent(), 1, 0, 1, 1)
-        grid.attach(self.tile_fan_val.get_parent().get_parent(), 2, 0, 1, 1)
-        grid.attach(self.tile_aux_val.get_parent().get_parent(), 3, 0, 1, 1)
+        grid.attach(tile_soc, 0, 0, 1, 1)
+        grid.attach(tile_cpu, 1, 0, 1, 1)
+        grid.attach(tile_fan, 2, 0, 1, 1)
+        grid.attach(tile_aux, 3, 0, 1, 1)
         page.pack_start(grid, False, False, 0)
 
         # System & Storage Details Section
@@ -324,7 +325,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         box.pack_start(lbl_s, False, False, 0)
 
         frame.add(box)
-        return lbl_v, lbl_s, bar
+        return frame, lbl_v, lbl_s, bar
 
     # ------------------------------------------------------------------
     # TAB 2: Performance & Cooling
@@ -572,7 +573,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
             )
             self.sw_pcie3 = Gtk.Switch()
             self.sw_pcie3.connect("notify::active", lambda sw, _p: self._set_boot_key("pcie_gen3", sw.get_active()))
-            row, _, self.pcie_sub_lbl = make_settings_row(
+            row, _pcie_title, self.pcie_sub_lbl = make_settings_row(
                 _("Enable PCIe Gen 3 (8 GT/s)"),
                 _("Writes dtparam=pciex1 and dtparam=pciex1_gen=3. Requires Gen 3 capable NVMe HAT/adapter."),
                 control=self.sw_pcie3,
@@ -737,7 +738,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         eep_btns.pack_start(self.btn_eep_check, False, False, 0)
         eep_btns.pack_start(self.btn_eep_apply, False, False, 0)
 
-        eep_row, _, self.eep_ver_lbl = make_settings_row(
+        eep_row, _eep_title, self.eep_ver_lbl = make_settings_row(
             _("Bootloader Version"),
             self.eeprom["version"] or _("Not available"),
             control=eep_btns,

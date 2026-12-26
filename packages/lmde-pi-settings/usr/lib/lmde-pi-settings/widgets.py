@@ -5,8 +5,9 @@ import os
 
 import gi
 
+gi.require_version("Gdk", "3.0")
 gi.require_version("Gtk", "3.0")
-from gi.repository import Atk, Gio, GObject, Gtk, Pango
+from gi.repository import Atk, Gdk, Gio, GObject, Gtk, Pango
 
 try:
     gi.require_version("XApp", "1.0")
@@ -88,9 +89,7 @@ def init_theme_and_icons():
 
     provider = Gtk.CssProvider()
     provider.load_from_data(CUSTOM_CSS)
-    screen = Gtk.Widget.get_default_direction()  # ensure GTK initialized
-    _ = screen
-    from gi.repository import Gdk
+    Gtk.Widget.get_default_direction()  # ensure GTK initialized
     gdk_screen = Gdk.Screen.get_default()
     if gdk_screen is not None:
         Gtk.StyleContext.add_provider_for_screen(
@@ -155,7 +154,7 @@ class ClampBox(Gtk.Bin):
         child = self.get_child()
         if child is None or not child.get_visible():
             return
-        alloc = Gtk.Allocation()
+        alloc = Gdk.Rectangle()
         w = min(allocation.width, self._max_width)
         alloc.x = allocation.x + max(0, (allocation.width - w) // 2)
         alloc.y = allocation.y

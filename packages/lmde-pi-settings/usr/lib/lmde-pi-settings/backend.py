@@ -442,12 +442,21 @@ def get_eeprom_info():
 def is_rpi_beta_repo_enabled():
     if os.path.isfile(BETA_SOURCES):
         return True
-    # Also detect manual 'beta' component in raspi.sources
-    txt = _read_text(RASPI_SOURCES, "")
-    for line in txt.splitlines():
-        s = line.strip()
-        if s.startswith("Components:") and "beta" in s.split(":", 1)[1].split():
-            return True
+    # Also detect manual 'beta' component in any archive.raspberrypi.com *.sources / *.list file
+    for path in sorted(glob.glob("/etc/apt/sources.list.d/*.sources") + glob.glob("/etc/apt/sources.list.d/*.list")):
+        txt = _read_text(path, "")
+        if "archive.raspberrypi.com" not in txt:
+            continue
+        if path.endswith(".sources"):
+            for line in txt.splitlines():
+                s = line.strip()
+                if s.startswith("Components:") and "beta" in s.split(":", 1)[1].split():
+                    return True
+        else:
+            for line in txt.splitlines():
+                s = line.split("#", 1)[0].strip()
+                if s.startswith("deb ") and "archive.raspberrypi.com" in s and " beta" in f" {s} ":
+                    return True
     return False
 
 
@@ -581,6 +590,6 @@ def build_system_report(sensors, storage, eeprom, throttled, psu_ma, lmde_pkgs, 
         f"ZRAM Config:    {get_configured_zram_mib()} MiB",
         f"EEPROM:         {eeprom['version'] or 'n/a'} (BOOT_ORDER={eeprom['boot_order']}, POWER_OFF_ON_HALT={int(eeprom['power_off_on_halt'])})",
         f"RPi Beta Repo:  {'enabled' if is_rpi_beta_repo_enabled() else 'disabled'}",
-        f"LMDE +0pi5 Pkgs:{lmde_pkgs}",
+        f"LMDE +c0pi5 Pkgs:{lmde_pkgs}",
     ]
     return "\n".join(lines) + "\n"

@@ -13,6 +13,7 @@ fi
 # Adopt package conffiles if dpkg created .dpkg-dist due to pre-existing files
 # (preserve user-managed ZRAM settings made via lmde-pi-settings on >= 1.0.3 upgrades!)
 for cfg in \
+    /etc/apt/preferences.d/99-lmde-stock-revert.pref \
     /etc/sysctl.d/99-lmde-pi5.conf \
     /etc/systemd/journald.conf.d/99-persistent.conf \
     /etc/systemd/system.conf.d/99-lmde-timeout.conf \
@@ -50,6 +51,12 @@ for homedir in /home/*; do
         chown "$(stat -c '%U:%G' "$homedir")" "$homedir/.config/chromium-flags.conf" 2>/dev/null || true
     fi
 done
+
+# Remove legacy 1001/1000 pins in /etc/apt/preferences.d/lmde-pi5.pref so Equal-700
+# in 99-lmde-stock-revert.pref governs cleanly and mintUpdate check_policy() passes.
+if [ -f /etc/apt/preferences.d/lmde-pi5.pref ]; then
+    cp -f /etc/apt/preferences.d/99-lmde-stock-revert.pref /etc/apt/preferences.d/lmde-pi5.pref 2>/dev/null || true
+fi
 
 # Clean up legacy/conflicting swap configs so ZRAM scales cleanly up to 8 GB
 rm -f /var/swap /etc/rpi/swap.conf.d/zram-only.conf
