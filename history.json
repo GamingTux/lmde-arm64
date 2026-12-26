@@ -12928,6 +12928,27 @@
       "ts": 1798292119,
       "ver": "0.2.7-1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -6.2,
+        "clang_o2_thinlto": -4.75,
+        "clang_o2_thinlto_pgo_smf": -6.61,
+        "clang_o3_thinlto": -4.75,
+        "gcc_o2_lto": -1.33,
+        "gcc_o3_lto": 0.32,
+        "gcc_o3_lto_ipapta": -0.08,
+        "gcc_o3_lto_pgo": -1.01
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.32,
+      "ts": 1798326416,
+      "ver": "0.2.7-1",
+      "winner": "gcc_o3_lto"
     }
   ],
   "webrtc-audio-processing": [
