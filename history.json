@@ -736,6 +736,18 @@
       "ts": 1798293470,
       "ver": "6.6.3+lmde7",
       "winner": "gcc_o3_lto_pgo"
+    },
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798323961,
+      "ver": "6.6.3+lmde7",
+      "winner": "gcc_o2_lto_ipapta"
     }
   ],
   "cinnamon-session": [
