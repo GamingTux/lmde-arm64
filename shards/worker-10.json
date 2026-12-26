@@ -3476,6 +3476,87 @@
         "text_kb": 236.0
       }
     },
+    "newt": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 94.8
+        },
+        "clang_o2": {
+          "build_s": 7.8,
+          "error": "on3-newt/usr/lib/python3/dist-packages/_snack.cpython-313-aarch64-linux-gnu.so returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\ndwz: debian/newt-tcl/usr/lib/whiptcl/whiptcl.so: .debug_info section not present\nmake: *** [debian/rules:14: binary] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 7.9,
+          "error": "on3-newt/usr/lib/python3/dist-packages/_snack.cpython-313-aarch64-linux-gnu.so returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\ndwz: debian/newt-tcl/usr/lib/whiptcl/whiptcl.so: .debug_info section not present\nmake: *** [debian/rules:14: binary] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 11.8,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 88.9
+        },
+        "gcc_o3_lto": {
+          "build_s": 12.3,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 110.7
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "recommendation": "review_drop_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "newt",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": null,
+      "tested_ts": 1798326100,
+      "total_build_s": 193.6,
+      "version": "0.52.25-1",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": null,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 88.9
+      }
+    },
     "ngtcp2": {
       "bench_hash": "",
       "candidates": {
@@ -5336,6 +5417,6 @@
   },
   "schema_version": 4,
   "total_workers": 10,
-  "updated_utc": "2026-12-26 22:58:23 UTC",
+  "updated_utc": "2026-12-26 23:01:45 UTC",
   "worker": 10
 }
