@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798325784,
-  "claimed_utc": "2026-12-26 22:56:24 UTC",
-  "package": "xviewer-plugins",
-  "worker": 13
+  "worker": 13,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
