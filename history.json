@@ -4444,6 +4444,29 @@
       "winner": "gcc_o3_lto_ipapta"
     }
   ],
+  "ntfs-3g": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -16.93,
+        "clang_o3_fulllto": -18.5,
+        "clang_o3_thinlto": -13.92,
+        "clang_o3_thinlto_pgo_smf": -15.11,
+        "gcc_o2_lto": -0.25,
+        "gcc_o3_lto": 1.32,
+        "gcc_o3_lto_ipapta": 1.13,
+        "gcc_o3_lto_pgo": -1.57
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 1.32,
+      "ts": 1798320515,
+      "ver": "1:2022.10.3-5+deb13u3",
+      "winner": "gcc_o3_lto"
+    }
+  ],
   "openal-soft": [
     {
       "cand_speedups": {},
