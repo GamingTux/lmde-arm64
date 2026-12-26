@@ -1375,6 +1375,115 @@
         "text_kb": 2882.3
       }
     },
+    "librsvg": {
+      "bench_hash": "",
+      "candidates": {
+        "0_current": {
+          "detail": "testsuite-ld-override",
+          "id": "0_current",
+          "median_s": 9.2108,
+          "ok": true,
+          "text_kb": 6232.8,
+          "version": "2.60.0+dfsg-1+deb13u1+pi5r2"
+        },
+        "0_stock": {
+          "detail": "testsuite-ld-override",
+          "id": "0_stock",
+          "median_s": 10.3141,
+          "ok": true,
+          "text_kb": 6232.8
+        },
+        "clang_o2": {
+          "build_s": 232.2,
+          "compiler": "clang",
+          "detail": "dh_auto_test --builddirectory=obj-aarch64-linux-gnu",
+          "dsp_math": false,
+          "id": "clang_o2",
+          "ipa_pta": false,
+          "lto": false,
+          "lto_mode": "none",
+          "median_s": null,
+          "ok": false,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 6459.6
+        },
+        "clang_o3": {
+          "build_s": 247.2,
+          "compiler": "clang",
+          "detail": "dh_auto_test --builddirectory=obj-aarch64-linux-gnu",
+          "dsp_math": false,
+          "id": "clang_o3",
+          "ipa_pta": false,
+          "lto": false,
+          "lto_mode": "none",
+          "median_s": null,
+          "ok": false,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 6459.6
+        },
+        "gcc_o2_lto": {
+          "build_s": 242.7,
+          "compiler": "gcc",
+          "detail": "dh_auto_test --builddirectory=obj-aarch64-linux-gnu",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 10.9599,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 6467.6
+        },
+        "gcc_o3_lto": {
+          "build_s": 235.3,
+          "compiler": "gcc",
+          "detail": "dh_auto_test --builddirectory=obj-aarch64-linux-gnu",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": false,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 6467.6
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "testsuite",
+      "recommendation": "drop_use_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": -6.26,
+      "source": "librsvg",
+      "speedup_vs_current_pct": -18.99,
+      "speedup_vs_stock_pct": -6.26,
+      "tested_ts": 1798305613,
+      "total_build_s": 2445.9,
+      "version": "2.60.0+dfsg-1+deb13u1",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": 10.9599,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 6467.6
+      }
+    },
     "mkvtoolnix": {
       "bench_hash": "",
       "candidates": {
@@ -2928,7 +3037,7 @@
     }
   },
   "schema_version": 4,
-  "updated_utc": "2026-12-26 17:19:53 UTC",
+  "updated_utc": "2026-12-26 17:20:13 UTC",
   "worker_counts": {
     "01": 2,
     "02": 2,
@@ -2939,6 +3048,6 @@
     "07": 3,
     "08": 4,
     "09": 7,
-    "10": 1
+    "10": 2
   }
 }

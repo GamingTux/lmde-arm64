@@ -953,6 +953,22 @@
       "winner": "clang_o2_fulllto"
     }
   ],
+  "librsvg": [
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": -6.26
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": -6.26,
+      "ts": 1798305613,
+      "ver": "2.60.0+dfsg-1+deb13u1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "libsndfile": [
     {
       "method": "testsuite",
