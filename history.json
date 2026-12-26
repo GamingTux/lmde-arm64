@@ -9012,6 +9012,28 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "totem-pl-parser": [
+    {
+      "cand_speedups": {
+        "clang_o2": 0.37,
+        "clang_o2_pgo_smf": -1.88,
+        "clang_o3": -0.18,
+        "gcc_o2_lto": 1.48,
+        "gcc_o2_lto_ipapta": 1.15,
+        "gcc_o2_lto_pgo": 1.05,
+        "gcc_o3_lto": 1.04
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 1.48,
+      "ts": 1798324258,
+      "ver": "3.26.6-2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "touchegg": [
     {
       "method": "build+size",
