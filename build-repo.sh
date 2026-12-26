@@ -787,8 +787,11 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
   LEGACY_SAFE_VER="${UPSTREAM_VER}+0pi5"
 
   # Prüfe ob Debian/Pi-OS für dieses Quellpaket eine +b* binNMU hat (die +0pi5 übertrumpft, +c0pi5 aber nicht!)
+  # glslang benötigt ebenfalls zwingend +c0pi5 (GCC fat-LTO statt Clang-Bitcode in libglslang.a für ffmpeg!)
   HAS_BINNMU=0
-  if [[ -s "$BINNMU_FILE" ]] && grep -Fqx -e "${SRC_NAME} ${UPSTREAM_VER}" -e "${pkg} ${UPSTREAM_VER}" -e "${QUERY_PKG} ${UPSTREAM_VER}" "$BINNMU_FILE"; then
+  if [[ "$pkg" == "glslang" ]]; then
+    HAS_BINNMU=1
+  elif [[ -s "$BINNMU_FILE" ]] && grep -Fqx -e "${SRC_NAME} ${UPSTREAM_VER}" -e "${pkg} ${UPSTREAM_VER}" -e "${QUERY_PKG} ${UPSTREAM_VER}" "$BINNMU_FILE"; then
     HAS_BINNMU=1
   fi
 
