@@ -2265,6 +2265,18 @@
       "ts": 1798293664,
       "ver": "1.1.1+lmde7",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798326515,
+      "ver": "1.1.1+lmde7",
+      "winner": "gcc_o2_lto"
     }
   ],
   "flac": [

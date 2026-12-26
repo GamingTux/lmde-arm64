@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798326448,
-  "claimed_utc": "2026-12-26 23:07:28 UTC",
-  "package": "fingwit",
-  "worker": 3
+  "worker": 3,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
