@@ -12526,6 +12526,29 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "xxhash": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": 2.41,
+        "clang_o3_fulllto": -1.3,
+        "clang_o3_thinlto": 3.53,
+        "clang_o3_thinlto_pgo_smf": -0.93,
+        "gcc_o2_lto": -4.08,
+        "gcc_o3_lto": 0.0,
+        "gcc_o3_lto_ipapta": 1.67,
+        "gcc_o3_lto_ipapta_pgo": -2.23
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 3.53,
+      "ts": 1798325825,
+      "ver": "0.8.3-2",
+      "winner": "clang_o3_thinlto"
+    }
+  ],
   "xz-utils": [
     {
       "method": "custom-bench",

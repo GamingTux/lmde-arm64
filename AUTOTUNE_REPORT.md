@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:56:46 UTC
+- **Updated:** 2026-12-26 22:57:05 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **644 / 762** packages tested (84.5%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:57 · W3:41 · W4:1 · W5:5 · W6:49 · W7:53 · W8:65 · W9:48 · W10:41`
-- **Currently Building (11 active):** `W1:gtk4 · W2:cairomm · W3:xapp · W6:shine · W7:gssdp · W8:xdg-desktop-portal-wlr · W9:lcms2 · W11:nemo-seahorse · W13:xviewer-plugins · W14:libxdamage · W15:xxhash`
-- **Keep (provably faster than Stock ≥ +3%):** 84
+- **Progress:** **645 / 762** packages tested (84.6%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:57 · W3:41 · W4:1 · W5:5 · W6:49 · W7:53 · W8:65 · W9:48 · W10:41 · W11:47 · W12:50 · W13:71 · W14:56 · W15:51`
+- **Currently Building (11 active):** `W1:gtk4 · W2:cairomm · W3:xapp · W6:shine · W7:gssdp · W8:xdg-desktop-portal-wlr · W9:lcms2 · W10:luit · W11:nemo-seahorse · W13:xviewer-plugins · W14:libxdamage`
+- **Keep (provably faster than Stock ≥ +3%):** 85
 - **Keep (mandatory Mint/LMDE ARM64):** 27
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 221
@@ -89,6 +89,7 @@
 | `mate-panel` | `gcc_o2_lto` | **+3.6%** | - | n/a | 1.5131 | 1.4586 | 543.6 | testsuite |
 | `libnftnl` | `gcc_o3_lto` | **+3.6%** | +3.6% (2×) | **+2.4%** | 0.2577 | 0.2485 | 128.9 | testsuite |
 | `libimobiledevice-glue` | `gcc_o3_lto_ipapta` | **+3.6%** | - | n/a | 0.1512 | 0.1458 | 55.2 | testsuite |
+| `xxhash` | `clang_o3_thinlto` | **+3.5%** | - | n/a | 0.0539 | 0.052 | 78.2 | custom-bench |
 | `spandsp` | `gcc_o2_lto_ipapta` | **+3.5%** | - | n/a | 0.1949 | 0.1881 | 362.8 | testsuite |
 | `x265` | `gcc_o2_lto_ipapta` | **+3.5%** | - | n/a | 0.5365 | 0.518 | 7619.9 | custom-bench |
 | `libdeflate` | `clang_o3_fulllto_pgo_smf` | **+3.4%** | - | n/a | 0.306 | 0.2956 | 79.6 | custom-bench (custom_split) |
