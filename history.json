@@ -9638,6 +9638,18 @@
       "ts": 1798293684,
       "ver": "6.6.0+gigi",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_mandatory_mint",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798326307,
+      "ver": "6.6.0+gigi",
+      "winner": "gcc_o3_lto_pgo"
     }
   ],
   "nemo-image-converter": [
