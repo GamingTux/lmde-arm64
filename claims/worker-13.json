@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798326421,
-  "claimed_utc": "2026-12-26 23:07:01 UTC",
-  "package": "libtext-iconv-perl",
-  "worker": 13
+  "worker": 13,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
