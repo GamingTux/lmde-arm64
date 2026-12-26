@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 23:05:13 UTC
+- **Updated:** 2026-12-26 23:05:19 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **707 / 762** packages tested (92.8%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:67 · W3:44 · W4:1 · W5:5 · W6:55 · W7:56 · W8:74 · W9:48 · W10:45`
-- **Currently Building (10 active):** `W1:gtk4 · W3:jbigkit · W7:python-psutil · W9:lcms2 · W10:openfec · W11:gupnp-igd · W12:preload · W13:iw · W14:yajl · W15:librist`
-- **Keep (provably faster than Stock ≥ +3%):** 87
+- **Progress:** **708 / 762** packages tested (92.9%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:67 · W3:44 · W4:1 · W5:5 · W6:55 · W7:56 · W8:74 · W9:48 · W10:45 · W11:52 · W12:55 · W13:77 · W14:67 · W15:52`
+- **Currently Building (10 active):** `W1:gtk4 · W2:nemo-share · W3:jbigkit · W7:python-psutil · W9:lcms2 · W10:openfec · W12:preload · W13:iw · W14:yajl · W15:librist`
+- **Keep (provably faster than Stock ≥ +3%):** 88
 - **Keep (mandatory Mint/LMDE ARM64):** 38
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 241
@@ -38,6 +38,7 @@
 | `ffmpeg` | `gcc_o3_lto` | **+13.7%** | +13.9% (2×) | **+13.4%** | 1.2874 | 1.1106 | 22876.1 | custom-bench |
 | `libsoxr` | `clang_o3_thinlto_dsp_pgo_smf` | **+13.5%** | +13.8% (2×) | **-2.1%** | 0.0883 | 0.0764 | 112.1 | custom-bench (custom_split) |
 | `glslang` | `clang_o2_fulllto_pgo_smf` | **+13.2%** | +15.8% (2×) | n/a | 6.9714 | 6.0535 | 5837.8 | testsuite (check_unsplit) |
+| `gupnp-igd` | `gcc_o3_lto` | **+13.0%** | - | n/a | 9.0655 | 7.8837 | 12.3 | testsuite |
 | `pixman` | `gcc_o3_lto_ipapta` | **+12.8%** | +13.3% (2×) | **+13.0%** | 34.6599 | 30.237 | 834.0 | testsuite |
 | `libwebp` | `clang_o2_fulllto_pgo_smf` | **+12.1%** | +13.1% (2×) | **-2.4%** | 0.6211 | 0.5457 | 744.5 | custom-bench (custom_split) |
 | `vulkan-loader` | `clang_o2_fulllto` | **+12.1%** | +11.8% (2×) | **+11.3%** | 0.4994 | 0.4391 | 290.7 | testsuite |
