@@ -1107,6 +1107,29 @@
       "winner": "gcc_o2_lto_ipapta"
     }
   ],
+  "gnome-themes-extra": [
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -0.81,
+        "clang_o2_fulllto_pgo_smf": -0.99,
+        "clang_o2_thinlto": -4.39,
+        "clang_o3_thinlto": -4.42,
+        "gcc_o2_lto": 2.76,
+        "gcc_o3_lto": 6.02,
+        "gcc_o3_lto_ipapta": 7.1,
+        "gcc_o3_lto_ipapta_pgo": 7.45
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 7.45,
+      "ts": 1798315914,
+      "ver": "3.28-4",
+      "winner": "gcc_o3_lto_ipapta_pgo"
+    }
+  ],
   "grep": [
     {
       "method": "custom-bench",

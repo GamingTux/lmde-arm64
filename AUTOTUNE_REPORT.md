@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 20:11:41 UTC
+- **Updated:** 2026-12-26 20:11:54 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **135 / 762** packages tested (17.7%)
-- **Dynamic Pool (10 workers):** `W1:9 · W2:10 · W3:14 · W4:1 · W5:5 · W6:11 · W7:12 · W8:14 · W9:16 · W10:13`
-- **Currently Building (10 active):** `W1:zsh · W2:gnome-themes-extra · W6:brasero · W7:xz-utils · W9:kbd · W11:source-highlight · W12:libmateweather · W13:cwidget · W14:highway · W15:diffutils`
-- **Keep (provably faster than Stock ≥ +3%):** 30
+- **Progress:** **136 / 762** packages tested (17.8%)
+- **Dynamic Pool (10 workers):** `W1:9 · W2:11 · W3:14 · W4:1 · W5:5 · W6:11 · W7:12 · W8:14 · W9:16 · W10:13`
+- **Currently Building (10 active):** `W1:zsh · W3:cpio · W6:brasero · W7:xz-utils · W9:kbd · W11:source-highlight · W12:libmateweather · W13:cwidget · W14:highway · W15:diffutils`
+- **Keep (provably faster than Stock ≥ +3%):** 31
 - **Keep (mandatory Mint/LMDE ARM64):** 4
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 39
@@ -36,6 +36,7 @@
 | `opus` | `clang_o3_fulllto_dsp` | **+7.9%** | +6.0% (2×) | **+5.2%** | 28.6509 | 26.3923 | 499.0 | testsuite |
 | `harfbuzz` | `clang_o3_thinlto` | **+7.6%** | +8.2% (2×) | **+7.6%** | 10.2197 | 9.4389 | 2126.2 | testsuite |
 | `spirv-tools` | `gcc_o3_lto` | **+7.5%** | +9.6% (2×) | n/a | 0.1708 | 0.158 | 6187.5 | custom-bench |
+| `gnome-themes-extra` | `gcc_o3_lto_ipapta_pgo` | **+7.5%** | - | n/a | 0.3437 | 0.3181 | 1.7 | testsuite (check_unsplit) |
 | `libxml2` | `clang_o2_pgo_smf` | **+7.0%** | +6.8% (2×) | **-2.0%** | 0.1538 | 0.1431 | 1061.2 | custom-bench (custom_split) |
 | `7zip` | `gcc_o2_lto` | **+6.7%** | - | **+3.6%** | 0.4057 | 0.3784 | 6311.8 | custom-bench |
 | `glib2.0` | `clang_o3_fulllto_pgo_smf` | **+6.2%** | +6.1% (2×) | **+7.3%** | 0.0704 | 0.066 | 5790.0 | custom-bench (custom_split) |
