@@ -10494,6 +10494,20 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "xcb-util-cursor": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798324911,
+      "ver": "0.1.5-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "xcb-util-errors": [
     {
       "cand_speedups": {},
