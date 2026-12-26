@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798314453,
-  "claimed_utc": "2026-12-26 19:47:33 UTC",
-  "package": "dpkg",
-  "worker": 6
+  "worker": 6,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
