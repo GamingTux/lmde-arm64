@@ -5356,6 +5356,25 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "libgudev": [
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": 0.0,
+        "gcc_o3_lto": 0.05,
+        "gcc_o3_lto_ipapta": 0.37,
+        "gcc_o3_lto_ipapta_pgo": -0.53
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.0,
+      "ts": 1798325679,
+      "ver": "238-6",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "libgweather4": [
     {
       "cand_speedups": {
