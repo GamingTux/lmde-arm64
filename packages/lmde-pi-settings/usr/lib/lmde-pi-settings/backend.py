@@ -247,7 +247,7 @@ def get_lmde_pkg_count():
             text=True,
             timeout=8,
         )
-        return sum(1 for line in out.splitlines() if "+0pi5" in line or "+pi5" in line)
+        return sum(1 for line in out.splitlines() if "pi5" in line)
     except Exception:
         return 0
 

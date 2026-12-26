@@ -15,9 +15,9 @@ export DPKG_GENSYMBOLS_CHECK_LEVEL=0
 #   Clang 22 + LLD 22, -O2/-O3, ThinLTO/Full-LTO, -fipa-pta, -fsplit-machine-functions,
 #   2-Pass GCC/Clang Split-PGO, 3-Pass Clang CS-PGO, gezieltes DSP-Fast-Math).
 # - Nutzt builder-level DEB_*_STRIP / DEB_*_APPEND (immun gegen debian/rules Overwrites).
-# - Nutzt sicheres +0pi5 Versions-Suffix:
-#     1.5.0-1 < 1.5.0-1+0pi5 < 1.5.0-1+deb13u1 < 1.5.0-1+deb13u1+0pi5 < 1.5.0-1+deb13u2
-#   => Offizielle Debian-Sicherheitsupdates (+deb13u*) haben IM ZWEIFEL IMMER SOFORT VORRANG!
+# - Nutzt binNMU- & sicherheitsupdate-sicheres +c0pi5 Versions-Suffix ('b' < 'c' < 'd'):
+#     1.5.0-1 < 1.5.0-1+b9 (binNMU) < 1.5.0-1+c0pi5 < 1.5.0-1+deb13u1 < 1.5.0-1+deb13u1+c0pi5 < 1.5.0-1+deb13u2
+#   => Schlägt alle Debian-binNMUs (+b*), aber offizielle Security-Updates (+deb13u*) gewinnen SOFORT!
 # ==============================================================================
 
 STRIP_FLAGS="-g -O2 -mbranch-protection=standard"
@@ -43,8 +43,8 @@ DSP_MATH_FLAGS="-fassociative-math -freciprocal-math -fno-signed-zeros"
 LINK_FLAGS_16K="-Wl,-O3 -Wl,--as-needed -Wl,--hash-style=gnu -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
 LINK_FLAGS_4K="-Wl,-O3 -Wl,--as-needed -Wl,--hash-style=gnu"
 
-# Sicheres Versions-Suffix (+0pi5 < +deb13u1, aber > Upstream-Basisversion!)
-PKG_VER_SUFFIX="+0pi5"
+# Sicheres Versions-Suffix (+b* binNMU < +c0pi5 < +deb13u1 Security-Update!)
+PKG_VER_SUFFIX="+c0pi5"
 
 SCRIPT_START_TIME="$(date +%s)"
 # 4h 45m (17100s) Zeitbudget pro GitHub-Actions-Lauf (Sicherheitsabstand zum 6h-Hard-Limit)
@@ -147,7 +147,7 @@ rm -f "$REPO_DIR"/pool/main/*dbgsym*.deb \
       "$REPO_DIR"/pool/main/rpi-fake-sleep*.deb \
       "$REPO_DIR"/pool/main/cm5-mmc-fix*.deb \
       "$REPO_DIR"/pool/main/*-theme_*+pi5*_all.deb \
-      "$REPO_DIR"/pool/main/*-theme_*+0pi5_all.deb \
+      "$REPO_DIR"/pool/main/*-theme_*pi5_all.deb \
       "$REPO_DIR"/pool/main/xserver-xorg*.deb \
       "$REPO_DIR"/pool/main/xserver-common*.deb \
       "$REPO_DIR"/pool/main/xnest*.deb \
@@ -690,7 +690,7 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
 
   CURRENT=$((CURRENT + 1))
   PKG_START_TIME="$(date +%s)"
-  LOG_FILE="/tmp/build-${pkg}.log"
+  LOG_FILE="/var/tmp/lmde-build-${pkg}.log"
   : > "$LOG_FILE"
 
   # 1. Paket-spezifisches Profil aus package-profiles.conf laden (sonst saubere Cortex-A76-Defaults)
@@ -761,12 +761,38 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
   fi
 
   TARGET_VER="${UPSTREAM_VER}${PKG_VER_SUFFIX}"
+  LEGACY_SAFE_VER="${UPSTREAM_VER}+0pi5"
+
+  # Prüfe ob Debian/Pi-OS für dieses Quellpaket eine +b* binNMU hat (die +0pi5 übertrumpft, +c0pi5 aber nicht!)
+  HAS_BINNMU=0
+  APT_PKG_LISTS=()
+  for _pl in /var/lib/apt/lists/*debian*_Packages /var/lib/apt/lists/*raspberrypi*_Packages; do
+    [[ -f "$_pl" ]] && APT_PKG_LISTS+=("$_pl")
+  done
+  if [[ ${#APT_PKG_LISTS[@]} -gt 0 ]] && awk -v pkg="$pkg" -v qpkg="$QUERY_PKG" -v src="$SRC_NAME" -v uv="$UPSTREAM_VER" '
+    BEGIN { RS=""; FS="\n"; hit=0 }
+    {
+      p=""; s=""; v=""
+      for (i=1; i<=NF; i++) {
+        if ($i ~ /^Package: /) { p = substr($i, 10) }
+        else if ($i ~ /^Source: /) { s = substr($i, 9); sub(/ .*/, "", s) }
+        else if ($i ~ /^Version: /) { v = substr($i, 10) }
+      }
+      if (s == "") s = p
+      if ((s == pkg || s == qpkg || s == src || p == pkg || p == qpkg) && index(v, uv "+b") == 1) {
+        hit = 1; exit 0
+      }
+    }
+    END { exit (hit ? 0 : 1) }
+  ' "${APT_PKG_LISTS[@]}" 2>/dev/null; then
+    HAS_BINNMU=1
+  fi
 
   # 3. Delta-Build-Check gegen bestehenden Packages-Index
   DELTA_HIT=0
   EXISTING_DEBS=()
   if [[ -s "$PACKAGES_FILE" ]]; then
-    if awk -v pkg="$pkg" -v qpkg="$QUERY_PKG" -v src="$SRC_NAME" -v ver="$TARGET_VER" '
+    if awk -v pkg="$pkg" -v qpkg="$QUERY_PKG" -v src="$SRC_NAME" -v ver="$TARGET_VER" -v lver="$LEGACY_SAFE_VER" -v has_b="$HAS_BINNMU" '
       BEGIN { RS=""; FS="\n"; found=0 }
       {
         p=""; s=""; v=""
@@ -776,7 +802,7 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
           else if ($i ~ /^Version: /) { v = substr($i, 10) }
         }
         if (s == "") s = p
-        if ((s == pkg || s == qpkg || s == src || p == pkg || p == qpkg) && (v == ver || v == ver "1")) {
+        if ((s == pkg || s == qpkg || s == src || p == pkg || p == qpkg) && (v == ver || v == ver "1" || (has_b == 0 && (v == lver || v == lver "1")))) {
           found = 1
           exit 0
         }
@@ -823,9 +849,9 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
 
   echo "[$(date -u '+%H:%M:%S')] 🚀 [$CURRENT/$TOTAL] Starte $pkg ($TARGET_VER) [Profil: $PROF_LABEL | ${PROF_COMP}/${PROF_OPT}/lto=${PROF_LTO}/pgo=${PROF_PGO}]..."
 
-  # Quellcode laden, patchen und Build-Deps installieren
+  # Quellcode laden, patchen und Build-Deps installieren (/var/tmp schützt vor /tmp-Cleanups)
   STEP_OK=1
-  PKG_WORK="/tmp/build/$pkg"
+  PKG_WORK="/var/tmp/lmde-build/$pkg"
   rm -rf "$PKG_WORK"
   mkdir -p "$PKG_WORK"
   cd "$PKG_WORK"
@@ -835,13 +861,20 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
   fi
 
   SRC_DIR="$(find "$PKG_WORK" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
-  if [[ "$STEP_OK" -eq 1 && -z "$SRC_DIR" ]]; then
+  if [[ "$STEP_OK" -eq 1 && ( -z "$SRC_DIR" || ! -d "$SRC_DIR" ) ]]; then
     echo "FEHLER: Kein Quellverzeichnis für $pkg in $PKG_WORK gefunden!" >> "$LOG_FILE"
+    ls -la "$PKG_WORK" >> "$LOG_FILE" 2>&1 || true
     STEP_OK=0
   fi
 
   if [[ "$STEP_OK" -eq 1 ]]; then
-    cd "$SRC_DIR"
+    if ! cd "$SRC_DIR"; then
+      echo "FEHLER: Konnte nicht in $SRC_DIR wechseln!" >> "$LOG_FILE"
+      ls -la "$PKG_WORK" >> "$LOG_FILE" 2>&1 || true
+      STEP_OK=0
+    fi
+  fi
+  if [[ "$STEP_OK" -eq 1 ]]; then
     if [[ -f debian/rules ]]; then
       sed -i 's/DPKG_GENSYMBOLS_CHECK_LEVEL = 2/DPKG_GENSYMBOLS_CHECK_LEVEL = 0/g' debian/rules 2>/dev/null || true
     fi
@@ -951,12 +984,22 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
       fi
       rm -rf "$PGO_PASS2_WORK"
     fi
-    cd "$SRC_DIR"
+    if ! cd "$SRC_DIR"; then
+      echo "FEHLER: SRC_DIR nach PGO verschwunden: $SRC_DIR" >> "$LOG_FILE"
+      ls -la "$PKG_WORK" >> "$LOG_FILE" 2>&1 || true
+      STEP_OK=0
+    fi
   fi
 
   # 5. Finaler Produktiv-Build mit mehrstufigem Self-Healing-Fallback (Profil -> ohne split_mf/PGO -> GCC Non-LTO -> GCC Safe -O2 -> -B)
   if [[ "$STEP_OK" -eq 1 ]]; then
-    cd "$SRC_DIR"
+    if ! cd "$SRC_DIR"; then
+      echo "FEHLER: SRC_DIR vor Final-Build verschwunden: $SRC_DIR" >> "$LOG_FILE"
+      ls -la "$PKG_WORK" >> "$LOG_FILE" 2>&1 || true
+      STEP_OK=0
+    fi
+  fi
+  if [[ "$STEP_OK" -eq 1 ]]; then
     configure_build_flags "$pkg" "$PROF_COMP" "$PROF_OPT" "$PROF_LTO" "$PROF_DSP" "$PROF_IPAPTA" "$PROF_SPLITMF" "$FINAL_PGO_MODE" "$FINAL_PGO_ARG" "" "$SHIM_DIR"
     if ! run_dpkg_build_with_heartbeat "$pkg" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
       if [[ "$pkg" == "glibc" ]]; then

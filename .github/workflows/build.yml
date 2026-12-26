@@ -149,6 +149,20 @@ jobs:
                       up[sp] = sv
 
           has_profiles = os.path.isfile("package-profiles.conf")
+          # Detect Debian/Pi-OS +b* binNMUs that outrank legacy +0pi5
+          import glob
+          binnmu_srcs = set()
+          for pfile in glob.glob("/var/lib/apt/lists/*debian*_Packages") + glob.glob("/var/lib/apt/lists/*raspberrypi*_Packages"):
+              for stanza in open(pfile, encoding="utf-8", errors="ignore").read().split("\n\n"):
+                  bp = bs = bv = ""
+                  for line in stanza.splitlines():
+                      if line.startswith("Package: "): bp = line[9:].strip()
+                      elif line.startswith("Source: "): bs = line[8:].strip().split()[0]
+                      elif line.startswith("Version: "): bv = line[9:].strip()
+                  if not bs: bs = bp
+                  if "+b" in bv and bs in up and bv.startswith(up[bs] + "+b"):
+                      binnmu_srcs.add(bs)
+
           pending = []
           for p in pkgs:
               q = "mint-info" if (p == "mint-info-gigi" and p not in up) else p
@@ -156,9 +170,11 @@ jobs:
               if not uv:
                   pending.append(f"{p}(missing-src)")
                   continue
-              target = uv + "+0pi5"
+              target = uv + "+c0pi5"
               vers = existing.get(p, set()) | existing.get(q, set())
               ok_vers = {target, target + "1"}
+              if q not in binnmu_srcs:
+                  ok_vers.update({uv + "+0pi5", uv + "+0pi51"})
               if not has_profiles:
                   ok_vers.add(uv + "+pi5r2")
               if not (vers & ok_vers):
