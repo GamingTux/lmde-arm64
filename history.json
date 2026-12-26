@@ -2897,6 +2897,25 @@
       "winner": "gcc_o3_lto_dsp"
     }
   ],
+  "x265": [
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": 2.74,
+        "gcc_o2_lto_ipapta": 3.45,
+        "gcc_o2_lto_ipapta_pgo": 2.2,
+        "gcc_o3_lto": 1.27
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 3.45,
+      "ts": 1798313691,
+      "ver": "4.1-2",
+      "winner": "gcc_o2_lto_ipapta"
+    }
+  ],
   "xapian-core": [
     {
       "cand_speedups": {},
