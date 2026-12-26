@@ -9357,6 +9357,24 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "pangomm2.48": [
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": 0.82,
+        "gcc_o2_lto_ipapta": 0.33,
+        "gcc_o3_lto": -0.96
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.82,
+      "ts": 1798325538,
+      "ver": "2.56.1-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "parted": [
     {
       "cand_speedups": {},

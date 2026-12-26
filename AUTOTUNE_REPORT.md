@@ -1,14 +1,14 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:52:14 UTC
+- **Updated:** 2026-12-26 22:52:18 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **607 / 762** packages tested (79.7%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:53 · W3:39 · W4:1 · W5:5 · W6:45 · W7:52 · W8:59 · W9:46 · W10:38 · W11:46 · W12:47 · W13:66 · W14:51 · W15:49`
-- **Currently Building (12 active):** `W1:gtk4 · W2:libglvnd · W3:libdisplay-info · W6:python-charset-normalizer · W7:libglib-object-introspection-perl · W8:libgnomekbd · W9:gdisk · W10:pciutils · W12:pangomm2.48 · W13:nss-mdns · W14:cdparanoia · W15:wayland`
+- **Progress:** **608 / 762** packages tested (79.8%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:53 · W3:39 · W4:1 · W5:5 · W6:45 · W7:52 · W8:59 · W9:46 · W10:38 · W11:46 · W12:48 · W13:66 · W14:51 · W15:49`
+- **Currently Building (12 active):** `W1:gtk4 · W2:libglvnd · W3:libdisplay-info · W6:python-charset-normalizer · W7:libglib-object-introspection-perl · W8:libgnomekbd · W9:gdisk · W10:pciutils · W11:libavc1394 · W13:nss-mdns · W14:cdparanoia · W15:wayland`
 - **Keep (provably faster than Stock ≥ +3%):** 84
 - **Keep (mandatory Mint/LMDE ARM64):** 25
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
-- **Drop → Debian Stock (equal or < +3%):** 205
+- **Drop → Debian Stock (equal or < +3%):** 206
 - **Stock (no CPU benchmark yet):** 290
 - **Failed:** 3
 
@@ -190,6 +190,7 @@
 | `libpwquality` | `gcc_o2_lto` | +0.9% | 0.3037 | 0.3009 | testsuite |
 | `libao` | `gcc_o3_lto` | +0.9% | 0.1766 | 0.175 | testsuite |
 | `nghttp3` | `gcc_o2_lto_ipapta` | +0.9% | 0.5479 | 0.5432 | testsuite |
+| `pangomm2.48` | `gcc_o2_lto` | +0.8% | 0.3637 | 0.3607 | testsuite |
 | `bzip2` | `gcc_o2_lto_ipapta` | +0.8% | 0.7051 | 0.6994 | custom-bench |
 | `clutter-gst-3.0` | `gcc_o2_lto` | +0.8% | 0.2372 | 0.2353 | testsuite |
 | `yyjson` | `gcc_o2_lto` | +0.8% | 0.6737 | 0.6683 | testsuite |
