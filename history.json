@@ -9387,6 +9387,18 @@
       "ts": 1798293817,
       "ver": "4.8.1+lmde7",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798324016,
+      "ver": "4.8.1+lmde7",
+      "winner": "gcc_o2_lto"
     }
   ],
   "xserver-xorg-input-libinput": [
