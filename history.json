@@ -3142,6 +3142,20 @@
       "winner": "clang_o3_thinlto"
     }
   ],
+  "libcanberra": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798322530,
+      "ver": "0.30-18",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "libcap-ng": [
     {
       "cand_speedups": {
