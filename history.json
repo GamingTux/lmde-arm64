@@ -2094,6 +2094,20 @@
       "winner": "gcc_o2_lto_ipapta"
     }
   ],
+  "udisks2": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798310604,
+      "ver": "2.10.1-12.1+deb13u2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "v4l-utils": [
     {
       "method": "testsuite",
