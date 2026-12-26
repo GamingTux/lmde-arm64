@@ -3907,6 +3907,20 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "wpa": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798316671,
+      "ver": "2:2.10-24+rpt3+deb13u2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "x11-xserver-utils": [
     {
       "cand_speedups": {},
