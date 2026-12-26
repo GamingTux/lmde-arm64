@@ -3014,6 +3014,27 @@
       "ts": 1798287928,
       "ver": "1.30.1-1",
       "winner": "gcc_o3_lto_ipapta"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -13.02,
+        "clang_o3_fulllto": -15.72,
+        "clang_o3_thinlto": -13.02,
+        "clang_o3_thinlto_pgo_smf": -21.25,
+        "gcc_o2_lto": -1.5,
+        "gcc_o3_lto": -1.2,
+        "gcc_o3_lto_ipapta": -3.41,
+        "gcc_o3_lto_pgo": -2.07
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": -1.5,
+      "ts": 1798314455,
+      "ver": "1.30.1-1",
+      "winner": "gcc_o2_lto"
     }
   ],
   "vim": [
