@@ -2108,6 +2108,20 @@
       "winner": "gcc_o3_lto_ipapta"
     }
   ],
+  "openldap": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798313302,
+      "ver": "2.6.10+dfsg-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "opus": [
     {
       "method": "testsuite",
