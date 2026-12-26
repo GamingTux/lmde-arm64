@@ -1,6 +1,6 @@
 {
-  "worker": 8,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798320128,
+  "claimed_utc": "2026-12-26 21:22:08 UTC",
+  "package": "ntfs-3g",
+  "worker": 8
 }
