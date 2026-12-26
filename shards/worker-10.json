@@ -1567,6 +1567,87 @@
         "text_kb": 236.0
       }
     },
+    "roc-toolkit": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 16071.1
+        },
+        "clang_o2_thinlto": {
+          "build_s": 99.7,
+          "compiler": "clang",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "clang_o2_thinlto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "thin",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 13781.0
+        },
+        "clang_o3_thinlto": {
+          "build_s": 101.2,
+          "compiler": "clang",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "clang_o3_thinlto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "thin",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 13781.0
+        },
+        "gcc_o2": {
+          "build_s": 0.9,
+          "error": ": libuv >= 1.5 not found (see 'config.log' for details)\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: *** [debian/rules:17: override_dh_auto_build] Error 1\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w10-0yyupuvr/roc-toolkit/v_gcc_o2/roc-toolkit-0.4.0+dfsg'\nmake: *** [debian/rules:14: binary] Error 2",
+          "id": "gcc_o2",
+          "ok": false
+        },
+        "gcc_o3": {
+          "build_s": 0.9,
+          "error": ": libuv >= 1.5 not found (see 'config.log' for details)\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: *** [debian/rules:17: override_dh_auto_build] Error 1\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w10-0yyupuvr/roc-toolkit/v_gcc_o3/roc-toolkit-0.4.0+dfsg'\nmake: *** [debian/rules:14: binary] Error 2",
+          "id": "gcc_o3",
+          "ok": false
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "recommendation": "review_drop_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "roc-toolkit",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": null,
+      "tested_ts": 1798317892,
+      "total_build_s": 231.4,
+      "version": "0.4.0+dfsg-5",
+      "winner": {
+        "compiler": "clang",
+        "dsp_math": false,
+        "id": "clang_o2_thinlto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "thin",
+        "median_s": null,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 13781.0
+      }
+    },
     "spirv-tools": {
       "bench_hash": "b2757ff7ee64",
       "candidates": {
@@ -1764,6 +1845,6 @@
   },
   "schema_version": 4,
   "total_workers": 10,
-  "updated_utc": "2026-12-26 20:40:58 UTC",
+  "updated_utc": "2026-12-26 20:44:52 UTC",
   "worker": 10
 }
