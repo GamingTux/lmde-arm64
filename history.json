@@ -4777,6 +4777,29 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "libglib-perl": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -0.28,
+        "clang_o3_fulllto": -0.16,
+        "clang_o3_thinlto": -0.11,
+        "clang_o3_thinlto_pgo_smf": -0.15,
+        "gcc_o2_lto": -0.56,
+        "gcc_o3_lto": -0.26,
+        "gcc_o3_lto_ipapta": -0.22,
+        "gcc_o3_lto_ipapta_pgo": -1.9
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": -0.56,
+      "ts": 1798325203,
+      "ver": "3:1.329.3-3",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "libgnomekbd": [
     {
       "method": "testsuite",
