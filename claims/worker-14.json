@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798325960,
-  "claimed_utc": "2026-12-26 22:59:20 UTC",
-  "package": "libxml-parser-perl",
-  "worker": 14
+  "worker": 14,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
