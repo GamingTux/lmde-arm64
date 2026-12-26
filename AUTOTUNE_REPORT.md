@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:11:36 UTC
+- **Updated:** 2026-12-26 22:11:42 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **392 / 762** packages tested (51.4%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:31 · W3:34 · W4:1 · W5:5 · W6:27 · W7:35 · W8:40 · W9:34 · W10:27`
-- **Currently Building (12 active):** `W1:gtk4 · W2:geoclue-2.0 · W3:libgav1 · W6:kmod · W8:libb2 · W9:libnetfilter-conntrack · W10:pixman · W11:yelp · W12:libbsd · W13:xdg-desktop-portal · W14:libgweather4 · W15:libpisp`
-- **Keep (provably faster than Stock ≥ +3%):** 66
+- **Progress:** **393 / 762** packages tested (51.6%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:31 · W3:34 · W4:1 · W5:5 · W6:27 · W7:35 · W8:40 · W9:34 · W10:28`
+- **Currently Building (12 active):** `W1:gtk4 · W2:geoclue-2.0 · W3:libgav1 · W6:kmod · W7:twolame · W8:libb2 · W9:libnetfilter-conntrack · W11:yelp · W12:libbsd · W13:xdg-desktop-portal · W14:libgweather4 · W15:libpisp`
+- **Keep (provably faster than Stock ≥ +3%):** 67
 - **Keep (mandatory Mint/LMDE ARM64):** 17
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 142
@@ -35,6 +35,7 @@
 | `aom` | `clang_o3_fulllto_cspgo_smf` | **+13.8%** | +14.3% (2×) | **+6.6%** | 0.6353 | 0.5474 | 4571.3 | custom-bench (cspgo_split) |
 | `ffmpeg` | `gcc_o3_lto` | **+13.7%** | +13.9% (2×) | **+13.4%** | 1.2874 | 1.1106 | 22876.1 | custom-bench |
 | `glslang` | `clang_o2_fulllto_pgo_smf` | **+13.2%** | +15.8% (2×) | n/a | 6.9714 | 6.0535 | 5837.8 | testsuite (check_unsplit) |
+| `pixman` | `gcc_o3_lto_ipapta` | **+12.8%** | +13.3% (2×) | **+13.0%** | 34.6599 | 30.237 | 834.0 | testsuite |
 | `libwebp` | `clang_o2_fulllto_pgo_smf` | **+12.1%** | +13.1% (2×) | **-2.4%** | 0.6211 | 0.5457 | 744.5 | custom-bench (custom_split) |
 | `vulkan-loader` | `clang_o2_fulllto` | **+12.1%** | +11.8% (2×) | **+11.3%** | 0.4994 | 0.4391 | 290.7 | testsuite |
 | `freetype` | `clang_o3_fulllto_pgo_smf` | **+11.0%** | +10.9% (2×) | **-0.1%** | 0.1118 | 0.0995 | 1346.8 | custom-bench (custom_split) |
