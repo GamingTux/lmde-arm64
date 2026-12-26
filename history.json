@@ -1123,6 +1123,25 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "device-tree-compiler": [
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": 3.65,
+        "gcc_o2_lto_ipapta": 3.35,
+        "gcc_o2_lto_pgo": 2.13,
+        "gcc_o3_lto": 3.12
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 3.35,
+      "ts": 1798323922,
+      "ver": "1.7.2-2",
+      "winner": "gcc_o2_lto_ipapta"
+    }
+  ],
   "diffutils": [
     {
       "cand_speedups": {

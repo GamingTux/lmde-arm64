@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:25:17 UTC
+- **Updated:** 2026-12-26 22:25:23 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **450 / 762** packages tested (59.1%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:35 · W3:34 · W4:1 · W5:5 · W6:31 · W7:40 · W8:46 · W9:37 · W10:32 · W11:32 · W12:36 · W13:42 · W14:36 · W15:33`
-- **Currently Building (12 active):** `W1:gtk4 · W2:speexdsp · W3:libgav1 · W6:timeshift · W7:xreader · W8:cinnamon-screensaver · W9:ethtool · W10:shared-mime-info · W11:device-tree-compiler · W12:libmnl · W13:libcap2 · W15:libunibreak`
-- **Keep (provably faster than Stock ≥ +3%):** 70
+- **Progress:** **451 / 762** packages tested (59.2%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:35 · W3:34 · W4:1 · W5:5 · W6:31 · W7:40 · W8:46 · W9:37 · W10:32 · W11:33 · W12:36 · W13:42 · W14:36 · W15:33`
+- **Currently Building (12 active):** `W1:gtk4 · W2:speexdsp · W3:libgav1 · W6:timeshift · W7:xreader · W8:cinnamon-screensaver · W9:ethtool · W10:shared-mime-info · W12:libmnl · W13:libcap2 · W14:libxext · W15:libunibreak`
+- **Keep (provably faster than Stock ≥ +3%):** 71
 - **Keep (mandatory Mint/LMDE ARM64):** 19
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 165
@@ -81,6 +81,7 @@
 | `spandsp` | `gcc_o2_lto_ipapta` | **+3.5%** | - | n/a | 0.1949 | 0.1881 | 362.8 | testsuite |
 | `x265` | `gcc_o2_lto_ipapta` | **+3.5%** | - | n/a | 0.5365 | 0.518 | 7619.9 | custom-bench |
 | `pthreadpool` | `clang_o3_fulllto` | **+3.4%** | +4.2% (2×) | **+8.4%** | 1.7269 | 1.6685 | 48.2 | testsuite |
+| `device-tree-compiler` | `gcc_o2_lto_ipapta` | **+3.4%** | - | n/a | 2.9234 | 2.8256 | 172.1 | testsuite |
 | `speex` | `gcc_o2_lto` | **+3.3%** | +2.1% (2×) | n/a | 0.2708 | 0.2618 | 89.9 | testsuite |
 | `zbar` | `gcc_o3_lto` | **+3.3%** | +3.1% (2×) | n/a | 12.9705 | 12.5451 | 384.6 | testsuite |
 | `cpio` | `gcc_o3_lto_ipapta` | **+3.2%** | - | n/a | 0.4866 | 0.4708 | 157.9 | testsuite |
