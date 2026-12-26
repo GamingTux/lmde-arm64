@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798314068,
-  "claimed_utc": "2026-12-26 19:41:08 UTC",
-  "package": "bluez",
-  "worker": 2
+  "worker": 2,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
