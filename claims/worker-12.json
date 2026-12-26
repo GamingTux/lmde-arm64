@@ -1,6 +1,6 @@
 {
-  "worker": 12,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798318613,
+  "claimed_utc": "2026-12-26 20:56:53 UTC",
+  "package": "nautilus",
+  "worker": 12
 }
