@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 19:56:37 UTC
+- **Updated:** 2026-12-26 19:57:20 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **115 / 762** packages tested (15.1%)
-- **Dynamic Pool (10 workers):** `W1:9 · W2:9 · W3:11 · W4:1 · W5:5 · W6:10 · W7:11 · W8:13 · W9:14 · W10:12`
-- **Currently Building (13 active):** `W2:gst-plugins-base1.0 · W3:isl · W4:gtk4 · W6:dpkg · W7:libplist · W8:gstreamer1.0 · W9:libnvme · W10:lxml · W11:man-db · W12:babeltrace · W13:freetype · W14:srt · W15:zbar`
-- **Keep (provably faster than Stock ≥ +3%):** 25
+- **Progress:** **116 / 762** packages tested (15.2%)
+- **Dynamic Pool (15 workers):** `W1:9 · W2:9 · W3:11 · W4:1 · W5:5 · W6:10 · W7:11 · W8:13 · W9:14 · W10:12 · W11:4 · W12:6 · W13:3 · W14:3 · W15:5`
+- **Currently Building (13 active):** `W1:zsh · W2:gst-plugins-base1.0 · W3:isl · W4:gtk4 · W6:dpkg · W7:libplist · W8:gstreamer1.0 · W9:libnvme · W10:lxml · W11:man-db · W13:freetype · W14:srt · W15:zbar`
+- **Keep (provably faster than Stock ≥ +3%):** 26
 - **Keep (mandatory Mint/LMDE ARM64):** 4
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 30
@@ -21,6 +21,7 @@
 | `icu` | `clang_o2_thinlto_cspgo_smf` | **+30.3%** | +30.3% (2×) | **+25.6%** | 0.7159 | 0.4988 | 3040.9 | custom-bench (cspgo_split) |
 | `bash` | `clang_o3_thinlto_cspgo_smf` | **+25.5%** | +24.7% (2×) | **+58.8%** | 0.3428 | 0.2555 | 2454.8 | custom-bench (cspgo_split) |
 | `sqlite3` | `clang_o3_thinlto_pgo_smf` | **+20.2%** | +20.9% (2×) | **+15.8%** | 0.607 | 0.4845 | 8613.6 | custom-bench (custom_split) |
+| `babeltrace` | `clang_o2_fulllto` | **+16.1%** | +15.7% (2×) | **+16.4%** | 2.1877 | 1.836 | 293.0 | testsuite |
 | `libzstd` | `clang_o2_thinlto_cspgo_smf` | **+15.2%** | +15.0% (2×) | n/a | 0.4425 | 0.3754 | 1747.7 | custom-bench (cspgo_split) |
 | `aom` | `clang_o3_fulllto_cspgo_smf` | **+13.8%** | +14.3% (2×) | **+6.6%** | 0.6353 | 0.5474 | 4571.3 | custom-bench (cspgo_split) |
 | `ffmpeg` | `gcc_o3_lto` | **+13.7%** | +13.9% (2×) | **+13.4%** | 1.2874 | 1.1106 | 22876.1 | custom-bench |
