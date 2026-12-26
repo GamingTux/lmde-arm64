@@ -10750,6 +10750,20 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "pyyaml": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798326087,
+      "ver": "6.0.2-1",
+      "winner": "clang_o2_thinlto"
+    }
+  ],
   "qbittorrent": [
     {
       "cand_speedups": {},
