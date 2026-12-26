@@ -161,10 +161,91 @@
         "split_mf": false,
         "text_kb": 32460.5
       }
+    },
+    "vlc": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 9469.4
+        },
+        "clang_o2": {
+          "build_s": 29.4,
+          "error": "isable-vdpau --disable-libva --disable-altivec returned exit code 1\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: *** [debian/rules:284: override_dh_auto_configure] Error 25\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w3-a85ypc02/vlc/v_clang_o2/vlc-3.0.24'\nmake: *** [debian/rules:281: binary] Error 2",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 29.8,
+          "error": "isable-vdpau --disable-libva --disable-altivec returned exit code 1\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: *** [debian/rules:284: override_dh_auto_configure] Error 25\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w3-a85ypc02/vlc/v_clang_o3/vlc-3.0.24'\nmake: *** [debian/rules:281: binary] Error 2",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 570.0,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 8348.8
+        },
+        "gcc_o3_lto": {
+          "build_s": 563.6,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 8348.8
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "recommendation": "review_drop_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "vlc",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": null,
+      "tested_ts": 1798306629,
+      "total_build_s": 1405.9,
+      "version": "1:3.0.24-0+deb13u1+rpt4",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": null,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 8348.8
+      }
     }
   },
   "schema_version": 4,
   "total_workers": 10,
-  "updated_utc": "2026-12-26 17:13:40 UTC",
+  "updated_utc": "2026-12-26 17:37:09 UTC",
   "worker": 3
 }
