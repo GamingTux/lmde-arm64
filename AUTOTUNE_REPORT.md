@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:29:49 UTC
+- **Updated:** 2026-12-26 22:29:56 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **473 / 762** packages tested (62.1%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:36 · W3:34 · W4:1 · W5:5 · W6:34 · W7:41 · W8:48 · W9:39 · W10:35`
-- **Currently Building (12 active):** `W1:gtk4 · W2:inotify-tools · W3:libgav1 · W6:usbmuxd · W7:totem-pl-parser · W8:orc · W9:xdg-desktop-portal-gtk · W11:psmisc · W12:labwc · W13:dbus-broker · W14:pangomm · W15:libwacom`
-- **Keep (provably faster than Stock ≥ +3%):** 73
+- **Progress:** **474 / 762** packages tested (62.2%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:36 · W3:34 · W4:1 · W5:5 · W6:34 · W7:41 · W8:49 · W9:39 · W10:35`
+- **Currently Building (12 active):** `W1:gtk4 · W2:inotify-tools · W3:libgav1 · W6:usbmuxd · W7:totem-pl-parser · W9:xdg-desktop-portal-gtk · W10:libdvdnav · W11:psmisc · W12:labwc · W13:dbus-broker · W14:pangomm · W15:libwacom`
+- **Keep (provably faster than Stock ≥ +3%):** 74
 - **Keep (mandatory Mint/LMDE ARM64):** 23
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 170
@@ -59,6 +59,7 @@
 | `gnome-themes-extra` | `gcc_o3_lto_ipapta_pgo` | **+7.5%** | - | n/a | 0.3437 | 0.3181 | 1.7 | testsuite (check_unsplit) |
 | `libxml2` | `clang_o2_pgo_smf` | **+7.0%** | +6.8% (2×) | **-2.0%** | 0.1538 | 0.1431 | 1061.2 | custom-bench (custom_split) |
 | `7zip` | `gcc_o2_lto` | **+6.7%** | - | **+3.6%** | 0.4057 | 0.3784 | 6311.8 | custom-bench |
+| `orc` | `gcc_o3_lto_ipapta` | **+6.6%** | +4.8% (2×) | n/a | 0.507 | 0.4735 | 793.3 | testsuite |
 | `glib2.0` | `clang_o3_fulllto_pgo_smf` | **+6.2%** | +6.1% (2×) | **+7.3%** | 0.0704 | 0.066 | 5790.0 | custom-bench (custom_split) |
 | `tar` | `clang_o2_fulllto` | **+5.8%** | +4.0% (2×) | n/a | 57.0114 | 53.677 | 354.1 | testsuite |
 | `snappy` | `gcc_o2_lto_ipapta` | **+5.5%** | +4.0% (2×) | n/a | 3.6646 | 3.4612 | 19.6 | testsuite |
