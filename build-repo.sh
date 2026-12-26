@@ -683,6 +683,29 @@ else:
 PYEOF
 }
 
+mkdir -p /var/tmp/lmde-build
+BINNMU_FILE="/var/tmp/lmde-binnmu.txt"
+python3 - "$BINNMU_FILE" << 'PYEOF'
+import re, subprocess, sys
+out = subprocess.check_output(["apt-cache", "dumpavail"], text=True, errors="ignore")
+pairs = set()
+for stanza in out.split("\n\n"):
+    p = s = v = ""
+    for line in stanza.splitlines():
+        if line.startswith("Package: "): p = line[9:].strip()
+        elif line.startswith("Source: "): s = line[8:].strip().split()[0]
+        elif line.startswith("Version: "): v = line[9:].strip()
+    if not s: s = p
+    m = re.match(r"^(.+)\+b[0-9]+$", v)
+    if m and s:
+        pairs.add(f"{s} {m.group(1)}")
+        pairs.add(f"{p} {m.group(1)}")
+with open(sys.argv[1], "w") as fp:
+    for line in sorted(pairs):
+        fp.write(line + "\n")
+print(f"🔎 Debian/Pi-OS binNMU-Index geladen ({len(pairs)} Einträge).", file=sys.stderr)
+PYEOF
+
 while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
   line="${line%%#*}"
   pkg="$(echo "$line" | xargs)"
@@ -765,26 +788,7 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
 
   # Prüfe ob Debian/Pi-OS für dieses Quellpaket eine +b* binNMU hat (die +0pi5 übertrumpft, +c0pi5 aber nicht!)
   HAS_BINNMU=0
-  APT_PKG_LISTS=()
-  for _pl in /var/lib/apt/lists/*debian*_Packages /var/lib/apt/lists/*raspberrypi*_Packages; do
-    [[ -f "$_pl" ]] && APT_PKG_LISTS+=("$_pl")
-  done
-  if [[ ${#APT_PKG_LISTS[@]} -gt 0 ]] && awk -v pkg="$pkg" -v qpkg="$QUERY_PKG" -v src="$SRC_NAME" -v uv="$UPSTREAM_VER" '
-    BEGIN { RS=""; FS="\n"; hit=0 }
-    {
-      p=""; s=""; v=""
-      for (i=1; i<=NF; i++) {
-        if ($i ~ /^Package: /) { p = substr($i, 10) }
-        else if ($i ~ /^Source: /) { s = substr($i, 9); sub(/ .*/, "", s) }
-        else if ($i ~ /^Version: /) { v = substr($i, 10) }
-      }
-      if (s == "") s = p
-      if ((s == pkg || s == qpkg || s == src || p == pkg || p == qpkg) && index(v, uv "+b") == 1) {
-        hit = 1; exit 0
-      }
-    }
-    END { exit (hit ? 0 : 1) }
-  ' "${APT_PKG_LISTS[@]}" 2>/dev/null; then
+  if [[ -s "$BINNMU_FILE" ]] && grep -Fqx -e "${SRC_NAME} ${UPSTREAM_VER}" -e "${pkg} ${UPSTREAM_VER}" -e "${QUERY_PKG} ${UPSTREAM_VER}" "$BINNMU_FILE"; then
     HAS_BINNMU=1
   fi
 
@@ -906,8 +910,14 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
       sed -i 's/@CRYPTO_PKG@//g' libqpdf/libqpdf.pc.in || true
     fi
 
-    if ! DEBEMAIL="builder@localhost" DEBFULLNAME="LMDE ARM64 Builder" dch --force-distribution -v "${TARGET_VER}" --distribution "${SUITE}" "Autotuned for Raspberry Pi 5 Cortex-A76 (${PROF_LABEL})" < /dev/null >> "$LOG_FILE" 2>&1; then
+    if ! DEBEMAIL="builder@localhost" DEBFULLNAME="LMDE ARM64 Builder" dch --preserve --force-distribution -v "${TARGET_VER}" --distribution "${SUITE}" "Autotuned for Raspberry Pi 5 Cortex-A76 (${PROF_LABEL})" < /dev/null >> "$LOG_FILE" 2>&1; then
       STEP_OK=0
+    fi
+    # Falls dch bei nativen Paketen dennoch umbenennt, SRC_DIR sauber nachziehen
+    NEW_SRC_DIR="$(find "$PKG_WORK" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+    if [[ -n "$NEW_SRC_DIR" && -d "$NEW_SRC_DIR" ]]; then
+      SRC_DIR="$NEW_SRC_DIR"
+      cd "$SRC_DIR"
     fi
   fi
 
