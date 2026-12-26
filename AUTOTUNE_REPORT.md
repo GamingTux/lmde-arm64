@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 20:43:21 UTC
+- **Updated:** 2026-12-26 20:43:29 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **178 / 762** packages tested (23.4%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:14 · W3:17 · W4:1 · W5:5 · W6:15 · W7:16 · W8:18 · W9:19 · W10:15`
-- **Currently Building (12 active):** `W1:gtk4 · W2:rust-rav1e · W3:openexr · W6:gzip · W7:cups-filters · W9:metacity · W10:roc-toolkit · W11:gmp · W12:libxaw · W13:raptor2 · W14:expat · W15:alsa-utils`
-- **Keep (provably faster than Stock ≥ +3%):** 40
+- **Progress:** **179 / 762** packages tested (23.5%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:14 · W3:17 · W4:1 · W5:5 · W6:15 · W7:16 · W8:18 · W9:20 · W10:15`
+- **Currently Building (12 active):** `W1:gtk4 · W2:rust-rav1e · W3:openexr · W6:gzip · W7:cups-filters · W8:alsa-lib · W10:roc-toolkit · W11:gmp · W12:libxaw · W13:raptor2 · W14:expat · W15:alsa-utils`
+- **Keep (provably faster than Stock ≥ +3%):** 41
 - **Keep (mandatory Mint/LMDE ARM64):** 6
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 54
@@ -48,6 +48,7 @@
 | `tar` | `clang_o2_fulllto` | **+5.8%** | +4.0% (2×) | n/a | 57.0114 | 53.677 | 354.1 | testsuite |
 | `vte2.91` | `gcc_o3_lto` | **+5.4%** | +4.5% (2×) | **+5.4%** | 22.226 | 21.0276 | 906.9 | testsuite |
 | `qpdf` | `clang_o2_thinlto_pgo_smf` | **+5.1%** | +14.1% (2×) | **+4.2%** | 0.1051 | 0.0997 | 1994.4 | custom-bench (custom_split) |
+| `metacity` | `gcc_o2_lto` | **+4.7%** | - | n/a | 0.2582 | 0.246 | 356.0 | testsuite |
 | `libsndfile` | `clang_o3_fulllto_pgo_smf` | **+4.3%** | +2.7% (2×) | n/a | 9.9821 | 9.5527 | 474.6 | testsuite (check_unsplit) |
 | `groff` | `clang_o3_thinlto_cspgo_smf` | **+4.1%** | - | n/a | 3.593 | 3.4453 | 2085.8 | testsuite (cspgo_unsplit) |
 | `mate-panel` | `gcc_o2_lto` | **+3.6%** | - | n/a | 1.5131 | 1.4586 | 543.6 | testsuite |
