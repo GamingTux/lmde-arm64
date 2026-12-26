@@ -1862,6 +1862,29 @@
       "winner": "gcc_o2_lto_ipapta"
     }
   ],
+  "libblockdev": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -8.45,
+        "clang_o3_fulllto": -6.5,
+        "clang_o3_fulllto_pgo_smf": -8.06,
+        "clang_o3_thinlto": -6.5,
+        "gcc_o2_lto": -0.03,
+        "gcc_o3_lto": 0.61,
+        "gcc_o3_lto_ipapta": 2.01,
+        "gcc_o3_lto_ipapta_pgo": 0.68
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 2.01,
+      "ts": 1798317128,
+      "ver": "3.3.0-2.1",
+      "winner": "gcc_o3_lto_ipapta"
+    }
+  ],
   "libcaca": [
     {
       "method": "testsuite",
