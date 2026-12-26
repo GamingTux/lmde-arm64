@@ -6565,6 +6565,20 @@
       "winner": "clang_o3_thinlto_pgo_smf"
     }
   ],
+  "libxtst": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798324380,
+      "ver": "2:1.2.5-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "libxv": [
     {
       "cand_speedups": {},
