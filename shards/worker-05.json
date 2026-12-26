@@ -1,0 +1,76 @@
+{
+  "clang_version": "Debian clang version 22.1.8 (1~deb13u5)",
+  "gcc_version": "gcc (Debian 14.2.0-19) 14.2.0",
+  "packages": {
+    "imagemagick": {
+      "bench_hash": "75270a93d417",
+      "candidates": {
+        "0_stock": {
+          "detail": "bench-failed(rc=134): Aborted (core dumped)",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": false,
+          "text_kb": 8820.3
+        },
+        "clang_o2": {
+          "build_s": 179.8,
+          "error": "returned exit code 2\ndpkg-buildpackage: error: debian/rules binary-arch subprocess returned exit status 2\nmake[1]: *** [debian/rules:434: override_dh_auto_build-arch_quantum.q16] Error 25\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w5-xb4vmrd3/imagemagick/v_clang_o2/imagemagick-7.1.1.43+dfsg1'\nmake: *** [debian/rules:305: binary-arch] Error 2",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 185.4,
+          "error": "returned exit code 2\ndpkg-buildpackage: error: debian/rules binary-arch subprocess returned exit status 2\nmake[1]: *** [debian/rules:434: override_dh_auto_build-arch_quantum.q16] Error 25\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w5-xb4vmrd3/imagemagick/v_clang_o3/imagemagick-7.1.1.43+dfsg1'\nmake: *** [debian/rules:305: binary-arch] Error 2",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 1360.9,
+          "compiler": "gcc",
+          "detail": "bench-failed(rc=134): Aborted (core dumped)",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": false,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 8851.1
+        },
+        "gcc_o3_lto": {
+          "build_s": 1498.3,
+          "compiler": "gcc",
+          "detail": "bench-failed(rc=134): Aborted (core dumped)",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": false,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 10641.9
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "custom-bench",
+      "recommendation": "failed",
+      "schema_version": 4,
+      "source": "imagemagick",
+      "tested_ts": 1798300552,
+      "total_build_s": 3711.8,
+      "version": "8:7.1.1.43+dfsg1-1+deb13u15",
+      "winner": null
+    }
+  },
+  "schema_version": 4,
+  "total_workers": 10,
+  "updated_utc": "2026-12-26 15:55:53 UTC",
+  "worker": 5
+}

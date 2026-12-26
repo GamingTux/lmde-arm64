@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798299882,
-  "claimed_utc": "2026-12-26 15:44:42 UTC",
-  "package": "imagemagick",
-  "worker": 5
+  "worker": 5,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
