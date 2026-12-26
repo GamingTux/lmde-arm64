@@ -1420,6 +1420,18 @@
       "ts": 1798296606,
       "ver": "4.1.0+mint2+lmde7",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798300138,
+      "ver": "4.1.0+mint2+lmde7",
+      "winner": "gcc_o2_lto"
     }
   ],
   "twolame": [

@@ -456,13 +456,96 @@
         "split_mf": false,
         "text_kb": 32460.5
       }
+    },
+    "transmission": {
+      "bench_hash": "",
+      "candidates": {
+        "0_current": {
+          "detail": "no-custom-bench",
+          "id": "0_current",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 8201.8,
+          "version": "4.1.0+mint2+lmde7+pi5"
+        },
+        "clang_o2": {
+          "build_s": 333.1,
+          "error": "n-create debian/transmission-cli/usr/bin/transmission-edit debian/transmission-cli/usr/bin/transmission-remote debian/transmission-cli/usr/bin/transmission-show returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:8: binary] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 324.9,
+          "error": "n-create debian/transmission-cli/usr/bin/transmission-edit debian/transmission-cli/usr/bin/transmission-remote debian/transmission-cli/usr/bin/transmission-show returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:8: binary] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 738.9,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 10016.3
+        },
+        "gcc_o3_lto": {
+          "build_s": 741.3,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 10016.3
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": true,
+      "method": "build+size",
+      "recommendation": "keep_mandatory_mint",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "transmission",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": null,
+      "tested_ts": 1798300138,
+      "total_build_s": 3291.6,
+      "version": "4.1.0+mint2+lmde7",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": null,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 10016.3
+      }
     }
   },
   "schema_version": 4,
-  "updated_utc": "2026-12-26 15:46:12 UTC",
+  "updated_utc": "2026-12-26 15:48:59 UTC",
   "worker_counts": {
     "03": 1,
     "04": 1,
+    "07": 1,
     "08": 1,
     "09": 2
   }
