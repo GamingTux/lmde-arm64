@@ -9049,6 +9049,20 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "nss-mdns": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798325565,
+      "ver": "0.15.1-4",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "ntfs-3g": [
     {
       "cand_speedups": {
