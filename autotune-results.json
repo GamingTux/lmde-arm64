@@ -20708,6 +20708,107 @@
         "text_kb": 2133.0
       }
     },
+    "python-apt": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 164.9
+        },
+        "clang_o2_thinlto": {
+          "build_s": 45.1,
+          "compiler": "clang",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "clang_o2_thinlto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "thin",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 133.0
+        },
+        "clang_o3_thinlto": {
+          "build_s": 45.1,
+          "compiler": "clang",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "clang_o3_thinlto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "thin",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 132.9
+        },
+        "gcc_o2_lto": {
+          "build_s": 43.0,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 135.7
+        },
+        "gcc_o3_lto": {
+          "build_s": 43.7,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 143.9
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "recommendation": "review_drop_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "python-apt",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": null,
+      "tested_ts": 1798318486,
+      "total_build_s": 192.9,
+      "version": "3.0.0",
+      "winner": {
+        "compiler": "clang",
+        "dsp_math": false,
+        "id": "clang_o3_thinlto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "thin",
+        "median_s": null,
+        "opt": "o3",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 132.9
+      }
+    },
     "python3.13": {
       "bench_hash": "3680b169e25f",
       "candidates": {
@@ -25421,7 +25522,7 @@
     }
   },
   "schema_version": 4,
-  "updated_utc": "2026-12-26 20:54:45 UTC",
+  "updated_utc": "2026-12-26 20:54:50 UTC",
   "worker_counts": {
     "01": 10,
     "02": 16,
@@ -25429,7 +25530,7 @@
     "04": 1,
     "05": 5,
     "06": 18,
-    "07": 18,
+    "07": 19,
     "08": 19,
     "09": 21,
     "10": 17,
