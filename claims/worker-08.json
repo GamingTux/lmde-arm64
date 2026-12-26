@@ -1,6 +1,6 @@
 {
-  "worker": 8,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798317011,
+  "claimed_utc": "2026-12-26 20:30:11 UTC",
+  "package": "libmbim",
+  "worker": 8
 }
