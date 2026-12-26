@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798318839,
-  "claimed_utc": "2026-12-26 21:00:39 UTC",
-  "package": "patch",
-  "worker": 15
+  "worker": 15,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
