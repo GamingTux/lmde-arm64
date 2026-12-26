@@ -1,6 +1,6 @@
 {
-  "worker": 10,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798319385,
+  "claimed_utc": "2026-12-26 21:09:45 UTC",
+  "package": "libjpeg-turbo",
+  "worker": 10
 }
