@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 21:22:06 UTC
+- **Updated:** 2026-12-26 21:22:36 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **251 / 762** packages tested (32.9%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:20 · W3:24 · W4:1 · W5:5 · W6:21 · W7:24 · W8:25 · W9:23 · W10:21`
-- **Currently Building (11 active):** `W1:gtk4 · W2:libpaper · W3:packagekit · W6:pocketsphinx · W7:x264 · W9:zeromq3 · W10:gvfs · W12:libpsl · W13:slang2 · W14:libsoup2.4 · W15:lzo2`
-- **Keep (provably faster than Stock ≥ +3%):** 52
+- **Progress:** **252 / 762** packages tested (33.1%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:20 · W3:24 · W4:1 · W5:5 · W6:21 · W7:24 · W8:25 · W9:23 · W10:21 · W11:17 · W12:20 · W13:12 · W14:13 · W15:16`
+- **Currently Building (12 active):** `W1:gtk4 · W2:libpaper · W3:packagekit · W6:pocketsphinx · W7:x264 · W8:ntfs-3g · W9:zeromq3 · W10:gvfs · W11:libxslt · W12:libpsl · W13:slang2 · W14:libsoup2.4`
+- **Keep (provably faster than Stock ≥ +3%):** 53
 - **Keep (mandatory Mint/LMDE ARM64):** 11
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 79
@@ -21,6 +21,7 @@
 | `icu` | `clang_o2_thinlto_cspgo_smf` | **+30.3%** | +30.3% (2×) | **+25.6%** | 0.7159 | 0.4988 | 3040.9 | custom-bench (cspgo_split) |
 | `sphinxbase` | `gcc_o3_lto_pgo` | **+29.6%** | - | n/a | 3.0893 | 2.1733 | 426.5 | testsuite (check_unsplit) |
 | `gawk` | `clang_o3_thinlto_pgo_smf` | **+29.6%** | +29.6% (2×) | **-1.9%** | 0.3738 | 0.2631 | 540.6 | custom-bench (custom_split) |
+| `lzo2` | `clang_o2_thinlto` | **+25.8%** | +25.8% (2×) | n/a | 16.376 | 12.1485 | 132.9 | testsuite |
 | `bash` | `clang_o3_thinlto_cspgo_smf` | **+25.5%** | +24.7% (2×) | **+58.8%** | 0.3428 | 0.2555 | 2454.8 | custom-bench (cspgo_split) |
 | `sqlite3` | `clang_o3_thinlto_pgo_smf` | **+20.2%** | +20.9% (2×) | **+15.8%** | 0.607 | 0.4845 | 8613.6 | custom-bench (custom_split) |
 | `xz-utils` | `clang_o2_fulllto_cspgo_smf` | **+17.9%** | +17.9% (2×) | n/a | 1.6663 | 1.368 | 254.4 | custom-bench (cspgo_split) |
