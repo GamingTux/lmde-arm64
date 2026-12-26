@@ -25,6 +25,7 @@ import os
 import random
 import re
 import shutil
+import signal
 import statistics
 import subprocess
 import sys
@@ -95,7 +96,7 @@ SKIP_PGO_PKGS = {
     "glibc", "systemd", "dbus", "dbus-broker", "policykit-1", "udisks2", "upower",
     "network-manager", "cups", "bluez", "avahi", "wpa", "lightdm", "flatpak", "ostree",
     "packagekit", "libgcrypt20", "python3.13", "xorg-server", "xwayland",
-    "cinnamon", "muffin", "gtk+3.0", "gtk4",
+    "cogl", "clutter-1.0", "cinnamon", "muffin", "gtk+3.0", "gtk4",
 }
 
 
@@ -105,25 +106,43 @@ def log(msg):
 
 
 def run_cmd(cmd, cwd=None, env=None, timeout=900, capture=True):
+    proc = None
     try:
-        res = subprocess.run(
+        proc = subprocess.Popen(
             cmd,
             shell=isinstance(cmd, str),
             cwd=cwd,
             env=env,
-            timeout=timeout,
             stdout=subprocess.PIPE if capture else None,
             stderr=subprocess.STDOUT if capture else None,
             text=True,
             errors="replace",
+            start_new_session=True,
         )
-        return res.returncode, (res.stdout or "")
-    except subprocess.TimeoutExpired as exc:
-        out = ""
-        if exc.stdout:
-            out = exc.stdout if isinstance(exc.stdout, str) else exc.stdout.decode("utf-8", errors="replace")
-        return 124, out + f"\n[TIMEOUT after {timeout}s]"
+        out, _ = proc.communicate(timeout=timeout)
+        return proc.returncode, (out or "")
+    except subprocess.TimeoutExpired:
+        if proc is not None:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except OSError:
+                try:
+                    proc.kill()
+                except OSError:
+                    pass
+            try:
+                out, _ = proc.communicate(timeout=5)
+            except Exception:
+                out = ""
+        else:
+            out = ""
+        return 124, (out or "") + f"\n[TIMEOUT after {timeout}s]"
     except Exception as exc:
+        if proc is not None and proc.poll() is None:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except OSError:
+                pass
         return 1, str(exc)
 
 

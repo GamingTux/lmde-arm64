@@ -261,7 +261,13 @@ jobs:
           Pin: origin "archive.raspberrypi.com"
           Pin-Priority: 990
 
-          # Unser eigenes Repo nur als Fallback (400 < Debian 500) für Mint-only arm64 Build-Deps (z.B. libxapp-dev)
+          # Mint/Cinnamon-eigene Bibliotheken aus unserem Repo bevorzugen (600 > Debian 500),
+          # damit Build-Deps von cinnamon/muffin/nemo/cinnamon-settings-daemon (6.6+gigi) sauber passen
+          Package: libcvc* gir1.2-cvc* libcinnamon* gir1.2-cmenu* gir1.2-cdesktop* libmuffin* gir1.2-meta-muffin* libxapp* gir1.2-xapp* libcjs* libnemo* libadapta*
+          Pin: origin "gamingtux.github.io"
+          Pin-Priority: 600
+
+          # Alle übrigen Pakete aus unserem Repo nur als Fallback (400 < Debian 500)
           Package: *
           Pin: origin "gamingtux.github.io"
           Pin-Priority: 400
