@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 23:04:51 UTC
+- **Updated:** 2026-12-26 23:05:05 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **704 / 762** packages tested (92.4%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:66 · W3:44 · W4:1 · W5:5 · W6:55 · W7:56 · W8:73 · W9:48 · W10:45`
-- **Currently Building (11 active):** `W1:gtk4 · W2:serd · W3:jbigkit · W8:nemo-fileroller · W9:lcms2 · W10:openfec · W11:gupnp-igd · W12:preload · W13:bubblewrap · W14:yajl · W15:librist`
-- **Keep (provably faster than Stock ≥ +3%):** 86
+- **Progress:** **705 / 762** packages tested (92.5%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:66 · W3:44 · W4:1 · W5:5 · W6:55 · W7:56 · W8:73 · W9:48 · W10:45 · W11:51 · W12:55 · W13:77 · W14:67 · W15:52`
+- **Currently Building (11 active):** `W1:gtk4 · W2:serd · W3:jbigkit · W7:python-psutil · W8:nemo-fileroller · W9:lcms2 · W10:openfec · W11:gupnp-igd · W12:preload · W14:yajl · W15:librist`
+- **Keep (provably faster than Stock ≥ +3%):** 87
 - **Keep (mandatory Mint/LMDE ARM64):** 37
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 240
@@ -33,6 +33,7 @@
 | `libzstd` | `clang_o2_thinlto_cspgo_smf` | **+15.2%** | +15.0% (2×) | n/a | 0.4425 | 0.3754 | 1747.7 | custom-bench (cspgo_split) |
 | `expat` | `clang_o3_thinlto_cspgo_smf` | **+15.1%** | +15.1% (2×) | **+14.8%** | 17.3115 | 14.6929 | 302.3 | testsuite (cspgo_unsplit) |
 | `libcdio` | `gcc_o3_lto_ipapta` | **+14.3%** | - | n/a | 0.8872 | 0.76 | 184.0 | testsuite |
+| `bubblewrap` | `gcc_o2_lto_ipapta` | **+14.3%** | - | n/a | 0.4522 | 0.3874 | 32.0 | testsuite |
 | `aom` | `clang_o3_fulllto_cspgo_smf` | **+13.8%** | +14.3% (2×) | **+6.6%** | 0.6353 | 0.5474 | 4571.3 | custom-bench (cspgo_split) |
 | `ffmpeg` | `gcc_o3_lto` | **+13.7%** | +13.9% (2×) | **+13.4%** | 1.2874 | 1.1106 | 22876.1 | custom-bench |
 | `libsoxr` | `clang_o3_thinlto_dsp_pgo_smf` | **+13.5%** | +13.8% (2×) | **-2.1%** | 0.0883 | 0.0764 | 112.1 | custom-bench (custom_split) |
