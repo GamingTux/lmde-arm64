@@ -2423,6 +2423,18 @@
       "ts": 1798294149,
       "ver": "3.4.10+gigi",
       "winner": "gcc_o2_lto_ipapta"
+    },
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798314110,
+      "ver": "3.4.10+gigi",
+      "winner": "gcc_o2_lto"
     }
   ],
   "pixman": [
