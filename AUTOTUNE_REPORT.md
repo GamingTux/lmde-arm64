@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 21:40:20 UTC
+- **Updated:** 2026-12-26 21:40:39 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **295 / 762** packages tested (38.7%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:25 · W3:28 · W4:1 · W5:5 · W6:22 · W7:27 · W8:29 · W9:25 · W10:25`
-- **Currently Building (12 active):** `W1:gtk4 · W3:libburn · W6:rsync · W7:libsamplerate · W8:rust-zram-generator · W9:libxt · W10:libusb-1.0 · W11:gtksourceview4 · W12:libtool · W13:libthai · W14:jq · W15:gtk-layer-shell`
-- **Keep (provably faster than Stock ≥ +3%):** 56
+- **Progress:** **296 / 762** packages tested (38.8%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:25 · W3:28 · W4:1 · W5:5 · W6:22 · W7:27 · W8:29 · W9:25 · W10:25 · W11:19 · W12:24 · W13:18 · W14:19 · W15:19`
+- **Currently Building (12 active):** `W1:gtk4 · W2:libvorbis · W3:libburn · W6:rsync · W7:libsamplerate · W8:rust-zram-generator · W9:libxt · W10:libusb-1.0 · W11:gtksourceview4 · W12:libtool · W13:libthai · W15:gtk-layer-shell`
+- **Keep (provably faster than Stock ≥ +3%):** 57
 - **Keep (mandatory Mint/LMDE ARM64):** 15
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 99
@@ -19,6 +19,7 @@
 | `coreutils` | `clang_o3_thinlto_cspgo_smf` | **+43.2%** | +33.5% (2×) | n/a | 0.1457 | 0.0827 | 2600.3 | custom-bench (cspgo_split) |
 | `babl` | `gcc_o3_lto` | **+40.7%** | +31.3% (2×) | **+41.5%** | 2.289 | 1.357 | 459.6 | testsuite |
 | `libical3` | `clang_o3_fulllto_cspgo_smf` | **+38.1%** | - | n/a | 2.8969 | 1.7919 | 591.0 | testsuite (cspgo_unsplit) |
+| `jq` | `clang_o2_thinlto_pgo_smf` | **+31.6%** | +32.1% (2×) | **-5.6%** | 0.2799 | 0.1915 | 240.4 | custom-bench (custom_split) |
 | `icu` | `clang_o2_thinlto_cspgo_smf` | **+30.3%** | +30.3% (2×) | **+25.6%** | 0.7159 | 0.4988 | 3040.9 | custom-bench (cspgo_split) |
 | `sphinxbase` | `gcc_o3_lto_pgo` | **+29.6%** | - | n/a | 3.0893 | 2.1733 | 426.5 | testsuite (check_unsplit) |
 | `gawk` | `clang_o3_thinlto_pgo_smf` | **+29.6%** | +29.6% (2×) | **-1.9%** | 0.3738 | 0.2631 | 540.6 | custom-bench (custom_split) |
