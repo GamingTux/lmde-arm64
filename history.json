@@ -622,6 +622,18 @@
       "ts": 1798295754,
       "ver": "1.7.6+mint2+gigi",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798302455,
+      "ver": "1.7.6+mint2+gigi",
+      "winner": "gcc_o2_lto"
     }
   ],
   "libass": [
