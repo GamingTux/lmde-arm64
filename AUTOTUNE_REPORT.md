@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:25:49 UTC
+- **Updated:** 2026-12-26 22:25:55 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **453 / 762** packages tested (59.4%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:35 · W3:34 · W4:1 · W5:5 · W6:31 · W7:40 · W8:46 · W9:37 · W10:32 · W11:33 · W12:36 · W13:43 · W14:36 · W15:34`
-- **Currently Building (11 active):** `W1:gtk4 · W2:speexdsp · W3:libgav1 · W6:timeshift · W7:xreader · W8:cinnamon-screensaver · W9:ethtool · W10:shared-mime-info · W11:htop · W12:libmnl · W14:libxext`
-- **Keep (provably faster than Stock ≥ +3%):** 71
+- **Progress:** **454 / 762** packages tested (59.6%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:35 · W3:34 · W4:1 · W5:5 · W6:31 · W7:40 · W8:46 · W9:37 · W10:33`
+- **Currently Building (11 active):** `W1:gtk4 · W2:speexdsp · W3:libgav1 · W6:timeshift · W7:xreader · W8:cinnamon-screensaver · W9:ethtool · W11:htop · W12:libmnl · W14:libxext · W15:nspr`
+- **Keep (provably faster than Stock ≥ +3%):** 72
 - **Keep (mandatory Mint/LMDE ARM64):** 19
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 166
@@ -66,6 +66,7 @@
 | `qpdf` | `clang_o2_thinlto_pgo_smf` | **+5.1%** | +14.1% (2×) | **+4.2%** | 0.1051 | 0.0997 | 1994.4 | custom-bench (custom_split) |
 | `libepoxy` | `gcc_o3_lto` | **+5.1%** | - | n/a | 0.4279 | 0.4061 | 513.6 | testsuite |
 | `libpng1.6` | `clang_o3_pgo_smf` | **+5.0%** | +5.0% (2×) | **-0.1%** | 13.9447 | 13.2406 | 197.5 | testsuite (check_unsplit) |
+| `shared-mime-info` | `gcc_o3_lto_ipapta` | **+4.9%** | - | n/a | 0.7031 | 0.6689 | 48.2 | testsuite |
 | `metacity` | `gcc_o2_lto` | **+4.7%** | - | n/a | 0.2582 | 0.246 | 356.0 | testsuite |
 | `alsa-lib` | `gcc_o3_lto_ipapta` | **+4.5%** | - | n/a | 0.4152 | 0.3967 | 898.4 | testsuite |
 | `libsndfile` | `clang_o3_fulllto_pgo_smf` | **+4.3%** | +2.7% (2×) | n/a | 9.9821 | 9.5527 | 474.6 | testsuite (check_unsplit) |
