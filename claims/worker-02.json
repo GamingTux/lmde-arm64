@@ -1,6 +1,6 @@
 {
-  "worker": 2,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798318662,
+  "claimed_utc": "2026-12-26 20:57:42 UTC",
+  "package": "fcitx",
+  "worker": 2
 }
