@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798318699,
-  "claimed_utc": "2026-12-26 20:58:19 UTC",
-  "package": "dbus-python",
-  "worker": 14
+  "worker": 14,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
