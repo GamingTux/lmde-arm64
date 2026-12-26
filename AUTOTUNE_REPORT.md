@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 21:08:24 UTC
+- **Updated:** 2026-12-26 21:08:41 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **224 / 762** packages tested (29.4%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:17 · W3:21 · W4:1 · W5:5 · W6:19 · W7:21 · W8:21 · W9:22 · W10:18`
-- **Currently Building (12 active):** `W1:gtk4 · W2:fcitx · W6:brotli · W7:libbluray · W8:gnome-calendar · W9:rubberband · W10:libtheora · W11:file-roller · W12:sphinxbase · W13:slang2 · W14:enchant-2 · W15:fakeroot`
-- **Keep (provably faster than Stock ≥ +3%):** 49
+- **Progress:** **225 / 762** packages tested (29.5%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:17 · W3:21 · W4:1 · W5:5 · W6:20 · W7:21 · W8:21 · W9:22 · W10:18`
+- **Currently Building (12 active):** `W1:gtk4 · W2:fcitx · W3:gtksourceview5 · W7:libbluray · W8:gnome-calendar · W9:rubberband · W10:libtheora · W11:file-roller · W12:sphinxbase · W13:slang2 · W14:enchant-2 · W15:fakeroot`
+- **Keep (provably faster than Stock ≥ +3%):** 50
 - **Keep (mandatory Mint/LMDE ARM64):** 7
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 73
@@ -56,6 +56,7 @@
 | `alsa-lib` | `gcc_o3_lto_ipapta` | **+4.5%** | - | n/a | 0.4152 | 0.3967 | 898.4 | testsuite |
 | `libsndfile` | `clang_o3_fulllto_pgo_smf` | **+4.3%** | +2.7% (2×) | n/a | 9.9821 | 9.5527 | 474.6 | testsuite (check_unsplit) |
 | `groff` | `clang_o3_thinlto_cspgo_smf` | **+4.1%** | - | n/a | 3.593 | 3.4453 | 2085.8 | testsuite (cspgo_unsplit) |
+| `brotli` | `clang_o3_thinlto` | **+3.9%** | - | n/a | 0.213 | 0.2046 | 756.6 | custom-bench |
 | `protobuf-c` | `gcc_o3_lto_ipapta` | **+3.7%** | - | n/a | 0.2599 | 0.2502 | 116.4 | testsuite |
 | `mate-panel` | `gcc_o2_lto` | **+3.6%** | - | n/a | 1.5131 | 1.4586 | 543.6 | testsuite |
 | `spandsp` | `gcc_o2_lto_ipapta` | **+3.5%** | - | n/a | 0.1949 | 0.1881 | 362.8 | testsuite |
