@@ -3022,6 +3022,20 @@
       "winner": "clang_o2_fulllto_pgo_smf"
     }
   ],
+  "libwmf": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798318921,
+      "ver": "0.2.13-1.1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "libx11": [
     {
       "cand_speedups": {
