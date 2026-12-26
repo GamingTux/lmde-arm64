@@ -1,6 +1,6 @@
 {
-  "worker": 7,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798303139,
+  "claimed_utc": "2026-12-26 16:38:59 UTC",
+  "package": "libcamera",
+  "worker": 7
 }
