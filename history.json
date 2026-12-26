@@ -595,6 +595,18 @@
       "ts": 1798293607,
       "ver": "6.6.4+gigi",
       "winner": "gcc_o2_lto_ipapta"
+    },
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798321677,
+      "ver": "6.6.4+gigi",
+      "winner": "gcc_o2_lto"
     }
   ],
   "cjs": [
