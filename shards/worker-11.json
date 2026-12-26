@@ -685,6 +685,87 @@
         "text_kb": 362.9
       }
     },
+    "source-highlight": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 869.4
+        },
+        "clang_o2": {
+          "build_s": 26.2,
+          "error": "ror: too many errors emitted, stopping now [-ferror-limit=]\ndh_auto_build: error: make -j4 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w11-urao2uou/source-highlight/v_clang_o2/source-highlight-3.1.9'\nmake: *** [debian/rules:3: binary] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 26.5,
+          "error": "ror: too many errors emitted, stopping now [-ferror-limit=]\ndh_auto_build: error: make -j4 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w11-urao2uou/source-highlight/v_clang_o3/source-highlight-3.1.9'\nmake: *** [debian/rules:3: binary] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 87.7,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 538.3
+        },
+        "gcc_o3_lto": {
+          "build_s": 90.2,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 570.9
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "recommendation": "review_drop_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "source-highlight",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": null,
+      "tested_ts": 1798316084,
+      "total_build_s": 313.6,
+      "version": "3.1.9-4.3",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": null,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 538.3
+      }
+    },
     "xrdp": {
       "bench_hash": "",
       "candidates": {
@@ -789,6 +870,6 @@
   },
   "schema_version": 4,
   "total_workers": 15,
-  "updated_utc": "2026-12-26 20:09:27 UTC",
+  "updated_utc": "2026-12-26 20:14:44 UTC",
   "worker": 11
 }

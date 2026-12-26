@@ -3248,6 +3248,20 @@
       "winner": "gcc_o2_lto_ipapta"
     }
   ],
+  "source-highlight": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798316084,
+      "ver": "3.1.9-4.3",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "speex": [
     {
       "method": "testsuite",
