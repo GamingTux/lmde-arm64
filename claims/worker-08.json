@@ -1,6 +1,6 @@
 {
-  "worker": 8,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798321788,
+  "claimed_utc": "2026-12-26 21:49:48 UTC",
+  "package": "libgee-0.8",
+  "worker": 8
 }
