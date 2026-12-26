@@ -103,6 +103,8 @@ jobs:
           BRANCH_EXISTS=0
           if git clone --depth 1 --branch "$STATE_BRANCH" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$WORK_DIR" 2>/dev/null; then
             echo "✅ Bestehenden Branch ${STATE_BRANCH} geladen."
+            git -C "$WORK_DIR" config user.name "github-actions[bot]"
+            git -C "$WORK_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             BRANCH_EXISTS=1
           fi
 
