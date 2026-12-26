@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 16:44:44 UTC
+- **Updated:** 2026-12-26 16:50:59 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **18 / 762** packages tested (2.4%)
-- **Dynamic Pool (10 workers):** `W1:1 · W2:1 · W3:1 · W4:1 · W5:2 · W6:2 · W7:2 · W8:3 · W9:4 · W10:1`
-- **Currently Building (9 active):** `W1:audacity · W2:qpdf · W3:python3.13 · W4:gtk4 · W6:gettext · W7:libcamera · W8:net-snmp · W9:bash · W10:librsvg`
-- **Keep (provably faster than Stock ≥ +3%):** 3
+- **Progress:** **19 / 762** packages tested (2.5%)
+- **Dynamic Pool (10 workers):** `W1:1 · W2:1 · W3:1 · W4:1 · W5:2 · W6:2 · W7:2 · W8:3 · W9:5 · W10:1`
+- **Currently Building (9 active):** `W1:audacity · W2:qpdf · W3:python3.13 · W4:gtk4 · W5:gtk+2.0 · W6:gettext · W7:libcamera · W8:net-snmp · W10:librsvg`
+- **Keep (provably faster than Stock ≥ +3%):** 4
 - **Keep (mandatory Mint/LMDE ARM64):** 3
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 2
@@ -16,6 +16,7 @@
 
 | Package | Winner | vs Stock | Multi-Run Med | vs Current LMDE | Stock (s) | Winner (s) | `.text` (KB) | Method / PGO |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `bash` | `clang_o3_thinlto_cspgo_smf` | **+25.5%** | +24.7% (2×) | **+58.8%** | 0.3428 | 0.2555 | 2454.8 | custom-bench (cspgo_split) |
 | `sqlite3` | `clang_o3_thinlto_pgo_smf` | **+20.2%** | +20.9% (2×) | **+15.8%** | 0.607 | 0.4845 | 8613.6 | custom-bench (custom_split) |
 | `ffmpeg` | `gcc_o3_lto` | **+13.7%** | +13.9% (2×) | **+13.4%** | 1.2874 | 1.1106 | 22876.1 | custom-bench |
 | `jpeg-xl` | `gcc_o3_lto` | **+9.4%** | +11.4% (2×) | **+9.8%** | 0.49 | 0.4441 | 23949.3 | testsuite |
