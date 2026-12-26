@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798301548,
-  "claimed_utc": "2026-12-26 16:12:28 UTC",
-  "package": "ffmpeg",
-  "worker": 10
+  "worker": 10,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
