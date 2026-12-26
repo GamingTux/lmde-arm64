@@ -742,6 +742,87 @@
         "text_kb": 4585.0
       }
     },
+    "perl": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 13222.0
+        },
+        "clang_o2": {
+          "build_s": 213.4,
+          "error": "Socket.so debian/perl-base/usr/lib/aarch64-linux-gnu/perl-base/auto/attributes/attributes.so debian/perl-base/usr/lib/aarch64-linux-gnu/perl-base/auto/re/re.so returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:86: binary] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 216.2,
+          "error": "Socket.so debian/perl-base/usr/lib/aarch64-linux-gnu/perl-base/auto/attributes/attributes.so debian/perl-base/usr/lib/aarch64-linux-gnu/perl-base/auto/re/re.so returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:86: binary] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 445.5,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 13583.3
+        },
+        "gcc_o3_lto": {
+          "build_s": 452.2,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 13583.3
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "recommendation": "review_drop_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "perl",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": null,
+      "tested_ts": 1798302972,
+      "total_build_s": 2281.1,
+      "version": "5.40.1-6+deb13u1",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": null,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 13583.3
+      }
+    },
     "poppler": {
       "bench_hash": "796ab23d676c",
       "candidates": {
@@ -1251,7 +1332,7 @@
     }
   },
   "schema_version": 4,
-  "updated_utc": "2026-12-26 16:27:36 UTC",
+  "updated_utc": "2026-12-26 16:36:12 UTC",
   "worker_counts": {
     "01": 1,
     "02": 1,
@@ -1260,7 +1341,7 @@
     "05": 1,
     "06": 1,
     "07": 1,
-    "08": 2,
+    "08": 3,
     "09": 4
   }
 }
