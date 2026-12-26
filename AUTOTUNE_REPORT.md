@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 20:20:13 UTC
+- **Updated:** 2026-12-26 20:20:19 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **147 / 762** packages tested (19.3%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:11 · W3:14 · W4:1 · W5:5 · W6:12 · W7:13 · W8:15 · W9:16 · W10:13 · W11:8 · W12:11 · W13:6 · W14:5 · W15:7`
-- **Currently Building (12 active):** `W1:gtk4 · W2:modemmanager · W3:cpio · W6:colord · W7:muffin · W8:wpa · W9:kbd · W10:mpfr4 · W12:tar · W13:libsndfile · W14:cairo · W15:diffutils`
-- **Keep (provably faster than Stock ≥ +3%):** 33
+- **Progress:** **148 / 762** packages tested (19.4%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:11 · W3:14 · W4:1 · W5:5 · W6:12 · W7:13 · W8:15 · W9:17 · W10:13`
+- **Currently Building (12 active):** `W1:gtk4 · W2:modemmanager · W3:cpio · W6:colord · W7:muffin · W8:wpa · W10:mpfr4 · W11:libnice · W12:tar · W13:libsndfile · W14:cairo · W15:diffutils`
+- **Keep (provably faster than Stock ≥ +3%):** 34
 - **Keep (mandatory Mint/LMDE ARM64):** 4
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 40
@@ -33,6 +33,7 @@
 | `sed` | `clang_o3_thinlto_cspgo_smf` | **+10.0%** | +10.6% (2×) | **-1.5%** | 0.0977 | 0.0879 | 79.6 | custom-bench (cspgo_split) |
 | `jpeg-xl` | `gcc_o3_lto` | **+9.4%** | +11.4% (2×) | **+9.8%** | 0.49 | 0.4441 | 23949.3 | testsuite |
 | `gettext` | `gcc_o3_lto` | **+9.3%** | - | n/a | 54.0971 | 49.0817 | 1372.6 | testsuite |
+| `kbd` | `gcc_o3_lto_ipapta` | **+8.6%** | +7.4% (2×) | **+8.8%** | 0.566 | 0.5175 | 160.9 | testsuite |
 | `libvpx` | `clang_o3_fulllto` | **+8.5%** | +8.5% (2×) | n/a | 1.1514 | 1.0538 | 2409.0 | custom-bench |
 | `libidn2` | `gcc_o3_lto` | **+8.3%** | +10.0% (2×) | n/a | 2.0221 | 1.8545 | 19.9 | testsuite |
 | `opus` | `clang_o3_fulllto_dsp` | **+7.9%** | +6.0% (2×) | **+5.2%** | 28.6509 | 26.3923 | 499.0 | testsuite |
