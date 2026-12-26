@@ -2699,6 +2699,25 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "mjpegtools": [
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": 0.42,
+        "gcc_o2_lto_ipapta": 0.05,
+        "gcc_o2_lto_pgo": -2.57,
+        "gcc_o3_lto": -1.1
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.05,
+      "ts": 1798316936,
+      "ver": "1:2.1.0+debian-8.1",
+      "winner": "gcc_o2_lto_ipapta"
+    }
+  ],
   "mkvtoolnix": [
     {
       "cand_speedups": {},
