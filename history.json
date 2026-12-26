@@ -3161,6 +3161,27 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "gssdp": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -0.01,
+        "clang_o3_fulllto": -0.01,
+        "clang_o3_thinlto": -0.0,
+        "gcc_o2_lto": 0.0,
+        "gcc_o3_lto": 0.0,
+        "gcc_o3_lto_ipapta": -0.01
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.0,
+      "ts": 1798326107,
+      "ver": "1.6.4-1~deb13u1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "gst-libav1.0": [
     {
       "cand_speedups": {
