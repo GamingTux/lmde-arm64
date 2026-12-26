@@ -1,6 +1,6 @@
 {
-  "worker": 7,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798306980,
+  "claimed_utc": "2026-12-26 17:43:00 UTC",
+  "package": "tensorflow",
+  "worker": 7
 }
