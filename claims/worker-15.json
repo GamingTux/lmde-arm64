@@ -1,6 +1,6 @@
 {
-  "worker": 15,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798313366,
+  "claimed_utc": "2026-12-26 19:29:26 UTC",
+  "package": "cdrdao",
+  "worker": 15
 }
