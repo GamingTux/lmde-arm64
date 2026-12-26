@@ -5156,6 +5156,20 @@
       "winner": "gcc_o3_lto"
     }
   ],
+  "libiec61883": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798325373,
+      "ver": "1.2.0-7",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "libieee1284": [
     {
       "cand_speedups": {},
