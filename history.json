@@ -1993,6 +1993,26 @@
       "ts": 1798293110,
       "ver": "2.12.7+dfsg+really2.9.14-2.1+deb13u3",
       "winner": "clang_o2_pgo_smf"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2": -1.56,
+        "clang_o2_pgo_smf": 6.96,
+        "clang_o3": -2.28,
+        "gcc_o2_lto": -0.26,
+        "gcc_o3_lto": 0.33,
+        "gcc_o3_lto_ipapta": -0.07,
+        "gcc_o3_lto_pgo": -1.43
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 6.96,
+      "ts": 1798314996,
+      "ver": "2.12.7+dfsg+really2.9.14-2.1+deb13u3",
+      "winner": "clang_o2_pgo_smf"
     }
   ],
   "libxslt": [
