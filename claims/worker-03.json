@@ -1,6 +1,6 @@
 {
-  "worker": 3,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798315048,
+  "claimed_utc": "2026-12-26 19:57:28 UTC",
+  "package": "libarchive",
+  "worker": 3
 }
