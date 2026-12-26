@@ -1,6 +1,6 @@
 {
-  "worker": 15,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798321599,
+  "claimed_utc": "2026-12-26 21:46:39 UTC",
+  "package": "xcb-util-image",
+  "worker": 15
 }
