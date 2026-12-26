@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798323720,
-  "claimed_utc": "2026-12-26 22:22:00 UTC",
-  "package": "liburing",
-  "worker": 15
+  "worker": 15,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
