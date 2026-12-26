@@ -2833,6 +2833,29 @@
       "winner": "clang_o3_thinlto"
     }
   ],
+  "libcap-ng": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -0.5,
+        "clang_o3_fulllto": -0.99,
+        "clang_o3_thinlto": -0.4,
+        "clang_o3_thinlto_pgo_smf": -0.56,
+        "gcc_o2_lto": 0.14,
+        "gcc_o2_lto_ipapta": 0.24,
+        "gcc_o2_lto_ipapta_pgo": 0.3,
+        "gcc_o3_lto": 0.04
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": -0.56,
+      "ts": 1798321742,
+      "ver": "0.8.5-4",
+      "winner": "clang_o3_thinlto_pgo_smf"
+    }
+  ],
   "libcdio": [
     {
       "cand_speedups": {
