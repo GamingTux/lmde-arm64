@@ -5696,6 +5696,29 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "libfile-fcntllock-perl": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -0.55,
+        "clang_o3_fulllto": -0.72,
+        "clang_o3_thinlto": -0.52,
+        "clang_o3_thinlto_pgo_smf": -0.56,
+        "gcc_o2_lto": 0.05,
+        "gcc_o2_lto_ipapta": 0.04,
+        "gcc_o2_lto_pgo": 0.06,
+        "gcc_o3_lto": -0.0
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": -0.52,
+      "ts": 1798326690,
+      "ver": "0.22-4",
+      "winner": "clang_o3_thinlto"
+    }
+  ],
   "libfontenc": [
     {
       "cand_speedups": {},

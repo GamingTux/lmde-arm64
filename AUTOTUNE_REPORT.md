@@ -1,14 +1,14 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 23:11:14 UTC
+- **Updated:** 2026-12-26 23:11:31 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **758 / 762** packages tested (99.5%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:71 · W3:48 · W4:1 · W5:5 · W6:57 · W7:61 · W8:78 · W9:48 · W10:51`
-- **Currently Building (4 active):** `W1:gtk4 · W6:libfile-fcntllock-perl · W9:lcms2 · W15:librist`
+- **Progress:** **759 / 762** packages tested (99.6%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:71 · W3:48 · W4:1 · W5:5 · W6:58 · W7:61 · W8:78 · W9:48 · W10:51`
+- **Currently Building (3 active):** `W1:gtk4 · W9:lcms2 · W15:librist`
 - **Keep (provably faster than Stock ≥ +3%):** 90
 - **Keep (mandatory Mint/LMDE ARM64):** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
-- **Drop → Debian Stock (equal or < +3%):** 254
+- **Drop → Debian Stock (equal or < +3%):** 255
 - **Stock (no CPU benchmark yet):** 370
 - **Failed:** 3
 
@@ -325,6 +325,7 @@
 | `libmtp` | `gcc_o2_lto` | -0.4% | 0.6963 | 0.699 | testsuite |
 | `pcsc-lite` | `gcc_o2_lto` | -0.5% | 0.36 | 0.3618 | testsuite |
 | `mpclib3` | `clang_o2_thinlto` | -0.5% | 4.8423 | 4.8677 | testsuite |
+| `libfile-fcntllock-perl` | `clang_o3_thinlto` | -0.5% | 6.1602 | 6.1923 | testsuite |
 | `libxt` | `clang_o3_thinlto_pgo_smf` | -0.5% | 3.2194 | 3.2365 | testsuite |
 | `geoclue-2.0` | `gcc_o2_lto` | -0.5% | 0.339 | 0.3408 | testsuite |
 | `usbutils` | `gcc_o2_lto` | -0.5% | 0.1855 | 0.1865 | testsuite |
