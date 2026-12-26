@@ -1,14 +1,14 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:08:05 UTC
+- **Updated:** 2026-12-26 22:08:10 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **380 / 762** packages tested (49.9%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:30 · W3:34 · W4:1 · W5:5 · W6:27 · W7:33 · W8:39 · W9:33 · W10:27 · W11:28 · W12:31 · W13:30 · W14:27 · W15:25`
-- **Currently Building (12 active):** `W1:gtk4 · W2:xserver-xorg-video-ati · W3:libgav1 · W6:kmod · W7:fastfetch · W8:libmodplug · W9:xserver-xorg-input-libinput · W10:pixman · W11:gst-plugins-ugly1.0 · W12:libchamplain · W14:libselinux · W15:aalib`
+- **Progress:** **381 / 762** packages tested (50.0%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:30 · W3:34 · W4:1 · W5:5 · W6:27 · W7:33 · W8:39 · W9:33 · W10:27 · W11:28 · W12:32 · W13:30 · W14:27 · W15:25`
+- **Currently Building (12 active):** `W1:gtk4 · W2:xserver-xorg-video-ati · W3:libgav1 · W6:kmod · W7:fastfetch · W8:libmodplug · W9:xserver-xorg-input-libinput · W10:pixman · W11:gst-plugins-ugly1.0 · W13:libdaemon · W14:libselinux · W15:aalib`
 - **Keep (provably faster than Stock ≥ +3%):** 66
 - **Keep (mandatory Mint/LMDE ARM64):** 17
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
-- **Drop → Debian Stock (equal or < +3%):** 138
+- **Drop → Debian Stock (equal or < +3%):** 139
 - **Stock (no CPU benchmark yet):** 157
 - **Failed:** 2
 
@@ -109,6 +109,7 @@
 | `libjpeg-turbo` | `clang_o2` | +1.9% | 0.18 | 0.1766 | custom-bench |
 | `libgdata` | `gcc_o2_lto` | +1.9% | 3.5079 | 3.4419 | testsuite |
 | `libbluray` | `gcc_o3_lto_ipapta` | +1.9% | 0.7816 | 0.7669 | testsuite |
+| `libchamplain` | `gcc_o3_lto` | +1.9% | 0.3712 | 0.3643 | testsuite |
 | `libnvme` | `gcc_o2_lto_ipapta` | +1.9% | 1.0299 | 1.0108 | testsuite |
 | `libwnck3` | `gcc_o3_lto_ipapta` | +1.8% | 0.3419 | 0.3356 | testsuite |
 | `srt` | `gcc_o2_lto` | +1.8% | 55.7259 | 54.7498 | testsuite |
