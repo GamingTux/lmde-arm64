@@ -1,6 +1,6 @@
 {
-  "worker": 8,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798326473,
+  "claimed_utc": "2026-12-26 23:07:53 UTC",
+  "package": "libcairo-gobject-perl",
+  "worker": 8
 }
