@@ -662,10 +662,119 @@
         "split_mf": false,
         "text_kb": 14094.0
       }
+    },
+    "xorg-server": {
+      "bench_hash": "",
+      "candidates": {
+        "0_current": {
+          "detail": "no-custom-bench",
+          "id": "0_current",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 6360.0,
+          "version": "2:21.1.16-1.3+rpt1+deb13u4+pi5r2"
+        },
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 6655.5
+        },
+        "clang_o2_thinlto": {
+          "build_s": 122.9,
+          "compiler": "clang",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "clang_o2_thinlto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "thin",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 7892.7
+        },
+        "clang_o3_thinlto": {
+          "build_s": 123.4,
+          "compiler": "clang",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "clang_o3_thinlto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "thin",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 7946.5
+        },
+        "gcc_o2_lto": {
+          "build_s": 168.1,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 6507.0
+        },
+        "gcc_o3": {
+          "build_s": 114.3,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o3",
+          "ipa_pta": false,
+          "lto": false,
+          "lto_mode": "none",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 7193.5
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "recommendation": "review_drop_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "xorg-server",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": null,
+      "tested_ts": 1798305461,
+      "total_build_s": 670.2,
+      "version": "2:21.1.16-1.3+rpt1+deb13u4",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": null,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 6507.0
+      }
     }
   },
   "schema_version": 4,
   "total_workers": 10,
-  "updated_utc": "2026-12-26 17:06:28 UTC",
+  "updated_utc": "2026-12-26 17:17:42 UTC",
   "worker": 9
 }
