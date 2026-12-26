@@ -1311,6 +1311,27 @@
       "ts": 1798289387,
       "ver": "0.18.1-9",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2": -0.62,
+        "clang_o2_cspgo_smf": -0.41,
+        "clang_o2_pgo_smf": -0.1,
+        "clang_o3": -1.45,
+        "gcc_o2_lto": 1.88,
+        "gcc_o2_lto_ipapta": 0.24,
+        "gcc_o2_lto_pgo": 1.88,
+        "gcc_o3_lto": 0.61
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 1.88,
+      "ts": 1798313371,
+      "ver": "0.18.1-9",
+      "winner": "gcc_o2_lto"
     }
   ],
   "libgnomekbd": [

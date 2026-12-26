@@ -1,14 +1,14 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 19:29:24 UTC
+- **Updated:** 2026-12-26 19:29:31 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **87 / 762** packages tested (11.4%)
-- **Dynamic Pool (15 workers):** `W1:7 · W2:6 · W3:9 · W4:1 · W5:5 · W6:8 · W7:9 · W8:10 · W9:13 · W10:10 · W11:1 · W12:3 · W13:1 · W14:1 · W15:3`
-- **Currently Building (14 active):** `W1:appstream · W2:netpbm-free · W3:libzstd · W4:gtk4 · W5:zsh · W6:svt-av1 · W7:x265 · W8:findutils · W9:glslang · W10:dbus · W11:libgdata · W12:opus · W13:webrtc-audio-processing · W14:libgphoto2`
+- **Progress:** **88 / 762** packages tested (11.5%)
+- **Dynamic Pool (15 workers):** `W1:7 · W2:6 · W3:9 · W4:1 · W5:5 · W6:8 · W7:9 · W8:10 · W9:13 · W10:10 · W11:2 · W12:3 · W13:1 · W14:1 · W15:3`
+- **Currently Building (14 active):** `W1:appstream · W2:netpbm-free · W3:libzstd · W4:gtk4 · W5:zsh · W6:svt-av1 · W7:x265 · W8:findutils · W9:glslang · W10:dbus · W12:opus · W13:webrtc-audio-processing · W14:libgphoto2 · W15:cdrdao`
 - **Keep (provably faster than Stock ≥ +3%):** 18
 - **Keep (mandatory Mint/LMDE ARM64):** 3
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
-- **Drop → Debian Stock (equal or < +3%):** 22
+- **Drop → Debian Stock (equal or < +3%):** 23
 - **Stock (no CPU benchmark yet):** 43
 - **Failed:** 1
 
@@ -43,6 +43,7 @@
 | `exempi` | `gcc_o2_lto` | +2.5% | 0.2845 | 0.2774 | testsuite |
 | `nano` | `gcc_o2_lto` | +2.1% | 0.1913 | 0.1872 | testsuite |
 | `nghttp2` | `gcc_o2_lto` | +1.9% | 0.516 | 0.506 | testsuite |
+| `libgdata` | `gcc_o2_lto` | +1.9% | 3.5079 | 3.4419 | testsuite |
 | `sane-backends` | `clang_o2_thinlto_pgo_smf` | +1.6% | 0.5398 | 0.5309 | testsuite |
 | `libxcb` | `gcc_o2_lto` | +1.5% | 0.5214 | 0.5138 | testsuite |
 | `libunistring` | `gcc_o3_lto` | +1.4% | 12.1947 | 12.024 | testsuite |
