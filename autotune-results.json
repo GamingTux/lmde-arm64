@@ -23060,6 +23060,139 @@
         "text_kb": 307.2
       }
     },
+    "libinstpatch": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 403.0
+        },
+        "clang_o2_thinlto": {
+          "build_s": 6.8,
+          "compiler": "clang",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "clang_o2_thinlto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "thin",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 577.0
+        },
+        "clang_o3_thinlto": {
+          "build_s": 6.7,
+          "compiler": "clang",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "clang_o3_thinlto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "thin",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 580.9
+        },
+        "clang_o3_thinlto_dsp": {
+          "build_s": 6.7,
+          "compiler": "clang",
+          "detail": "build+size",
+          "dsp_math": true,
+          "id": "clang_o3_thinlto_dsp",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "thin",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 580.3
+        },
+        "gcc_o2_lto": {
+          "build_s": 9.3,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 439.9
+        },
+        "gcc_o3_lto": {
+          "build_s": 10.5,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 561.3
+        },
+        "gcc_o3_lto_dsp": {
+          "build_s": 10.6,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": true,
+          "id": "gcc_o3_lto_dsp",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 560.8
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "recommendation": "review_drop_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "libinstpatch",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": null,
+      "tested_ts": 1798322766,
+      "total_build_s": 57.7,
+      "version": "1.1.6-1",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": null,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 439.9
+      }
+    },
     "libjpeg-turbo": {
       "bench_hash": "fb18e7b3a69d",
       "candidates": {
@@ -48958,7 +49091,7 @@
     }
   },
   "schema_version": 4,
-  "updated_utc": "2026-12-26 22:06:01 UTC",
+  "updated_utc": "2026-12-26 22:06:06 UTC",
   "worker_counts": {
     "01": 10,
     "02": 29,
@@ -48972,7 +49105,7 @@
     "10": 27,
     "11": 27,
     "12": 31,
-    "13": 28,
+    "13": 29,
     "14": 26,
     "15": 24
   }

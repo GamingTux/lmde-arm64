@@ -3794,6 +3794,20 @@
       "winner": "clang_o2_fulllto_pgo_smf"
     }
   ],
+  "libinstpatch": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798322766,
+      "ver": "1.1.6-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "libjpeg-turbo": [
     {
       "method": "custom-bench",
