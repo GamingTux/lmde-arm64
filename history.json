@@ -6214,6 +6214,29 @@
       "winner": "gcc_o3_lto_pgo"
     }
   ],
+  "libva-utils": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -13.57,
+        "clang_o3_fulllto": -10.24,
+        "clang_o3_fulllto_pgo_smf": -14.5,
+        "clang_o3_thinlto": -12.25,
+        "gcc_o2_lto": 0.78,
+        "gcc_o2_lto_ipapta": 0.98,
+        "gcc_o2_lto_ipapta_pgo": 2.5,
+        "gcc_o3_lto": 0.64
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 2.5,
+      "ts": 1798324681,
+      "ver": "2.22.0+ds1-2",
+      "winner": "gcc_o2_lto_ipapta_pgo"
+    }
+  ],
   "libvdpau-va-gl": [
     {
       "cand_speedups": {},
