@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798313841,
-  "claimed_utc": "2026-12-26 19:37:21 UTC",
-  "package": "exiv2",
-  "worker": 11
+  "worker": 11,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
