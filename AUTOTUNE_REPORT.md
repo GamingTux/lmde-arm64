@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:38:01 UTC
+- **Updated:** 2026-12-26 22:38:14 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **521 / 762** packages tested (68.4%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:40 · W3:34 · W4:1 · W5:5 · W6:39 · W7:45 · W8:52 · W9:44 · W10:37`
-- **Currently Building (12 active):** `W1:gtk4 · W3:libgav1 · W6:libqrtr-glib · W7:libayatana-appindicator · W8:gupnp · W9:logrotate · W10:pcre2 · W11:malcontent · W12:libimobiledevice-glue · W13:dosfstools · W14:ocl-icd · W15:libvdpau`
-- **Keep (provably faster than Stock ≥ +3%):** 76
+- **Progress:** **522 / 762** packages tested (68.5%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:40 · W3:34 · W4:1 · W5:5 · W6:39 · W7:45 · W8:52 · W9:44 · W10:37 · W11:38 · W12:42 · W13:52 · W14:42 · W15:41`
+- **Currently Building (12 active):** `W1:gtk4 · W2:fuse3 · W3:libgav1 · W6:libqrtr-glib · W7:libayatana-appindicator · W8:gupnp · W9:logrotate · W10:pcre2 · W11:malcontent · W13:dosfstools · W14:ocl-icd · W15:libvdpau`
+- **Keep (provably faster than Stock ≥ +3%):** 77
 - **Keep (mandatory Mint/LMDE ARM64):** 23
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 185
@@ -83,6 +83,7 @@
 | `protobuf-c` | `gcc_o3_lto_ipapta` | **+3.7%** | - | n/a | 0.2599 | 0.2502 | 116.4 | testsuite |
 | `mate-panel` | `gcc_o2_lto` | **+3.6%** | - | n/a | 1.5131 | 1.4586 | 543.6 | testsuite |
 | `libnftnl` | `gcc_o3_lto` | **+3.6%** | +3.6% (2×) | **+2.4%** | 0.2577 | 0.2485 | 128.9 | testsuite |
+| `libimobiledevice-glue` | `gcc_o3_lto_ipapta` | **+3.6%** | - | n/a | 0.1512 | 0.1458 | 55.2 | testsuite |
 | `spandsp` | `gcc_o2_lto_ipapta` | **+3.5%** | - | n/a | 0.1949 | 0.1881 | 362.8 | testsuite |
 | `x265` | `gcc_o2_lto_ipapta` | **+3.5%** | - | n/a | 0.5365 | 0.518 | 7619.9 | custom-bench |
 | `pthreadpool` | `clang_o3_fulllto` | **+3.4%** | +4.2% (2×) | **+8.4%** | 1.7269 | 1.6685 | 48.2 | testsuite |
