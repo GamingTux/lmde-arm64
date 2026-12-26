@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798322236,
-  "claimed_utc": "2026-12-26 21:57:16 UTC",
-  "package": "at-spi2-core",
-  "worker": 3
+  "worker": 3,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
