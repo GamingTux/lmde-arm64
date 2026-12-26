@@ -1050,6 +1050,27 @@
       "winner": "gcc_o2_lto_ipapta"
     }
   ],
+  "evolution-ews": [
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -18.89,
+        "clang_o2_thinlto": -17.05,
+        "clang_o3_thinlto": -18.46,
+        "gcc_o2_lto": -1.02,
+        "gcc_o3_lto": -0.29,
+        "gcc_o3_lto_ipapta": -3.74
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": -1.02,
+      "ts": 1798321219,
+      "ver": "3.56.1-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "exempi": [
     {
       "method": "testsuite",
