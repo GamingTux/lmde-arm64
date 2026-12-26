@@ -12483,6 +12483,30 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "wayland-utils": [
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -17.57,
+        "clang_o2_thinlto": -15.94,
+        "clang_o2_thinlto_cspgo_smf": -12.47,
+        "clang_o2_thinlto_pgo_smf": -11.6,
+        "clang_o3_thinlto": -16.14,
+        "gcc_o2_lto": 0.13,
+        "gcc_o2_lto_ipapta": -2.43,
+        "gcc_o2_lto_pgo": -2.1,
+        "gcc_o3_lto": -2.6
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.13,
+      "ts": 1798326185,
+      "ver": "1.2.0-2",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "webp-pixbuf-loader": [
     {
       "method": "testsuite",
