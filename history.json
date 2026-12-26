@@ -5070,6 +5070,20 @@
       "winner": "gcc_o2_lto_ipapta"
     }
   ],
+  "libsecret": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798323833,
+      "ver": "0.21.7-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "libselinux": [
     {
       "cand_speedups": {},
