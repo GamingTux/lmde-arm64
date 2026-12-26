@@ -1262,6 +1262,20 @@
       "winner": "clang_o3_fulllto"
     }
   ],
+  "samba": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798299816,
+      "ver": "2:4.22.11+dfsg-0+deb13u3",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "sed": [
     {
       "method": "custom-bench",

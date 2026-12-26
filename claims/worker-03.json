@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798298862,
-  "claimed_utc": "2026-12-26 15:27:42 UTC",
-  "package": "samba",
-  "worker": 3
+  "worker": 3,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
