@@ -300,6 +300,20 @@
       "winner": "clang_o3_thinlto"
     }
   ],
+  "btrfs-progs": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798319670,
+      "ver": "6.14-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "busybox": [
     {
       "cand_speedups": {},
