@@ -1,12 +1,12 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 15:58:06 UTC
+- **Updated:** 2026-12-26 16:02:14 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **9 / 762** packages tested (1.2%)
-- **Dynamic Pool (10 workers):** `W1:0 · W2:0 · W3:1 · W4:1 · W5:1 · W6:1 · W7:1 · W8:2 · W9:2 · W10:0`
-- **Currently Building (9 active):** `W1:warpinator · W2:mkvtoolnix · W3:python3.13 · W4:gtk4 · W5:git · W6:jpeg-xl · W7:sqlite3 · W9:vim · W10:ffmpeg`
+- **Progress:** **10 / 762** packages tested (1.3%)
+- **Dynamic Pool (10 workers):** `W1:1 · W2:0 · W3:1 · W4:1 · W5:1 · W6:1 · W7:1 · W8:2 · W9:2 · W10:0`
+- **Currently Building (9 active):** `W2:mkvtoolnix · W3:python3.13 · W4:gtk4 · W5:git · W6:jpeg-xl · W7:sqlite3 · W8:perl · W9:vim · W10:ffmpeg`
 - **Keep (provably faster than Stock ≥ +3%):** 0
-- **Keep (mandatory Mint/LMDE ARM64):** 1
+- **Keep (mandatory Mint/LMDE ARM64):** 2
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 1
 - **Stock (no CPU benchmark yet):** 6
@@ -23,6 +23,7 @@
 | Package | Best Profile | `.text` (KB) | Method |
 | :--- | :--- | :---: | :--- |
 | `transmission` | `gcc_o2_lto` | 10016.3 | build+size |
+| `warpinator` | `gcc_o2_lto` | 6283.6 | build+size |
 
 ## 📦 Debian Stock (No Automated CPU Benchmark Yet)
 
