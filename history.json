@@ -6117,6 +6117,25 @@
       "winner": "gcc_o3_lto"
     }
   ],
+  "zeromq3": [
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": -0.02,
+        "gcc_o3_lto": 0.0,
+        "gcc_o3_lto_ipapta": 0.05,
+        "gcc_o3_lto_ipapta_pgo": -0.02
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": -0.02,
+      "ts": 1798320541,
+      "ver": "4.3.5-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "zsh": [
     {
       "method": "custom-bench",
