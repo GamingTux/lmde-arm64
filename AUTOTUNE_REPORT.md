@@ -1,15 +1,15 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 23:08:59 UTC
+- **Updated:** 2026-12-26 23:09:05 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **743 / 762** packages tested (97.5%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:69 · W3:47 · W4:1 · W5:5 · W6:57 · W7:59 · W8:76 · W9:48 · W10:50`
-- **Currently Building (12 active):** `W1:gtk4 · W3:liblocale-gettext-perl · W6:libfile-fcntllock-perl · W7:libxcvt · W8:i2c-tools · W9:lcms2 · W10:dash · W11:earlyoom · W12:libebur128 · W13:initramfs-tools · W14:md4c · W15:librist`
+- **Progress:** **744 / 762** packages tested (97.6%)
+- **Dynamic Pool (15 workers):** `W1:10 · W2:69 · W3:47 · W4:1 · W5:5 · W6:57 · W7:59 · W8:76 · W9:48 · W10:50 · W11:58 · W12:57 · W13:82 · W14:73 · W15:52`
+- **Currently Building (12 active):** `W1:gtk4 · W2:wireless-tools · W3:liblocale-gettext-perl · W6:libfile-fcntllock-perl · W7:libxcvt · W8:i2c-tools · W9:lcms2 · W10:dash · W11:earlyoom · W12:libebur128 · W14:md4c · W15:librist`
 - **Keep (provably faster than Stock ≥ +3%):** 89
 - **Keep (mandatory Mint/LMDE ARM64):** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 252
-- **Stock (no CPU benchmark yet):** 358
+- **Stock (no CPU benchmark yet):** 359
 - **Failed:** 3
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
@@ -411,7 +411,7 @@
 
 ## 📦 Debian Stock (No Automated CPU Benchmark Yet)
 
-358 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
+359 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
 
 ## ❌ Failed Packages
 
