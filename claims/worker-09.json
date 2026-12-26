@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798324516,
-  "claimed_utc": "2026-12-26 22:35:16 UTC",
-  "package": "libfontenc",
-  "worker": 9
+  "worker": 9,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }

@@ -4334,6 +4334,20 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "libfontenc": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798324581,
+      "ver": "1:1.1.8-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "libgd2": [
     {
       "cand_speedups": {},
