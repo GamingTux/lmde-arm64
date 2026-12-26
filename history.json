@@ -3319,6 +3319,25 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "libdc1394": [
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": 0.64,
+        "gcc_o3_lto": 0.81,
+        "gcc_o3_lto_ipapta": 0.64,
+        "gcc_o3_lto_pgo": 1.97
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.64,
+      "ts": 1798322795,
+      "ver": "2.2.6-5",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "libdca": [
     {
       "method": "testsuite",
