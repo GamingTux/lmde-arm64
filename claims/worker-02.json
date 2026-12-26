@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798322878,
-  "claimed_utc": "2026-12-26 22:07:58 UTC",
-  "package": "xserver-xorg-video-ati",
-  "worker": 2
+  "worker": 2,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
