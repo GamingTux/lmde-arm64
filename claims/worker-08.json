@@ -1,6 +1,6 @@
 {
-  "worker": 8,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798302973,
+  "claimed_utc": "2026-12-26 16:36:13 UTC",
+  "package": "net-snmp",
+  "worker": 8
 }
