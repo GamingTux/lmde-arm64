@@ -4280,6 +4280,87 @@
         "text_kb": 147.6
       }
     },
+    "djvulibre": {
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 1726.2
+        },
+        "clang_o2": {
+          "build_s": 15.9,
+          "error": "ISO C++17 does not allow 'register' storage class specifier [-Wregister]\ndh_auto_build: error: make -j4 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w11-urao2uou/djvulibre/v_clang_o2/djvulibre-3.5.28'\nmake: *** [debian/rules:6: binary] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 15.8,
+          "error": "ISO C++17 does not allow 'register' storage class specifier [-Wregister]\ndh_auto_build: error: make -j4 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w11-urao2uou/djvulibre/v_clang_o3/djvulibre-3.5.28'\nmake: *** [debian/rules:6: binary] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 57.6,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 1430.1
+        },
+        "gcc_o3_lto": {
+          "build_s": 57.5,
+          "compiler": "gcc",
+          "detail": "build+size",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 1430.1
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "recommendation": "review_drop_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "djvulibre",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": null,
+      "tested_ts": 1798319278,
+      "total_build_s": 206.3,
+      "version": "3.5.28-2.2",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": null,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 1430.1
+      }
+    },
     "dpkg": {
       "bench_hash": "",
       "candidates": {
@@ -28428,7 +28509,7 @@
     }
   },
   "schema_version": 4,
-  "updated_utc": "2026-12-26 21:06:39 UTC",
+  "updated_utc": "2026-12-26 21:07:58 UTC",
   "worker_counts": {
     "01": 10,
     "02": 17,
@@ -28440,7 +28521,7 @@
     "08": 21,
     "09": 22,
     "10": 18,
-    "11": 13,
+    "11": 14,
     "12": 17,
     "13": 12,
     "14": 11,
