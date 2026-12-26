@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:51:33 UTC
+- **Updated:** 2026-12-26 22:51:37 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **604 / 762** packages tested (79.3%)
-- **Dynamic Pool (15 workers):** `W1:10 · W2:53 · W3:38 · W4:1 · W5:5 · W6:45 · W7:52 · W8:59 · W9:46 · W10:37 · W11:45 · W12:47 · W13:66 · W14:51 · W15:49`
-- **Currently Building (12 active):** `W1:gtk4 · W2:libglvnd · W3:cups-pk-helper · W6:python-charset-normalizer · W7:libglib-object-introspection-perl · W8:libgnomekbd · W9:gdisk · W10:pcre2 · W11:libmysofa · W12:pangomm2.48 · W14:cdparanoia · W15:wayland`
-- **Keep (provably faster than Stock ≥ +3%):** 83
+- **Progress:** **605 / 762** packages tested (79.4%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:53 · W3:38 · W4:1 · W5:5 · W6:45 · W7:52 · W8:59 · W9:46 · W10:38`
+- **Currently Building (12 active):** `W1:gtk4 · W2:libglvnd · W3:cups-pk-helper · W6:python-charset-normalizer · W7:libglib-object-introspection-perl · W8:libgnomekbd · W9:gdisk · W11:libmysofa · W12:pangomm2.48 · W13:nss-mdns · W14:cdparanoia · W15:wayland`
+- **Keep (provably faster than Stock ≥ +3%):** 84
 - **Keep (mandatory Mint/LMDE ARM64):** 25
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 205
@@ -55,6 +55,7 @@
 | `libvpx` | `clang_o3_fulllto` | **+8.5%** | +8.5% (2×) | n/a | 1.1514 | 1.0538 | 2409.0 | custom-bench |
 | `libidn2` | `gcc_o3_lto` | **+8.3%** | +10.0% (2×) | n/a | 2.0221 | 1.8545 | 19.9 | testsuite |
 | `lame` | `clang_o3_dsp_pgo_smf` | **+8.2%** | +8.6% (2×) | **-1.1%** | 0.0778 | 0.0714 | 259.4 | custom-bench (custom_split) |
+| `pcre2` | `clang_o2_fulllto_pgo_smf` | **+8.0%** | +6.7% (2×) | **+8.4%** | 9.3812 | 8.6331 | 1847.8 | testsuite (check_unsplit) |
 | `opus` | `clang_o3_fulllto_dsp` | **+7.9%** | +6.0% (2×) | **+5.2%** | 28.6509 | 26.3923 | 499.0 | testsuite |
 | `harfbuzz` | `clang_o3_thinlto` | **+7.6%** | +8.2% (2×) | **+7.6%** | 10.2197 | 9.4389 | 2126.2 | testsuite |
 | `spirv-tools` | `gcc_o3_lto` | **+7.5%** | +9.6% (2×) | n/a | 0.1708 | 0.158 | 6187.5 | custom-bench |
