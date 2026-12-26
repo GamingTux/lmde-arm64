@@ -2552,6 +2552,20 @@
       "winner": "clang_o3_thinlto_pgo_smf"
     }
   ],
+  "systemd": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798313308,
+      "ver": "257.13-1~deb13u1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "tar": [
     {
       "method": "testsuite",
