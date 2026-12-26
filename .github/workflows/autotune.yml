@@ -140,7 +140,7 @@ jobs:
                   wid = cd.get("worker")
                   pkg = cd.get("package")
                   cts = int(cd.get("claimed_ts") or 0)
-                  if wid is not None and pkg and (now_ts - cts) < 3600:
+                  if wid is not None and pkg and (now_ts - cts) < 7200:
                       busy_workers.add(int(wid))
                       claimed_pkgs.add(pkg)
               except Exception:
@@ -241,7 +241,7 @@ jobs:
           for cf in glob.glob("autotune-state/claims/worker-*.json"):
               try:
                   cd = json.load(open(cf))
-                  if cd.get("worker") != worker and cd.get("package") and (now_ts - int(cd.get("claimed_ts") or 0)) < 3600:
+                  if cd.get("worker") != worker and cd.get("package") and (now_ts - int(cd.get("claimed_ts") or 0)) < 7200:
                       claimed.add(cd["package"])
               except Exception:
                   pass

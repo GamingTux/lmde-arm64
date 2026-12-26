@@ -103,7 +103,7 @@ SKIP_PGO_PKGS = {
     "samba", "xrdp", "openvpn", "nginx",
 }
 
-CLAIM_TTL_SECONDS = 3600  # 60 min lease timeout for stale/crashed workers
+CLAIM_TTL_SECONDS = 7200  # 120 min lease timeout (plus 20-min heartbeat for marathon builds)
 MIN_FREE_DISK_GB = 3.5    # Stop batch cleanly before container runs out of disk
 
 
@@ -1575,7 +1575,7 @@ def detect_working_testsuite(src_dir, env):
     return None, None
 
 
-def autotune_package(pkg, work_root):
+def autotune_package(pkg, work_root, heartbeat_cb=None):
     log(f"================ AUTOTUNE: {pkg} (free disk: {free_disk_gb()} GB) ================")
     work_dir = os.path.join(work_root, pkg)
     if os.path.exists(work_dir):
@@ -1672,6 +1672,8 @@ def autotune_package(pkg, work_root):
     built_artifacts = {}
 
     for spec in gcc_specs:
+        if heartbeat_cb:
+            heartbeat_cb()
         res = build_variant(pkg, src_dir, spec, work_dir)
         if not res["ok"]:
             log(f"  ⚠️ {spec['id']} failed ({res['build_s']}s) -> retrying without LTO")
@@ -1699,6 +1701,8 @@ def autotune_package(pkg, work_root):
         for cspec in clang_specs:
             if clang_ignored:
                 break
+            if heartbeat_cb:
+                heartbeat_cb()
             res = build_variant(pkg, src_dir, cspec, work_dir)
             if not res["ok"] and "ignored clang" in res.get("error", ""):
                 clang_ignored = True
@@ -1808,6 +1812,8 @@ def autotune_package(pkg, work_root):
         os.chmod(pgo_dir, 0o777)
         pgo_spec = dict(best_gcc, id=f"{best_gcc['id']}_pgo", pgo="custom" if method == "custom-bench" else "check")
         log(f"  🎯 Testing 2-Pass GCC PGO on top of {best_gcc['id']} ({pgo_spec['pgo']})...")
+        if heartbeat_cb:
+            heartbeat_cb()
         gen_res = build_variant(pkg, src_dir, dict(pgo_spec, id="pgo_gcc_gen"), work_dir, pgo_dir=pgo_dir, pgo_mode="generate")
         if gen_res["ok"]:
             if method == "custom-bench":
@@ -1851,6 +1857,8 @@ def autotune_package(pkg, work_root):
         os.chmod(pgo_clang_dir, 0o777)
         cpgo_spec = dict(best_clang, id=f"{best_clang['id']}_pgo", pgo="custom" if method == "custom-bench" else "check")
         log(f"  🎯 Testing 2-Pass Clang PGO on top of {best_clang['id']} ({cpgo_spec['pgo']})...")
+        if heartbeat_cb:
+            heartbeat_cb()
         cgen_res = build_variant(pkg, src_dir, dict(cpgo_spec, id="pgo_clang_gen"), work_dir, pgo_dir=pgo_clang_dir, pgo_mode="generate")
         if cgen_res["ok"]:
             prof_env = {"LLVM_PROFILE_FILE": os.path.join(pgo_clang_dir, "prof_%p_%m.profraw")}
@@ -2042,6 +2050,40 @@ def claim_next_package(results_dir, worker_id, total_workers, all_packages, push
     return None, 0, 0
 
 
+def make_heartbeat_cb(results_dir, worker_id, pkg, push=True, state_branch="autotune", interval_s=1200):
+    """Refresh claims/worker-XX.json if a marathon build exceeds interval_s (default 20 min)."""
+    is_git = push and os.path.isdir(os.path.join(results_dir, ".git"))
+    last_hb = [time.time()]
+
+    def _cb():
+        if not is_git or (time.time() - last_hb[0]) < interval_s:
+            return
+        last_hb[0] = time.time()
+        cf_path = worker_claim_path(results_dir, worker_id)
+        for _ in range(5):
+            rc_f, _ = run_cmd(["git", "fetch", "--depth", "1", "origin", state_branch], cwd=results_dir, timeout=45)
+            if rc_f == 0:
+                run_cmd(["git", "reset", "--hard", "FETCH_HEAD"], cwd=results_dir, timeout=30)
+            os.makedirs(os.path.dirname(cf_path), exist_ok=True)
+            with open(cf_path, "w", encoding="utf-8") as f:
+                json.dump({
+                    "worker": worker_id,
+                    "package": pkg,
+                    "claimed_ts": int(time.time()),
+                    "claimed_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+                }, f, indent=2, sort_keys=True)
+            run_cmd(["git", "add", "claims"], cwd=results_dir, timeout=20)
+            c_rc, _ = run_cmd(["git", "commit", "-m", f"chore(autotune): [W{worker_id}] heartbeat {pkg}"], cwd=results_dir, timeout=25)
+            if c_rc == 0:
+                p_rc, _ = run_cmd(["git", "push", "origin", f"HEAD:{state_branch}"], cwd=results_dir, timeout=45)
+                if p_rc == 0:
+                    log(f"  💓 [W{worker_id}] Claim heartbeat renewed for {pkg}")
+                    return
+            time.sleep(random.uniform(0.5, 2.0))
+
+    return _cb
+
+
 def sync_and_push_result(results_dir, worker_id, total_workers, local_worker_pkgs, all_packages, pkg_label, gcc_ver, clang_ver, push=True, state_branch="autotune"):
     """
     Atomically write worker's exclusive result shard, clear its active claim, merge all shards,
@@ -2193,8 +2235,9 @@ def main():
                     break
 
                 retest_seen.add(pkg)
+                hb = make_heartbeat_cb(args.results_dir, args.worker, pkg, push=args.push_each, state_branch=args.state_branch)
                 try:
-                    res = autotune_package(pkg, work_root)
+                    res = autotune_package(pkg, work_root, heartbeat_cb=hb)
                 except Exception as exc:
                     log(f"  ❌ Unexpected exception on {pkg}: {exc}")
                     res = {
