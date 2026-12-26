@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 21:46:54 UTC
+- **Updated:** 2026-12-26 21:47:29 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **312 / 762** packages tested (40.9%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:25 · W3:30 · W4:1 · W5:5 · W6:22 · W7:27 · W8:31 · W9:27 · W10:26`
-- **Currently Building (12 active):** `W1:gtk4 · W2:libvorbis · W6:rsync · W7:libsamplerate · W8:libteam · W9:libunwind · W10:libmtp · W11:libcap-ng · W12:cinnamon-settings-daemon · W13:libxshmfence · W14:qrencode · W15:xcb-util-image`
-- **Keep (provably faster than Stock ≥ +3%):** 57
+- **Progress:** **313 / 762** packages tested (41.1%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:26 · W3:30 · W4:1 · W5:5 · W6:22 · W7:27 · W8:31 · W9:27 · W10:26`
+- **Currently Building (12 active):** `W1:gtk4 · W3:libcdio-paranoia · W6:rsync · W7:libsamplerate · W8:libteam · W9:libunwind · W10:libmtp · W11:libcap-ng · W12:cinnamon-settings-daemon · W13:libxshmfence · W14:qrencode · W15:xcb-util-image`
+- **Keep (provably faster than Stock ≥ +3%):** 58
 - **Keep (mandatory Mint/LMDE ARM64):** 16
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 106
@@ -62,6 +62,7 @@
 | `libsndfile` | `clang_o3_fulllto_pgo_smf` | **+4.3%** | +2.7% (2×) | n/a | 9.9821 | 9.5527 | 474.6 | testsuite (check_unsplit) |
 | `groff` | `clang_o3_thinlto_cspgo_smf` | **+4.1%** | - | n/a | 3.593 | 3.4453 | 2085.8 | testsuite (cspgo_unsplit) |
 | `brotli` | `clang_o3_thinlto` | **+3.9%** | - | n/a | 0.213 | 0.2046 | 756.6 | custom-bench |
+| `libvorbis` | `clang_o2_fulllto_cspgo_smf` | **+3.8%** | - | n/a | 2.4448 | 2.3521 | 156.9 | testsuite (cspgo_unsplit) |
 | `protobuf-c` | `gcc_o3_lto_ipapta` | **+3.7%** | - | n/a | 0.2599 | 0.2502 | 116.4 | testsuite |
 | `mate-panel` | `gcc_o2_lto` | **+3.6%** | - | n/a | 1.5131 | 1.4586 | 543.6 | testsuite |
 | `libnftnl` | `gcc_o3_lto` | **+3.6%** | +3.6% (2×) | **+2.4%** | 0.2577 | 0.2485 | 128.9 | testsuite |
