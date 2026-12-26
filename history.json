@@ -6750,6 +6750,26 @@
       "winner": "clang_o3_pgo_smf"
     }
   ],
+  "libproxy": [
+    {
+      "cand_speedups": {
+        "clang_o2": -12.24,
+        "clang_o3": -13.29,
+        "gcc_o2_lto": -0.6,
+        "gcc_o3_lto": 0.83,
+        "gcc_o3_lto_ipapta": -1.01
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": -0.6,
+      "ts": 1798326100,
+      "ver": "0.5.9-1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "libpsl": [
     {
       "cand_speedups": {},
