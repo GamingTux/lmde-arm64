@@ -8,6 +8,11 @@ on:
         required: false
         type: boolean
         default: false
+      site_only:
+        description: 'Nur Website (index.html, Assets, SEO) neu generieren & auf gh-pages deployen (~20s, kein Paket-Build)'
+        required: false
+        type: boolean
+        default: false
   schedule:
     # Täglicher leichtgewichtiger Sicherheits-Check (03:15 UTC):
     # Prüft in ~20 Sekunden auf neue trixie-security / Pi-OS / Mint-Updates.
@@ -58,6 +63,7 @@ jobs:
           done
 
       - name: Configure Raspberry Pi, LMDE 7 (gigi) & Debian Trixie APT sources
+        if: github.event_name != 'workflow_dispatch' || inputs.site_only != true
         run: |
           rm -f /etc/apt/sources.list.d/debian.sources
           cat << 'EOF' > /etc/apt/sources.list.d/lmde.list
@@ -87,17 +93,26 @@ jobs:
 
       - name: Fetch existing gh-pages repository for delta & security check
         run: |
-          if [[ "${{ inputs.force_rebuild }}" == "true" ]]; then
+          if [[ "${{ inputs.force_rebuild }}" == "true" && "${{ inputs.site_only }}" != "true" ]]; then
             echo "🔄 Force-Rebuild aktiv: Starte sauberen Neuaufbau ohne bisherigen Paket-Pool..."
             mkdir -p ./repo
           elif git clone --depth 1 --branch gh-pages "https://github.com/${GITHUB_REPOSITORY}.git" ./repo; then
             rm -rf ./repo/.git
+          elif [[ "${{ inputs.site_only }}" == "true" ]]; then
+            echo "❌ site_only=true benötigt einen bestehenden gh-pages Branch!" >&2
+            exit 1
           else
             mkdir -p ./repo
           fi
 
       - name: Fast security & delta pre-check (skip toolchain install if 0 updates on daily cron)
         run: |
+          if [[ "${{ inputs.site_only }}" == "true" ]]; then
+            echo "🌐 site_only=true: Überspringe Toolchain & Paket-Build — generiere nur Website & deploye nach gh-pages."
+            echo "NEED_BUILD=0" >> "$GITHUB_ENV"
+            echo "DEPLOY_SITE=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
           if [[ "${{ github.event_name }}" != "schedule" || "${{ inputs.force_rebuild }}" == "true" ]]; then
             echo "NEED_BUILD=1" >> "$GITHUB_ENV"
             exit 0
@@ -250,14 +265,18 @@ jobs:
           ./build-repo.sh
 
       - name: Ensure repository web catalog index.html exists
-        if: always() && env.NEED_BUILD == '1' && hashFiles('repo/dists/gigi/InRelease') != ''
+        if: ((always() && env.NEED_BUILD == '1') || (success() && env.DEPLOY_SITE == '1')) && hashFiles('repo/dists/gigi/InRelease') != ''
         run: |
           if [[ -f "./generate-repo-index.py" ]]; then
-            python3 ./generate-repo-index.py ./repo || true
+            if [[ "${{ env.DEPLOY_SITE }}" == "1" ]]; then
+              python3 ./generate-repo-index.py ./repo
+            else
+              python3 ./generate-repo-index.py ./repo || true
+            fi
           fi
 
       - name: Deploy APT repository to GitHub Pages
-        if: always() && env.NEED_BUILD == '1' && hashFiles('repo/dists/gigi/InRelease') != ''
+        if: ((always() && env.NEED_BUILD == '1') || (success() && env.DEPLOY_SITE == '1')) && hashFiles('repo/dists/gigi/InRelease') != ''
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
