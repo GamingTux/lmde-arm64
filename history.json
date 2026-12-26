@@ -2411,6 +2411,20 @@
       "winner": "gcc_o3_lto_ipapta"
     }
   ],
+  "libdbusmenu": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798319518,
+      "ver": "18.10.20180917~bzr492+repack1-4",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "libdca": [
     {
       "method": "testsuite",
