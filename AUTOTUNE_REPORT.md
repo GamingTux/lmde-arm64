@@ -1,15 +1,15 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 22:13:31 UTC
+- **Updated:** 2026-12-26 22:13:37 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **401 / 762** packages tested (52.6%)
-- **Dynamic Pool (10 workers):** `W1:10 · W2:32 · W3:34 · W4:1 · W5:5 · W6:28 · W7:35 · W8:42 · W9:35 · W10:28`
-- **Currently Building (12 active):** `W1:gtk4 · W2:lightdm · W3:libgav1 · W6:libsm · W7:twolame · W9:libdca · W10:tslib · W11:yelp · W12:popt · W13:libisofs · W14:wireplumber · W15:libpisp`
+- **Progress:** **402 / 762** packages tested (52.8%)
+- **Dynamic Pool (10 workers):** `W1:10 · W2:32 · W3:34 · W4:1 · W5:5 · W6:28 · W7:35 · W8:42 · W9:35 · W10:29`
+- **Currently Building (12 active):** `W1:gtk4 · W2:lightdm · W3:libgav1 · W6:libsm · W7:twolame · W8:libxklavier · W9:libdca · W11:yelp · W12:popt · W13:libisofs · W14:wireplumber · W15:libpisp`
 - **Keep (provably faster than Stock ≥ +3%):** 67
 - **Keep (mandatory Mint/LMDE ARM64):** 17
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 148
-- **Stock (no CPU benchmark yet):** 167
+- **Stock (no CPU benchmark yet):** 168
 - **Failed:** 2
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
@@ -261,7 +261,7 @@
 
 ## 📦 Debian Stock (No Automated CPU Benchmark Yet)
 
-167 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
+168 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
 
 ## ❌ Failed Packages
 
