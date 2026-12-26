@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798326351,
-  "claimed_utc": "2026-12-26 23:05:51 UTC",
-  "package": "libnet-dbus-perl",
-  "worker": 11
+  "worker": 11,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
