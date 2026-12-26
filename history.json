@@ -1992,6 +1992,25 @@
       "ts": 1798290681,
       "ver": "2025.1~rc1-1",
       "winner": "gcc_o2_lto_ipapta"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": 5.62,
+        "clang_o3_thinlto": 7.14,
+        "gcc_o2_lto": 6.44,
+        "gcc_o3_lto": 7.49,
+        "gcc_o3_lto_ipapta": 4.33,
+        "gcc_o3_lto_pgo": 8.55
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 7.49,
+      "ts": 1798310878,
+      "ver": "2025.1~rc1-1",
+      "winner": "gcc_o3_lto"
     }
   ],
   "sqlite3": [

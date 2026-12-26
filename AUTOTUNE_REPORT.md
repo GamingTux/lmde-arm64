@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 18:44:12 UTC
+- **Updated:** 2026-12-26 18:47:59 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **55 / 762** packages tested (7.2%)
-- **Dynamic Pool (10 workers):** `W1:3 · W2:4 · W3:6 · W4:1 · W5:5 · W6:6 · W7:7 · W8:8 · W9:10 · W10:5`
-- **Currently Building (9 active):** `W1:glib2.0 · W2:lua5.4 · W3:coreutils · W4:gtk4 · W5:zsh · W7:libunistring · W8:busybox · W9:exempi · W10:spirv-tools`
-- **Keep (provably faster than Stock ≥ +3%):** 12
+- **Progress:** **56 / 762** packages tested (7.3%)
+- **Dynamic Pool (10 workers):** `W1:3 · W2:4 · W3:6 · W4:1 · W5:5 · W6:6 · W7:7 · W8:8 · W9:10 · W10:6`
+- **Currently Building (9 active):** `W1:glib2.0 · W2:lua5.4 · W3:coreutils · W4:gtk4 · W5:zsh · W6:libx11 · W7:libunistring · W8:busybox · W9:exempi`
+- **Keep (provably faster than Stock ≥ +3%):** 13
 - **Keep (mandatory Mint/LMDE ARM64):** 3
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 10
@@ -25,6 +25,7 @@
 | `gettext` | `gcc_o3_lto` | **+9.3%** | - | n/a | 54.0971 | 49.0817 | 1372.6 | testsuite |
 | `libidn2` | `gcc_o3_lto` | **+8.3%** | +10.0% (2×) | n/a | 2.0221 | 1.8545 | 19.9 | testsuite |
 | `harfbuzz` | `clang_o3_thinlto` | **+7.6%** | +8.2% (2×) | **+7.6%** | 10.2197 | 9.4389 | 2126.2 | testsuite |
+| `spirv-tools` | `gcc_o3_lto` | **+7.5%** | +9.6% (2×) | n/a | 0.1708 | 0.158 | 6187.5 | custom-bench |
 | `7zip` | `gcc_o2_lto` | **+6.7%** | - | **+3.6%** | 0.4057 | 0.3784 | 6311.8 | custom-bench |
 | `vte2.91` | `gcc_o3_lto` | **+5.4%** | +4.5% (2×) | **+5.4%** | 22.226 | 21.0276 | 906.9 | testsuite |
 | `qpdf` | `clang_o2_thinlto_pgo_smf` | **+5.1%** | +14.1% (2×) | **+4.2%** | 0.1051 | 0.0997 | 1994.4 | custom-bench (custom_split) |
