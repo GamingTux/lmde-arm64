@@ -5650,6 +5650,29 @@
       "ts": 1798291878,
       "ver": "0.1.3-4",
       "winner": "gcc_o3_lto_dsp"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": 4.19,
+        "clang_o3_fulllto_dsp": 13.02,
+        "clang_o3_thinlto": 4.08,
+        "clang_o3_thinlto_dsp": 13.82,
+        "clang_o3_thinlto_dsp_pgo_smf": 13.48,
+        "gcc_o2_lto": 2.27,
+        "gcc_o3_lto": 7.36,
+        "gcc_o3_lto_dsp": 14.61,
+        "gcc_o3_lto_dsp_ipapta": 14.27,
+        "gcc_o3_lto_dsp_pgo": 14.27
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 13.48,
+      "ts": 1798324335,
+      "ver": "0.1.3-4",
+      "winner": "clang_o3_thinlto_dsp_pgo_smf"
     }
   ],
   "libtasn1-6": [
