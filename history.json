@@ -1454,6 +1454,21 @@
       "ts": 1798290509,
       "ver": "3.13.5-2+deb13u5",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": 2.53,
+        "gcc_o3_lto": 1.01
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 2.53,
+      "ts": 1798305219,
+      "ver": "3.13.5-2+deb13u5",
+      "winner": "gcc_o2_lto"
     }
   ],
   "qpdf": [
