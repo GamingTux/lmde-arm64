@@ -3425,6 +3425,20 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "jxrlib": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798324896,
+      "ver": "1.2~git20170615.f752187-5.3",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "kbd": [
     {
       "method": "testsuite",
