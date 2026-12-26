@@ -73,6 +73,7 @@ FAST_MATH_DSP_PKGS = {
     "libsamplerate", "libsoxr", "speexdsp", "webrtc-audio-processing",
     "soundtouch", "rubberband", "openal-soft", "chromaprint", "libebur128",
     "libimagequant", "babl", "gegl",
+    "pipewire", "liblc3", "libldac", "a52dec", "codec2", "libmysofa", "libmodplug", "libinstpatch", "dcraw",
 }
 
 LINK_FLAGS_16K = "-Wl,-O3 -Wl,--as-needed -Wl,--hash-style=gnu -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
@@ -97,6 +98,9 @@ SKIP_PGO_PKGS = {
     "network-manager", "cups", "bluez", "avahi", "wpa", "lightdm", "flatpak", "ostree",
     "packagekit", "libgcrypt20", "python3.13", "xorg-server", "xwayland",
     "cogl", "clutter-1.0", "cinnamon", "muffin", "gtk+3.0", "gtk4",
+    "accountsservice", "apparmor", "at-spi2-core", "blueman", "brasero", "caribou",
+    "colord", "cron", "cryptsetup", "cups-pk-helper", "dconf", "dhcpcd", "dnsmasq",
+    "dracut", "gnome-keyring", "gvfs", "pipewire", "transmission", "warpinator",
 }
 
 
@@ -1339,10 +1343,10 @@ def autotune_package(pkg, work_root):
     }
 
 
-def sync_and_push_shard(results_dir, shard, total_shards, local_shard_pkgs, all_packages, pkg_label, gcc_ver, clang_ver, push=True):
+def sync_and_push_shard(results_dir, shard, total_shards, local_shard_pkgs, all_packages, pkg_label, gcc_ver, clang_ver, push=True, state_branch="autotune"):
     """
     Atomically write this shard's exclusive JSON, merge all shards, regenerate unified
-    report/profiles/JSON, and push to branch autotune with fetch-reset-retry (zero merge conflicts!).
+    report/profiles/JSON, and push to state_branch with fetch-reset-retry (zero merge conflicts!).
     """
     results_path = os.path.join(results_dir, "autotune-results.json")
     profiles_path = os.path.join(results_dir, "package-profiles.conf")
@@ -1353,7 +1357,7 @@ def sync_and_push_shard(results_dir, shard, total_shards, local_shard_pkgs, all_
     merged_done = 0
     for attempt in range(1, max_attempts + 1):
         if is_git:
-            rc_f, _ = run_cmd(["git", "fetch", "--depth", "1", "origin", "autotune"], cwd=results_dir, timeout=45)
+            rc_f, _ = run_cmd(["git", "fetch", "--depth", "1", "origin", state_branch], cwd=results_dir, timeout=45)
             if rc_f == 0:
                 run_cmd(["git", "reset", "--hard", "FETCH_HEAD"], cwd=results_dir, timeout=30)
 
@@ -1397,9 +1401,9 @@ def sync_and_push_shard(results_dir, shard, total_shards, local_shard_pkgs, all_
             time.sleep(random.uniform(0.5, 2.0))
             continue
 
-        p_rc, p_out = run_cmd(["git", "push", "origin", "HEAD:autotune"], cwd=results_dir, timeout=60)
+        p_rc, p_out = run_cmd(["git", "push", "origin", f"HEAD:{state_branch}"], cwd=results_dir, timeout=60)
         if p_rc == 0:
-            log(f"  ☁️ [S{shard}/{total_shards}] Live-pushed {pkg_label} ({merged_done}/{len(all_packages)}) [attempt {attempt}]")
+            log(f"  ☁️ [S{shard}/{total_shards}] Live-pushed {pkg_label} ({merged_done}/{len(all_packages)}) -> {state_branch} [attempt {attempt}]")
             return True, merged_done
 
         backoff = random.uniform(0.7, 3.0)
@@ -1418,6 +1422,7 @@ def main():
     parser.add_argument("--max-packages", type=int, default=6, help="Max packages per batch run")
     parser.add_argument("--shard", type=int, default=1, help="1-based worker shard index (default 1)")
     parser.add_argument("--total-shards", type=int, default=1, help="Total parallel worker shards (default 1)")
+    parser.add_argument("--state-branch", default="autotune", help="Target git branch for autotune state")
     parser.add_argument("--only", default="", help="Comma-separated package subset to test/retest")
     parser.add_argument("--retest", action="store_true", help="Re-run packages even if already in results")
     parser.add_argument("--push-each", action="store_true", help="Git commit & push to autotune branch after every package")
@@ -1447,7 +1452,7 @@ def main():
     if not queue:
         log(f"🎉 [Shard {args.shard}/{args.total_shards}] All assigned packages are complete!")
         if args.push_each:
-            sync_and_push_shard(args.results_dir, args.shard, args.total_shards, local_shard_pkgs, all_packages, "sync", gcc_ver, clang_ver, push=True)
+            sync_and_push_shard(args.results_dir, args.shard, args.total_shards, local_shard_pkgs, all_packages, "sync", gcc_ver, clang_ver, push=True, state_branch=args.state_branch)
         gh_env = os.environ.get("GITHUB_ENV")
         if gh_env:
             total_done = sum(1 for p in all_packages if p in merged["packages"])
@@ -1491,7 +1496,7 @@ def main():
             last_pushed_ok, _ = sync_and_push_shard(
                 args.results_dir, args.shard, args.total_shards,
                 local_shard_pkgs, all_packages, pkg, gcc_ver, clang_ver,
-                push=args.push_each,
+                push=args.push_each, state_branch=args.state_branch,
             )
     finally:
         shutil.rmtree(work_root, ignore_errors=True)
@@ -1501,7 +1506,7 @@ def main():
         sync_and_push_shard(
             args.results_dir, args.shard, args.total_shards,
             local_shard_pkgs, all_packages, "batch-final", gcc_ver, clang_ver,
-            push=True,
+            push=True, state_branch=args.state_branch,
         )
 
     final_merged = load_merged_results(args.results_dir)
