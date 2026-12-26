@@ -2692,6 +2692,18 @@
       "ts": 1798294025,
       "ver": "6.6.3+gigi",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798316504,
+      "ver": "6.6.3+gigi",
+      "winner": "gcc_o2_lto"
     }
   ],
   "nano": [
