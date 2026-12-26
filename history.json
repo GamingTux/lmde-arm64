@@ -1388,6 +1388,20 @@
       "winner": "gcc_o2_lto_ipapta"
     }
   ],
+  "protobuf": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798304788,
+      "ver": "3.21.12-11+deb13u1",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "pthreadpool": [
     {
       "method": "testsuite",
