@@ -4589,6 +4589,30 @@
       "winner": "clang_o3_fulllto"
     }
   ],
+  "rubberband": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -0.34,
+        "clang_o3_fulllto_dsp": 1.55,
+        "clang_o3_thinlto": 0.18,
+        "clang_o3_thinlto_dsp": 1.72,
+        "clang_o3_thinlto_dsp_pgo_smf": 1.23,
+        "gcc_o2_lto": -0.01,
+        "gcc_o3_lto": 0.84,
+        "gcc_o3_lto_dsp": 1.71,
+        "gcc_o3_lto_dsp_pgo": 2.18
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 1.23,
+      "ts": 1798319360,
+      "ver": "3.3.0+dfsg-2",
+      "winner": "clang_o3_thinlto_dsp_pgo_smf"
+    }
+  ],
   "rust-rav1e": [
     {
       "cand_speedups": {},
