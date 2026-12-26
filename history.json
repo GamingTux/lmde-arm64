@@ -3732,6 +3732,31 @@
       "winner": "gcc_o2_lto"
     }
   ],
+  "libsamplerate": [
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": 0.39,
+        "clang_o3_fulllto_dsp": 0.43,
+        "clang_o3_thinlto": 0.41,
+        "clang_o3_thinlto_dsp": 0.53,
+        "clang_o3_thinlto_dsp_pgo_smf": 0.02,
+        "gcc_o2_lto": 0.02,
+        "gcc_o2_lto_ipapta": 0.02,
+        "gcc_o2_lto_pgo": 0.03,
+        "gcc_o3_lto": -0.43,
+        "gcc_o3_lto_dsp": -0.27
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.02,
+      "ts": 1798321749,
+      "ver": "0.2.2-4",
+      "winner": "clang_o3_thinlto_dsp_pgo_smf"
+    }
+  ],
   "libsdl2": [
     {
       "cand_speedups": {
