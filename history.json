@@ -403,6 +403,23 @@
       "winner": "gcc_o3_lto_ipapta"
     }
   ],
+  "gettext": [
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": 3.97,
+        "gcc_o3_lto": 9.27
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 9.27,
+      "ts": 1798305300,
+      "ver": "0.23.1-2",
+      "winner": "gcc_o3_lto"
+    }
+  ],
   "git": [
     {
       "cand_speedups": {

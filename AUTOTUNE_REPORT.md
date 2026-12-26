@@ -1,11 +1,11 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-26 17:13:40 UTC
+- **Updated:** 2026-12-26 17:15:01 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **25 / 762** packages tested (3.3%)
-- **Dynamic Pool (10 workers):** `W1:2 · W2:2 · W3:2 · W4:1 · W5:2 · W6:2 · W7:3 · W8:4 · W9:6 · W10:1`
-- **Currently Building (9 active):** `W1:sane-backends · W2:gtkmm4.0 · W4:gtk4 · W5:gtk+2.0 · W6:gettext · W7:harfbuzz · W8:ghostscript · W9:xorg-server · W10:librsvg`
-- **Keep (provably faster than Stock ≥ +3%):** 5
+- **Progress:** **26 / 762** packages tested (3.4%)
+- **Dynamic Pool (10 workers):** `W1:2 · W2:2 · W3:2 · W4:1 · W5:2 · W6:3 · W7:3 · W8:4 · W9:6 · W10:1`
+- **Currently Building (9 active):** `W1:sane-backends · W2:gtkmm4.0 · W3:vlc · W4:gtk4 · W5:gtk+2.0 · W7:harfbuzz · W8:ghostscript · W9:xorg-server · W10:librsvg`
+- **Keep (provably faster than Stock ≥ +3%):** 6
 - **Keep (mandatory Mint/LMDE ARM64):** 3
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 4
@@ -20,6 +20,7 @@
 | `sqlite3` | `clang_o3_thinlto_pgo_smf` | **+20.2%** | +20.9% (2×) | **+15.8%** | 0.607 | 0.4845 | 8613.6 | custom-bench (custom_split) |
 | `ffmpeg` | `gcc_o3_lto` | **+13.7%** | +13.9% (2×) | **+13.4%** | 1.2874 | 1.1106 | 22876.1 | custom-bench |
 | `jpeg-xl` | `gcc_o3_lto` | **+9.4%** | +11.4% (2×) | **+9.8%** | 0.49 | 0.4441 | 23949.3 | testsuite |
+| `gettext` | `gcc_o3_lto` | **+9.3%** | - | n/a | 54.0971 | 49.0817 | 1372.6 | testsuite |
 | `qpdf` | `clang_o2_thinlto_pgo_smf` | **+5.1%** | +14.1% (2×) | **+4.2%** | 0.1051 | 0.0997 | 1994.4 | custom-bench (custom_split) |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
