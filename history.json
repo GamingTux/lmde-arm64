@@ -244,6 +244,20 @@
       "winner": "clang_o3_fulllto"
     }
   ],
+  "db5.3": [
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798306646,
+      "ver": "5.3.28+dfsg2-9",
+      "winner": "gcc_o2_lto"
+    }
+  ],
   "evolution-data-server": [
     {
       "method": "testsuite",
