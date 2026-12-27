@@ -11337,6 +11337,28 @@
       "ts": 1798321258,
       "ver": "1:1.2.1-1.2",
       "winner": "clang_o3_thinlto_pgo_smf"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -0.45,
+        "clang_o2_thinlto": -0.14,
+        "clang_o2_thinlto_pgo_smf": -0.95,
+        "clang_o3_thinlto": -0.42,
+        "gcc_o2_lto": 0.16,
+        "gcc_o2_lto_ipapta": 0.05,
+        "gcc_o2_lto_pgo": -0.09,
+        "gcc_o3_lto": 0.15,
+        "stock_a76": 0.08
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 0.08,
+      "ts": 1798378605,
+      "ver": "1:1.2.1-1.2",
+      "winner": "stock_a76"
     }
   ],
   "libxtst": [
