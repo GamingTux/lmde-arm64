@@ -6396,143 +6396,79 @@
     },
     "cairomm1.16": {
       "aarch64_abi_compat_syms": [],
+      "archetype": "cpp_heavyweight",
       "bench_hash": "",
-      "candidate_history_medians": {
-        "gcc_o2_lto": {
-          "median_pct": 3.93,
-          "runs": 2
-        },
-        "gcc_o2_lto_ipapta": {
-          "median_pct": 8.18,
-          "runs": 1
-        },
-        "gcc_o3_lto": {
-          "median_pct": 3.51,
-          "runs": 2
-        },
-        "gcc_o3_lto_ipapta": {
-          "median_pct": 0.4,
-          "runs": 1
-        },
-        "stock_a76": {
-          "median_pct": 7.08,
-          "runs": 1
-        }
-      },
       "candidates": {
         "0_stock": {
-          "detail": "testsuite-ld-override",
+          "detail": "no-custom-bench",
           "id": "0_stock",
-          "median_s": 0.3801,
+          "median_s": null,
           "ok": true,
           "text_kb": 52.6
         },
-        "clang_o2": {
-          "build_s": 13.3,
-          "error": "arning_level: 1, werror: false)\ndpkg-gensymbols: error: some new symbols appeared in the symbols file: see diff output below\ndh_makeshlibs: error: failing due to earlier errors\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\n  (c++)\"typeinfo for Cairo::FontFace@Base\" 1.16.2\nmake: *** [debian/rules:8: binary] Error 25",
-          "id": "clang_o2",
-          "ok": false
-        },
-        "clang_o3": {
-          "build_s": 13.4,
-          "error": "arning_level: 1, werror: false)\ndpkg-gensymbols: error: some new symbols appeared in the symbols file: see diff output below\ndh_makeshlibs: error: failing due to earlier errors\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\n  (c++)\"typeinfo for Cairo::FontFace@Base\" 1.16.2\nmake: *** [debian/rules:8: binary] Error 25",
-          "id": "clang_o3",
-          "ok": false
-        },
-        "gcc_o2_lto": {
-          "build_s": 17.1,
-          "compiler": "gcc",
-          "detail": "dh_auto_test",
-          "dsp_math": false,
-          "id": "gcc_o2_lto",
-          "ipa_pta": false,
-          "lto": true,
-          "lto_mode": "full",
-          "median_s": 0.3499,
-          "ok": true,
-          "opt": "o2",
-          "pgo": "none",
-          "split_mf": false,
-          "text_kb": 45.3
-        },
-        "gcc_o2_lto_ipapta": {
-          "build_s": 16.5,
-          "compiler": "gcc",
-          "detail": "dh_auto_test",
-          "dsp_math": false,
-          "id": "gcc_o2_lto_ipapta",
-          "ipa_pta": true,
-          "lto": true,
-          "lto_mode": "full",
-          "median_s": 0.349,
-          "ok": true,
-          "opt": "o2",
-          "pgo": "none",
-          "split_mf": false,
-          "text_kb": 45.4
-        },
-        "gcc_o3_lto": {
-          "build_s": 16.8,
-          "compiler": "gcc",
-          "detail": "dh_auto_test",
-          "dsp_math": false,
-          "id": "gcc_o3_lto",
-          "ipa_pta": false,
-          "lto": true,
-          "lto_mode": "full",
-          "median_s": 0.3542,
-          "ok": true,
-          "opt": "o3",
-          "pgo": "none",
-          "split_mf": false,
-          "text_kb": 51.3
-        },
         "stock_a76": {
-          "build_s": 16.4,
+          "bsym": false,
+          "build_s": 17.0,
           "compiler": "stock",
-          "detail": "dh_auto_test",
+          "detail": "build+size",
           "dsp_math": false,
+          "exttsp": false,
           "id": "stock_a76",
           "ipa_pta": false,
           "lto": false,
           "lto_mode": "none",
-          "median_s": 0.3532,
+          "median_s": null,
           "ok": true,
           "opt": "upstream",
+          "part1": false,
           "pgo": "none",
+          "rust_fat": false,
           "split_mf": false,
-          "text_kb": 46.2
+          "text_kb": 46.2,
+          "unroll": false,
+          "vcheap": false,
+          "wpd": false
         }
       },
       "compiler_sig": "gcc14+clang22",
       "history_median_speedup_pct": 3.49,
       "history_runs": 2,
       "mandatory_arm64": false,
-      "method": "testsuite",
+      "method": "build+size",
+      "paired_mad_pct": 0.0,
+      "paired_wins": "",
       "recommendation": "keep_stock_a76",
-      "schema_version": 5,
-      "single_run_speedup_vs_stock_pct": 7.08,
+      "schema_version": 6,
+      "single_run_speedup_vs_stock_pct": null,
       "source": "cairomm1.16",
       "speedup_vs_current_pct": null,
-      "speedup_vs_stock_pct": 7.08,
-      "stock_a76_speedup_vs_stock_pct": 7.08,
-      "tested_ts": 1798380827,
-      "total_build_s": 161.6,
+      "speedup_vs_stock_a76_pct": null,
+      "speedup_vs_stock_pct": null,
+      "stock_a76_speedup_vs_stock_pct": null,
+      "tested_ts": 1798391843,
+      "total_build_s": 31.6,
       "version": "1.18.0-2",
       "winner": {
+        "bolt": false,
+        "bsym": false,
         "compiler": "stock",
         "dsp_math": false,
+        "exttsp": false,
         "id": "stock_a76",
         "ipa_pta": false,
         "lto": false,
         "lto_mode": "none",
-        "median_s": 0.3532,
+        "median_s": null,
         "opt": "upstream",
+        "part1": false,
         "pgo": "none",
+        "rust_fat": false,
         "split_mf": false,
-        "text_kb": 46.2
-      },
-      "winner_source": "multi-run-median(1x)"
+        "text_kb": 46.2,
+        "unroll": false,
+        "vcheap": false,
+        "wpd": false
+      }
     },
     "caribou": {
       "bench_hash": "",
@@ -114721,7 +114657,7 @@
     }
   },
   "schema_version": 6,
-  "updated_utc": "2026-12-27 17:16:56 UTC",
+  "updated_utc": "2026-12-27 17:17:23 UTC",
   "worker_counts": {
     "01": 13,
     "02": 76,
@@ -114738,7 +114674,7 @@
     "13": 110,
     "14": 107,
     "15": 82,
-    "16": 31,
+    "16": 32,
     "17": 31,
     "18": 44,
     "19": 41,
