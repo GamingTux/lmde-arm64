@@ -250,7 +250,6 @@ def main():
                 "CONFIG_DYNAMIC_FTRACE",
                 "CONFIG_SLUB_DEBUG",
                 "CONFIG_STACKPROTECTOR_STRONG",
-                "CONFIG_SCHEDSTATS",
                 "CONFIG_ZSWAP",
                 "CONFIG_KSM",
                 "CONFIG_BTRFS_EXPERIMENTAL",
