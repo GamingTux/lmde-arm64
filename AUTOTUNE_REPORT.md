@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 10:49:06 UTC
+- **Updated:** 2026-12-27 10:51:15 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:11 · W2:72 · W3:48 · W4:3 · W5:6 · W6:58 · W7:62 · W8:78 · W9:51 · W10:52 · W11:62 · W12:61 · W13:85 · W14:76 · W15:56`
-- **Currently Building (17 active):** `W1:ffmpeg · W3:qpdf · W4:glib2.0 · W5:lxml · W6:sane-backends · W7:harfbuzz · W8:rsync · W9:libx11 · W10:evolution-data-server · W11:dpkg · W12:pixman · W13:nano · W14:man-db · W15:lua5.4 · W16:mozjs128 · W20:vim · W21:mkvtoolnix`
+- **Dynamic Pool (15 workers):** `W1:11 · W2:72 · W3:48 · W4:3 · W5:6 · W6:58 · W7:62 · W8:78 · W9:51 · W10:52 · W11:62 · W12:61 · W13:85 · W14:77 · W15:56`
+- **Currently Building (17 active):** `W1:ffmpeg · W2:git · W3:qpdf · W4:glib2.0 · W5:lxml · W6:sane-backends · W7:harfbuzz · W8:rsync · W9:libx11 · W10:evolution-data-server · W11:dpkg · W12:pixman · W13:nano · W15:lua5.4 · W16:mozjs128 · W20:vim · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 89
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -206,7 +206,6 @@
 | `popt` | `gcc_o2_lto` | +1.1% | 0.9434 | 0.9334 | testsuite |
 | `git` | `gcc_o3_lto` | +1.0% | 0.106 | 0.1049 | custom-bench |
 | `libidn` | `gcc_o3_lto_ipapta` | +1.0% | 0.6703 | 0.6634 | testsuite |
-| `man-db` | `gcc_o2` | +1.0% | 10.6656 | 10.556 | testsuite |
 | `a52dec` | `gcc_o2_lto` | +1.0% | 0.2068 | 0.2047 | testsuite |
 | `inotify-tools` | `gcc_o2_lto` | +1.0% | 1.5019 | 1.4875 | testsuite |
 | `fftw3` | `gcc_o3_lto_dsp` | +0.9% | 0.2569 | 0.2545 | custom-bench |
@@ -223,6 +222,7 @@
 | `libgnomekbd` | `gcc_o2_lto_ipapta` | +0.8% | 0.1905 | 0.189 | testsuite |
 | `libthai` | `gcc_o2_lto` | +0.8% | 0.1675 | 0.1662 | testsuite |
 | `libavtp` | `gcc_o2_lto_ipapta` | +0.8% | 0.2085 | 0.2069 | testsuite |
+| `man-db` | `gcc_o2` | +0.8% | 7.9493 | 7.9105 | testsuite |
 | `libpipeline` | `gcc_o2_lto` | +0.7% | 0.3495 | 0.3469 | testsuite |
 | `grep` | `gcc_o2_lto` | +0.7% | 0.0545 | 0.0541 | custom-bench |
 | `tiff` | `clang_o2_fulllto` | +0.7% | 0.209 | 0.2075 | custom-bench |
