@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 16:06:39 UTC
+- **Updated:** 2026-12-27 16:08:02 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:18 · W5:25 · W6:71 · W7:85 · W8:99 · W9:71 · W10:74 · W11:83 · W12:78 · W13:106 · W14:99 · W15:73 · W16:23 · W17:22 · W18:37 · W19:27 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:mkvtoolnix · W5:harfbuzz · W6:qpdf · W7:zsh · W8:libidn2 · W9:libunistring · W11:mate-panel · W12:x265 · W13:man-db · W14:libical3 · W15:libsdl2 · W16:appstream · W17:lxml · W18:coreutils · W19:srt · W20:imagemagick`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:18 · W5:25 · W6:71 · W7:85 · W8:99 · W9:71 · W10:74 · W11:83 · W12:78 · W13:106 · W14:99 · W15:73 · W16:23 · W17:22 · W18:37 · W19:28 · W20:27`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:mkvtoolnix · W5:harfbuzz · W6:qpdf · W7:zsh · W8:libidn2 · W9:libunistring · W10:apt · W11:mate-panel · W12:x265 · W13:man-db · W14:libical3 · W15:libsdl2 · W16:appstream · W17:lxml · W18:coreutils · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 109
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 216
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -128,7 +128,7 @@
 | `brotli` | `clang_o2_fulllto_pgo_smf` | **+1.3%** | +2.6% (2×) | n/a | 0.2159 | 0.2131 | 688.6 | custom-bench (custom_split) |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (216 packages — 183 measured, 33 build-verified)
+## 🧱 `stock_a76` Base System (216 packages — 182 measured, 34 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -153,7 +153,6 @@
 | `logrotate` | **+2.41%** | 12.258 | 11.9622 | 45.7 | testsuite |
 | `fribidi` | **+2.41%** | 0.7954 | 0.7762 | 17.1 | testsuite |
 | `hyphen` | **+2.38%** | 0.4081 | 0.3984 | 10.3 | testsuite |
-| `srt` | **+2.28%** | 56.6837 | 55.3912 | 3474.4 | testsuite |
 | `libtheora` | **+2.26%** | 0.2836 | 0.2772 | 379.0 | testsuite |
 | `metacity` | **+2.22%** | 0.2302 | 0.2251 | 369.1 | testsuite |
 | `fstrm` | **+2.21%** | 3.3957 | 3.3205 | 61.0 | testsuite |
@@ -172,6 +171,7 @@
 | `xawtv` | **+1.61%** | 0.1548 | 0.1523 | 797.1 | testsuite |
 | `usbutils` | **+1.61%** | 0.3106 | 0.3056 | 60.5 | testsuite |
 | `libcairo-perl` | **+1.61%** | 0.5464 | 0.5376 | 128.4 | testsuite |
+| `libltc` | **+1.60%** | 0.2063 | 0.203 | 9.9 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
