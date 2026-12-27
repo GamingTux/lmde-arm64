@@ -11445,6 +11445,28 @@
       "ts": 1798320156,
       "ver": "2.10-3",
       "winner": "clang_o2_thinlto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -6.46,
+        "clang_o2_thinlto": -4.65,
+        "clang_o2_thinlto_pgo_smf": -13.37,
+        "clang_o3_thinlto": -5.01,
+        "gcc_o2_lto": -41.24,
+        "gcc_o2_lto_ipapta": -41.29,
+        "gcc_o2_lto_pgo": -47.39,
+        "gcc_o3_lto": -42.26,
+        "stock_a76": 0.07
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 0.07,
+      "ts": 1798377572,
+      "ver": "2.10-3",
+      "winner": "stock_a76"
     }
   ],
   "make-dfsg": [
