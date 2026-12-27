@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 11:25:35 UTC
+- **Updated:** 2026-12-27 11:26:28 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:11 · W2:73 · W3:49 · W4:3 · W5:7 · W6:60 · W7:63 · W8:80 · W9:52 · W10:54 · W11:64 · W12:63 · W13:86 · W14:78 · W15:58`
-- **Currently Building (15 active):** `W1:ffmpeg · W2:jpeg-xl · W3:spirv-tools · W4:glib2.0 · W5:libidn · W6:x265 · W7:appstream · W8:slang2 · W9:nghttp2 · W11:pcre2 · W12:libsdl2 · W13:libxcb · W14:glibmm2.4 · W15:librist · W21:mkvtoolnix`
+- **Dynamic Pool (15 workers):** `W1:11 · W2:73 · W3:49 · W4:4 · W5:7 · W6:60 · W7:63 · W8:80 · W9:52 · W10:54 · W11:64 · W12:63 · W13:86 · W14:78 · W15:58`
+- **Currently Building (15 active):** `W1:ffmpeg · W2:jpeg-xl · W3:spirv-tools · W5:libidn · W6:x265 · W7:appstream · W8:slang2 · W9:nghttp2 · W10:libgdata · W11:pcre2 · W12:libsdl2 · W13:libxcb · W14:glibmm2.4 · W15:librist · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 88
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -64,8 +64,8 @@
 | `lcms2` | `gcc_o3_lto` | **+7.1%** | +7.1% (3×) | **+7.2%** | 57.8836 | 53.832 | 470.3 | testsuite |
 | `libxml2` | `clang_o2_pgo_smf` | **+7.0%** | +6.8% (2×) | **-2.0%** | 0.1538 | 0.1431 | 1061.2 | custom-bench (custom_split) |
 | `orc` | `gcc_o3_lto_ipapta` | **+6.6%** | +4.8% (2×) | n/a | 0.507 | 0.4735 | 793.3 | testsuite |
-| `glib2.0` | `clang_o3_fulllto_pgo_smf` | **+6.2%** | +6.1% (2×) | **+7.3%** | 0.0704 | 0.066 | 5790.0 | custom-bench (custom_split) |
 | `gettext` | `gcc_o3_lto` | **+5.9%** | +5.9% (2×) | n/a | 51.7775 | 50.4887 | 1372.6 | testsuite |
+| `glib2.0` | `clang_o3_thinlto_pgo_smf` | **+5.7%** | +6.0% (3×) | **+4.9%** | 0.1083 | 0.1021 | 5776.1 | custom-bench (custom_split) |
 | `snappy` | `gcc_o2_lto_ipapta` | **+5.5%** | +4.0% (2×) | n/a | 3.6646 | 3.4612 | 19.6 | testsuite |
 | `qpdf` | `clang_o2_thinlto_pgo_smf` | **+5.4%** | +5.7% (3×) | **+3.8%** | 0.1044 | 0.0985 | 1994.4 | custom-bench (custom_split) |
 | `vte2.91` | `gcc_o3_lto` | **+5.4%** | +5.4% (3×) | **+5.3%** | 22.2435 | 21.0523 | 906.9 | testsuite |
