@@ -1,6 +1,6 @@
 {
-  "worker": 17,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798401186,
+  "claimed_utc": "2026-12-27 19:53:06 UTC",
+  "package": "glib2.0",
+  "worker": 17
 }
