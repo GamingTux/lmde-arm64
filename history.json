@@ -10676,12 +10676,12 @@
       "csig": "gcc14+clang22",
       "method": "testsuite",
       "pgo": "none",
-      "rec": "keep_stock_a76",
+      "rec": "keep_faster",
       "schema": 5,
       "speedup_vs_stock_pct": 1.0,
       "ts": 1798380505,
       "ver": "1.2.2-1",
-      "winner": "stock_a76"
+      "winner": "clang_o3_fulllto"
     }
   ],
   "librabbitmq": [
@@ -18726,6 +18726,28 @@
       "ts": 1798323264,
       "ver": "0.4.0-2",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -6.98,
+        "clang_o2_thinlto": -4.51,
+        "clang_o2_thinlto_pgo_smf": -6.82,
+        "clang_o3_thinlto": -5.22,
+        "gcc_o2_lto": 0.03,
+        "gcc_o3_lto": 3.05,
+        "gcc_o3_lto_ipapta": 0.8,
+        "gcc_o3_lto_pgo": 2.09,
+        "stock_a76": 1.65
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 1.65,
+      "ts": 1798380675,
+      "ver": "0.4.0-2",
+      "winner": "stock_a76"
     }
   ],
   "uchardet": [
