@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 13:52:40 UTC
+- **Updated:** 2026-12-27 13:53:03 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:53 · W4:10 · W5:12 · W6:67 · W7:73 · W8:87 · W9:60 · W10:66 · W11:73 · W12:70 · W13:95 · W14:89 · W15:65 · W16:10 · W17:9 · W18:18 · W19:12 · W20:11`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:opus · W4:openjpeg2 · W5:brotli · W6:ntfs-3g · W7:x264 · W8:gtk-layer-shell · W10:flac · W11:babl · W12:sphinxbase · W13:shared-mime-info · W14:file · W15:libnma · W16:libcap-ng · W17:vulkan-loader · W18:fstrm · W19:gpm · W20:libsigc++-2.0`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:53 · W4:10 · W5:12 · W6:67 · W7:73 · W8:88 · W9:60 · W10:66 · W11:73 · W12:70 · W13:95 · W14:89 · W15:65 · W16:10 · W17:9 · W18:18 · W19:12 · W20:11`
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:opus · W4:openjpeg2 · W5:brotli · W6:ntfs-3g · W7:x264 · W9:libgweather4 · W10:flac · W11:babl · W12:sphinxbase · W13:shared-mime-info · W14:file · W15:libnma · W16:libcap-ng · W17:vulkan-loader · W18:fstrm · W19:gpm · W20:libsigc++-2.0`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 99
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 92
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 93
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 155
+- **Drop → Debian Stock:** 154
 - **Legacy Stock (v4 unmeasured):** 1
 - **Failed:** 1
 
@@ -118,7 +118,7 @@
 | `libgee-0.8` | `gcc_o2_lto` | **+1.6%** | +1.6% (2×) | n/a | 2.8085 | 2.7493 | 489.7 | testsuite |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (92 packages — 79 measured, 13 build-verified)
+## 🧱 `stock_a76` Base System (93 packages — 80 measured, 13 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -309,7 +309,6 @@
 | `pangomm` | `gcc_o2_lto` | -0.8% | 0.2895 | 0.2917 | testsuite |
 | `desktop-file-utils` | `gcc_o2_lto` | -0.8% | 0.1848 | 0.1863 | testsuite |
 | `xdg-desktop-portal-wlr` | `gcc_o2_lto_ipapta` | -0.9% | 0.1863 | 0.1879 | testsuite |
-| `gtk-layer-shell` | `clang_o2_fulllto_pgo_smf` | -0.9% | 6.0191 | 6.0715 | testsuite |
 | `libmtp` | `gcc_o2_lto` | -1.2% | 0.6851 | 0.6995 | testsuite |
 | `labwc` | `gcc_o2_lto` | -1.5% | 0.3541 | 0.3595 | testsuite |
 | `gnome-online-accounts` | `gcc_o2_lto_ipapta` | -1.6% | 0.3469 | 0.3523 | testsuite |
