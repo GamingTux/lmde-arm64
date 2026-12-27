@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798368266,
-  "claimed_utc": "2026-12-27 10:44:26 UTC",
-  "package": "bash",
-  "worker": 11
+  "worker": 11,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
