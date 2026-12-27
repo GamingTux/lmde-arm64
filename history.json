@@ -9138,6 +9138,19 @@
       "ts": 1798380954,
       "ver": "0.98.1-1.1",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798393131,
+      "ver": "0.98.1-1.1",
+      "winner": "stock_a76"
     }
   ],
   "libbdplus": [
