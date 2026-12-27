@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798385325,
-  "claimed_utc": "2026-12-27 15:28:45 UTC",
-  "package": "evolution-data-server",
-  "worker": 15
+  "worker": 15,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
