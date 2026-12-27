@@ -19284,136 +19284,75 @@
     },
     "fribidi": {
       "aarch64_abi_compat_syms": [],
+      "archetype": "general_c_small",
       "bench_hash": "",
-      "candidate_history_medians": {
-        "gcc_o2_lto": {
-          "median_pct": 2.05,
-          "runs": 2
-        },
-        "gcc_o2_lto_ipapta": {
-          "median_pct": 0.83,
-          "runs": 1
-        },
-        "gcc_o2_lto_pgo": {
-          "median_pct": 1.23,
-          "runs": 1
-        },
-        "gcc_o3_lto": {
-          "median_pct": 1.89,
-          "runs": 2
-        },
-        "gcc_o3_lto_ipapta": {
-          "median_pct": 1.17,
-          "runs": 1
-        },
-        "gcc_o3_lto_pgo": {
-          "median_pct": 0.31,
-          "runs": 1
-        },
-        "stock_a76": {
-          "median_pct": 2.41,
-          "runs": 1
-        }
-      },
       "candidates": {
         "0_stock": {
-          "detail": "testsuite-ld-override",
+          "detail": "no-custom-bench",
           "id": "0_stock",
-          "median_s": 0.7954,
+          "median_s": null,
           "ok": true,
           "text_kb": 17.6
         },
-        "clang_o2": {
-          "build_s": 10.2,
+        "clang_o2_noltoextra": {
+          "build_s": 10.5,
           "error": ": dwz -- debian/libfribidi0-udeb/usr/lib/aarch64-linux-gnu/libfribidi.so.0.4.0 returned exit code 1\ndh_dwz: error: dwz -- debian/libfribidi-bin/usr/bin/fribidi returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:15: binary] Error 25",
-          "id": "clang_o2",
+          "id": "clang_o2_noltoextra",
           "ok": false
         },
-        "clang_o3": {
-          "build_s": 10.4,
-          "error": ": dwz -- debian/libfribidi0-udeb/usr/lib/aarch64-linux-gnu/libfribidi.so.0.4.0 returned exit code 1\ndh_dwz: error: dwz -- debian/libfribidi-bin/usr/bin/fribidi returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:15: binary] Error 25",
-          "id": "clang_o3",
-          "ok": false
-        },
-        "gcc_o2_lto": {
-          "build_s": 12.2,
+        "gcc_o2_lto_part1_vcheap": {
+          "bsym": true,
+          "build_s": 12.5,
           "compiler": "gcc",
-          "detail": "dh_auto_test",
+          "detail": "ts(3x) c=[0.782, 0.784, 0.797]",
           "dsp_math": false,
-          "id": "gcc_o2_lto",
+          "exttsp": false,
+          "id": "gcc_o2_lto_part1_vcheap",
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 0.7764,
+          "mad_pct": 0.34,
+          "median_s": 0.7841,
           "ok": true,
           "opt": "o2",
+          "paired_speedup_pct": null,
+          "part1": true,
           "pgo": "none",
+          "rounds": 0,
+          "rust_fat": false,
           "split_mf": false,
-          "text_kb": 17.0
-        },
-        "gcc_o3_lto": {
-          "build_s": 12.3,
-          "compiler": "gcc",
-          "detail": "dh_auto_test",
-          "dsp_math": false,
-          "id": "gcc_o3_lto",
-          "ipa_pta": false,
-          "lto": true,
-          "lto_mode": "full",
-          "median_s": 0.7699,
-          "ok": true,
-          "opt": "o3",
-          "pgo": "none",
-          "split_mf": false,
-          "text_kb": 17.0
-        },
-        "gcc_o3_lto_ipapta": {
-          "build_s": 12.3,
-          "compiler": "gcc",
-          "detail": "dh_auto_test",
-          "dsp_math": false,
-          "id": "gcc_o3_lto_ipapta",
-          "ipa_pta": true,
-          "lto": true,
-          "lto_mode": "full",
-          "median_s": 0.7861,
-          "ok": true,
-          "opt": "o3",
-          "pgo": "none",
-          "split_mf": false,
-          "text_kb": 17.0
-        },
-        "gcc_o3_lto_pgo": {
-          "build_s": 12.7,
-          "compiler": "gcc",
-          "detail": "pgo(22 gcda) dh_auto_test",
-          "dsp_math": false,
-          "id": "gcc_o3_lto_pgo",
-          "ipa_pta": false,
-          "lto": true,
-          "lto_mode": "full",
-          "median_s": 0.7929,
-          "ok": true,
-          "opt": "o3",
-          "pgo": "check_unsplit",
-          "split_mf": false,
-          "text_kb": 17.0
+          "text_kb": 17.0,
+          "unroll": false,
+          "vcheap": true,
+          "wins": 0,
+          "wpd": false
         },
         "stock_a76": {
-          "build_s": 10.3,
+          "bsym": false,
+          "build_s": 10.4,
           "compiler": "stock",
-          "detail": "dh_auto_test",
+          "detail": "ts(3x) c=[0.783, 0.786, 0.791]",
           "dsp_math": false,
+          "exttsp": false,
           "id": "stock_a76",
           "ipa_pta": false,
           "lto": false,
           "lto_mode": "none",
-          "median_s": 0.7762,
+          "mad_pct": 0.58,
+          "median_s": 0.7865,
           "ok": true,
           "opt": "upstream",
+          "paired_speedup_pct": null,
+          "part1": false,
           "pgo": "none",
+          "rounds": 0,
+          "rust_fat": false,
           "split_mf": false,
-          "text_kb": 17.1
+          "text_kb": 17.1,
+          "unroll": false,
+          "vcheap": false,
+          "wins": 0,
+          "wpd": false
         }
       },
       "compiler_sig": "gcc14+clang22",
@@ -19421,30 +19360,40 @@
       "history_runs": 2,
       "mandatory_arm64": false,
       "method": "testsuite",
+      "paired_mad_pct": 0.58,
+      "paired_wins": "",
       "recommendation": "keep_stock_a76",
-      "schema_version": 5,
-      "single_run_speedup_vs_stock_pct": 2.41,
+      "schema_version": 6,
+      "single_run_speedup_vs_stock_pct": null,
       "source": "fribidi",
       "speedup_vs_current_pct": null,
-      "speedup_vs_stock_pct": 2.41,
-      "stock_a76_speedup_vs_stock_pct": 2.41,
-      "tested_ts": 1798380558,
-      "total_build_s": 146.7,
+      "speedup_vs_stock_a76_pct": null,
+      "speedup_vs_stock_pct": null,
+      "stock_a76_speedup_vs_stock_pct": null,
+      "tested_ts": 1798392849,
+      "total_build_s": 78.2,
       "version": "1.0.16-1",
       "winner": {
+        "bolt": false,
+        "bsym": false,
         "compiler": "stock",
         "dsp_math": false,
+        "exttsp": false,
         "id": "stock_a76",
         "ipa_pta": false,
         "lto": false,
         "lto_mode": "none",
-        "median_s": 0.7762,
+        "median_s": 0.7865,
         "opt": "upstream",
+        "part1": false,
         "pgo": "none",
+        "rust_fat": false,
         "split_mf": false,
-        "text_kb": 17.1
-      },
-      "winner_source": "multi-run-median(1x)"
+        "text_kb": 17.1,
+        "unroll": false,
+        "vcheap": false,
+        "wpd": false
+      }
     },
     "fstrm": {
       "aarch64_abi_compat_syms": [],
@@ -110750,7 +110699,7 @@
     }
   },
   "schema_version": 6,
-  "updated_utc": "2026-12-27 17:34:07 UTC",
+  "updated_utc": "2026-12-27 17:34:09 UTC",
   "worker_counts": {
     "01": 13,
     "02": 76,
@@ -110765,7 +110714,7 @@
     "11": 97,
     "12": 95,
     "13": 111,
-    "14": 111,
+    "14": 112,
     "15": 86,
     "16": 34,
     "17": 41,
