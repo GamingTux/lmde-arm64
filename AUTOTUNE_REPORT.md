@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:48:37 UTC
+- **Updated:** 2026-12-27 17:48:42 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:59 · W4:42 · W5:46 · W6:84 · W7:97 · W8:107 · W9:79 · W10:100 · W11:116 · W12:98 · W13:120 · W14:120 · W15:91 · W16:40 · W17:42 · W18:59 · W19:45 · W20:34`
-- **Currently Building (16 active):** `W1:python3.13 · W2:ffmpeg · W4:librist · W5:yajl · W6:libdeflate · W7:libliftoff · W9:vte2.91 · W10:libhtml-parser-perl · W11:nemo-image-converter · W12:gupnp · W13:gdisk · W14:libtext-charwidth-perl · W16:openfec · W17:lcms2 · W18:jbigkit · W19:libsamplerate`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:59 · W4:42 · W5:46 · W6:84 · W7:97 · W8:107 · W9:79 · W10:100 · W11:116 · W12:98 · W13:120 · W14:121 · W15:91 · W16:40 · W17:42 · W18:59 · W19:45 · W20:34`
+- **Currently Building (16 active):** `W1:python3.13 · W2:ffmpeg · W4:librist · W5:yajl · W6:libdeflate · W7:libliftoff · W9:vte2.91 · W10:libhtml-parser-perl · W11:nemo-image-converter · W12:gupnp · W13:gdisk · W15:7zip · W16:openfec · W17:lcms2 · W18:jbigkit · W19:libsamplerate`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 68
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 275
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -87,7 +87,7 @@
 | `gzip` | `gcc_o3_lto_part1_ipapta` | **+2.4%** | +3.1% (4×) | **+1.1%** | 0.6544 | 0.6386 | 74.3 | custom-bench |
 | `libdeflate` | `clang_o3_fulllto_pgo_smf` | **+2.0%** | +1.2% (2×) | n/a | 0.2634 | 0.2619 | 79.6 | custom-bench (custom_split) |
 
-## 🧱 `stock_a76` Base System (275 packages — 45 measured, 230 build-verified)
+## 🧱 `stock_a76` Base System (275 packages — 44 measured, 231 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -103,7 +103,6 @@
 | `pcre2` | **+1.10%** | 9.8964 | 9.7872 | 1251.5 | testsuite |
 | `gimp` | **+1.03%** | 18.2784 | 18.1973 | 9007.1 | testsuite |
 | `zlib` | **+0.92%** | 0.6927 | 0.6856 | 102.2 | custom-bench |
-| `libtext-charwidth-perl` | **+0.91%** | 0.1869 | 0.1852 | 1.8 | testsuite |
 | `gmp` | **+0.86%** | 6.2753 | 6.2216 | 360.1 | testsuite |
 | `tiff` | **+0.76%** | 0.2226 | 0.2213 | 523.3 | custom-bench |
 | `libidn` | **+0.75%** | 0.6171 | 0.6088 | 29.1 | testsuite |
@@ -131,6 +130,7 @@
 | `libsdl2` | **-0.03%** | 50.5414 | 50.5546 | 1078.2 | testsuite |
 | `librist` | **-0.10%** | 36.9598 | 36.9986 | 138.6 | testsuite |
 | `gtk-layer-shell` | **-0.13%** | 5.8202 | 5.827 | 94.3 | testsuite |
+| `libarchive` | **-0.20%** | 0.6033 | 0.6045 | 585.2 | custom-bench |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
