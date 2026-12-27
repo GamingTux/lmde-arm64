@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:56:09 UTC
+- **Updated:** 2026-12-27 17:58:31 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:77 · W3:60 · W4:42 · W5:47 · W6:85 · W7:102 · W8:108 · W9:79 · W10:105 · W11:117 · W12:99 · W13:120 · W14:122 · W15:91 · W16:41 · W17:42 · W18:60 · W19:46 · W20:34`
-- **Currently Building (14 active):** `W1:python3.13 · W2:sqlite3 · W3:gtk+3.0 · W4:librist · W5:harfbuzz · W6:gst-plugins-good1.0 · W8:gst-plugins-base1.0 · W9:vte2.91 · W10:sed · W11:gtk4 · W13:gdisk · W15:7zip · W16:gdk-pixbuf · W17:lcms2`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:77 · W3:60 · W4:42 · W5:47 · W6:85 · W7:102 · W8:108 · W9:79 · W10:105 · W11:117 · W12:99 · W13:121 · W14:122 · W15:91 · W16:41 · W17:42 · W18:60 · W19:46 · W20:34`
+- **Currently Building (18 active):** `W1:python3.13 · W2:sqlite3 · W3:gtk+3.0 · W4:librist · W5:harfbuzz · W6:gst-plugins-good1.0 · W7:xz-utils · W8:gst-plugins-base1.0 · W9:vte2.91 · W10:sed · W11:gtk4 · W12:flac · W14:pixman · W15:7zip · W16:gdk-pixbuf · W17:lcms2 · W18:jq · W19:bash`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 68
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 274
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -87,7 +87,7 @@
 | `gzip` | `gcc_o3_lto_part1_ipapta` | **+2.4%** | +3.1% (4×) | **+1.1%** | 0.6544 | 0.6386 | 74.3 | custom-bench |
 | `libdeflate` | `clang_o3_thinlto_pgo_smf` | **+2.4%** | +2.4% (3×) | n/a | 0.3049 | 0.2974 | 78.5 | custom-bench (custom_split) |
 
-## 🧱 `stock_a76` Base System (274 packages — 35 measured, 239 build-verified)
+## 🧱 `stock_a76` Base System (274 packages — 34 measured, 240 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -112,7 +112,6 @@
 | `babeltrace` | **+0.35%** | 2.4797 | 2.4713 | 315.2 | testsuite |
 | `gegl` | **+0.24%** | 14.5074 | 14.4728 | 1893.7 | testsuite |
 | `cairo` | **+0.18%** | 0.2183 | 0.2177 | 938.3 | custom-bench |
-| `gdisk` | **+0.16%** | 16.4512 | 16.4251 | 419.7 | testsuite |
 | `btrfs-progs` | **+0.10%** | 0.2098 | 0.2114 | 2662.3 | custom-bench |
 | `zbar` | **+0.04%** | 14.2261 | 14.2237 | 309.1 | testsuite |
 | `fontconfig` | **+0.01%** | 2.104 | 2.1045 | 180.8 | custom-bench |
