@@ -20153,6 +20153,27 @@
       "ts": 1798375433,
       "ver": "12.2.0-1",
       "winner": "clang_o3_thinlto_pgo_smf"
+    },
+    {
+      "bhash": "2d2028f0fb0a",
+      "cand_speedups": {
+        "clang_o2_thinlto": 3.34,
+        "clang_o2_thinlto_pgo_smf": 8.5,
+        "clang_o3_thinlto": 2.08,
+        "gcc_o2_lto": 1.96,
+        "gcc_o3_lto": 2.7,
+        "gcc_o3_lto_pgo": 3.3,
+        "stock_a76": 0.91
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 8.5,
+      "ts": 1798391065,
+      "ver": "12.2.0-1",
+      "winner": "clang_o2_thinlto_pgo_smf"
     }
   ],
   "qrencode": [
