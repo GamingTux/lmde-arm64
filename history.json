@@ -2887,6 +2887,28 @@
       "ts": 1798323695,
       "ver": "0~git20190513.0d859a8-3",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -16.95,
+        "clang_o2_thinlto": -11.92,
+        "clang_o2_thinlto_pgo_smf": -15.81,
+        "clang_o3_thinlto": -14.14,
+        "gcc_o2_lto": 0.39,
+        "gcc_o2_lto_ipapta": -2.51,
+        "gcc_o2_lto_pgo": 0.64,
+        "gcc_o3_lto": -0.74,
+        "stock_a76": 0.44
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 0.44,
+      "ts": 1798380467,
+      "ver": "0~git20190513.0d859a8-3",
+      "winner": "stock_a76"
     }
   ],
   "fastfetch": [
