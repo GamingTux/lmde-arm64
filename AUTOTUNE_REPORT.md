@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 18:21:11 UTC
+- **Updated:** 2026-12-27 18:21:55 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
 - **Dynamic Pool (19 workers):** `W1:13 · W2:77 · W3:60 · W4:44 · W5:47 · W6:85 · W7:103 · W8:109 · W9:81 · W10:106 · W11:117 · W12:99 · W13:122 · W14:124 · W15:91 · W16:42 · W17:43 · W18:60 · W19:46`
-- **Currently Building (16 active):** `W1:icu · W2:sqlite3 · W3:gtk+3.0 · W5:freetype · W6:gst-plugins-good1.0 · W7:aom · W10:fftw3 · W11:gtk4 · W12:spirv-tools · W13:libvpx · W14:coreutils · W15:7zip · W16:apt · W17:svt-av1 · W18:libzstd · W19:bash`
+- **Currently Building (15 active):** `W1:icu · W2:sqlite3 · W3:gtk+3.0 · W5:freetype · W6:gst-plugins-good1.0 · W7:aom · W10:fftw3 · W11:gtk4 · W12:spirv-tools · W14:coreutils · W15:7zip · W16:apt · W17:svt-av1 · W18:libzstd · W19:bash`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 68
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 275
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -54,7 +54,7 @@
 | `xz-utils` | `clang_o2_fulllto` | **+7.7%** | +8.2% (5×) | **+3.8%** | 1.3747 | 1.2297 | 254.8 | custom-bench |
 | `perl` | `gcc_o3_lto_bsym_pgo_bolt` | **+7.6%** | +5.5% (2×) | n/a | 0.263 | 0.2434 | 4877.4 | custom-bench (custom_split) |
 | `hunspell` | `gcc_o2_lto_part1` | **+7.3%** (vs a76) | +3.3% (3×) | n/a | None | 2.8376 | 313.7 | testsuite |
-| `libvpx` | `clang_o3_thinlto_pgo_smf` | **+7.0%** | +8.5% (5×) | **-0.4%** | 0.9459 | 0.8787 | 2334.2 | custom-bench (custom_split) |
+| `libvpx` | `clang_o2_thinlto_pgo_smf` | **+7.0%** | +8.2% (6×) | **-0.4%** | 0.9507 | 0.8845 | 2333.4 | custom-bench (custom_split) |
 | `mkvtoolnix` | `clang_o2_thinlto_pgo_smf` | **+6.9%** | - | n/a | 0.2047 | 0.1902 | 8561.8 | custom-bench (custom_split) |
 | `pixman` | `clang_o2_thinlto_pgo_smf` | **+6.6%** | +10.4% (6×) | **+9.5%** | 0.4148 | 0.3923 | 491.3 | custom-bench (custom_split) |
 | `imagemagick` | `gcc_o3_lto_unroll` | **+5.8%** | - | n/a | 0.9473 | 0.8924 | 13224.9 | custom-bench |
