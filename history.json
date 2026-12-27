@@ -15606,6 +15606,23 @@
       "ts": 1798325538,
       "ver": "2.56.1-1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": -0.1,
+        "gcc_o3_lto": 1.0,
+        "gcc_o3_lto_ipapta": 0.32,
+        "stock_a76": 0.52
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 0.52,
+      "ts": 1798380558,
+      "ver": "2.56.1-1",
+      "winner": "stock_a76"
     }
   ],
   "parted": [
