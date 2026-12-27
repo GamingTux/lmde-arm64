@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:02:02 UTC
+- **Updated:** 2026-12-27 17:02:08 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:20 · W5:30 · W6:71 · W7:88 · W8:103 · W9:73 · W10:77 · W11:90 · W12:82 · W13:109 · W14:105 · W15:78 · W16:29 · W17:28 · W18:41 · W19:37 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:sqlite3 · W5:webrtc-audio-processing · W6:qpdf · W7:libsoup2.4 · W8:pthreadpool · W9:libmbim · W10:expat · W11:libwebp · W13:slang2 · W14:babeltrace · W15:isl · W16:libxt · W17:cwidget · W18:libarchive · W19:freetype · W20:imagemagick`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:20 · W5:31 · W6:71 · W7:88 · W8:103 · W9:73 · W10:77 · W11:90 · W12:82 · W13:109 · W14:105 · W15:78 · W16:29 · W17:28 · W18:41 · W19:37 · W20:27`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:sqlite3 · W6:qpdf · W7:libsoup2.4 · W8:pthreadpool · W9:libmbim · W10:expat · W11:libwebp · W12:mjpegtools · W13:slang2 · W14:babeltrace · W15:isl · W16:libxt · W17:cwidget · W18:libarchive · W19:freetype · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 97
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 231
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -116,7 +116,7 @@
 | `jbig2dec` | `gcc_o3_lto_ipapta` | **+1.6%** | +1.5% (2×) | n/a | 0.1742 | 0.1715 | 93.5 | testsuite |
 | `bzip2` | `gcc_o2_lto_ipapta` | **+1.4%** | +1.4% (2×) | n/a | 0.7235 | 0.7098 | 68.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (231 packages — 167 measured, 64 build-verified)
+## 🧱 `stock_a76` Base System (231 packages — 166 measured, 65 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -156,10 +156,10 @@
 | `libogg` | **+1.44%** | 0.1803 | 0.1777 | 9.0 | testsuite |
 | `nghttp3` | **+1.43%** | 0.4766 | 0.4698 | 78.6 | testsuite |
 | `evolution-ews` | **+1.40%** | 0.2005 | 0.1977 | 946.5 | testsuite |
-| `webrtc-audio-processing` | **+1.39%** | 0.3376 | 0.3329 | 627.7 | testsuite |
 | `rtkit` | **+1.35%** | 0.3048 | 0.3007 | 29.4 | testsuite |
 | `libdisplay-info` | **+1.35%** | 0.4227 | 0.417 | 109.3 | testsuite |
 | `glib2.0` | **+1.34%** | 0.1044 | 0.1035 | 2468.1 | custom-bench |
+| `libgsf` | **+1.34%** | 0.2683 | 0.2647 | 138.2 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
