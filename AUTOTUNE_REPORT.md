@@ -1,14 +1,14 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 10:53:42 UTC
+- **Updated:** 2026-12-27 10:54:50 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:11 · W2:72 · W3:49 · W4:3 · W5:6 · W6:59 · W7:62 · W8:78 · W9:51 · W10:52 · W11:62 · W12:61 · W13:85 · W14:77 · W15:56`
-- **Currently Building (17 active):** `W1:ffmpeg · W2:git · W3:spirv-tools · W4:glib2.0 · W5:lxml · W7:harfbuzz · W8:rsync · W9:libx11 · W10:evolution-data-server · W11:dpkg · W12:pixman · W13:nano · W14:libvpx · W15:lua5.4 · W16:mozjs128 · W20:vim · W21:mkvtoolnix`
-- **Keep (provably faster than Stock ≥ +3%):** 89
+- **Dynamic Pool (15 workers):** `W1:11 · W2:72 · W3:49 · W4:3 · W5:6 · W6:59 · W7:62 · W8:79 · W9:51 · W10:52 · W11:62 · W12:61 · W13:85 · W14:77 · W15:56`
+- **Currently Building (17 active):** `W1:ffmpeg · W2:git · W3:spirv-tools · W4:glib2.0 · W5:lxml · W6:fftw3 · W7:harfbuzz · W9:libx11 · W10:evolution-data-server · W11:dpkg · W12:pixman · W13:nano · W14:libvpx · W15:lua5.4 · W16:mozjs128 · W20:vim · W21:mkvtoolnix`
+- **Keep (provably faster than Stock ≥ +3%):** 88
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
-- **Drop → Debian Stock (equal or < +3%):** 256
+- **Drop → Debian Stock (equal or < +3%):** 257
 - **Stock (no CPU benchmark yet):** 2
 - **Failed:** 0
 
@@ -80,7 +80,6 @@
 | `alsa-lib` | `gcc_o3_lto_ipapta` | **+4.5%** | - | n/a | 0.4152 | 0.3967 | 898.4 | testsuite |
 | `libsndfile` | `clang_o3_fulllto_pgo_smf` | **+4.3%** | +2.7% (2×) | n/a | 9.9821 | 9.5527 | 474.6 | testsuite (check_unsplit) |
 | `ossp-uuid` | `gcc_o2_lto_ipapta` | **+4.3%** | - | n/a | 2.379 | 2.2766 | 21.2 | testsuite |
-| `rsync` | `clang_o2_fulllto` | **+4.3%** | +4.4% (2×) | **+3.9%** | 58.0807 | 55.5995 | 443.6 | testsuite |
 | `groff` | `clang_o3_thinlto_cspgo_smf` | **+4.1%** | - | n/a | 3.593 | 3.4453 | 2085.8 | testsuite (cspgo_unsplit) |
 | `seatd` | `gcc_o2_lto_ipapta` | **+4.1%** | - | n/a | 0.3248 | 0.3116 | 54.5 | testsuite |
 | `libass` | `gcc_o2_lto_ipapta` | **+4.0%** | +2.5% (2×) | n/a | 0.2101 | 0.2016 | 149.7 | testsuite |
@@ -116,6 +115,7 @@
 | `slurp` | `gcc_o2_lto` | +2.8% | 0.3082 | 0.2995 | testsuite |
 | `libimagequant` | `gcc_o2_lto` | +2.8% | 0.1624 | 0.1579 | custom-bench |
 | `chromaprint` | `gcc_o2_lto` | +2.7% | 0.3175 | 0.3088 | testsuite |
+| `rsync` | `clang_o3_fulllto` | +2.7% | 52.0149 | 50.5924 | testsuite |
 | `libxslt` | `clang_o2_fulllto` | +2.7% | 16.5815 | 16.1302 | testsuite |
 | `libgphoto2` | `gcc_o2_lto` | +2.6% | 0.4697 | 0.4576 | testsuite |
 | `libexif` | `gcc_o2_lto` | +2.5% | 0.5507 | 0.5368 | testsuite |
