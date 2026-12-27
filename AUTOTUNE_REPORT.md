@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:41:11 UTC
+- **Updated:** 2026-12-27 17:41:18 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:35 · W5:40 · W6:83 · W7:91 · W8:106 · W9:79 · W10:93 · W11:104 · W12:98 · W13:115 · W14:114 · W15:86 · W16:38 · W17:42 · W18:54 · W19:45 · W20:34`
-- **Currently Building (18 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libxshmfence · W5:ossp-uuid · W7:fstrm · W8:libnice · W9:vte2.91 · W10:libglib-perl · W11:mawk · W12:gupnp · W13:glib-networking · W14:gssdp · W15:lsof · W16:libdrm · W17:lcms2 · W18:xdg-dbus-proxy · W19:libsamplerate`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:35 · W5:40 · W6:83 · W7:91 · W8:106 · W9:79 · W10:93 · W11:105 · W12:98 · W13:115 · W14:114 · W15:86 · W16:38 · W17:42 · W18:54 · W19:45 · W20:34`
+- **Currently Building (18 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libxshmfence · W5:ossp-uuid · W6:snappy · W7:fstrm · W8:libnice · W9:vte2.91 · W10:libglib-perl · W12:gupnp · W13:glib-networking · W14:gssdp · W15:lsof · W16:libdrm · W17:lcms2 · W18:xdg-dbus-proxy · W19:libsamplerate`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 74
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 266
 - **Keep Mandatory Mint/LMDE ARM64:** 41
