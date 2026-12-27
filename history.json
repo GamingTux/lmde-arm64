@@ -13371,6 +13371,26 @@
       "ts": 1798368706,
       "ver": "12.2.0-1",
       "winner": "clang_o2_thinlto_pgo_smf"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -0.7,
+        "clang_o3_thinlto": -0.3,
+        "clang_o3_thinlto_pgo_smf": 7.94,
+        "gcc_o2_lto": -0.4,
+        "gcc_o2_lto_pgo": 4.92,
+        "gcc_o3_lto": -1.61,
+        "stock_a76": 3.02
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "schema": 5,
+      "speedup_vs_stock_pct": 7.94,
+      "ts": 1798375433,
+      "ver": "12.2.0-1",
+      "winner": "clang_o3_thinlto_pgo_smf"
     }
   ],
   "qrencode": [
