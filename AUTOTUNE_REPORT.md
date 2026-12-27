@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 16:39:52 UTC
+- **Updated:** 2026-12-27 16:40:45 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:19 · W5:26 · W6:71 · W7:85 · W8:102 · W9:72 · W10:76 · W11:88 · W12:80 · W13:108 · W14:103 · W15:76 · W16:26 · W17:26 · W18:37 · W19:31 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:spirv-tools · W5:lua5.4 · W6:qpdf · W7:libidn · W8:zeromq3 · W9:libnvme · W10:xz-utils · W11:opus · W12:groff · W13:mpfr4 · W14:zbar · W16:gmp · W17:sed · W18:tar · W19:gawk · W20:imagemagick`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:19 · W5:26 · W6:71 · W7:86 · W8:102 · W9:72 · W10:76 · W11:88 · W12:80 · W13:108 · W14:103 · W15:76 · W16:26 · W17:26 · W18:37 · W19:31 · W20:27`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:spirv-tools · W5:lua5.4 · W6:qpdf · W8:zeromq3 · W9:libnvme · W10:xz-utils · W11:opus · W12:groff · W13:mpfr4 · W14:zbar · W15:grep · W16:gmp · W17:sed · W18:tar · W19:gawk · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 107
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 221
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -150,7 +150,6 @@
 | `libsixel` | **+2.14%** | 0.2994 | 0.293 | 125.9 | testsuite |
 | `libgnomekbd` | **+2.09%** | 0.3068 | 0.3004 | 43.2 | testsuite |
 | `gupnp` | **+2.08%** | 47.7874 | 46.7929 | 106.8 | testsuite |
-| `libidn` | **+1.91%** | 0.4139 | 0.406 | 29.1 | testsuite |
 | `libnl3` | **+1.84%** | 0.158 | 0.1551 | 481.4 | testsuite |
 | `libtasn1-6` | **+1.82%** | 0.7074 | 0.6945 | 58.1 | testsuite |
 | `fftw3` | **+1.75%** | 0.2628 | 0.2585 | 3301.2 | custom-bench |
@@ -170,6 +169,7 @@
 | `nghttp3` | **+1.43%** | 0.4766 | 0.4698 | 78.6 | testsuite |
 | `liburcu` | **+1.41%** | 0.7105 | 0.7005 | 100.6 | testsuite |
 | `evolution-ews` | **+1.40%** | 0.2005 | 0.1977 | 946.5 | testsuite |
+| `webrtc-audio-processing` | **+1.39%** | 0.3376 | 0.3329 | 627.7 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
