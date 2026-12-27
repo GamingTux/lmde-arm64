@@ -4338,6 +4338,26 @@
       "ts": 1798322192,
       "ver": "3.54.5-1~deb13u1",
       "winner": "gcc_o2_lto_ipapta"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -14.51,
+        "clang_o3_fulllto": -13.99,
+        "clang_o3_thinlto": -11.66,
+        "gcc_o2_lto": 1.95,
+        "gcc_o2_lto_ipapta": 1.66,
+        "gcc_o3_lto": 0.81,
+        "stock_a76": 0.23
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 5,
+      "speedup_vs_stock_pct": 1.66,
+      "ts": 1798380002,
+      "ver": "3.54.5-1~deb13u1",
+      "winner": "gcc_o2_lto_ipapta"
     }
   ],
   "gnome-online-accounts-gtk": [
