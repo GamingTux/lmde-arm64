@@ -7604,6 +7604,19 @@
       "ts": 1798378127,
       "ver": "2.7.1-2",
       "winner": "gcc_o3_lto_pgo"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798390748,
+      "ver": "2.7.1-2",
+      "winner": "gcc_o3_lto_part1"
     }
   ],
   "keybinder-3.0": [
