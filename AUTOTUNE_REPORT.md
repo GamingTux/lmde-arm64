@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 10:30:47 UTC
+- **Updated:** 2026-12-27 10:35:10 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:11 · W2:71 · W3:48 · W4:2 · W5:5 · W6:58 · W7:62 · W8:78 · W9:50 · W10:52 · W11:61 · W12:60 · W13:84 · W14:75 · W15:54`
-- **Currently Building (18 active):** `W1:ffmpeg · W2:python3.13 · W3:qpdf · W4:poppler · W5:vte2.91 · W6:sane-backends · W8:rsync · W9:srt · W10:evolution-data-server · W11:bash · W12:gimp · W13:exempi · W14:lcms2 · W15:libidn2 · W16:mozjs128 · W18:perl · W20:vim · W21:mkvtoolnix`
+- **Dynamic Pool (15 workers):** `W1:11 · W2:71 · W3:48 · W4:2 · W5:5 · W6:58 · W7:62 · W8:78 · W9:50 · W10:52 · W11:61 · W12:60 · W13:84 · W14:76 · W15:54`
+- **Currently Building (18 active):** `W1:ffmpeg · W2:python3.13 · W3:qpdf · W4:poppler · W5:vte2.91 · W6:sane-backends · W7:harfbuzz · W8:rsync · W9:srt · W10:evolution-data-server · W11:bash · W12:gimp · W13:exempi · W15:libidn2 · W16:mozjs128 · W18:perl · W20:vim · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 89
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -63,7 +63,7 @@
 | `harfbuzz` | `clang_o3_thinlto` | **+7.6%** | +8.2% (2×) | **+7.6%** | 10.2197 | 9.4389 | 2126.2 | testsuite |
 | `spirv-tools` | `gcc_o3_lto` | **+7.5%** | +9.6% (2×) | n/a | 0.1708 | 0.158 | 6187.5 | custom-bench |
 | `gnome-themes-extra` | `gcc_o3_lto_ipapta_pgo` | **+7.5%** | - | n/a | 0.3437 | 0.3181 | 1.7 | testsuite (check_unsplit) |
-| `lcms2` | `gcc_o3_lto` | **+7.2%** | +7.2% (2×) | **+6.9%** | 69.6115 | 64.6132 | 470.3 | testsuite |
+| `lcms2` | `gcc_o3_lto` | **+7.1%** | +7.1% (3×) | **+7.2%** | 57.8836 | 53.832 | 470.3 | testsuite |
 | `libxml2` | `clang_o2_pgo_smf` | **+7.0%** | +6.8% (2×) | **-2.0%** | 0.1538 | 0.1431 | 1061.2 | custom-bench (custom_split) |
 | `orc` | `gcc_o3_lto_ipapta` | **+6.6%** | +4.8% (2×) | n/a | 0.507 | 0.4735 | 793.3 | testsuite |
 | `glib2.0` | `clang_o3_fulllto_pgo_smf` | **+6.2%** | +6.1% (2×) | **+7.3%** | 0.0704 | 0.066 | 5790.0 | custom-bench (custom_split) |
