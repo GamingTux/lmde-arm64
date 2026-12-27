@@ -11860,6 +11860,28 @@
       "ts": 1798321346,
       "ver": "0.1.29-2",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -8.77,
+        "clang_o2_fulllto_pgo_smf": -10.53,
+        "clang_o2_thinlto": -10.2,
+        "clang_o3_thinlto": -13.28,
+        "gcc_o2_lto": 0.95,
+        "gcc_o2_lto_ipapta": -6.35,
+        "gcc_o2_lto_pgo": -4.29,
+        "gcc_o3_lto": -1.87,
+        "stock_a76": -0.55
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": -0.55,
+      "ts": 1798380914,
+      "ver": "0.1.29-2",
+      "winner": "stock_a76"
     }
   ],
   "libtheora": [
