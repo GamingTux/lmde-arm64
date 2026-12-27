@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 13:28:07 UTC
+- **Updated:** 2026-12-27 13:28:45 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:52 · W4:7 · W5:11 · W6:65 · W7:68 · W8:85 · W9:57 · W10:60 · W11:69 · W12:66 · W13:91 · W14:85 · W15:62 · W16:7 · W17:6 · W18:10 · W19:8 · W20:7`
-- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:man-db · W4:isl · W5:appstream · W6:webrtc-audio-processing · W7:libnl3 · W9:gssdp · W10:gdisk · W11:glibmm2.68 · W12:cairo · W13:sed · W14:gawk · W15:kbd · W16:zvbi · W17:gegl · W18:babeltrace · W19:gzip · W20:mpv`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:52 · W4:7 · W5:11 · W6:65 · W7:68 · W8:85 · W9:57 · W10:60 · W11:69 · W12:66 · W13:91 · W14:86 · W15:62 · W16:7 · W17:6 · W18:10 · W19:8 · W20:7`
+- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:man-db · W4:isl · W5:appstream · W6:webrtc-audio-processing · W7:libnl3 · W8:hunspell · W9:gssdp · W10:gdisk · W11:glibmm2.68 · W12:cairo · W13:sed · W15:kbd · W16:zvbi · W17:gegl · W18:babeltrace · W19:gzip · W20:mpv`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 95
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 46
 - **Keep Mandatory Mint/LMDE ARM64:** 0
@@ -24,8 +24,8 @@
 | `libical3` | `clang_o3_fulllto_cspgo_smf` | **+38.9%** | +38.9% (2×) | n/a | 2.9647 | 1.7895 | 591.0 | testsuite (cspgo_unsplit) |
 | `jq` | `clang_o2_thinlto_pgo_smf` | **+31.6%** | +32.1% (2×) | **-5.6%** | 0.2799 | 0.1915 | 240.4 | custom-bench (custom_split) |
 | `icu` | `clang_o2_thinlto_cspgo_smf` | **+30.3%** | +30.3% (4×) | **-13.0%** | 0.7125 | 0.498 | 3040.9 | custom-bench (cspgo_split) |
+| `gawk` | `clang_o3_thinlto_pgo_smf` | **+29.7%** | +29.6% (3×) | **-1.4%** | 0.3742 | 0.2627 | 540.6 | custom-bench (custom_split) |
 | `sphinxbase` | `gcc_o3_lto_pgo` | **+29.6%** | - | n/a | 3.0893 | 2.1733 | 426.5 | testsuite (check_unsplit) |
-| `gawk` | `clang_o3_thinlto_pgo_smf` | **+29.6%** | +29.6% (2×) | **-1.9%** | 0.3738 | 0.2631 | 540.6 | custom-bench (custom_split) |
 | `gst-plugins-base1.0` | `gcc_o3_lto` | **+27.7%** | - | n/a | 4.755 | 3.4399 | 3742.8 | custom-bench |
 | `bash` | `clang_o3_fulllto_pgo_smf` | **+24.8%** | +25.1% (4×) | **-1.4%** | 0.4772 | 0.3589 | 2462.2 | custom-bench (custom_split) |
 | `dash` | `clang_o3_thinlto` | **+23.3%** | +20.2% (2×) | **+2.2%** | 0.4136 | 0.3172 | 133.3 | custom-bench |
