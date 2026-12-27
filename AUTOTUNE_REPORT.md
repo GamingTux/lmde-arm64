@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 14:20:19 UTC
+- **Updated:** 2026-12-27 14:20:41 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:56 · W4:16 · W5:22 · W6:69 · W7:80 · W8:96 · W9:67 · W10:72 · W11:79 · W12:76 · W13:104 · W14:96 · W15:71 · W16:19 · W17:18 · W18:29 · W19:22 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:ethtool · W4:mesa-demos · W5:gst-libav1.0 · W6:spirv-tools · W7:libva-utils · W8:cairomm · W9:libproxy · W11:sord · W12:libgnomekbd · W13:desktop-file-utils · W14:libgudev · W15:sratom · W16:libimagequant · W17:libcairo-gobject-perl · W18:usbutils · W19:uchardet · W20:mozjs128`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:56 · W4:16 · W5:22 · W6:69 · W7:80 · W8:96 · W9:67 · W10:72 · W11:79 · W12:76 · W13:104 · W14:96 · W15:71 · W16:19 · W17:19 · W18:29 · W19:22 · W20:27`
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:ethtool · W4:mesa-demos · W5:gst-libav1.0 · W6:spirv-tools · W7:libva-utils · W8:cairomm · W9:libproxy · W10:libxml-parser-perl · W11:sord · W12:libgnomekbd · W13:desktop-file-utils · W14:libgudev · W15:sratom · W16:libimagequant · W18:usbutils · W19:uchardet · W20:mozjs128`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 110
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 190
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 191
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 46
+- **Drop → Debian Stock:** 45
 - **Legacy Stock (v4 unmeasured):** 1
 - **Failed:** 1
 
@@ -129,7 +129,7 @@
 | `brotli` | `clang_o2_fulllto_pgo_smf` | **+1.3%** | +2.6% (2×) | n/a | 0.2159 | 0.2131 | 688.6 | custom-bench (custom_split) |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (190 packages — 168 measured, 22 build-verified)
+## 🧱 `stock_a76` Base System (191 packages — 169 measured, 22 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -190,7 +190,6 @@
 | `libnetfilter-conntrack` | `gcc_o2_lto` | +1.5% | 0.2441 | 0.2396 | testsuite |
 | `gst-libav1.0` | `gcc_o2_lto` | +1.4% | 0.8057 | 0.7943 | testsuite |
 | `pcsc-lite` | `gcc_o3_lto_ipapta` | +1.3% | 0.3131 | 0.3053 | testsuite |
-| `libcairo-gobject-perl` | `gcc_o3_lto` | +1.2% | 0.1959 | 0.1936 | testsuite |
 | `pango1.0` | `gcc_o2_lto` | +1.1% | 0.4517 | 0.4524 | testsuite |
 | `libmspack` | `gcc_o2_lto` | +1.1% | 0.168 | 0.1665 | testsuite |
 | `gpm` | `gcc_o2_lto` | +1.1% | 0.9469 | 0.9248 | testsuite |

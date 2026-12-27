@@ -7681,6 +7681,28 @@
       "ts": 1798326517,
       "ver": "1.005-4",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -14.17,
+        "clang_o2_thinlto": -13.64,
+        "clang_o2_thinlto_pgo_smf": -14.74,
+        "clang_o3_thinlto": -14.8,
+        "gcc_o2_lto": 0.79,
+        "gcc_o2_lto_ipapta": 0.53,
+        "gcc_o2_lto_pgo": 0.11,
+        "gcc_o3_lto": 0.32,
+        "stock_a76": 0.47
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 0.47,
+      "ts": 1798381240,
+      "ver": "1.005-4",
+      "winner": "stock_a76"
     }
   ],
   "libcairo-perl": [
