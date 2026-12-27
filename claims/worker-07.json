@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798392022,
-  "claimed_utc": "2026-12-27 17:20:22 UTC",
-  "package": "mpclib3",
-  "worker": 7
+  "worker": 7,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
