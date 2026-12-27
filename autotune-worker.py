@@ -1697,14 +1697,14 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None, mod
             if split == "train":
                 cmd = (
                     f'for i in $(seq 1 20); do "{b}" -a -c -E "module=pgo|alpha_[0-9]+" "{corpus}" >/dev/null && '
-                    f'"{b}" -a -c -F "cortex-a76" "{corpus}" >/dev/null && '
-                    f'"{b}" -a -c -i "debian" "{corpus}" >/dev/null; done'
+                    f'"{b}" -a -c -F "worker=arm64" "{corpus}" >/dev/null && '
+                    f'"{b}" -a -c -i "different" "{corpus}" >/dev/null; done'
                 )
             else:
                 cmd = (
                     f'for i in $(seq 1 25); do "{b}" -a -c -E "cortex-a[0-9]+|Linux Mint" "{corpus}" >/dev/null && '
-                    f'"{b}" -a -c -F "raspberry" "{corpus}" >/dev/null && '
-                    f'"{b}" -a -c -i "cinnamon" "{corpus}" >/dev/null; done'
+                    f'"{b}" -a -c -F "Raspberry" "{corpus}" >/dev/null && '
+                    f'"{b}" -a -c -i "debian" "{corpus}" >/dev/null; done'
                 )
     elif pkg == "sed":
         b = find_bin(root_dir, "usr/bin/sed", "bin/sed")
