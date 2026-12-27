@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 20:52:09 UTC
+- **Updated:** 2026-12-27 20:57:45 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (19 workers):** `W1:14 · W2:79 · W3:61 · W4:45 · W5:50 · W6:88 · W7:107 · W8:113 · W9:84 · W10:107 · W11:117 · W12:101 · W13:122 · W14:128 · W15:95 · W16:45 · W17:44 · W18:63 · W19:48`
-- **Currently Building (5 active):** `W1:ffmpeg · W3:mkvtoolnix · W6:git · W10:gst-plugins-bad1.0 · W13:imagemagick`
+- **Dynamic Pool (19 workers):** `W1:14 · W2:79 · W3:61 · W4:45 · W5:50 · W6:88 · W7:107 · W8:113 · W9:84 · W10:108 · W11:117 · W12:101 · W13:122 · W14:128 · W15:95 · W16:45 · W17:44 · W18:63 · W19:48`
+- **Currently Building (4 active):** `W1:ffmpeg · W3:mkvtoolnix · W6:git · W13:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 72
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 273
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 274
 - **Keep Mandatory Mint/LMDE ARM64:** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 11
+- **Drop → Debian Stock:** 10
 - **Legacy Stock (v4 unmeasured):** 363
 - **Failed:** 2
 
@@ -91,7 +91,7 @@
 | `gzip` | `gcc_o3_lto_part1_ipapta` | **+2.4%** | +3.0% (5×) | **+1.2%** | 0.6563 | 0.6402 | 74.3 | custom-bench |
 | `libdeflate` | `clang_o3_thinlto_pgo_smf` | **+2.4%** | +2.4% (3×) | n/a | 0.3049 | 0.2974 | 78.5 | custom-bench (custom_split) |
 
-## 🧱 `stock_a76` Base System (273 packages — 32 measured, 241 build-verified)
+## 🧱 `stock_a76` Base System (274 packages — 33 measured, 241 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -114,6 +114,7 @@
 | `babeltrace` | **+0.35%** | 2.4797 | 2.4713 | 315.2 | testsuite |
 | `gegl` | **+0.24%** | 14.5074 | 14.4728 | 1893.7 | testsuite |
 | `cairo` | **+0.21%** | 0.217 | 0.2166 | 938.3 | custom-bench |
+| `gst-plugins-bad1.0` | **+0.16%** | 1.5035 | 1.4746 | 6505.3 | custom-bench |
 | `zbar` | **+0.04%** | 14.2261 | 14.2237 | 309.1 | testsuite |
 | `fontconfig` | **+0.01%** | 2.104 | 2.1045 | 180.8 | custom-bench |
 | `libfido2` | **+0.01%** | 10.0882 | 10.0872 | 190.2 | testsuite |
@@ -142,7 +143,6 @@
 | `zenoty` | `gcc_o2_lto_ipapta` | +0.1% | 0.3044 | 0.3041 | testsuite |
 | `flashrom` | `gcc_o2_lto` | -0.1% | 0.9429 | 0.9437 | testsuite |
 | `libpisp` | `gcc_o2_lto_ipapta` | -0.7% | 0.3094 | 0.3115 | testsuite |
-| `gst-plugins-bad1.0` | `stock_a76` | -1.6% | 1.9512 | 1.9839 | custom-bench |
 
 ## 🌿 Mandatory Mint / LMDE ARM64 Packages
 
