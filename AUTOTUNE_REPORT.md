@@ -1,18 +1,18 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 18:12:44 UTC
+- **Updated:** 2026-12-27 18:13:39 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:77 · W3:60 · W4:43 · W5:47 · W6:85 · W7:102 · W8:108 · W9:80 · W10:106 · W11:117 · W12:99 · W13:122 · W14:123 · W15:91 · W16:42 · W17:43 · W18:60 · W19:46 · W20:34`
-- **Currently Building (18 active):** `W1:icu · W2:sqlite3 · W3:gtk+3.0 · W4:pango1.0 · W5:harfbuzz · W6:gst-plugins-good1.0 · W7:gawk · W8:gst-plugins-base1.0 · W10:fftw3 · W11:gtk4 · W12:spirv-tools · W13:libvpx · W14:grep · W15:7zip · W16:apt · W17:svt-av1 · W18:libzstd · W19:bash`
+- **Dynamic Pool (19 workers):** `W1:13 · W2:77 · W3:60 · W4:43 · W5:47 · W6:85 · W7:102 · W8:108 · W9:80 · W10:106 · W11:117 · W12:99 · W13:122 · W14:124 · W15:91 · W16:42 · W17:43 · W18:60 · W19:46`
+- **Currently Building (17 active):** `W1:icu · W2:sqlite3 · W3:gtk+3.0 · W4:pango1.0 · W5:harfbuzz · W6:gst-plugins-good1.0 · W7:gawk · W8:gst-plugins-base1.0 · W10:fftw3 · W11:gtk4 · W12:spirv-tools · W13:libvpx · W15:7zip · W16:apt · W17:svt-av1 · W18:libzstd · W19:bash`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 68
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 274
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 275
 - **Keep Mandatory Mint/LMDE ARM64:** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
 - **Drop → Debian Stock:** 13
 - **Legacy Stock (v4 unmeasured):** 363
-- **Failed:** 3
+- **Failed:** 2
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
 
@@ -87,11 +87,12 @@
 | `gzip` | `gcc_o3_lto_part1_ipapta` | **+2.4%** | +3.0% (5×) | **+1.2%** | 0.6563 | 0.6402 | 74.3 | custom-bench |
 | `libdeflate` | `clang_o3_thinlto_pgo_smf` | **+2.4%** | +2.4% (3×) | n/a | 0.3049 | 0.2974 | 78.5 | custom-bench (custom_split) |
 
-## 🧱 `stock_a76` Base System (274 packages — 33 measured, 241 build-verified)
+## 🧱 `stock_a76` Base System (275 packages — 34 measured, 241 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | `gst-plugins-good1.0` | **+3.02%** | 0.9502 | 0.9206 | 3754.3 | custom-bench |
+| `grep` | **+2.32%** | 0.1843 | 0.1807 | 135.6 | custom-bench |
 | `device-tree-compiler` | **+2.16%** | 2.8505 | 2.7924 | 195.2 | testsuite |
 | `lz4` | **+1.94%** | 0.5278 | 0.5196 | 170.3 | custom-bench |
 | `fftw3` | **+1.75%** | 0.2628 | 0.2585 | 3301.2 | custom-bench |
@@ -195,6 +196,5 @@
 
 ## ❌ Failed Packages
 
-- `grep`: 0_current: bench-failed(rc=1): 
 - `libcaca`: 0_stock: no-custom-bench
 - `vulkan-tools`: 0_stock: no-custom-bench
