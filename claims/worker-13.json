@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798393191,
-  "claimed_utc": "2026-12-27 17:39:51 UTC",
-  "package": "glib-networking",
-  "worker": 13
+  "worker": 13,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
