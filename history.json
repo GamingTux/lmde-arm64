@@ -7579,6 +7579,26 @@
       "ts": 1798322090,
       "ver": "0.20.8-1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": 1.25,
+        "clang_o3_fulllto": 2.54,
+        "clang_o3_thinlto": 1.9,
+        "gcc_o2_lto": 2.11,
+        "gcc_o3_lto": 2.66,
+        "gcc_o3_lto_ipapta": 2.75,
+        "stock_a76": -0.24
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 5,
+      "speedup_vs_stock_pct": 2.11,
+      "ts": 1798379429,
+      "ver": "0.20.8-1",
+      "winner": "gcc_o2_lto"
     }
   ],
   "libglib-object-introspection-perl": [
