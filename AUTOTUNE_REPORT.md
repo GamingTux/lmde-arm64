@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:40:50 UTC
+- **Updated:** 2026-12-27 17:40:57 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:35 · W5:40 · W6:82 · W7:91 · W8:106 · W9:79 · W10:92 · W11:104 · W12:98 · W13:115 · W14:114 · W15:86 · W16:38 · W17:42 · W18:53 · W19:45 · W20:34`
-- **Currently Building (18 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libxshmfence · W5:ossp-uuid · W6:rtkit · W7:fstrm · W8:libnice · W9:vte2.91 · W11:wtmpdb · W12:gupnp · W13:glib-networking · W14:gssdp · W15:lsof · W16:libdrm · W17:lcms2 · W18:libglib-object-introspection-perl · W19:libsamplerate`
+- **Currently Building (18 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libxshmfence · W5:ossp-uuid · W6:rtkit · W7:fstrm · W8:libnice · W9:vte2.91 · W10:libmnl · W12:gupnp · W13:glib-networking · W14:gssdp · W15:lsof · W16:libdrm · W17:lcms2 · W18:libglib-object-introspection-perl · W19:libsamplerate`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 74
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 266
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -93,7 +93,7 @@
 | `libdeflate` | `clang_o3_fulllto_pgo_smf` | **+2.0%** | +1.2% (2×) | n/a | 0.2634 | 0.2619 | 79.6 | custom-bench (custom_split) |
 | `slurp` | `gcc_o2_lto` | **+1.6%** | +1.4% (2×) | n/a | 0.2122 | 0.2114 | 10.4 | testsuite |
 
-## 🧱 `stock_a76` Base System (266 packages — 84 measured, 182 build-verified)
+## 🧱 `stock_a76` Base System (266 packages — 83 measured, 183 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -105,7 +105,6 @@
 | `device-tree-compiler` | **+2.16%** | 2.8505 | 2.7924 | 195.2 | testsuite |
 | `gupnp` | **+2.08%** | 47.7874 | 46.7929 | 106.8 | testsuite |
 | `fftw3` | **+1.75%** | 0.2628 | 0.2585 | 3301.2 | custom-bench |
-| `wtmpdb` | **+1.70%** | 0.3643 | 0.3581 | 19.6 | testsuite |
 | `libglib-object-introspection-perl` | **+1.66%** | 1.1268 | 1.1081 | 46.5 | testsuite |
 | `libavtp` | **+1.63%** | 0.3198 | 0.3146 | 4.5 | testsuite |
 | `usbutils` | **+1.61%** | 0.3106 | 0.3056 | 60.5 | testsuite |
@@ -137,6 +136,7 @@
 | `x265` | **+0.46%** | 0.523 | 0.5191 | 7274.4 | custom-bench |
 | `brotli` | **+0.44%** | 0.1968 | 0.1979 | 577.0 | custom-bench |
 | `babeltrace` | **+0.35%** | 2.4797 | 2.4713 | 315.2 | testsuite |
+| `serd` | **+0.26%** | 0.6443 | 0.6426 | 67.0 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
