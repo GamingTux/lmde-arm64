@@ -363,7 +363,14 @@ EXTRA_WORKLOAD_HTML = r"""<!doctype html>
     navigator.sendBeacon('/__pgo_error?stage=extra', JSON.stringify({ error: String(e), stats }));
   } finally {
     stats.elapsed_ms = Math.round(performance.now() - tStart);
-    navigator.sendBeacon('/__pgo_done?stage=extra', JSON.stringify(stats));
+    try {
+      await fetch('/__pgo_done?stage=extra', { method: 'POST', body: JSON.stringify(stats) });
+    } catch (_) {
+      try { navigator.sendBeacon('/__pgo_done?stage=extra', JSON.stringify(stats)); } catch (_) {}
+    }
+    // Trigger 100% clean XPCOM shutdown ONLY AFTER server confirmed HTTP 204!
+    setTimeout(() => { try { window.close(); } catch (_) {} }, 300);
+    setInterval(() => { try { window.close(); } catch (_) {} }, 1000);
   }
 })();
 </script></body></html>
@@ -371,7 +378,15 @@ EXTRA_WORKLOAD_HTML = r"""<!doctype html>
 
 INIT_HTML = """<!doctype html><html><body>Init OK<script>
 window.addEventListener('load', () => {
-  setTimeout(() => navigator.sendBeacon('/__pgo_done?stage=init', 'ok'), 1500);
+  setTimeout(async () => {
+    try {
+      await fetch('/__pgo_done?stage=init', { method: 'POST', body: 'ok' });
+    } catch (_) {
+      try { navigator.sendBeacon('/__pgo_done?stage=init', 'ok'); } catch (_) {}
+    }
+    setTimeout(() => { try { window.close(); } catch (_) {} }, 300);
+    setInterval(() => { try { window.close(); } catch (_) {} }, 1000);
+  }, 1500);
 });
 </script></body></html>"""
 
@@ -384,6 +399,8 @@ user_pref("browser.startup.page", 1);
 user_pref("browser.startup.couldRestoreSession.count", -1);
 user_pref("toolkit.startup.max_resumed_crashes", -1);
 user_pref("browser.tabs.warnOnClose", false);
+user_pref("browser.tabs.closeWindowWithLastTab", true);
+user_pref("dom.allow_scripts_to_close_windows", true);
 user_pref("browser.warnOnQuit", false);
 user_pref("browser.warnOnQuitShortcut", false);
 user_pref("browser.sessionstore.resume_from_crash", false);
@@ -472,8 +489,8 @@ def start_sp3_server(sp3_dir: Path, src_dir: Path | None, events: dict, fatal_er
     if err_anchor in patched:
         err_hook = (
             err_anchor
-            + "\n        try { navigator.sendBeacon('/__pgo_error?stage=sp3', "
-            + "JSON.stringify({error: String(error)})); } catch (e) {}\n"
+            + "\n        fetch('/__pgo_error?stage=sp3', { method: 'POST', body: JSON.stringify({error: String(error)}) })"
+            + ".catch(() => {}).finally(() => setTimeout(() => { try { window.close(); } catch (e) {} }, 300));\n"
         )
         patched = patched.replace(err_anchor, err_hook, 1)
     patched_main = patched.encode("utf-8")
@@ -619,29 +636,32 @@ def run_firefox_stage(firefox_bin: Path, profile_dir: Path, url: str, env: dict,
             t0 = time.monotonic()
             finished = False
             while time.monotonic() - t0 < timeout_s:
-                if proc.poll() is not None:
-                    logf.flush()
-                    raise RuntimeError(f"Firefox exited prematurely during {stage_name} with rc={proc.returncode}")
                 if done_event.wait(timeout=1.0):
                     finished = True
                     break
+                if proc.poll() is not None:
+                    # Page may have sent fetch + called window.close() right between checks!
+                    if done_event.wait(timeout=0.5):
+                        finished = True
+                        break
+                    logf.flush()
+                    raise RuntimeError(f"Firefox exited prematurely during {stage_name} with rc={proc.returncode}")
 
             if not finished:
                 logf.flush()
                 raise RuntimeError(f"Timed out waiting for {stage_name} completion beacon after {timeout_s}s!")
 
-            # CRITICAL: SIGTERM ONLY parent firefox PID (never killpg!) so nsAppShell::TermSignalHandler
-            # triggers clean XPCOM shutdown & child processes flush .profraw via atexit!
-            time.sleep(1.0)
+            # Wait for clean self-shutdown via window.close() (dom.allow_scripts_to_close_windows=true).
+            # Never send SIGTERM immediately: on Linux GTK Firefox, SIGTERM exits with rc=-15 & channel errors
+            # before child processes flush .profraw!
             if proc.poll() is None:
-                print(f"[PGO] Sending SIGTERM to parent firefox PID {proc.pid}...", flush=True)
-                os.kill(proc.pid, signal.SIGTERM)
+                print(f"[PGO] Waiting for clean window.close() XPCOM shutdown (PID {proc.pid})...", flush=True)
                 try:
                     rc = proc.wait(timeout=90)
                 except subprocess.TimeoutExpired:
                     os.kill(proc.pid, signal.SIGKILL)
                     proc.wait(timeout=10)
-                    raise RuntimeError(f"Firefox hung on shutdown during {stage_name} (required SIGKILL; profraw lost!)")
+                    raise RuntimeError(f"Firefox hung on window.close() shutdown during {stage_name} (required SIGKILL; profraw lost!)")
             else:
                 rc = proc.returncode
 
