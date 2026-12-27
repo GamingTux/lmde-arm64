@@ -18915,6 +18915,28 @@
       "ts": 1798321037,
       "ver": "0.20.2-1+rpt5",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -19.11,
+        "clang_o2_thinlto": -14.83,
+        "clang_o2_thinlto_pgo_smf": -18.1,
+        "clang_o3_thinlto": -15.31,
+        "gcc_o2_lto": -0.29,
+        "gcc_o3_lto": 0.19,
+        "gcc_o3_lto_ipapta": -1.78,
+        "gcc_o3_lto_pgo": -6.19,
+        "stock_a76": -0.77
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": -0.77,
+      "ts": 1798380272,
+      "ver": "0.20.2-1+rpt5",
+      "winner": "stock_a76"
     }
   ],
   "wpa": [
