@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 11:07:00 UTC
+- **Updated:** 2026-12-27 11:07:52 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:11 · W2:72 · W3:49 · W4:3 · W5:6 · W6:59 · W7:62 · W8:79 · W9:51 · W10:53 · W11:63 · W12:62 · W13:86 · W14:77 · W15:56`
-- **Currently Building (16 active):** `W1:ffmpeg · W2:git · W3:spirv-tools · W4:glib2.0 · W5:lxml · W6:fftw3 · W7:mpfr4 · W8:zeromq3 · W9:libx11 · W10:opus · W11:coreutils · W12:mate-panel · W14:libvpx · W15:lua5.4 · W16:mozjs128 · W21:mkvtoolnix`
+- **Dynamic Pool (15 workers):** `W1:11 · W2:72 · W3:49 · W4:3 · W5:6 · W6:59 · W7:62 · W8:79 · W9:51 · W10:53 · W11:63 · W12:62 · W13:86 · W14:78 · W15:56`
+- **Currently Building (16 active):** `W1:ffmpeg · W2:git · W3:spirv-tools · W4:glib2.0 · W5:lxml · W6:fftw3 · W7:mpfr4 · W8:zeromq3 · W9:libx11 · W10:opus · W11:coreutils · W12:mate-panel · W13:libxcb · W15:lua5.4 · W16:mozjs128 · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 88
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -56,8 +56,8 @@
 | `yelp` | `gcc_o2_lto_ipapta_pgo` | **+8.9%** | - | n/a | 0.1654 | 0.1506 | 171.7 | testsuite (check_unsplit) |
 | `kbd` | `gcc_o3_lto_ipapta` | **+8.6%** | +7.4% (2×) | **+8.8%** | 0.566 | 0.5175 | 160.9 | testsuite |
 | `libidn2` | `gcc_o3_lto` | **+8.5%** | +8.7% (3×) | **+0.3%** | 1.9786 | 1.807 | 19.9 | testsuite |
-| `libvpx` | `clang_o3_fulllto` | **+8.5%** | +8.5% (2×) | n/a | 1.1514 | 1.0538 | 2409.0 | custom-bench |
 | `lame` | `clang_o3_dsp_pgo_smf` | **+8.2%** | +8.6% (2×) | **-1.1%** | 0.0778 | 0.0714 | 259.4 | custom-bench (custom_split) |
+| `libvpx` | `clang_o2_fulllto_cspgo_smf` | **+8.0%** | +8.5% (3×) | **+0.7%** | 0.9508 | 0.8748 | 2372.7 | custom-bench (cspgo_split) |
 | `pcre2` | `clang_o2_fulllto_pgo_smf` | **+8.0%** | +6.7% (2×) | **+8.4%** | 9.3812 | 8.6331 | 1847.8 | testsuite (check_unsplit) |
 | `opus` | `clang_o3_fulllto_dsp` | **+7.9%** | +6.0% (2×) | **+5.2%** | 28.6509 | 26.3923 | 499.0 | testsuite |
 | `spirv-tools` | `gcc_o3_lto` | **+7.5%** | +9.6% (2×) | n/a | 0.1708 | 0.158 | 6187.5 | custom-bench |

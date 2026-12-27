@@ -8893,6 +8893,28 @@
       "ts": 1798313054,
       "ver": "1.15.0-2.1+deb13u1",
       "winner": "clang_o3_fulllto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": 7.18,
+        "clang_o2_fulllto_cspgo_smf": 7.99,
+        "clang_o2_fulllto_pgo_smf": 7.89,
+        "clang_o2_thinlto": 6.94,
+        "clang_o3_thinlto": 6.73,
+        "gcc_o2_lto": 0.77,
+        "gcc_o2_lto_ipapta": 1.0,
+        "gcc_o2_lto_ipapta_pgo": -2.71,
+        "gcc_o3_lto": 0.77
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "cspgo_split",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 7.99,
+      "ts": 1798369671,
+      "ver": "1.15.0-2.1+deb13u1",
+      "winner": "clang_o2_fulllto_cspgo_smf"
     }
   ],
   "libwacom": [
@@ -10061,7 +10083,7 @@
       "speedup_vs_stock_pct": 2.45,
       "ts": 1798368674,
       "ver": "2.13.1-1",
-      "winner": "clang_o3_thinlto"
+      "winner": "gcc_o2"
     }
   ],
   "mate-desktop": [
