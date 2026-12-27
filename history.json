@@ -9156,6 +9156,19 @@
       "ts": 1798379922,
       "ver": "10.2+2.0.2-1",
       "winner": "gcc_o3_lto_ipapta_pgo"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798391763,
+      "ver": "10.2+2.0.2-1",
+      "winner": "stock_a76"
     }
   ],
   "libchamplain": [
