@@ -6879,6 +6879,27 @@
       "ts": 1798370713,
       "ver": "2.5.31-4",
       "winner": "gcc_o2_lto_ipapta"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2": -2.13,
+        "clang_o2_pgo_smf": -3.85,
+        "clang_o3": -2.66,
+        "gcc_o2_lto": 1.63,
+        "gcc_o3_lto": 3.6,
+        "gcc_o3_lto_ipapta": 4.87,
+        "gcc_o3_lto_ipapta_pgo": 2.9,
+        "stock_a76": 2.78
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 5,
+      "speedup_vs_stock_pct": 4.87,
+      "ts": 1798375957,
+      "ver": "2.5.31-4",
+      "winner": "gcc_o3_lto_ipapta"
     }
   ],
   "libgpiod": [
