@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:35:48 UTC
+- **Updated:** 2026-12-27 17:35:52 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:26 · W5:38 · W6:78 · W7:91 · W8:106 · W9:79 · W10:87 · W11:100 · W12:96 · W13:112 · W14:113 · W15:86 · W16:37 · W17:42 · W18:52 · W19:44 · W20:34`
-- **Currently Building (15 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libvorbis · W6:libcap-ng · W8:libnice · W9:vte2.91 · W10:cinnamon-menus · W12:mesa-demos · W14:msgraph · W15:lsof · W16:totem-pl-parser · W17:lcms2 · W18:rubberband · W19:cinnamon-control-center`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:26 · W5:38 · W6:79 · W7:91 · W8:106 · W9:79 · W10:87 · W11:100 · W12:96 · W13:112 · W14:113 · W15:86 · W16:37 · W17:42 · W18:52 · W19:44 · W20:34`
+- **Currently Building (15 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libvorbis · W8:libnice · W9:vte2.91 · W10:cinnamon-menus · W11:libgudev · W12:mesa-demos · W14:msgraph · W15:lsof · W16:totem-pl-parser · W17:lcms2 · W18:rubberband · W19:cinnamon-control-center`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 78
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 259
 - **Keep Mandatory Mint/LMDE ARM64:** 41

@@ -9487,6 +9487,23 @@
       "ts": 1798379604,
       "ver": "0.8.5-4",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {
+        "clang_o2_thinlto": 0.28,
+        "gcc_o2_lto_part1_vcheap": 0.29,
+        "stock_a76": -0.01
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": -0.01,
+      "ts": 1798392947,
+      "ver": "0.8.5-4",
+      "winner": "stock_a76"
     }
   ],
   "libcap2": [
