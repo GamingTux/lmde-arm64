@@ -25879,6 +25879,19 @@
       "ts": 1798380297,
       "ver": "1.24.0-2~bpo13+1~rpt1",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798393571,
+      "ver": "1.24.0-2~bpo13+1~rpt1",
+      "winner": "stock_a76"
     }
   ],
   "wayland-utils": [
