@@ -11970,6 +11970,19 @@
       "ts": 1798379329,
       "ver": "1.1.22-1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798391514,
+      "ver": "1.1.22-1",
+      "winner": "stock_a76"
     }
   ],
   "libmusicbrainz5": [
