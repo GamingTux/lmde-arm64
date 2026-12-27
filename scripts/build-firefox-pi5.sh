@@ -37,12 +37,16 @@ MOZ_PARALLEL_BUILD="${MOZ_PARALLEL_BUILD:-$(nproc)}"
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-$(nproc)}"
 CARGO_PROFILE_RELEASE_DEBUG="${CARGO_PROFILE_RELEASE_DEBUG:-0}"
 RUSTC_OPT_LEVEL="${RUSTC_OPT_LEVEL:-3}"
-THINLTO_JOBS="${THINLTO_JOBS:-2}"
+THINLTO_JOBS="${THINLTO_JOBS:-4}"
+SP3_ITERATIONS="${SP3_ITERATIONS:-10}"
+LTO_MODE="${LTO_MODE:-thin}"
 PKG_VER_SUFFIX="${PKG_VER_SUFFIX:-+c0pi5}"
 PINNED_SRC_VER="${PINNED_SRC_VER:-}"
 
 export MOZ_PARALLEL_BUILD CARGO_BUILD_JOBS CARGO_PROFILE_RELEASE_DEBUG RUSTC_OPT_LEVEL
 export DPKG_DEB_THREADS_MAX="${MOZ_PARALLEL_BUILD}"
+# Maximize .deb compression (-Zxz -z9 -Sextreme --uniform-compression) to save GitHub storage
+export DEB_BUILD_OPTIONS="nocheck noddebs parallel=${MOZ_PARALLEL_BUILD}"
 # Prevent Cargo from ignoring Firefox's internal RUSTFLAGS (Cross-LTO / bitcode)
 unset CARGO_ENCODED_RUSTFLAGS CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS RUSTFLAGS
 
@@ -237,7 +241,46 @@ if [[ "$MODE" == "build-deb" ]]; then
   log "Decompressed PGO inputs: $(ls -lh "${PGO_READY_DIR}/merged.profdata" "${PGO_READY_DIR}/en-US.log" | tr '\n' ' ')"
 fi
 
-log "=== 4. Applying surgical Cortex-A76 + PGO/LTO patches to debian/rules & browser.mozconfig.in ==="
+# Probe Clang-22 + LLD-22 support for PGO Hot/Cold Machine Function Splitting (SMF),
+# Ext-TSP basic-block placement, keep-text-section-prefix & safe ICF in LTO mode!
+SMF_OK=0
+EXTTSP_OK=0
+ICF_OK=0
+if [[ "$MODE" == "build-deb" ]]; then
+  PROBE_DIR="$(mktemp -d /tmp/ff-flag-probe-XXXXXX)"
+  cat << 'EOF' > "${PROBE_DIR}/p.c"
+#include <stdio.h>
+int hot(int n) { int s = 0; for (int i = 0; i < n; i++) s += i; return s; }
+int main(void) { printf("%d\n", hot(100)); return 0; }
+EOF
+  if "clang-${LLVM_MAJOR}" -O3 -mcpu=cortex-a76+crypto -flto=thin -fuse-ld="lld-${LLVM_MAJOR}" \
+       -fsplit-machine-functions -Wl,-mllvm,-split-machine-functions -Wl,-z,keep-text-section-prefix \
+       "${PROBE_DIR}/p.c" -o "${PROBE_DIR}/p_smf" >/dev/null 2>&1 && [[ -x "${PROBE_DIR}/p_smf" ]]; then
+    SMF_OK=1
+  fi
+  if "clang-${LLVM_MAJOR}" -O3 -mcpu=cortex-a76+crypto -flto=thin -fuse-ld="lld-${LLVM_MAJOR}" \
+       -mllvm -enable-ext-tsp-block-placement=1 -Wl,-mllvm,-enable-ext-tsp-block-placement=1 \
+       "${PROBE_DIR}/p.c" -o "${PROBE_DIR}/p_tsp" >/dev/null 2>&1 && [[ -x "${PROBE_DIR}/p_tsp" ]]; then
+    EXTTSP_OK=1
+  fi
+  if "clang-${LLVM_MAJOR}" -O3 -mcpu=cortex-a76+crypto -flto=thin -fuse-ld="lld-${LLVM_MAJOR}" \
+       -Wl,--icf=safe "${PROBE_DIR}/p.c" -o "${PROBE_DIR}/p_icf" >/dev/null 2>&1 && [[ -x "${PROBE_DIR}/p_icf" ]]; then
+    ICF_OK=1
+  fi
+  rm -rf "$PROBE_DIR"
+  log "Clang-${LLVM_MAJOR}+LLD-${LLVM_MAJOR} v2 layout probes: SMF=${SMF_OK} EXTTSP=${EXTTSP_OK} ICF_SAFE=${ICF_OK} LTO_MODE=${LTO_MODE} THINLTO_JOBS=${THINLTO_JOBS}"
+fi
+
+# Adjust LTO_OPT if full LTO was requested (keep ,cross suffix if Rust/Clang LLVM matched)
+if [[ "$LTO_MODE" == "full" ]]; then
+  if [[ "$LTO_OPT" == *"cross"* ]]; then
+    LTO_OPT="full,cross"
+  else
+    LTO_OPT="full"
+  fi
+fi
+
+log "=== 4. Applying surgical Cortex-A76 + PGO/LTO v2 patches to debian/rules & browser.mozconfig.in ==="
 python3 - \
   "$MODE" \
   "$LLVM_MAJOR" \
@@ -247,11 +290,20 @@ python3 - \
   "$THINLTO_JOBS" \
   "$WASM_SANDBOX_OK" \
   "${PGO_READY_DIR}/merged.profdata" \
-  "${PGO_READY_DIR}/en-US.log" << 'PYPATCH'
+  "${PGO_READY_DIR}/en-US.log" \
+  "$SMF_OK" \
+  "$EXTTSP_OK" \
+  "$ICF_OK" << 'PYPATCH'
 import pathlib, re, sys
 
-mode, llvm_maj, libclang_dir, pgo_suf, lto_opt, thin_jobs, wasm_ok, prof_path, jarlog_path = sys.argv[1:10]
+(
+    mode, llvm_maj, libclang_dir, pgo_suf, lto_opt, thin_jobs, wasm_ok,
+    prof_path, jarlog_path, smf_ok, exttsp_ok, icf_ok
+) = sys.argv[1:13]
 wasm_ok = (wasm_ok == "1")
+smf_ok = (smf_ok == "1")
+exttsp_ok = (exttsp_ok == "1")
+icf_ok = (icf_ok == "1")
 
 # --- Patch debian/rules ---
 rules_p = pathlib.Path("debian/rules")
@@ -269,14 +321,31 @@ new_dbg = "CONFIGURE_FLAGS += --disable-debug-symbols"
 assert old_dbg in rules, "Anchor 2 (--disable-debug-symbols) not found in debian/rules"
 rules = rules.replace(old_dbg, new_dbg, 1)
 
-# 3. Inject Cortex-A76 + RELR + 16KB + -fno-semantic-interposition + -Bsymbolic-non-weak-functions AFTER line 154!
+# 3. Inject Cortex-A76 + RELR + 16KB + -fno-semantic-interposition + -Bsymbolic-non-weak-functions
+#    + v2 PGO Hot/Cold Machine Function Splitting (SMF) + Ext-TSP + keep-text-section-prefix + --icf=safe!
 old_stats = "LDFLAGS += -Wl,--stats"
-lto_ld_line = f"LDFLAGS += -Wl,--lto-O3 -Wl,-plugin-opt=mcpu=cortex-a76 -Wl,--thinlto-jobs={thin_jobs}\n" if mode == "build-deb" else ""
+lto_ld_parts = []
+extra_c_parts = []
+if mode == "build-deb":
+    lto_ld_parts.extend(["-Wl,--lto-O3", "-Wl,-plugin-opt=mcpu=cortex-a76"])
+    if not lto_opt.startswith("full"):
+        lto_ld_parts.append(f"-Wl,--thinlto-jobs={thin_jobs}")
+    if icf_ok:
+        lto_ld_parts.append("-Wl,--icf=safe")
+    if smf_ok:
+        extra_c_parts.append("-fsplit-machine-functions")
+        lto_ld_parts.extend(["-Wl,-mllvm,-split-machine-functions", "-Wl,-z,keep-text-section-prefix"])
+    if exttsp_ok:
+        extra_c_parts.append("-mllvm -enable-ext-tsp-block-placement=1")
+        lto_ld_parts.append("-Wl,-mllvm,-enable-ext-tsp-block-placement=1")
+
+lto_ld_line = f"LDFLAGS += {' '.join(lto_ld_parts)}\n" if lto_ld_parts else ""
+extra_c_str = (" " + " ".join(extra_c_parts)) if extra_c_parts else ""
 pi5_block = f"""LDFLAGS += -Wl,--stats
 LDFLAGS += -Wl,-z,relro -Wl,-z,now -Wl,-z,pack-relative-relocs -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384
 ifneq (,$(findstring clang,$(CC)))
 LDFLAGS += -Wl,-Bsymbolic-non-weak-functions
-{lto_ld_line}PI5_C_FLAGS := -O3 -mcpu=cortex-a76+crypto -mtune=cortex-a76 -mbranch-protection=none -mno-outline-atomics -fno-semantic-interposition
+{lto_ld_line}PI5_C_FLAGS := -O3 -mcpu=cortex-a76+crypto -mtune=cortex-a76 -mbranch-protection=none -mno-outline-atomics -fno-semantic-interposition{extra_c_str}
 else
 PI5_C_FLAGS := -O3 -mcpu=cortex-a76+crypto -mtune=cortex-a76 -mbranch-protection=none -mno-outline-atomics -fno-semantic-interposition --param l1-cache-size=64 --param l1-cache-line-size=64 --param l2-cache-size=512
 endif
@@ -381,8 +450,8 @@ if [[ "$MODE" == "pgo-train" ]]; then
     --src-dir "$SRC_DIR" \
     --llvm-profdata "$PROFDATA_BIN" \
     --output-dir "$PGO_TRAIN_OUT" \
-    --sp3-iterations 3 \
-    --timeout 720
+    --sp3-iterations "${SP3_ITERATIONS}" \
+    --timeout 1200
 
   log "=== 8. Compressing merged.profdata & en-US.log into /work/out ==="
   zstd -T0 -15 -f "${PGO_TRAIN_OUT}/merged.profdata" -o "${OUT_DIR}/merged.profdata.zst"
@@ -405,7 +474,11 @@ else
   touch debian/control
 
   log "=== 6. Building final optimized arch-only Firefox .deb (dpkg-buildpackage -B -d -uc -us) ==="
-  # Debian dpkg-deb defaults to parallel xz -z6 with DPKG_DEB_THREADS_MAX=4 (~2 min, ~107 MiB)
+  # Maximize .deb compression (-Zxz -z9 -Sextreme --uniform-compression) to minimize release/repo size
+  # MUST use override_dh_builddeb-arch + dh_builddeb -a because dpkg-buildpackage -B builds arch-only!
+  if ! grep -q "override_dh_builddeb" debian/rules; then
+    printf '\noverride_dh_builddeb-arch:\n\tdh_builddeb -a -- -Zxz -z9 -Sextreme --uniform-compression --threads-max=%s\n' "${MOZ_PARALLEL_BUILD}" >> debian/rules
+  fi
   dpkg-buildpackage -B -d -uc -us
 
   DEB_OUT="$(find "$SRC_PARENT" -maxdepth 1 -name "firefox_*${PKG_VER_SUFFIX}_arm64.deb" | head -n 1)"

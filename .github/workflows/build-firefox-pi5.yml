@@ -16,6 +16,18 @@ on:
         description: 'Optional: existing workflow run ID to reuse firefox-pgo-profile (skips Job 1)'
         required: false
         default: ''
+      sp3_iterations:
+        description: 'Speedometer 3.1 PGO training iterations in Job 1 (default: 10 for full official SP3.1 depth)'
+        required: false
+        default: '10'
+      lto_mode:
+        description: 'LTO mode for Job 2: thin (Cross-ThinLTO + SMF + EXTTSP + ICF) or full (experimental Full Cross-LTO)'
+        required: false
+        type: choice
+        options:
+          - thin
+          - full
+        default: 'thin'
 
 concurrency:
   group: build-firefox-pi5
@@ -124,7 +136,8 @@ jobs:
             -e MOZ_PARALLEL_BUILD=4 \
             -e CARGO_BUILD_JOBS=4 \
             -e CARGO_PROFILE_RELEASE_DEBUG=0 \
-            -e THINLTO_JOBS=2 \
+            -e THINLTO_JOBS=4 \
+            -e SP3_ITERATIONS="${{ inputs.sp3_iterations || '10' }}" \
             debian:trixie \
             bash /repo/scripts/build-firefox-pi5.sh pgo-train
 
@@ -256,7 +269,8 @@ jobs:
             -e MOZ_PARALLEL_BUILD=4 \
             -e CARGO_BUILD_JOBS=4 \
             -e CARGO_PROFILE_RELEASE_DEBUG=0 \
-            -e THINLTO_JOBS=2 \
+            -e THINLTO_JOBS=4 \
+            -e LTO_MODE="${{ inputs.lto_mode || 'thin' }}" \
             debian:trixie \
             bash /repo/scripts/build-firefox-pi5.sh build-deb
 
@@ -280,8 +294,23 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
+  publish-release:
+    # Dedicated fast job guarantees a fresh GITHUB_TOKEN even when build-deb runs >60 min!
+    needs: build-deb
+    if: ${{ !cancelled() && needs.build-deb.result == 'success' && inputs.publish_release == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download verified Firefox .deb Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: firefox-pi5-deb
+          path: /tmp/ff-release
+
       - name: Publish to dedicated GitHub Release (never touches gh-pages or latest image tag)
-        if: ${{ inputs.publish_release == true }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ inputs.release_tag }}
@@ -289,7 +318,7 @@ jobs:
           set -euo pipefail
           TAG="$(echo "${RELEASE_TAG:-firefox-pi5-latest}" | tr -d '[:space:]')"
           [[ -n "$TAG" ]] || TAG="firefox-pi5-latest"
-          DEB="$(ls -1 /mnt/ff-work/out/firefox_*+c0pi5_arm64.deb | head -n 1)"
+          DEB="$(ls -1 /tmp/ff-release/firefox_*+c0pi5_arm64.deb | head -n 1)"
           NEW_DEB_NAME="$(basename "$DEB")"
           VER="$(dpkg-deb -f "$DEB" Version)"
 
@@ -301,7 +330,7 @@ jobs:
                 --prerelease \
                 --latest=false \
                 --title "Firefox Cortex-A76 PGO+ThinLTO for Pi 5 (${VER})" \
-                --notes-file /mnt/ff-work/out/verification-report.txt; then
+                --notes-file /tmp/ff-release/verification-report.txt; then
                 CREATED=1
                 break
               fi
@@ -311,12 +340,12 @@ jobs:
           else
             gh release edit "$TAG" -R "${GITHUB_REPOSITORY}" \
               --title "Firefox Cortex-A76 PGO+ThinLTO for Pi 5 (${VER})" \
-              --notes-file /mnt/ff-work/out/verification-report.txt \
+              --notes-file /tmp/ff-release/verification-report.txt \
               --latest=false || true
           fi
 
           # Upload new assets FIRST so an upload error never leaves the release empty!
-          for asset in "$DEB" /mnt/ff-work/out/SHA256SUMS.txt /mnt/ff-work/out/verification-report.txt; do
+          for asset in "$DEB" /tmp/ff-release/SHA256SUMS.txt /tmp/ff-release/verification-report.txt; do
             UPLOADED=0
             for attempt in 1 2 3 4 5; do
               if gh release upload "$TAG" "$asset" -R "${GITHUB_REPOSITORY}" --clobber; then

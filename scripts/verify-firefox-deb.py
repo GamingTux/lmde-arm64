@@ -133,7 +133,21 @@ def main():
             if not has_relr:
                 errors.append("libxul.so missing DT_RELR (-Wl,-z,pack-relative-relocs)")
 
-            # 5. Fast chunked single-regex bytes disassembly scan on .text only
+            # 5. Fast chunked single-regex bytes disassembly scan across ALL .text* sections
+            #    (critical when -Wl,-z,keep-text-section-prefix splits .text.hot / .text / .text.unlikely!)
+            shdr = subprocess.check_output(["readelf", "-SW", libxul], text=True)
+            text_secs = []
+            sec_sizes = {}
+            for line in shdr.splitlines():
+                m_sec = re.search(r"\[\s*\d+\]\s+(\.text\S*)\s+PROGBITS\s+[0-9a-f]+\s+[0-9a-f]+\s+([0-9a-f]+)", line)
+                if m_sec:
+                    sname = m_sec.group(1)
+                    ssz = int(m_sec.group(2), 16)
+                    text_secs.append(sname)
+                    sec_sizes[sname] = ssz
+            if not text_secs:
+                text_secs = [".text"]
+
             isa_re = re.compile(
                 rb"(?P<pac>\t(?:paciasp|autiasp|pacibsp|autibsp|paciza|autiza|pacizb|autizb|"
                 rb"pacia|autia|pacib|autib|pacda|autda|pacdb|autdb|xpaclri|xpaci|xpacd|"
@@ -143,8 +157,12 @@ def main():
                 rb"|(?P<a76>\t(?:udot|sdot|aese|aesd|sha256h)\b)"
             )
             pac_hits = lse_hits = a76_hits = 0
+            objdump_cmd = ["objdump", "-d", "--no-show-raw-insn"]
+            for sname in text_secs:
+                objdump_cmd.extend(["-j", sname])
+            objdump_cmd.append(libxul)
             proc = subprocess.Popen(
-                ["objdump", "-d", "--no-show-raw-insn", "-j", ".text", libxul],
+                objdump_cmd,
                 stdout=subprocess.PIPE,
             )
             assert proc.stdout is not None
@@ -176,6 +194,9 @@ def main():
             rc = proc.wait()
             if rc != 0:
                 errors.append(f"objdump -d libxul.so failed with rc={rc}")
+            sec_summary = ", ".join(f"`{s}`={sec_sizes[s]/1048576:.1f} MiB" for s in text_secs if s in sec_sizes)
+            if sec_summary:
+                report.append(f"- **`libxul.so` Text Layout (Hot/Cold Split):** {sec_summary}")
             report.append(
                 f"- **`libxul.so` ISA Scan:** LSE atomics=`{lse_hits}`, A76 dotprod/crypto=`{a76_hits}`, "
                 f"PAC/BTI=`{pac_hits}` *(stock RPi OS had 27 LSE & ~511k PAC/BTI)*"
