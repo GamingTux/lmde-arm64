@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 20:49:40 UTC
+- **Updated:** 2026-12-27 20:51:54 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (19 workers):** `W1:14 · W2:78 · W3:61 · W4:45 · W5:50 · W6:88 · W7:107 · W8:113 · W9:83 · W10:107 · W11:117 · W12:101 · W13:122 · W14:128 · W15:95 · W16:45 · W17:44 · W18:63 · W19:47`
-- **Currently Building (9 active):** `W1:ffmpeg · W2:gtk+3.0 · W3:mkvtoolnix · W6:git · W9:coreutils · W10:gst-plugins-bad1.0 · W11:gtk4 · W13:imagemagick · W19:7zip`
+- **Dynamic Pool (19 workers):** `W1:14 · W2:78 · W3:61 · W4:45 · W5:50 · W6:88 · W7:107 · W8:113 · W9:83 · W10:107 · W11:117 · W12:101 · W13:122 · W14:128 · W15:95 · W16:45 · W17:44 · W18:63 · W19:48`
+- **Currently Building (7 active):** `W1:ffmpeg · W2:gtk+3.0 · W3:mkvtoolnix · W6:git · W9:coreutils · W10:gst-plugins-bad1.0 · W13:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 72
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 273
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -112,7 +112,6 @@
 | `libjpeg-turbo` | **+0.41%** | 0.1728 | 0.1709 | 682.8 | custom-bench |
 | `fftw3` | **+0.35%** | 0.2555 | 0.257 | 3301.2 | custom-bench |
 | `babeltrace` | **+0.35%** | 2.4797 | 2.4713 | 315.2 | testsuite |
-| `7zip` | **+0.25%** | 0.2857 | 0.285 | 6126.8 | custom-bench |
 | `gegl` | **+0.24%** | 14.5074 | 14.4728 | 1893.7 | testsuite |
 | `cairo` | **+0.21%** | 0.217 | 0.2166 | 938.3 | custom-bench |
 | `zbar` | **+0.04%** | 14.2261 | 14.2237 | 309.1 | testsuite |
@@ -123,6 +122,7 @@
 | `libsdl2` | **-0.03%** | 50.5414 | 50.5546 | 1078.2 | testsuite |
 | `gtk-layer-shell` | **-0.13%** | 5.8202 | 5.827 | 94.3 | testsuite |
 | `libarchive` | **-0.14%** | 0.6256 | 0.6253 | 585.2 | custom-bench |
+| `7zip` | **-0.28%** | 0.4589 | 0.4468 | 6126.8 | custom-bench |
 | `libnvme` | **-0.71%** | 0.9836 | 0.9932 | 235.7 | testsuite |
 | `brotli` | **-0.88%** | 0.1123 | 0.114 | 577.0 | custom-bench |
 | `rust-rav1e` | **-0.95%** | 3.5581 | 3.5723 | 4042.2 | custom-bench |
