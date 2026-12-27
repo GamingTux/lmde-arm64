@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798394163,
-  "claimed_utc": "2026-12-27 17:56:03 UTC",
-  "package": "gdk-pixbuf",
-  "worker": 16
+  "worker": 16,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
