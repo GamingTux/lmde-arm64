@@ -904,11 +904,11 @@ def download_stock_binaries(binary_pkgs, work_dir, target_ver=""):
             m = re.match(r"^\s*(?:\*\*\*)?\s+(\S+)\s+\d+\s*$", line)
             if m:
                 v = m.group(1)
-                if "+pi5" in v or "+0pi5" in v:
+                if "+pi5" in v or "+0pi5" in v or "+c0pi5" in v:
                     continue
                 if "~bpo" in v and "rpt" not in v:
                     continue
-                nxt = lines[idx + 1] if idx + 1 < len(lines) else ""
+                nxt = (lines[idx + 1] if idx + 1 < len(lines) else "").lower()
                 if any(bad in nxt for bad in ("gamingtux.github.io", "packages.linuxmint.com", "trixie-backports")):
                     continue
                 valid_versions.append(v)
@@ -924,11 +924,10 @@ def download_stock_binaries(binary_pkgs, work_dir, target_ver=""):
         if not stock_ver:
             stock_ver = valid_versions[0]
 
-        rc, _ = run_cmd(
-            ["apt-get", "-o", "APT::Sandbox::User=root", "download", f"{bp}={stock_ver}"],
-            cwd=stock_dl,
-            timeout=60,
-        )
+        dl_cmd = ["apt-get", "download", f"{bp}={stock_ver}"]
+        if os.geteuid() == 0:
+            dl_cmd = ["apt-get", "-o", "APT::Sandbox::User=root", "download", f"{bp}={stock_ver}"]
+        rc, _ = run_cmd(dl_cmd, cwd=stock_dl, timeout=60)
         if rc == 0:
             for f in glob.glob(os.path.join(stock_dl, f"{bp}_*.deb")):
                 if f not in debs:
@@ -968,19 +967,18 @@ def download_current_lmde_binaries(binary_pkgs, work_dir):
             m = re.match(r"^\s*(?:\*\*\*)?\s+(\S+)\s+\d+\s*$", line)
             if m:
                 v = m.group(1)
-                nxt = lines[idx + 1] if idx + 1 < len(lines) else ""
-                if "+pi5" in v or "+0pi5" in v or "gamingtux.github.io" in nxt:
+                nxt = (lines[idx + 1] if idx + 1 < len(lines) else "").lower()
+                if "+pi5" in v or "+0pi5" in v or "+c0pi5" in v or "gamingtux.github.io" in nxt:
                     curr_ver = v
                     break
         if not curr_ver:
             continue
         if not curr_ver_found:
             curr_ver_found = curr_ver
-        rc, _ = run_cmd(
-            ["apt-get", "-o", "APT::Sandbox::User=root", "download", f"{bp}={curr_ver}"],
-            cwd=curr_dl,
-            timeout=60,
-        )
+        dl_cmd = ["apt-get", "download", f"{bp}={curr_ver}"]
+        if os.geteuid() == 0:
+            dl_cmd = ["apt-get", "-o", "APT::Sandbox::User=root", "download", f"{bp}={curr_ver}"]
+        rc, _ = run_cmd(dl_cmd, cwd=curr_dl, timeout=60)
         if rc == 0:
             for f in glob.glob(os.path.join(curr_dl, f"{bp}_*.deb")):
                 if f not in debs:

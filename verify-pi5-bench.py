@@ -27,6 +27,7 @@ import os
 import platform
 import shutil
 import statistics
+import subprocess
 import sys
 import tempfile
 import time
@@ -89,6 +90,35 @@ def parse_keep_faster_profiles(profiles_file):
             pkgs.append(pkg)
             cloud_map[pkg] = {"winner": wid, "cloud_vs_stock_pct": vs_stock}
     return pkgs, cloud_map
+
+
+def build_dumpavail_source_map():
+    """Map source package -> (upstream_base_ver, sorted binary packages) without needing deb-src."""
+    src_bins = {}
+    src_vers = {}
+    try:
+        out = subprocess.check_output(["apt-cache", "dumpavail"], text=True, errors="ignore", timeout=30)
+    except Exception:
+        return {}, {}
+    for stanza in out.split("\n\n"):
+        pkg = src = ver = arch = ""
+        for line in stanza.splitlines():
+            if line.startswith("Package: "):
+                pkg = line[9:].strip()
+            elif line.startswith("Source: "):
+                src = line[8:].strip().split()[0]
+            elif line.startswith("Version: "):
+                ver = line[9:].strip()
+            elif line.startswith("Architecture: "):
+                arch = line[14:].strip()
+        if not pkg or arch not in ("arm64", "all"):
+            continue
+        s = src or pkg
+        src_bins.setdefault(s, set()).add(pkg)
+        if ver and not any(t in ver for t in ("+pi5", "+0pi5", "+c0pi5")) and ("~bpo" not in ver or "rpt" in ver):
+            if s not in src_vers:
+                src_vers[s] = ver
+    return {k: sorted(v) for k, v in src_bins.items()}, src_vers
 
 
 def find_local_repo_debs(local_repo, binary_pkgs, work_dir):
@@ -169,6 +199,7 @@ def main():
         print("ℹ️ No packages to verify.")
         return 0
 
+    dump_bins, dump_vers = build_dumpavail_source_map()
     work_root = tempfile.mkdtemp(prefix="lmde-pi5-verify-")
     results = {}
     try:
@@ -183,6 +214,10 @@ def main():
                 continue
 
             src_name, up_ver, is_mint, bin_pkgs = aw.get_source_info(pkg)
+            if not bin_pkgs and pkg in dump_bins:
+                bin_pkgs = dump_bins[pkg]
+                up_ver = dump_vers.get(pkg, "")
+                is_mint = pkg in aw.MINT_MANDATORY
             if is_mint:
                 results[pkg] = {"verdict": "MANDATORY_MINT", "pi5_speedup_pct": None}
                 print(f"  🌿 {pkg}: mandatory Mint ARM64 package")
