@@ -1,12 +1,12 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 20:57:45 UTC
+- **Updated:** 2026-12-27 21:16:48 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (19 workers):** `W1:14 · W2:79 · W3:61 · W4:45 · W5:50 · W6:88 · W7:107 · W8:113 · W9:84 · W10:108 · W11:117 · W12:101 · W13:122 · W14:128 · W15:95 · W16:45 · W17:44 · W18:63 · W19:48`
-- **Currently Building (4 active):** `W1:ffmpeg · W3:mkvtoolnix · W6:git · W13:imagemagick`
-- **Keep Optimized (provably beats Stock & `stock_a76`):** 72
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 274
+- **Dynamic Pool (19 workers):** `W1:14 · W2:79 · W3:61 · W4:45 · W5:50 · W6:89 · W7:107 · W8:113 · W9:84 · W10:108 · W11:117 · W12:101 · W13:122 · W14:128 · W15:95 · W16:45 · W17:44 · W18:63 · W19:48`
+- **Currently Building (4 active):** `W1:ffmpeg · W3:mkvtoolnix · W4:gtk4 · W13:imagemagick`
+- **Keep Optimized (provably beats Stock & `stock_a76`):** 73
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 273
 - **Keep Mandatory Mint/LMDE ARM64:** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
@@ -66,6 +66,7 @@
 | `yajl` | `gcc_o2_lto_bsym_vcheap_ipapta` | **+5.7%** (vs a76) | -0.2% (2×) | n/a | None | 2.1086 | 23.9 | testsuite |
 | `mozjs128` | `gcc_o2_lto_bolt` | **+5.6%** | - | n/a | 0.2331 | 0.2207 | 1318.2 | custom-bench |
 | `btrfs-progs` | `clang_o2_thinlto_bsym_pgo_smf` | **+5.2%** | +2.7% (2×) | n/a | 0.2444 | 0.2324 | 3373.2 | custom-bench (custom_split) |
+| `git` | `clang_o3_thinlto_bsym_pgo_smf` | **+5.1%** | +1.0% (5×) | n/a | 0.1182 | 0.1115 | 13849.3 | custom-bench (custom_split) |
 | `libpng1.6` | `gcc_o3_lto_unroll_ipapta_pgo` | **+5.1%** | +5.0% (4×) | n/a | 13.9725 | 13.2957 | 320.1 | testsuite (check_unsplit) |
 | `libimagequant` | `gcc_o3_lto_part1` | **+4.9%** | +3.6% (4×) | n/a | 0.1766 | 0.1685 | 41.1 | custom-bench |
 | `qrencode` | `clang_o2_thinlto` | **+4.8%** (vs a76) | +16.0% (2×) | n/a | None | 6.5622 | 61.8 | testsuite |
@@ -91,7 +92,7 @@
 | `gzip` | `gcc_o3_lto_part1_ipapta` | **+2.4%** | +3.0% (5×) | **+1.2%** | 0.6563 | 0.6402 | 74.3 | custom-bench |
 | `libdeflate` | `clang_o3_thinlto_pgo_smf` | **+2.4%** | +2.4% (3×) | n/a | 0.3049 | 0.2974 | 78.5 | custom-bench (custom_split) |
 
-## 🧱 `stock_a76` Base System (274 packages — 33 measured, 241 build-verified)
+## 🧱 `stock_a76` Base System (273 packages — 32 measured, 241 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -127,7 +128,6 @@
 | `libnvme` | **-0.71%** | 0.9836 | 0.9932 | 235.7 | testsuite |
 | `brotli` | **-0.88%** | 0.1123 | 0.114 | 577.0 | custom-bench |
 | `rust-rav1e` | **-0.95%** | 3.5581 | 3.5723 | 4042.2 | custom-bench |
-| `git` | **+0.00%** | 0.0999 | 0.0987 | 23240.8 | custom-bench |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
