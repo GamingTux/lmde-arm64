@@ -13681,6 +13681,28 @@
       "ts": 1798319744,
       "ver": "1.32.10-1+deb13u1",
       "winner": "clang_o3_fulllto_pgo_smf"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -1.59,
+        "clang_o3_fulllto": -3.25,
+        "clang_o3_thinlto": -1.43,
+        "clang_o3_thinlto_pgo_smf": -1.23,
+        "gcc_o2_lto": 1.86,
+        "gcc_o2_lto_ipapta": 1.27,
+        "gcc_o2_lto_pgo": 2.5,
+        "gcc_o3_lto": 1.79,
+        "stock_a76": 1.03
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 1.03,
+      "ts": 1798380060,
+      "ver": "1.32.10-1+deb13u1",
+      "winner": "stock_a76"
     }
   ],
   "mpv": [
@@ -14720,7 +14742,7 @@
       "speedup_vs_stock_pct": 3.53,
       "ts": 1798379832,
       "ver": "2.5.3-2.1~deb13u2",
-      "winner": "gcc_o3_lto_ipapta"
+      "winner": "gcc_o2_lto"
     }
   ],
   "openldap": [
