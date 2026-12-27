@@ -21161,6 +21161,19 @@
       "ts": 1798379776,
       "ver": "0.8+5prealpha+1-21",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798390386,
+      "ver": "0.8+5prealpha+1-21",
+      "winner": "stock_a76"
     }
   ],
   "spidev": [
