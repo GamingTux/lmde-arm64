@@ -1,12 +1,12 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:25:05 UTC
+- **Updated:** 2026-12-27 17:25:12 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:22 · W5:37 · W6:75 · W7:90 · W8:106 · W9:78 · W10:78 · W11:96 · W12:92 · W13:111 · W14:109 · W15:83 · W16:32 · W17:39 · W18:47 · W19:43 · W20:33`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W5:libsndfile · W6:yyjson · W7:mpclib3 · W8:libnice · W9:rsync · W10:diffutils · W11:gtk-layer-shell · W12:gpm · W13:libpng1.6 · W14:device-tree-compiler · W15:jansson · W16:lzo2 · W17:libxmlb · W18:libnetfilter-conntrack · W19:libfido2 · W20:kmod`
-- **Keep Optimized (provably beats Stock & `stock_a76`):** 87
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 246
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:22 · W5:37 · W6:75 · W7:90 · W8:106 · W9:78 · W10:78 · W11:96 · W12:92 · W13:111 · W14:109 · W15:84 · W16:32 · W17:39 · W18:47 · W19:43 · W20:33`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:pavucontrol · W5:libsndfile · W6:yyjson · W7:mpclib3 · W8:libnice · W9:rsync · W10:diffutils · W11:gtk-layer-shell · W12:gpm · W13:libpng1.6 · W14:device-tree-compiler · W16:lzo2 · W17:libxmlb · W18:libnetfilter-conntrack · W19:libfido2 · W20:kmod`
+- **Keep Optimized (provably beats Stock & `stock_a76`):** 88
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 245
 - **Keep Mandatory Mint/LMDE ARM64:** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
@@ -83,6 +83,7 @@
 | `libhtml-parser-perl` | `gcc_o2_lto_pgo` | **+3.7%** | -0.1% (2×) | n/a | 2.4962 | 2.4038 | 43.7 | testsuite (check_unsplit) |
 | `html2text` | `gcc_o3_lto_ipapta_pgo` | **+3.4%** | +3.0% (3×) | n/a | 0.3605 | 0.347 | 139.0 | testsuite (check_unsplit) |
 | `snappy` | `gcc_o2_lto` | **+3.3%** | +3.2% (3×) | n/a | 2.5518 | 2.4703 | 19.7 | testsuite |
+| `jansson` | `gcc_o2_lto_bsym_vcheap_ipapta` | **+3.2%** (vs a76) | +1.1% (2×) | n/a | None | 1.0286 | 37.0 | testsuite |
 | `libxcvt` | `gcc_o2_lto_ipapta` | **+3.2%** | +1.6% (2×) | n/a | 0.2984 | 0.2889 | 3.9 | testsuite |
 | `libunistring` | `gcc_o3_lto_bsym` | **+3.1%** (vs a76) | +1.4% (3×) | n/a | None | 11.6283 | 310.4 | testsuite |
 | `rsync` | `clang_o2_thinlto` | **+3.0%** | +3.5% (4×) | **-0.8%** | 47.4224 | 49.595 | 486.6 | testsuite |
@@ -106,7 +107,7 @@
 | `jbig2dec` | `gcc_o3_lto_ipapta` | **+1.6%** | +1.5% (2×) | n/a | 0.1742 | 0.1715 | 93.5 | testsuite |
 | `bzip2` | `gcc_o2_lto_ipapta` | **+1.4%** | +1.4% (2×) | n/a | 0.7235 | 0.7098 | 68.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (246 packages — 126 measured, 120 build-verified)
+## 🧱 `stock_a76` Base System (245 packages — 125 measured, 120 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -140,7 +141,6 @@
 | `glib2.0` | **+1.34%** | 0.1044 | 0.1035 | 2468.1 | custom-bench |
 | `pcre2` | **+1.10%** | 9.8964 | 9.7872 | 1251.5 | testsuite |
 | `xserver-xorg-input-libinput` | **+1.07%** | 0.1866 | 0.1846 | 39.1 | testsuite |
-| `jansson` | **+1.04%** | 1.0472 | 1.0363 | 34.7 | testsuite |
 | `speex` | **+1.04%** | 0.2872 | 0.2842 | 77.0 | testsuite |
 | `gimp` | **+1.03%** | 18.2784 | 18.1973 | 9007.1 | testsuite |
 | `a52dec` | **+1.03%** | 0.195 | 0.193 | 31.6 | testsuite |
@@ -150,6 +150,7 @@
 | `json-glib` | **+0.91%** | 0.8312 | 0.8236 | 89.6 | testsuite |
 | `libtext-charwidth-perl` | **+0.91%** | 0.1869 | 0.1852 | 1.8 | testsuite |
 | `libunibreak` | **+0.88%** | 0.1706 | 0.1691 | 6.6 | testsuite |
+| `libxml++2.6` | **+0.88%** | 0.239 | 0.2369 | 86.4 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 

@@ -7635,6 +7635,19 @@
       "ts": 1798380068,
       "ver": "2.14-2",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798392311,
+      "ver": "2.14-2",
+      "winner": "gcc_o2_lto_bsym_vcheap_ipapta"
     }
   ],
   "jbig2dec": [
