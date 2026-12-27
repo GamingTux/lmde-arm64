@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 14:16:00 UTC
+- **Updated:** 2026-12-27 14:16:05 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:55 · W4:15 · W5:20 · W6:69 · W7:79 · W8:94 · W9:65 · W10:70 · W11:76 · W12:74 · W13:102 · W14:95 · W15:69 · W16:17 · W17:16 · W18:26 · W19:19 · W20:23`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:xserver-xorg-input-libinput · W4:netplan.io · W5:hyphen · W6:spirv-tools · W7:zix · W9:html2text · W10:libva · W11:libglib-object-introspection-perl · W12:libsixel · W13:libcairo-perl · W14:libdisplay-info · W15:yajl · W16:gsound · W17:librest · W18:libgxps · W19:libltc · W20:serd`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:55 · W4:15 · W5:20 · W6:69 · W7:79 · W8:94 · W9:65 · W10:70 · W11:76 · W12:74 · W13:102 · W14:95 · W15:69 · W16:17 · W17:16 · W18:27 · W19:19 · W20:23`
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:xserver-xorg-input-libinput · W4:netplan.io · W5:hyphen · W6:spirv-tools · W7:zix · W8:xdg-dbus-proxy · W9:html2text · W10:libva · W11:libglib-object-introspection-perl · W12:libsixel · W13:libcairo-perl · W14:libdisplay-info · W15:yajl · W16:gsound · W17:librest · W19:libltc · W20:serd`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 105
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 166
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 167
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 75
+- **Drop → Debian Stock:** 74
 - **Legacy Stock (v4 unmeasured):** 1
 - **Failed:** 1
 
@@ -124,7 +124,7 @@
 | `brotli` | `clang_o2_fulllto_pgo_smf` | **+1.3%** | +2.6% (2×) | n/a | 0.2159 | 0.2131 | 688.6 | custom-bench (custom_split) |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (166 packages — 145 measured, 21 build-verified)
+## 🧱 `stock_a76` Base System (167 packages — 146 measured, 21 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -240,7 +240,6 @@
 | `plymouth` | `stock_a76` | -1.1% | 0.3533 | 0.357 | testsuite |
 | `libmtp` | `gcc_o2_lto` | -1.2% | 0.6851 | 0.6995 | testsuite |
 | `libcdio` | `gcc_o3_lto` | -1.9% | 0.6823 | 0.8131 | testsuite |
-| `libgxps` | `gcc_o2_lto` | -1.9% | 0.2992 | 0.3048 | testsuite |
 | `libsigc++-2.0` | `stock_a76` | -2.0% | 0.4589 | 0.468 | testsuite |
 | `libdisplay-info` | `gcc_o2_lto` | -3.0% | 0.3851 | 0.3968 | testsuite |
 | `psmisc` | `stock_a76` | -6.0% | 1.6835 | 1.7842 | testsuite |
