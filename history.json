@@ -5693,6 +5693,28 @@
       "ts": 1798324261,
       "ver": "4.23.9.0-2",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -4.27,
+        "clang_o2_thinlto": -3.11,
+        "clang_o2_thinlto_pgo_smf": -4.46,
+        "clang_o3_thinlto": -3.29,
+        "gcc_o2_lto": 0.1,
+        "gcc_o3_lto": 0.7,
+        "gcc_o3_lto_ipapta": 0.12,
+        "gcc_o3_lto_pgo": -0.99,
+        "stock_a76": -0.11
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": -0.11,
+      "ts": 1798379955,
+      "ver": "4.23.9.0-2",
+      "winner": "stock_a76"
     }
   ],
   "ipp-usb": [
