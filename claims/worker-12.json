@@ -1,6 +1,6 @@
 {
-  "worker": 12,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798370047,
+  "claimed_utc": "2026-12-27 11:14:07 UTC",
+  "package": "libsdl2",
+  "worker": 12
 }
