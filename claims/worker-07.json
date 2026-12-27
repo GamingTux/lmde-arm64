@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798385880,
-  "claimed_utc": "2026-12-27 15:38:00 UTC",
-  "package": "perl",
-  "worker": 7
+  "worker": 7,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
