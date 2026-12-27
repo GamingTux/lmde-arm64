@@ -5899,6 +5899,28 @@
       "ts": 1798317128,
       "ver": "3.3.0-2.1",
       "winner": "gcc_o3_lto_ipapta"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -11.85,
+        "clang_o3_fulllto": -5.73,
+        "clang_o3_fulllto_pgo_smf": -10.43,
+        "clang_o3_thinlto": -10.46,
+        "gcc_o2_lto": 1.99,
+        "gcc_o2_lto_ipapta": -2.62,
+        "gcc_o2_lto_pgo": 0.43,
+        "gcc_o3_lto": -2.02,
+        "stock_a76": 4.67
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 4.67,
+      "ts": 1798377465,
+      "ver": "3.3.0-2.1",
+      "winner": "stock_a76"
     }
   ],
   "libbluray": [
