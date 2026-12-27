@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:28:24 UTC
+- **Updated:** 2026-12-27 17:29:30 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:24 · W5:37 · W6:76 · W7:90 · W8:106 · W9:78 · W10:78 · W11:96 · W12:94 · W13:111 · W14:109 · W15:85 · W16:33 · W17:40 · W18:52 · W19:43 · W20:34`
-- **Currently Building (15 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libgee-0.8 · W5:libsndfile · W7:mpclib3 · W8:libnice · W9:rsync · W11:gtk-layer-shell · W12:nghttp3 · W13:libpng1.6 · W14:device-tree-compiler · W17:pixman · W18:rubberband · W19:libfido2`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:24 · W5:37 · W6:76 · W7:90 · W8:106 · W9:78 · W10:79 · W11:96 · W12:94 · W13:111 · W14:109 · W15:85 · W16:33 · W17:40 · W18:52 · W19:43 · W20:34`
+- **Currently Building (16 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libgee-0.8 · W5:libsndfile · W7:mpclib3 · W8:libnice · W9:rsync · W11:gtk-layer-shell · W12:nghttp3 · W13:libpng1.6 · W14:device-tree-compiler · W15:malcontent · W17:pixman · W18:rubberband · W19:libfido2`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 86
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 251
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -105,7 +105,7 @@
 | `jbig2dec` | `gcc_o3_lto_ipapta` | **+1.6%** | +1.5% (2×) | n/a | 0.1742 | 0.1715 | 93.5 | testsuite |
 | `bzip2` | `gcc_o2_lto_ipapta` | **+1.4%** | +1.4% (2×) | n/a | 0.7235 | 0.7098 | 68.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (251 packages — 120 measured, 131 build-verified)
+## 🧱 `stock_a76` Base System (251 packages — 119 measured, 132 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
