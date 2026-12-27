@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 10:58:41 UTC
+- **Updated:** 2026-12-27 11:02:36 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:11 · W2:72 · W3:49 · W4:3 · W5:6 · W6:59 · W7:62 · W8:79 · W9:51 · W10:53 · W11:62 · W12:62 · W13:85 · W14:77 · W15:56`
-- **Currently Building (17 active):** `W1:ffmpeg · W2:git · W3:spirv-tools · W4:glib2.0 · W5:lxml · W6:fftw3 · W7:harfbuzz · W8:zeromq3 · W9:libx11 · W10:opus · W11:dpkg · W13:nano · W14:libvpx · W15:lua5.4 · W16:mozjs128 · W20:vim · W21:mkvtoolnix`
+- **Dynamic Pool (15 workers):** `W1:11 · W2:72 · W3:49 · W4:3 · W5:6 · W6:59 · W7:62 · W8:79 · W9:51 · W10:53 · W11:63 · W12:62 · W13:85 · W14:77 · W15:56`
+- **Currently Building (17 active):** `W1:ffmpeg · W2:git · W3:spirv-tools · W4:glib2.0 · W5:lxml · W6:fftw3 · W7:harfbuzz · W8:zeromq3 · W9:libx11 · W10:opus · W12:mate-panel · W13:nano · W14:libvpx · W15:lua5.4 · W16:mozjs128 · W20:vim · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 88
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -239,6 +239,7 @@
 | `mawk` | `gcc_o2_lto` | +0.6% | 0.1626 | 0.1616 | testsuite |
 | `isl` | `gcc_o3_lto` | +0.6% | 7.2498 | 7.2081 | testsuite |
 | `cdrdao` | `gcc_o2_lto` | +0.6% | 0.1618 | 0.1609 | testsuite |
+| `dpkg` | `gcc_o2_lto` | +0.5% | 13.1305 | 12.9862 | testsuite |
 | `slang2` | `gcc_o3_lto_ipapta` | +0.5% | 23.9065 | 23.7771 | testsuite |
 | `uchardet` | `gcc_o2_lto` | +0.5% | 0.1654 | 0.1645 | testsuite |
 | `mate-desktop` | `gcc_o2_lto` | +0.5% | 0.1703 | 0.1694 | testsuite |
@@ -295,7 +296,6 @@
 | `libnice` | `gcc_o2_lto` | +0.0% | 37.9828 | 37.9733 | testsuite |
 | `libsamplerate` | `clang_o3_thinlto_dsp_pgo_smf` | +0.0% | 28.4287 | 28.4229 | testsuite |
 | `libgweather4` | `gcc_o2_lto` | +0.0% | 6.0001 | 5.9997 | testsuite |
-| `dpkg` | `gcc_o2_lto` | -0.0% | 20.1646 | 20.1679 | testsuite |
 | `zeromq3` | `gcc_o2_lto` | -0.0% | 51.3434 | 51.3525 | testsuite |
 | `btop` | `gcc_o2_lto` | -0.0% | 0.4164 | 0.4165 | testsuite |
 | `lsof` | `gcc_o2_lto` | -0.0% | 13.3631 | 13.3674 | testsuite |
