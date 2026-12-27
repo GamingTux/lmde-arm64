@@ -12038,6 +12038,28 @@
       "ts": 1798323949,
       "ver": "6.1-3",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -18.23,
+        "clang_o3_fulllto": -14.83,
+        "clang_o3_fulllto_pgo_smf": -16.24,
+        "clang_o3_thinlto": -17.88,
+        "gcc_o2_lto": -0.64,
+        "gcc_o3_lto": 1.99,
+        "gcc_o3_lto_ipapta": 1.11,
+        "gcc_o3_lto_pgo": 0.18,
+        "stock_a76": 0.88
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 0.88,
+      "ts": 1798380922,
+      "ver": "6.1-3",
+      "winner": "stock_a76"
     }
   ],
   "libunistring": [
@@ -19771,13 +19793,13 @@
       },
       "csig": "gcc14+clang22",
       "method": "custom-bench",
-      "pgo": "custom_split",
+      "pgo": "none",
       "rec": "keep_faster",
       "schema": 5,
       "speedup_vs_stock_pct": 4.55,
       "ts": 1798380781,
       "ver": "5.8.1-1",
-      "winner": "clang_o2_thinlto_pgo_smf"
+      "winner": "clang_o3_thinlto"
     }
   ],
   "wayland": [
