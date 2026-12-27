@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:34:09 UTC
+- **Updated:** 2026-12-27 17:34:13 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:26 · W5:37 · W6:78 · W7:91 · W8:106 · W9:79 · W10:84 · W11:97 · W12:95 · W13:111 · W14:112 · W15:86 · W16:34 · W17:41 · W18:52 · W19:44 · W20:34`
-- **Currently Building (14 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libvorbis · W5:libsndfile · W6:libcap-ng · W8:libnice · W10:exif · W12:qrencode · W13:libpng1.6 · W15:lsof · W16:nemo-preview · W17:a52dec · W18:rubberband`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:26 · W5:37 · W6:78 · W7:91 · W8:106 · W9:79 · W10:84 · W11:97 · W12:95 · W13:111 · W14:112 · W15:86 · W16:35 · W17:41 · W18:52 · W19:44 · W20:34`
+- **Currently Building (14 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libvorbis · W5:libsndfile · W6:libcap-ng · W8:libnice · W10:exif · W12:qrencode · W13:libpng1.6 · W14:libogg · W15:lsof · W17:a52dec · W18:rubberband`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 84
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 253
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -198,7 +198,7 @@
 | `nemo-filename-repairer` | `gcc_o2_lto` | 10.2 | testsuite |
 | `nemo-fileroller` | `gcc_o3_lto_pgo` | 2.4 | testsuite |
 | `nemo-image-converter` | `gcc_o2_lto` | 7.5 | testsuite |
-| `nemo-preview` | `gcc_o2_lto_ipapta` | 25.3 | testsuite |
+| `nemo-preview` | `stock_a76` | 26.0 | build+size |
 | `nemo-python` | `gcc_o3_lto` | 9.0 | testsuite |
 | `nemo-seahorse` | `gcc_o2_lto` | 34.2 | testsuite |
 | `nemo-share` | `gcc_o2_lto` | 14.2 | testsuite |
