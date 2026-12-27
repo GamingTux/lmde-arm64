@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798378090,
-  "claimed_utc": "2026-12-27 13:28:10 UTC",
-  "package": "hunspell",
-  "worker": 8
+  "worker": 8,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
