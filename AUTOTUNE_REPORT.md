@@ -1,18 +1,18 @@
-# LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
+# LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 14:41:52 UTC
+- **Updated:** 2026-12-27 15:13:42 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:75 · W3:58 · W4:18 · W5:24 · W6:70 · W7:83 · W8:97 · W9:70 · W10:74 · W11:81 · W12:77 · W13:106 · W14:97 · W15:72 · W16:22 · W17:20 · W18:31 · W19:24 · W20:27`
-- **Currently Building (4 active):** `W12:perl · W14:mkvtoolnix · W15:vim · W20:mozjs128`
+- **Progress:** **397 / 397** packages tested (100.0%)
+- **Dynamic Pool (20 workers):** `W1:13 · W2:75 · W3:58 · W4:18 · W5:24 · W6:70 · W7:83 · W8:97 · W9:70 · W10:74 · W11:81 · W12:77 · W13:106 · W14:97 · W15:72 · W16:22 · W17:20 · W18:32 · W19:24 · W20:27`
+- **Currently Building (19 active):** `W1:python3.13 · W2:warpinator · W3:mozjs128 · W4:mkvtoolnix · W5:vim · W6:sane-backends · W7:perl · W8:libadwaita-1 · W9:glib2.0 · W10:librsvg · W11:gtk+3.0 · W12:gimp · W13:gettext · W14:poppler · W15:evolution-data-server · W16:gst-plugins-bad1.0 · W17:git · W19:bash · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 111
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 215
-- **Keep Mandatory Mint/LMDE ARM64:** 0
+- **Keep Mandatory Mint/LMDE ARM64:** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 20
-- **Legacy Stock (v4 unmeasured):** 1
-- **Failed:** 1
+- **Drop → Debian Stock:** 25
+- **Legacy Stock (v4 unmeasured):** 366
+- **Failed:** 4
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
 
@@ -172,8 +172,8 @@
 | `libavtp` | **+1.63%** | 0.3198 | 0.3146 | 4.5 | testsuite |
 | `libbluray` | **+1.62%** | 0.8216 | 0.8083 | 196.6 | testsuite |
 | `xawtv` | **+1.61%** | 0.1548 | 0.1523 | 797.1 | testsuite |
-| `libcairo-perl` | **+1.61%** | 0.5464 | 0.5376 | 128.4 | testsuite |
 | `usbutils` | **+1.61%** | 0.3106 | 0.3056 | 60.5 | testsuite |
+| `libcairo-perl` | **+1.61%** | 0.5464 | 0.5376 | 128.4 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
@@ -186,12 +186,17 @@
 | `libmspack` | `gcc_o2_lto` | +1.1% | 0.168 | 0.1665 | testsuite |
 | `gpm` | `gcc_o2_lto` | +1.1% | 0.9469 | 0.9248 | testsuite |
 | `libgudev` | `gcc_o3_lto_ipapta` | +0.7% | 0.3212 | 0.318 | testsuite |
+| `kms++` | `gcc_o2_lto` | +0.6% | 0.3286 | 0.3265 | testsuite |
 | `lilv` | `gcc_o2_lto` | +0.4% | 0.2973 | 0.297 | testsuite |
 | `tar` | `gcc_o2_lto_ipapta` | +0.3% | 63.1826 | 65.0234 | testsuite |
 | `slang2` | `gcc_o3_lto_ipapta` | +0.3% | 23.8122 | 23.7327 | testsuite |
+| `libcamera` | `clang_o3_thinlto` | +0.2% | 10.0058 | 10.0035 | testsuite |
+| `zenoty` | `gcc_o2_lto_ipapta` | +0.1% | 0.3044 | 0.3041 | testsuite |
 | `sphinxbase` | `gcc_o2_lto` | -0.0% | 3.3669 | 3.8556 | testsuite |
 | `netplan.io` | `gcc_o2_lto` | -0.0% | 0.3236 | 0.3245 | testsuite |
+| `flashrom` | `gcc_o2_lto` | -0.1% | 0.9429 | 0.9437 | testsuite |
 | `7zip` | `gcc_o3_lto` | -0.5% | 0.454 | 0.4561 | custom-bench |
+| `libpisp` | `gcc_o2_lto_ipapta` | -0.7% | 0.3094 | 0.3115 | testsuite |
 | `liblc3` | `gcc_o2_lto` | -1.0% | 0.2802 | 0.2838 | testsuite |
 | `plymouth` | `stock_a76` | -1.1% | 0.3533 | 0.357 | testsuite |
 | `libmtp` | `gcc_o2_lto` | -1.2% | 0.6851 | 0.6995 | testsuite |
@@ -200,10 +205,59 @@
 | `psmisc` | `stock_a76` | -6.0% | 1.6835 | 1.7842 | testsuite |
 | `vulkan-loader` | `stock_a76` | -6.2% | 0.396 | 0.4206 | testsuite |
 
+## 🌿 Mandatory Mint / LMDE ARM64 Packages
+
+| Package | Best Profile | `.text` (KB) | Method |
+| :--- | :--- | :---: | :--- |
+| `cinnamon` | `gcc_o2_lto` | 421.8 | build+size |
+| `cinnamon-control-center` | `gcc_o2_lto` | 293.8 | testsuite |
+| `cinnamon-desktop` | `gcc_o2_lto` | 182.9 | testsuite |
+| `cinnamon-menus` | `gcc_o3_lto` | 86.1 | testsuite |
+| `cinnamon-screensaver` | `gcc_o2_lto_ipapta` | 134.8 | testsuite |
+| `cinnamon-session` | `gcc_o2_lto_ipapta` | 134.8 | testsuite |
+| `cinnamon-settings-daemon` | `gcc_o2_lto` | 259.0 | testsuite |
+| `cjs` | `gcc_o2_lto` | 585.8 | build+size |
+| `fcitx` | `gcc_o2_lto` | 684.9 | testsuite |
+| `file-roller` | `gcc_o2_lto` | 266.4 | testsuite |
+| `fingwit` | `gcc_o2_lto` | 1.1 | testsuite |
+| `gnome-calendar` | `gcc_o2_lto` | 294.7 | build+size |
+| `gnome-online-accounts-gtk` | `gcc_o2_lto_ipapta` | 3.8 | testsuite |
+| `gnome-screenshot` | `gcc_o2_lto` | 17.7 | testsuite |
+| `gnome-terminal` | `gcc_o2_lto` | 206.3 | testsuite |
+| `libadapta-1` | `gcc_o2_lto` | 650.0 | build+size |
+| `libadwaita-1` | `gcc_o2_lto` | 758.9 | testsuite |
+| `mint-info` | `gcc_o2_lto` | 0.0 | build+size |
+| `muffin` | `gcc_o2_lto` | 1879.8 | build+size |
+| `nemo` | `gcc_o2_lto` | 2111.8 | build+size |
+| `nemo-filename-repairer` | `gcc_o2_lto` | 10.2 | testsuite |
+| `nemo-fileroller` | `gcc_o3_lto_pgo` | 2.4 | testsuite |
+| `nemo-image-converter` | `gcc_o2_lto` | 7.5 | testsuite |
+| `nemo-preview` | `gcc_o2_lto_ipapta` | 25.3 | testsuite |
+| `nemo-python` | `gcc_o3_lto` | 9.0 | testsuite |
+| `nemo-seahorse` | `gcc_o2_lto` | 34.2 | testsuite |
+| `nemo-share` | `gcc_o2_lto` | 14.2 | testsuite |
+| `packagekit` | `gcc_o2_lto` | 693.7 | build+size |
+| `pix` | `gcc_o2_lto` | 1492.0 | testsuite |
+| `slick-greeter` | `gcc_o2_lto` | 224.2 | testsuite |
+| `timeshift` | `gcc_o2_lto` | 597.5 | testsuite |
+| `touchegg` | `gcc_o2_lto` | 166.5 | build+size |
+| `transmission` | `stock_a76` | 18665.6 | build+size |
+| `warpinator` | `gcc_o2_lto` | 6283.6 | build+size |
+| `xapp` | `gcc_o2_lto_ipapta` | 151.3 | testsuite |
+| `xdg-desktop-portal-xapp` | `gcc_o2_lto_ipapta` | 68.3 | testsuite |
+| `xed` | `gcc_o2_lto` | 328.0 | build+size |
+| `xenity` | `gcc_o2_lto` | 33.9 | testsuite |
+| `xreader` | `gcc_o2_lto` | 604.6 | build+size |
+| `xviewer` | `gcc_o3_lto_ipapta` | 278.6 | testsuite |
+| `xviewer-plugins` | `gcc_o2_lto` | 14.3 | testsuite |
+
 ## 📦 Debian Stock (No Automated CPU Benchmark Yet)
 
-1 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
+366 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
 
 ## ❌ Failed Packages
 
+- `imagemagick`: 0_stock: bench-failed(rc=134): Aborted (core dumped)
+- `libcaca`: 0_stock: no-custom-bench
 - `mozjs128`: 0_stock: split=test runs=[0.232, 0.23, 0.229]
+- `vulkan-tools`: 0_stock: no-custom-bench
