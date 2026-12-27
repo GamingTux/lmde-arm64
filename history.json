@@ -2598,6 +2598,19 @@
       "ts": 1798379139,
       "ver": "1.4.0-1",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798392010,
+      "ver": "1.4.0-1",
+      "winner": "stock_a76"
     }
   ],
   "dconf": [
