@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 14:18:47 UTC
+- **Updated:** 2026-12-27 14:18:59 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:56 · W4:16 · W5:21 · W6:69 · W7:80 · W8:95 · W9:66 · W10:71 · W11:78 · W12:76 · W13:103 · W14:96 · W15:70 · W16:18 · W17:17 · W18:28 · W19:21 · W20:26`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:ethtool · W4:mesa-demos · W5:dav1d · W6:spirv-tools · W7:libva-utils · W8:lz4 · W9:libmanette · W10:pyparted · W11:libliftoff · W12:wayland-utils · W13:seatd · W14:iputils · W15:baobab · W16:libcloudproviders · W17:libxcvt · W18:libdecor-0 · W19:ed`
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:ethtool · W4:mesa-demos · W5:dav1d · W6:spirv-tools · W7:libva-utils · W8:lz4 · W9:libmanette · W10:pyparted · W11:libliftoff · W12:wayland-utils · W14:iputils · W15:baobab · W16:libcloudproviders · W17:libxcvt · W18:libdecor-0 · W19:ed · W20:xdg-desktop-portal-wlr`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 108
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 180
 - **Keep Mandatory Mint/LMDE ARM64:** 0
@@ -58,6 +58,7 @@
 | `libvpx` | `clang_o3_fulllto_pgo_smf` | **+9.1%** | +8.5% (4×) | **+0.5%** | 1.1257 | 1.0233 | 2349.4 | custom-bench (custom_split) |
 | `libass` | `gcc_o2_lto_pgo` | **+9.1%** | +4.0% (3×) | n/a | 0.1991 | 0.181 | 211.0 | testsuite (check_unsplit) |
 | `expat` | `clang_o2_thinlto` | **+8.5%** | +15.1% (4×) | **+10.3%** | 16.1228 | 16.0127 | 273.9 | testsuite |
+| `seatd` | `gcc_o3_lto_ipapta` | **+8.4%** | +6.2% (2×) | n/a | 0.3463 | 0.3173 | 60.2 | testsuite |
 | `spirv-tools` | `gcc_o2_lto_ipapta` | **+8.3%** | +8.3% (3×) | **+5.7%** | 0.1622 | 0.1487 | 6169.8 | custom-bench |
 | `raptor2` | `gcc_o2_lto_pgo` | **+8.0%** | +6.6% (2×) | n/a | 27.8714 | 25.6296 | 290.0 | testsuite (check_unsplit) |
 | `qpdf` | `clang_o3_thinlto_pgo_smf` | **+7.9%** | +6.8% (4×) | **+4.6%** | 0.0995 | 0.0916 | 1994.4 | custom-bench (custom_split) |
@@ -89,7 +90,6 @@
 | `libdatrie` | `gcc_o3_lto_ipapta_pgo` | **+4.3%** | +3.1% (2×) | n/a | 0.2762 | 0.2644 | 27.6 | testsuite (check_unsplit) |
 | `gtk+3.0` | `clang_o2_thinlto` | **+4.1%** | - | n/a | 0.547 | 0.5244 | 6019.8 | custom-bench |
 | `shared-mime-info` | `gcc_o3_lto` | **+4.1%** | +2.7% (2×) | n/a | 0.585 | 0.5716 | 48.4 | testsuite |
-| `seatd` | `gcc_o2_lto_ipapta` | **+4.1%** | - | n/a | 0.3248 | 0.3116 | 54.5 | testsuite |
 | `libhtml-parser-perl` | `gcc_o2_lto_pgo` | **+3.7%** | -0.1% (2×) | n/a | 2.4962 | 2.4038 | 43.7 | testsuite (check_unsplit) |
 | `libimobiledevice-glue` | `gcc_o3_lto_ipapta` | **+3.6%** | - | n/a | 0.1512 | 0.1458 | 55.2 | testsuite |
 | `xxhash` | `clang_o3_thinlto` | **+3.5%** | - | n/a | 0.0539 | 0.052 | 78.2 | custom-bench |
