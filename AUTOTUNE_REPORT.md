@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 14:04:02 UTC
+- **Updated:** 2026-12-27 14:04:32 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:53 · W4:12 · W5:14 · W6:69 · W7:76 · W8:89 · W9:62 · W10:69 · W11:75 · W12:71 · W13:98 · W14:92 · W15:67 · W16:13 · W17:12 · W18:22 · W19:16 · W20:14`
-- **Currently Building (10 active):** `W1:python3.13 · W2:gettext · W3:opus · W4:wayland · W8:nautilus · W11:libmspack · W16:zenity · W17:libtimezonemap · W18:wlroots · W20:orc`
+- **Currently Building (10 active):** `W1:python3.13 · W2:gettext · W3:opus · W4:wayland · W5:btop · W8:nautilus · W16:zenity · W17:libtimezonemap · W18:wlroots · W20:orc`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 97
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 123
 - **Keep Mandatory Mint/LMDE ARM64:** 0
@@ -198,12 +198,12 @@
 | `jbig2dec` | `gcc_o2_lto` | +1.4% | 0.1723 | 0.1699 | testsuite |
 | `libogg` | `gcc_o2_lto_pgo` | +1.4% | 0.1824 | 0.1799 | testsuite |
 | `gst-plugins-ugly1.0` | `gcc_o2_lto_ipapta` | +1.3% | 0.5517 | 0.5444 | testsuite |
-| `libmspack` | `gcc_o2_lto` | +1.3% | 0.1778 | 0.1755 | testsuite |
 | `openh264` | `gcc_o2_lto_ipapta` | +1.3% | 0.2276 | 0.2247 | testsuite |
 | `libcairo-gobject-perl` | `gcc_o3_lto` | +1.2% | 0.1959 | 0.1936 | testsuite |
 | `pango1.0` | `gcc_o2_lto` | +1.1% | 0.4517 | 0.4524 | testsuite |
 | `libnetfilter-conntrack` | `gcc_o2_lto` | +1.1% | 0.2651 | 0.2622 | testsuite |
 | `librda` | `gcc_o2_lto` | +1.1% | 0.2761 | 0.2731 | testsuite |
+| `libmspack` | `gcc_o2_lto` | +1.1% | 0.168 | 0.1665 | testsuite |
 | `gpm` | `gcc_o2_lto` | +1.1% | 0.9469 | 0.9248 | testsuite |
 | `a52dec` | `gcc_o2_lto` | +1.0% | 0.2068 | 0.2047 | testsuite |
 | `libao` | `gcc_o3_lto` | +0.9% | 0.1766 | 0.175 | testsuite |
