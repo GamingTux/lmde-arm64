@@ -3297,6 +3297,26 @@
       "ts": 1798370729,
       "ver": "1:2.47.3-0+deb13u1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -2.21,
+        "clang_o2_thinlto_pgo_smf": 0.1,
+        "clang_o3_thinlto": -4.89,
+        "gcc_o2_lto": -4.03,
+        "gcc_o3_lto": -3.93,
+        "gcc_o3_lto_pgo": 1.15,
+        "stock_a76": 1.44
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 1.44,
+      "ts": 1798374811,
+      "ver": "1:2.47.3-0+deb13u1",
+      "winner": "stock_a76"
     }
   ],
   "glib-networking": [
