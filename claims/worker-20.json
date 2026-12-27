@@ -1,6 +1,6 @@
 {
-  "worker": 20,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798391184,
+  "claimed_utc": "2026-12-27 17:06:24 UTC",
+  "package": "x264",
+  "worker": 20
 }
