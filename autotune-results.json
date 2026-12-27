@@ -105052,259 +105052,87 @@
     },
     "vulkan-loader": {
       "aarch64_abi_compat_syms": [],
+      "archetype": "desktop_c_lib",
       "bench_hash": "",
-      "candidate_history_medians": {
-        "clang_o2_fulllto": {
-          "median_pct": -7.33,
-          "runs": 2
-        },
-        "clang_o2_fulllto_cspgo_smf": {
-          "median_pct": -22.05,
-          "runs": 1
-        },
-        "clang_o2_fulllto_pgo_smf": {
-          "median_pct": -6.82,
-          "runs": 2
-        },
-        "clang_o2_thinlto": {
-          "median_pct": -12.26,
-          "runs": 2
-        },
-        "clang_o3_thinlto": {
-          "median_pct": -13.66,
-          "runs": 2
-        },
-        "gcc_o2_lto": {
-          "median_pct": -24.22,
-          "runs": 2
-        },
-        "gcc_o2_lto_ipapta": {
-          "median_pct": -20.54,
-          "runs": 2
-        },
-        "gcc_o2_lto_ipapta_pgo": {
-          "median_pct": -37.15,
-          "runs": 1
-        },
-        "gcc_o2_lto_pgo": {
-          "median_pct": -1.46,
-          "runs": 1
-        },
-        "gcc_o3_lto": {
-          "median_pct": -24.84,
-          "runs": 2
-        },
-        "stock_a76": {
-          "median_pct": -6.21,
-          "runs": 1
-        }
-      },
       "candidates": {
         "0_current": {
-          "detail": "testsuite-ld-override",
+          "detail": "no-custom-bench",
           "id": "0_current",
-          "median_s": 0.4141,
+          "median_s": null,
           "ok": true,
           "text_kb": 290.7,
           "version": "1.4.309.0-1+0pi5"
         },
         "0_stock": {
-          "detail": "testsuite-ld-override",
+          "detail": "no-custom-bench",
           "id": "0_stock",
-          "median_s": 0.396,
+          "median_s": null,
           "ok": true,
           "text_kb": 306.6
         },
-        "clang_o2_fulllto": {
-          "build_s": 20.5,
-          "compiler": "clang",
-          "detail": "dh_auto_test --builddirectory=build-vulkan-headers",
-          "dsp_math": false,
-          "id": "clang_o2_fulllto",
-          "ipa_pta": false,
-          "lto": true,
-          "lto_mode": "full",
-          "median_s": 0.5019,
-          "ok": true,
-          "opt": "o2",
-          "pgo": "none",
-          "split_mf": false,
-          "text_kb": 290.7
-        },
-        "clang_o2_fulllto_cspgo_smf": {
-          "build_s": 20.1,
-          "compiler": "clang",
-          "detail": "clang-cspgo(1 csraw) dh_auto_test --builddirectory=build-vulkan-headers",
-          "dsp_math": false,
-          "id": "clang_o2_fulllto_cspgo_smf",
-          "ipa_pta": false,
-          "lto": true,
-          "lto_mode": "full",
-          "median_s": 0.4833,
-          "ok": true,
-          "opt": "o2",
-          "pgo": "cspgo_unsplit",
-          "split_mf": true,
-          "text_kb": 298.7
-        },
-        "clang_o2_fulllto_pgo_smf": {
-          "build_s": 20.1,
-          "compiler": "clang",
-          "detail": "clang-pgo(1 profraw) dh_auto_test --builddirectory=build-vulkan-headers",
-          "dsp_math": false,
-          "id": "clang_o2_fulllto_pgo_smf",
-          "ipa_pta": false,
-          "lto": true,
-          "lto_mode": "full",
-          "median_s": 0.4723,
-          "ok": true,
-          "opt": "o2",
-          "pgo": "check_unsplit",
-          "split_mf": true,
-          "text_kb": 298.7
-        },
-        "clang_o2_thinlto": {
-          "build_s": 19.2,
-          "compiler": "clang",
-          "detail": "dh_auto_test --builddirectory=build-vulkan-headers",
-          "dsp_math": false,
-          "id": "clang_o2_thinlto",
-          "ipa_pta": false,
-          "lto": true,
-          "lto_mode": "thin",
-          "median_s": 0.5318,
-          "ok": true,
-          "opt": "o2",
-          "pgo": "none",
-          "split_mf": false,
-          "text_kb": 299.4
-        },
-        "clang_o3_thinlto": {
-          "build_s": 19.4,
-          "compiler": "clang",
-          "detail": "dh_auto_test --builddirectory=build-vulkan-headers",
-          "dsp_math": false,
-          "id": "clang_o3_thinlto",
-          "ipa_pta": false,
-          "lto": true,
-          "lto_mode": "thin",
-          "median_s": 0.5341,
-          "ok": true,
-          "opt": "o3",
-          "pgo": "none",
-          "split_mf": false,
-          "text_kb": 299.4
-        },
-        "gcc_o2_lto": {
-          "build_s": 22.3,
-          "compiler": "gcc",
-          "detail": "dh_auto_test --builddirectory=build-vulkan-headers",
-          "dsp_math": false,
-          "id": "gcc_o2_lto",
-          "ipa_pta": false,
-          "lto": true,
-          "lto_mode": "full",
-          "median_s": 0.594,
-          "ok": true,
-          "opt": "o2",
-          "pgo": "none",
-          "split_mf": false,
-          "text_kb": 305.8
-        },
-        "gcc_o2_lto_ipapta": {
-          "build_s": 23.2,
-          "compiler": "gcc",
-          "detail": "dh_auto_test --builddirectory=build-vulkan-headers",
-          "dsp_math": false,
-          "id": "gcc_o2_lto_ipapta",
-          "ipa_pta": true,
-          "lto": true,
-          "lto_mode": "full",
-          "median_s": 0.5576,
-          "ok": true,
-          "opt": "o2",
-          "pgo": "none",
-          "split_mf": false,
-          "text_kb": 305.8
-        },
-        "gcc_o2_lto_ipapta_pgo": {
-          "build_s": 23.1,
-          "compiler": "gcc",
-          "detail": "pgo(1 gcda) dh_auto_test --builddirectory=build-vulkan-headers",
-          "dsp_math": false,
-          "id": "gcc_o2_lto_ipapta_pgo",
-          "ipa_pta": true,
-          "lto": true,
-          "lto_mode": "full",
-          "median_s": 0.5431,
-          "ok": true,
-          "opt": "o2",
-          "pgo": "check_unsplit",
-          "split_mf": false,
-          "text_kb": 342.6
-        },
-        "gcc_o3_lto": {
-          "build_s": 22.4,
-          "compiler": "gcc",
-          "detail": "dh_auto_test --builddirectory=build-vulkan-headers",
-          "dsp_math": false,
-          "id": "gcc_o3_lto",
-          "ipa_pta": false,
-          "lto": true,
-          "lto_mode": "full",
-          "median_s": 0.5968,
-          "ok": true,
-          "opt": "o3",
-          "pgo": "none",
-          "split_mf": false,
-          "text_kb": 305.8
-        },
         "stock_a76": {
-          "build_s": 19.4,
+          "bsym": false,
+          "build_s": 19.0,
           "compiler": "stock",
-          "detail": "dh_auto_test --builddirectory=build-vulkan-headers",
+          "detail": "build+size",
           "dsp_math": false,
+          "exttsp": false,
           "id": "stock_a76",
           "ipa_pta": false,
           "lto": false,
           "lto_mode": "none",
-          "median_s": 0.4206,
+          "median_s": null,
           "ok": true,
           "opt": "upstream",
+          "part1": false,
           "pgo": "none",
+          "rust_fat": false,
           "split_mf": false,
-          "text_kb": 297.9
+          "text_kb": 297.9,
+          "unroll": false,
+          "vcheap": false,
+          "wpd": false
         }
       },
       "compiler_sig": "gcc14+clang22",
       "history_median_speedup_pct": 11.52,
       "history_runs": 3,
       "mandatory_arm64": false,
-      "method": "testsuite",
-      "recommendation": "drop_use_stock",
-      "schema_version": 5,
-      "single_run_speedup_vs_stock_pct": -6.21,
+      "method": "build+size",
+      "paired_mad_pct": 0.0,
+      "paired_wins": "",
+      "recommendation": "keep_stock_a76",
+      "schema_version": 6,
+      "single_run_speedup_vs_stock_pct": null,
       "source": "vulkan-loader",
-      "speedup_vs_current_pct": -1.57,
-      "speedup_vs_stock_pct": -6.21,
-      "stock_a76_speedup_vs_stock_pct": -6.21,
-      "tested_ts": 1798379800,
-      "total_build_s": 333.1,
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_a76_pct": null,
+      "speedup_vs_stock_pct": null,
+      "stock_a76_speedup_vs_stock_pct": null,
+      "tested_ts": 1798391506,
+      "total_build_s": 33.6,
       "version": "1.4.309.0-1",
       "winner": {
+        "bolt": false,
+        "bsym": false,
         "compiler": "stock",
         "dsp_math": false,
+        "exttsp": false,
         "id": "stock_a76",
         "ipa_pta": false,
         "lto": false,
         "lto_mode": "none",
-        "median_s": 0.4206,
+        "median_s": null,
         "opt": "upstream",
+        "part1": false,
         "pgo": "none",
+        "rust_fat": false,
         "split_mf": false,
-        "text_kb": 297.9
-      },
-      "winner_source": "multi-run-median(1x)"
+        "text_kb": 297.9,
+        "unroll": false,
+        "vcheap": false,
+        "wpd": false
+      }
     },
     "vulkan-tools": {
       "bench_hash": "",
@@ -115421,7 +115249,7 @@
     }
   },
   "schema_version": 6,
-  "updated_utc": "2026-12-27 17:11:36 UTC",
+  "updated_utc": "2026-12-27 17:11:46 UTC",
   "worker_counts": {
     "01": 13,
     "02": 76,
@@ -115434,7 +115262,7 @@
     "09": 77,
     "10": 77,
     "11": 91,
-    "12": 86,
+    "12": 87,
     "13": 110,
     "14": 106,
     "15": 78,
