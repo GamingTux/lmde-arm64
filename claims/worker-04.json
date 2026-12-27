@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798380659,
-  "claimed_utc": "2026-12-27 14:10:59 UTC",
-  "package": "openh264",
-  "worker": 4
+  "worker": 4,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
