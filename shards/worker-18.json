@@ -3334,6 +3334,90 @@
         "wpd": false
       }
     },
+    "libnetfilter-conntrack": {
+      "aarch64_abi_compat_syms": [],
+      "archetype": "general_c_small",
+      "bench_hash": "",
+      "candidates": {
+        "0_current": {
+          "detail": "no-custom-bench",
+          "id": "0_current",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 58.5,
+          "version": "1.1.0-1+0pi5"
+        },
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 57.2
+        },
+        "stock_a76": {
+          "bsym": false,
+          "build_s": 9.9,
+          "compiler": "stock",
+          "detail": "build+size",
+          "dsp_math": false,
+          "exttsp": false,
+          "id": "stock_a76",
+          "ipa_pta": false,
+          "lto": false,
+          "lto_mode": "none",
+          "median_s": null,
+          "ok": true,
+          "opt": "upstream",
+          "part1": false,
+          "pgo": "none",
+          "rust_fat": false,
+          "split_mf": false,
+          "text_kb": 54.9,
+          "unroll": false,
+          "vcheap": false,
+          "wpd": false
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "history_median_speedup_pct": 1.84,
+      "history_runs": 3,
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "paired_mad_pct": 0.0,
+      "paired_wins": "",
+      "recommendation": "keep_stock_a76",
+      "schema_version": 6,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "libnetfilter-conntrack",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_a76_pct": null,
+      "speedup_vs_stock_pct": null,
+      "stock_a76_speedup_vs_stock_pct": null,
+      "tested_ts": 1798392321,
+      "total_build_s": 20.8,
+      "version": "1.1.0-1",
+      "winner": {
+        "bolt": false,
+        "bsym": false,
+        "compiler": "stock",
+        "dsp_math": false,
+        "exttsp": false,
+        "id": "stock_a76",
+        "ipa_pta": false,
+        "lto": false,
+        "lto_mode": "none",
+        "median_s": null,
+        "opt": "upstream",
+        "part1": false,
+        "pgo": "none",
+        "rust_fat": false,
+        "split_mf": false,
+        "text_kb": 54.9,
+        "unroll": false,
+        "vcheap": false,
+        "wpd": false
+      }
+    },
     "libpaper": {
       "aarch64_abi_compat_syms": [],
       "archetype": "general_c_small",
@@ -8213,6 +8297,6 @@
   },
   "schema_version": 6,
   "total_workers": 20,
-  "updated_utc": "2026-12-27 17:24:57 UTC",
+  "updated_utc": "2026-12-27 17:25:22 UTC",
   "worker": 18
 }
