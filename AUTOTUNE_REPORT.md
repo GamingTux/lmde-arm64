@@ -1,17 +1,17 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:54:42 UTC
+- **Updated:** 2026-12-27 17:55:37 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:77 · W3:60 · W4:42 · W5:47 · W6:85 · W7:102 · W8:108 · W9:79 · W10:105 · W11:117 · W12:98 · W13:120 · W14:122 · W15:91 · W16:41 · W17:42 · W18:60 · W19:45 · W20:34`
-- **Currently Building (9 active):** `W1:python3.13 · W4:librist · W9:vte2.91 · W11:gtk4 · W12:gupnp · W13:gdisk · W15:7zip · W17:lcms2 · W19:libsamplerate`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:77 · W3:60 · W4:42 · W5:47 · W6:85 · W7:102 · W8:108 · W9:79 · W10:105 · W11:117 · W12:99 · W13:120 · W14:122 · W15:91 · W16:41 · W17:42 · W18:60 · W19:45 · W20:34`
+- **Currently Building (10 active):** `W1:python3.13 · W2:sqlite3 · W4:librist · W5:harfbuzz · W9:vte2.91 · W11:gtk4 · W13:gdisk · W15:7zip · W17:lcms2 · W19:libsamplerate`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 68
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 275
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 274
 - **Keep Mandatory Mint/LMDE ARM64:** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
 - **Drop → Debian Stock:** 13
-- **Legacy Stock (v4 unmeasured):** 362
+- **Legacy Stock (v4 unmeasured):** 363
 - **Failed:** 3
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
@@ -87,13 +87,12 @@
 | `gzip` | `gcc_o3_lto_part1_ipapta` | **+2.4%** | +3.1% (4×) | **+1.1%** | 0.6544 | 0.6386 | 74.3 | custom-bench |
 | `libdeflate` | `clang_o3_thinlto_pgo_smf` | **+2.4%** | +2.4% (3×) | n/a | 0.3049 | 0.2974 | 78.5 | custom-bench (custom_split) |
 
-## 🧱 `stock_a76` Base System (275 packages — 37 measured, 238 build-verified)
+## 🧱 `stock_a76` Base System (274 packages — 36 measured, 238 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | `gst-plugins-good1.0` | **+3.02%** | 0.9502 | 0.9206 | 3754.3 | custom-bench |
 | `device-tree-compiler` | **+2.16%** | 2.8505 | 2.7924 | 195.2 | testsuite |
-| `gupnp` | **+2.08%** | 47.7874 | 46.7929 | 106.8 | testsuite |
 | `lz4` | **+1.94%** | 0.5278 | 0.5196 | 170.3 | custom-bench |
 | `fftw3` | **+1.75%** | 0.2628 | 0.2585 | 3301.2 | custom-bench |
 | `libdrm` | **+1.38%** | 0.7957 | 0.7951 | 215.0 | testsuite |
@@ -195,7 +194,7 @@
 
 ## 📦 Debian Stock (No Automated CPU Benchmark Yet)
 
-362 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
+363 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
 
 ## ❌ Failed Packages
 
