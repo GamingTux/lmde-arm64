@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798389351,
-  "claimed_utc": "2026-12-27 16:35:51 UTC",
-  "package": "pcre2",
-  "worker": 15
+  "worker": 15,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
