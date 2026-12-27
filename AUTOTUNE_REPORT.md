@@ -1,12 +1,12 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 20:14:22 UTC
+- **Updated:** 2026-12-27 20:18:34 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (19 workers):** `W1:14 · W2:78 · W3:61 · W4:45 · W5:48 · W6:87 · W7:104 · W8:111 · W9:82 · W10:106 · W11:117 · W12:100 · W13:122 · W14:126 · W15:94 · W16:45 · W17:43 · W18:62 · W19:47`
-- **Currently Building (18 active):** `W1:ffmpeg · W2:gtk+3.0 · W3:mkvtoolnix · W4:poppler · W5:gst-plugins-good1.0 · W6:gst-plugins-base1.0 · W7:spirv-tools · W8:flac · W9:libvpx · W10:gawk · W11:gtk4 · W12:aom · W13:imagemagick · W14:x264 · W15:fftw3 · W17:glib2.0 · W18:x265 · W19:7zip`
-- **Keep Optimized (provably beats Stock & `stock_a76`):** 68
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 277
+- **Dynamic Pool (19 workers):** `W1:14 · W2:78 · W3:61 · W4:45 · W5:48 · W6:87 · W7:104 · W8:111 · W9:82 · W10:106 · W11:117 · W12:100 · W13:122 · W14:127 · W15:94 · W16:45 · W17:43 · W18:62 · W19:47`
+- **Currently Building (18 active):** `W1:ffmpeg · W2:gtk+3.0 · W3:mkvtoolnix · W4:poppler · W5:gst-plugins-good1.0 · W6:gst-plugins-base1.0 · W7:spirv-tools · W8:flac · W9:libvpx · W10:gawk · W11:gtk4 · W12:aom · W13:imagemagick · W15:fftw3 · W16:cairo · W17:glib2.0 · W18:x265 · W19:7zip`
+- **Keep Optimized (provably beats Stock & `stock_a76`):** 69
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 276
 - **Keep Mandatory Mint/LMDE ARM64:** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
@@ -41,6 +41,7 @@
 | `sed` | `clang_o3_thinlto_bsym_pgo_smf` | **+12.6%** | +12.4% (5×) | **-0.9%** | 0.3516 | 0.3064 | 80.0 | custom-bench (custom_split) |
 | `harfbuzz` | `clang_o2_thinlto_wpd_bolt` | **+12.5%** | +8.8% (7×) | **+2.8%** | 0.2363 | 0.207 | 1248.2 | custom-bench |
 | `gawk` | `gcc_o3_lto_bsym` | **+12.4%** | +29.6% (5×) | **-24.9%** | 0.373 | 0.3239 | 677.3 | custom-bench |
+| `x264` | `gcc_o3_lto_part1_ipapta_bolt` | **+12.1%** | +1.1% (4×) | n/a | 0.2714 | 0.2341 | 295.5 | custom-bench |
 | `apt` | `clang_o3_fulllto_wpd_pgo_bolt` | **+11.8%** | +10.0% (3×) | n/a | 0.2344 | 0.208 | 1559.3 | custom-bench (custom_split) |
 | `opus` | `clang_o3_fulllto_dsp` | **+11.8%** (vs a76) | +6.0% (4×) | n/a | None | 26.5697 | 499.0 | testsuite |
 | `freetype` | `clang_o3_thinlto_bsym_pgo_bolt` | **+11.6%** | +10.9% (7×) | **+0.6%** | 0.1113 | 0.0984 | 44.5 | custom-bench (custom_split) |
@@ -87,7 +88,7 @@
 | `gzip` | `gcc_o3_lto_part1_ipapta` | **+2.4%** | +3.0% (5×) | **+1.2%** | 0.6563 | 0.6402 | 74.3 | custom-bench |
 | `libdeflate` | `clang_o3_thinlto_pgo_smf` | **+2.4%** | +2.4% (3×) | n/a | 0.3049 | 0.2974 | 78.5 | custom-bench (custom_split) |
 
-## 🧱 `stock_a76` Base System (277 packages — 36 measured, 241 build-verified)
+## 🧱 `stock_a76` Base System (276 packages — 35 measured, 241 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -105,7 +106,6 @@
 | `gmp` | **+0.86%** | 6.2753 | 6.2216 | 360.1 | testsuite |
 | `tiff` | **+0.76%** | 0.2226 | 0.2213 | 523.3 | custom-bench |
 | `libidn` | **+0.75%** | 0.6171 | 0.6088 | 29.1 | testsuite |
-| `x264` | **+0.71%** | 0.1974 | 0.1954 | 1151.7 | custom-bench |
 | `wavpack` | **+0.60%** | 0.1348 | 0.1328 | 237.2 | custom-bench |
 | `yyjson` | **+0.55%** | 0.6602 | 0.6552 | 153.1 | testsuite |
 | `xz-utils` | **+0.47%** | 1.3973 | 1.517 | 204.4 | custom-bench |
