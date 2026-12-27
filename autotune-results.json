@@ -7671,12 +7671,35 @@
       }
     },
     "clutter-gst-3.0": {
+      "aarch64_abi_compat_syms": [],
       "bench_hash": "",
+      "candidate_history_medians": {
+        "gcc_o2_lto": {
+          "median_pct": 0.81,
+          "runs": 2
+        },
+        "gcc_o3_lto": {
+          "median_pct": 1.59,
+          "runs": 2
+        },
+        "gcc_o3_lto_ipapta": {
+          "median_pct": 0.21,
+          "runs": 2
+        },
+        "gcc_o3_lto_pgo": {
+          "median_pct": 1.33,
+          "runs": 2
+        },
+        "stock_a76": {
+          "median_pct": 0.36,
+          "runs": 1
+        }
+      },
       "candidates": {
         "0_current": {
           "detail": "testsuite-ld-override",
           "id": "0_current",
-          "median_s": 0.2346,
+          "median_s": 0.1937,
           "ok": true,
           "text_kb": 67.1,
           "version": "3.0.27-4+0pi5"
@@ -7684,24 +7707,24 @@
         "0_stock": {
           "detail": "testsuite-ld-override",
           "id": "0_stock",
-          "median_s": 0.2372,
+          "median_s": 0.1919,
           "ok": true,
           "text_kb": 72.5
         },
         "clang_o2": {
-          "build_s": 23.4,
+          "build_s": 21.6,
           "error": "ibclutter-gst-3.0.so.0.27.0 returned exit code 1\ndh_dwz: error: dwz -- debian/gstreamer1.0-clutter-3.0/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libcluttergst3.so returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:7: binary] Error 25",
           "id": "clang_o2",
           "ok": false
         },
         "clang_o3": {
-          "build_s": 23.9,
+          "build_s": 22.0,
           "error": "ibclutter-gst-3.0.so.0.27.0 returned exit code 1\ndh_dwz: error: dwz -- debian/gstreamer1.0-clutter-3.0/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libcluttergst3.so returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:7: binary] Error 25",
           "id": "clang_o3",
           "ok": false
         },
         "gcc_o2_lto": {
-          "build_s": 30.2,
+          "build_s": 27.3,
           "compiler": "gcc",
           "detail": "dh_auto_test",
           "dsp_math": false,
@@ -7709,7 +7732,7 @@
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 0.2353,
+          "median_s": 0.1903,
           "ok": true,
           "opt": "o2",
           "pgo": "none",
@@ -7717,7 +7740,7 @@
           "text_kb": 67.1
         },
         "gcc_o3_lto": {
-          "build_s": 30.4,
+          "build_s": 27.4,
           "compiler": "gcc",
           "detail": "dh_auto_test",
           "dsp_math": false,
@@ -7725,7 +7748,7 @@
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 0.2321,
+          "median_s": 0.1899,
           "ok": true,
           "opt": "o3",
           "pgo": "none",
@@ -7733,7 +7756,7 @@
           "text_kb": 85.7
         },
         "gcc_o3_lto_ipapta": {
-          "build_s": 30.3,
+          "build_s": 28.1,
           "compiler": "gcc",
           "detail": "dh_auto_test",
           "dsp_math": false,
@@ -7741,7 +7764,7 @@
           "ipa_pta": true,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 0.2341,
+          "median_s": 0.1936,
           "ok": true,
           "opt": "o3",
           "pgo": "none",
@@ -7749,7 +7772,7 @@
           "text_kb": 85.7
         },
         "gcc_o3_lto_pgo": {
-          "build_s": 31.0,
+          "build_s": 28.3,
           "compiler": "gcc",
           "detail": "pgo(17 gcda) dh_auto_test",
           "dsp_math": false,
@@ -7757,41 +7780,59 @@
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 0.236,
+          "median_s": 0.1878,
           "ok": true,
           "opt": "o3",
           "pgo": "check_unsplit",
           "split_mf": false,
           "text_kb": 91.1
+        },
+        "stock_a76": {
+          "build_s": 23.6,
+          "compiler": "stock",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "stock_a76",
+          "ipa_pta": false,
+          "lto": false,
+          "lto_mode": "none",
+          "median_s": 0.1912,
+          "ok": true,
+          "opt": "upstream",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 69.3
         }
       },
       "compiler_sig": "gcc14+clang22",
-      "history_median_speedup_pct": 2.04,
-      "history_runs": 2,
+      "history_median_speedup_pct": 0.8,
+      "history_runs": 3,
       "mandatory_arm64": false,
       "method": "testsuite",
-      "recommendation": "drop_use_stock",
-      "schema_version": 4,
-      "single_run_speedup_vs_stock_pct": 0.8,
+      "recommendation": "keep_stock_a76",
+      "schema_version": 5,
+      "single_run_speedup_vs_stock_pct": 0.36,
       "source": "clutter-gst-3.0",
-      "speedup_vs_current_pct": -0.3,
-      "speedup_vs_stock_pct": 0.8,
-      "tested_ts": 1798320451,
-      "total_build_s": 287.4,
+      "speedup_vs_current_pct": 1.76,
+      "speedup_vs_stock_pct": 0.36,
+      "stock_a76_speedup_vs_stock_pct": 0.36,
+      "tested_ts": 1798379454,
+      "total_build_s": 279.7,
       "version": "3.0.27-4",
       "winner": {
-        "compiler": "gcc",
+        "compiler": "stock",
         "dsp_math": false,
-        "id": "gcc_o2_lto",
+        "id": "stock_a76",
         "ipa_pta": false,
-        "lto": true,
-        "lto_mode": "full",
-        "median_s": 0.2353,
-        "opt": "o2",
+        "lto": false,
+        "lto_mode": "none",
+        "median_s": 0.1912,
+        "opt": "upstream",
         "pgo": "none",
         "split_mf": false,
-        "text_kb": 67.1
-      }
+        "text_kb": 69.3
+      },
+      "winner_source": "multi-run-median(1x)"
     },
     "clutter-gtk": {
       "bench_hash": "",
@@ -106212,7 +106253,7 @@
     }
   },
   "schema_version": 5,
-  "updated_utc": "2026-12-27 13:50:35 UTC",
+  "updated_utc": "2026-12-27 13:50:55 UTC",
   "worker_counts": {
     "01": 12,
     "02": 74,
@@ -106226,7 +106267,7 @@
     "10": 66,
     "11": 72,
     "12": 70,
-    "13": 94,
+    "13": 95,
     "14": 89,
     "15": 65,
     "16": 10,
