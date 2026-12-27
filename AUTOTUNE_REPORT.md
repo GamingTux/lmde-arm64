@@ -1,17 +1,17 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 16:22:23 UTC
+- **Updated:** 2026-12-27 16:22:28 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:18 · W5:25 · W6:71 · W7:85 · W8:102 · W9:72 · W10:74 · W11:85 · W12:79 · W13:107 · W14:101 · W15:74 · W16:24 · W17:24 · W18:37 · W19:30 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:mkvtoolnix · W5:harfbuzz · W6:qpdf · W7:libidn · W9:glslang · W10:apt · W11:fontconfig · W12:gegl · W13:libzstd · W14:spandsp · W15:pcre2 · W16:btrfs-progs · W17:dpkg · W18:tar · W19:findutils · W20:imagemagick`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:18 · W5:25 · W6:71 · W7:85 · W8:102 · W9:72 · W10:74 · W11:85 · W12:79 · W13:107 · W14:102 · W15:74 · W16:24 · W17:24 · W18:37 · W19:30 · W20:27`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:mkvtoolnix · W5:harfbuzz · W6:qpdf · W7:libidn · W8:zeromq3 · W9:glslang · W10:apt · W11:fontconfig · W12:gegl · W13:libzstd · W15:pcre2 · W16:btrfs-progs · W17:dpkg · W18:tar · W19:findutils · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 107
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 218
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 217
 - **Keep Mandatory Mint/LMDE ARM64:** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
 - **Drop → Debian Stock:** 28
-- **Legacy Stock (v4 unmeasured):** 364
+- **Legacy Stock (v4 unmeasured):** 365
 - **Failed:** 4
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
@@ -126,7 +126,7 @@
 | `brotli` | `clang_o2_fulllto_pgo_smf` | **+1.3%** | +2.6% (2×) | n/a | 0.2159 | 0.2131 | 688.6 | custom-bench (custom_split) |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (218 packages — 175 measured, 43 build-verified)
+## 🧱 `stock_a76` Base System (217 packages — 174 measured, 43 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -141,7 +141,6 @@
 | `cups-filters` | **+3.05%** | 0.2625 | 0.2545 | 776.2 | testsuite |
 | `gst-plugins-good1.0` | **+3.02%** | 0.9502 | 0.9206 | 3754.3 | custom-bench |
 | `librda` | **+2.99%** | 0.2578 | 0.2501 | 1.6 | testsuite |
-| `spandsp` | **+2.75%** | 0.1781 | 0.1732 | 335.7 | testsuite |
 | `btop` | **+2.63%** | 0.2666 | 0.2596 | 815.6 | testsuite |
 | `libnvme` | **+2.53%** | 1.068 | 1.041 | 235.7 | testsuite |
 | `wayland-utils` | **+2.44%** | 0.2995 | 0.2922 | 13.2 | testsuite |
@@ -170,6 +169,7 @@
 | `device-tree-compiler` | **+1.57%** | 1.6218 | 1.5963 | 195.2 | testsuite |
 | `popt` | **+1.47%** | 0.8157 | 0.8037 | 28.3 | testsuite |
 | `pyparted` | **+1.46%** | 0.4784 | 0.4714 | 52.0 | testsuite |
+| `libogg` | **+1.44%** | 0.1803 | 0.1777 | 9.0 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
@@ -252,7 +252,7 @@
 
 ## 📦 Debian Stock (No Automated CPU Benchmark Yet)
 
-364 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
+365 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
 
 ## ❌ Failed Packages
 
