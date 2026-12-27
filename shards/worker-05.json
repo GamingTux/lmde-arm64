@@ -3293,6 +3293,7 @@
     },
     "libgav1": {
       "aarch64_abi_compat_syms": [],
+      "archetype": "dsp_codec_compress",
       "bench_hash": "",
       "candidates": {
         "0_stock": {
@@ -3303,10 +3304,12 @@
           "text_kb": 939.4
         },
         "stock_a76": {
-          "build_s": 37.3,
+          "bsym": false,
+          "build_s": 34.7,
           "compiler": "stock",
           "detail": "build+size",
           "dsp_math": false,
+          "exttsp": false,
           "id": "stock_a76",
           "ipa_pta": false,
           "lto": false,
@@ -3314,36 +3317,52 @@
           "median_s": null,
           "ok": true,
           "opt": "upstream",
+          "part1": false,
           "pgo": "none",
+          "rust_fat": false,
           "split_mf": false,
-          "text_kb": 927.3
+          "text_kb": 927.3,
+          "unroll": false,
+          "vcheap": false,
+          "wpd": false
         }
       },
       "compiler_sig": "gcc14+clang22",
       "mandatory_arm64": false,
       "method": "build+size",
+      "paired_mad_pct": 0.0,
+      "paired_wins": "",
       "recommendation": "keep_stock_a76",
-      "schema_version": 5,
+      "schema_version": 6,
       "single_run_speedup_vs_stock_pct": null,
       "source": "libgav1",
       "speedup_vs_current_pct": null,
+      "speedup_vs_stock_a76_pct": null,
       "speedup_vs_stock_pct": null,
       "stock_a76_speedup_vs_stock_pct": null,
-      "tested_ts": 1798371780,
-      "total_build_s": 54.4,
+      "tested_ts": 1798390803,
+      "total_build_s": 50.4,
       "version": "0.19.0-3",
       "winner": {
+        "bolt": false,
+        "bsym": false,
         "compiler": "stock",
         "dsp_math": false,
+        "exttsp": false,
         "id": "stock_a76",
         "ipa_pta": false,
         "lto": false,
         "lto_mode": "none",
         "median_s": null,
         "opt": "upstream",
+        "part1": false,
         "pgo": "none",
+        "rust_fat": false,
         "split_mf": false,
-        "text_kb": 927.3
+        "text_kb": 927.3,
+        "unroll": false,
+        "vcheap": false,
+        "wpd": false
       }
     },
     "libidn": {
@@ -4795,6 +4814,6 @@
   },
   "schema_version": 6,
   "total_workers": 20,
-  "updated_utc": "2026-12-27 16:59:09 UTC",
+  "updated_utc": "2026-12-27 17:00:03 UTC",
   "worker": 5
 }
