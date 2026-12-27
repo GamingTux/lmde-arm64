@@ -8187,6 +8187,22 @@
       "ts": 1798312647,
       "ver": "2.32.4+dfsg-1",
       "winner": "gcc_o2_lto_ipapta"
+    },
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": 0.54,
+        "gcc_o3_lto": 0.57,
+        "gcc_o3_lto_ipapta": -0.23
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 0.54,
+      "ts": 1798371500,
+      "ver": "2.32.4+dfsg-1",
+      "winner": "gcc_o2_lto"
     }
   ],
   "libsecret": [
@@ -10448,7 +10464,7 @@
       "speedup_vs_stock_pct": 3.83,
       "ts": 1798370044,
       "ver": "1.27.1-4.1",
-      "winner": "clang_o3_thinlto"
+      "winner": "gcc_o3_lto_ipapta"
     }
   ],
   "mawk": [

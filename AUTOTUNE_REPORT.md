@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 11:34:40 UTC
+- **Updated:** 2026-12-27 11:38:21 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
 - **Dynamic Pool (15 workers):** `W1:12 · W2:73 · W3:50 · W4:4 · W5:8 · W6:61 · W7:63 · W8:81 · W9:53 · W10:54 · W11:65 · W12:63 · W13:87 · W14:79 · W15:58`
-- **Currently Building (18 active):** `W1:sqlite3 · W2:jpeg-xl · W3:findutils · W4:glslang · W5:libnice · W6:libsamplerate · W7:appstream · W8:gupnp · W9:svt-av1 · W10:libgdata · W12:libsdl2 · W13:isl · W14:freetype · W15:librist · W16:mozjs128 · W17:librsvg · W18:lxml · W21:mkvtoolnix`
+- **Currently Building (18 active):** `W1:sqlite3 · W2:jpeg-xl · W3:findutils · W4:glslang · W5:libnice · W6:libsamplerate · W7:appstream · W8:gupnp · W9:svt-av1 · W10:libgdata · W11:libpng1.6 · W13:isl · W14:freetype · W15:librist · W16:mozjs128 · W17:librsvg · W18:lxml · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 88
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -260,6 +260,7 @@
 | `dbus-python` | `gcc_o2_lto` | +0.3% | 4.6146 | 4.6013 | testsuite |
 | `libgpiod` | `gcc_o2_lto` | +0.3% | 0.1709 | 0.1704 | testsuite |
 | `zix` | `gcc_o2_lto` | +0.3% | 1.4577 | 1.4534 | testsuite |
+| `libsdl2` | `gcc_o2_lto` | +0.3% | 50.865 | 50.5903 | testsuite |
 | `logrotate` | `clang_o3_fulllto` | +0.3% | 11.9392 | 11.9072 | testsuite |
 | `nano` | `gcc_o2_lto` | +0.2% | 0.1935 | 0.1967 | testsuite |
 | `libunibreak` | `gcc_o2_lto` | +0.2% | 0.1581 | 0.1577 | testsuite |
@@ -281,7 +282,6 @@
 | `wayland-utils` | `gcc_o2_lto` | +0.1% | 0.2999 | 0.2995 | testsuite |
 | `poppler` | `clang_o2_thinlto_pgo_smf` | +0.1% | 4.7817 | 4.7766 | custom-bench |
 | `shaderc` | `gcc_o2_lto` | +0.1% | 0.1827 | 0.1825 | testsuite |
-| `libsdl2` | `gcc_o2_lto_ipapta` | +0.1% | 50.6946 | 50.6444 | testsuite |
 | `zenoty` | `gcc_o2_lto_ipapta` | +0.1% | 0.3044 | 0.3041 | testsuite |
 | `libtimezonemap` | `gcc_o2_lto` | +0.1% | 0.3942 | 0.3939 | testsuite |
 | `libglib-object-introspection-perl` | `gcc_o2_lto_ipapta` | +0.1% | 1.1045 | 1.1036 | testsuite |
