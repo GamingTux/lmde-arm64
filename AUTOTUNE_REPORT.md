@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 13:18:32 UTC
+- **Updated:** 2026-12-27 13:18:36 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:52 · W4:7 · W5:11 · W6:64 · W7:67 · W8:84 · W9:56 · W10:59 · W11:69 · W12:65 · W13:90 · W14:84 · W15:62 · W16:6 · W17:5 · W18:8 · W19:7 · W20:6`
-- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:man-db · W4:isl · W5:appstream · W6:raptor2 · W7:freetype · W8:libpng1.6 · W9:gnome-themes-extra · W10:diffutils · W11:libxslt · W12:lzo2 · W13:libplist · W14:aspell · W15:kbd · W17:ngtcp2 · W18:cwidget · W19:libwebp · W20:grep`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:52 · W4:7 · W5:11 · W6:64 · W7:67 · W8:84 · W9:56 · W10:59 · W11:69 · W12:65 · W13:90 · W14:84 · W15:62 · W16:6 · W17:5 · W18:9 · W19:7 · W20:6`
+- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:man-db · W4:isl · W5:appstream · W6:raptor2 · W7:freetype · W8:libpng1.6 · W9:gnome-themes-extra · W10:diffutils · W11:libxslt · W12:lzo2 · W13:libplist · W14:aspell · W15:kbd · W16:libplacebo · W17:ngtcp2 · W19:libwebp · W20:grep`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 94
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 38
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 39
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 214
+- **Drop → Debian Stock:** 213
 - **Legacy Stock (v4 unmeasured):** 1
 - **Failed:** 1
 
@@ -113,7 +113,7 @@
 | `rubberband` | `clang_o3_fulllto_dsp_pgo_smf` | **+2.3%** | +1.8% (2×) | n/a | 5.2666 | 5.1437 | 1117.9 | testsuite (check_unsplit) |
 | `librsvg` | `clang_o2` | **+1.7%** | +1.6% (3×) | n/a | 6.2963 | 6.199 | 6646.4 | testsuite |
 
-## 🧱 `stock_a76` Base System (38 packages — 36 measured, 2 build-verified)
+## 🧱 `stock_a76` Base System (39 packages — 37 measured, 2 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -153,6 +153,7 @@
 | `findutils` | **-0.26%** | 28.0155 | 28.0878 | 248.6 | testsuite |
 | `nano` | **-0.97%** | 0.1956 | 0.1975 | 248.3 | testsuite |
 | `zeromq3` | **+0.00%** | 51.4008 | 51.4 | 464.3 | testsuite |
+| `cwidget` | **+0.00%** | 2.3725 | 2.3725 | 640.3 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
@@ -357,7 +358,6 @@
 | `xdg-desktop-portal-wlr` | `gcc_o2_lto_ipapta` | -0.9% | 0.1863 | 0.1879 | testsuite |
 | `gtk-layer-shell` | `clang_o2_fulllto_pgo_smf` | -0.9% | 6.0191 | 6.0715 | testsuite |
 | `evolution-ews` | `gcc_o2_lto` | -1.0% | 0.2059 | 0.208 | testsuite |
-| `cwidget` | `clang_o3_thinlto_pgo_smf` | -1.5% | 2.5166 | 2.5542 | testsuite |
 | `labwc` | `gcc_o2_lto` | -1.5% | 0.3541 | 0.3595 | testsuite |
 | `libtheora` | `gcc_o2_lto` | -1.6% | 0.3236 | 0.3286 | testsuite |
 | `gnome-online-accounts` | `gcc_o2_lto_ipapta` | -1.6% | 0.3469 | 0.3523 | testsuite |

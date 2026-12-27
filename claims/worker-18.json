@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798377109,
-  "claimed_utc": "2026-12-27 13:11:49 UTC",
-  "package": "cwidget",
-  "worker": 18
+  "worker": 18,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
