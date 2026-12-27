@@ -1,6 +1,6 @@
 {
-  "worker": 1,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798384008,
+  "claimed_utc": "2026-12-27 15:06:48 UTC",
+  "package": "python3.13",
+  "worker": 1
 }
