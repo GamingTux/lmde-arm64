@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 22:11:06 UTC
+- **Updated:** 2026-12-27 22:13:08 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (19 workers):** `W1:14 · W2:79 · W3:62 · W4:45 · W5:50 · W6:89 · W7:107 · W8:113 · W9:84 · W10:108 · W11:117 · W12:101 · W13:122 · W14:128 · W15:95 · W16:45 · W17:44 · W18:63 · W19:48`
-- **Currently Building (3 active):** `W1:ffmpeg · W4:gtk4 · W13:imagemagick`
+- **Dynamic Pool (19 workers):** `W1:14 · W2:79 · W3:62 · W4:45 · W5:50 · W6:89 · W7:107 · W8:113 · W9:84 · W10:108 · W11:117 · W12:101 · W13:123 · W14:128 · W15:95 · W16:45 · W17:44 · W18:63 · W19:48`
+- **Currently Building (2 active):** `W1:ffmpeg · W4:gtk4`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 73
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 273
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -59,10 +59,10 @@
 | `hunspell` | `gcc_o2_lto_part1` | **+7.3%** (vs a76) | +3.3% (3×) | n/a | None | 2.8376 | 313.7 | testsuite |
 | `pango1.0` | `clang_o3_thinlto_bsym_cspgo_bolt` | **+6.8%** | +4.3% (5×) | n/a | 0.1953 | 0.1825 | 166.1 | custom-bench (cspgo_split) |
 | `gtk+3.0` | `clang_o3_thinlto_pgo_bolt` | **+6.5%** | +4.7% (5×) | n/a | 0.5784 | 0.5358 | 1068.7 | custom-bench (custom_split) |
-| `imagemagick` | `gcc_o3_lto_unroll` | **+5.8%** | - | n/a | 0.9473 | 0.8924 | 13224.9 | custom-bench |
 | `glib2.0` | `clang_o3_thinlto_bsym_pgo_bolt` | **+5.8%** | +5.9% (6×) | **+2.7%** | 0.1082 | 0.1019 | 1597.7 | custom-bench (custom_split) |
 | `poppler` | `clang_o2_thinlto_pgo_bolt` | **+5.7%** | +0.3% (5×) | n/a | 0.5787 | 0.5454 | 1131.5 | custom-bench (custom_split) |
 | `yajl` | `gcc_o2_lto_bsym_vcheap_ipapta` | **+5.7%** (vs a76) | -0.2% (2×) | n/a | None | 2.1086 | 23.9 | testsuite |
+| `imagemagick` | `gcc_o3_lto_unroll` | **+5.6%** | +5.6% (2×) | n/a | 0.9343 | 0.8955 | 13224.9 | custom-bench |
 | `mozjs128` | `gcc_o2_lto_bolt` | **+5.6%** | - | n/a | 0.2331 | 0.2207 | 1318.2 | custom-bench |
 | `btrfs-progs` | `clang_o2_thinlto_bsym_pgo_smf` | **+5.2%** | +2.7% (2×) | n/a | 0.2444 | 0.2324 | 3373.2 | custom-bench (custom_split) |
 | `git` | `clang_o3_thinlto_bsym_pgo_smf` | **+5.1%** | +1.0% (5×) | n/a | 0.1182 | 0.1115 | 13849.3 | custom-bench (custom_split) |
