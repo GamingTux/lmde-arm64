@@ -321,6 +321,170 @@
         "text_kb": 79.2
       }
     },
+    "fribidi": {
+      "aarch64_abi_compat_syms": [],
+      "bench_hash": "",
+      "candidate_history_medians": {
+        "gcc_o2_lto": {
+          "median_pct": 2.05,
+          "runs": 2
+        },
+        "gcc_o2_lto_ipapta": {
+          "median_pct": 0.83,
+          "runs": 1
+        },
+        "gcc_o2_lto_pgo": {
+          "median_pct": 1.23,
+          "runs": 1
+        },
+        "gcc_o3_lto": {
+          "median_pct": 1.89,
+          "runs": 2
+        },
+        "gcc_o3_lto_ipapta": {
+          "median_pct": 1.17,
+          "runs": 1
+        },
+        "gcc_o3_lto_pgo": {
+          "median_pct": 0.31,
+          "runs": 1
+        },
+        "stock_a76": {
+          "median_pct": 2.41,
+          "runs": 1
+        }
+      },
+      "candidates": {
+        "0_stock": {
+          "detail": "testsuite-ld-override",
+          "id": "0_stock",
+          "median_s": 0.7954,
+          "ok": true,
+          "text_kb": 17.6
+        },
+        "clang_o2": {
+          "build_s": 10.2,
+          "error": ": dwz -- debian/libfribidi0-udeb/usr/lib/aarch64-linux-gnu/libfribidi.so.0.4.0 returned exit code 1\ndh_dwz: error: dwz -- debian/libfribidi-bin/usr/bin/fribidi returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:15: binary] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 10.4,
+          "error": ": dwz -- debian/libfribidi0-udeb/usr/lib/aarch64-linux-gnu/libfribidi.so.0.4.0 returned exit code 1\ndh_dwz: error: dwz -- debian/libfribidi-bin/usr/bin/fribidi returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:15: binary] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 12.2,
+          "compiler": "gcc",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.7764,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 17.0
+        },
+        "gcc_o3_lto": {
+          "build_s": 12.3,
+          "compiler": "gcc",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.7699,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 17.0
+        },
+        "gcc_o3_lto_ipapta": {
+          "build_s": 12.3,
+          "compiler": "gcc",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o3_lto_ipapta",
+          "ipa_pta": true,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.7861,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 17.0
+        },
+        "gcc_o3_lto_pgo": {
+          "build_s": 12.7,
+          "compiler": "gcc",
+          "detail": "pgo(22 gcda) dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o3_lto_pgo",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.7929,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "check_unsplit",
+          "split_mf": false,
+          "text_kb": 17.0
+        },
+        "stock_a76": {
+          "build_s": 10.3,
+          "compiler": "stock",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "stock_a76",
+          "ipa_pta": false,
+          "lto": false,
+          "lto_mode": "none",
+          "median_s": 0.7762,
+          "ok": true,
+          "opt": "upstream",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 17.1
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "history_median_speedup_pct": 2.06,
+      "history_runs": 2,
+      "mandatory_arm64": false,
+      "method": "testsuite",
+      "recommendation": "keep_stock_a76",
+      "schema_version": 5,
+      "single_run_speedup_vs_stock_pct": 2.41,
+      "source": "fribidi",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": 2.41,
+      "stock_a76_speedup_vs_stock_pct": 2.41,
+      "tested_ts": 1798380558,
+      "total_build_s": 146.7,
+      "version": "1.0.16-1",
+      "winner": {
+        "compiler": "stock",
+        "dsp_math": false,
+        "id": "stock_a76",
+        "ipa_pta": false,
+        "lto": false,
+        "lto_mode": "none",
+        "median_s": 0.7762,
+        "opt": "upstream",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 17.1
+      },
+      "winner_source": "multi-run-median(1x)"
+    },
     "gegl": {
       "aarch64_abi_compat_syms": [],
       "bench_hash": "",
@@ -2683,6 +2847,6 @@
   },
   "schema_version": 5,
   "total_workers": 20,
-  "updated_utc": "2026-12-27 14:05:06 UTC",
+  "updated_utc": "2026-12-27 14:09:26 UTC",
   "worker": 17
 }
