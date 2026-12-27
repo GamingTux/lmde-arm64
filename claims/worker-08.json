@@ -1,6 +1,6 @@
 {
-  "worker": 8,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798374813,
+  "claimed_utc": "2026-12-27 12:33:33 UTC",
+  "package": "mpfr4",
+  "worker": 8
 }
