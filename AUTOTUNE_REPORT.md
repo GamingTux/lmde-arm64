@@ -1,12 +1,12 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:25:22 UTC
+- **Updated:** 2026-12-27 17:25:34 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:22 · W5:37 · W6:75 · W7:90 · W8:106 · W9:78 · W10:78 · W11:96 · W12:92 · W13:111 · W14:109 · W15:84 · W16:32 · W17:39 · W18:48 · W19:43 · W20:33`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:pavucontrol · W5:libsndfile · W6:yyjson · W7:mpclib3 · W8:libnice · W9:rsync · W10:diffutils · W11:gtk-layer-shell · W12:gpm · W13:libpng1.6 · W14:device-tree-compiler · W15:popt · W16:lzo2 · W17:libxmlb · W19:libfido2 · W20:kmod`
-- **Keep Optimized (provably beats Stock & `stock_a76`):** 88
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 246
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:23 · W5:37 · W6:75 · W7:90 · W8:106 · W9:78 · W10:78 · W11:96 · W12:92 · W13:111 · W14:109 · W15:84 · W16:32 · W17:39 · W18:48 · W19:43 · W20:33`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W5:libsndfile · W6:yyjson · W7:mpclib3 · W8:libnice · W9:rsync · W10:diffutils · W11:gtk-layer-shell · W12:gpm · W13:libpng1.6 · W14:device-tree-compiler · W15:popt · W16:lzo2 · W17:libxmlb · W18:libnftnl · W19:libfido2 · W20:kmod`
+- **Keep Optimized (provably beats Stock & `stock_a76`):** 87
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 247
 - **Keep Mandatory Mint/LMDE ARM64:** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
@@ -97,7 +97,6 @@
 | `sratom` | `gcc_o2_lto_ipapta` | **+2.5%** | +1.1% (2×) | n/a | 0.3232 | 0.3151 | 17.6 | testsuite |
 | `gzip` | `gcc_o3_lto_part1_ipapta` | **+2.4%** | +3.1% (4×) | **+1.1%** | 0.6544 | 0.6386 | 74.3 | custom-bench |
 | `ossp-uuid` | `gcc_o2_lto_ipapta` | **+2.4%** | +2.5% (2×) | n/a | 1.3528 | 1.3457 | 21.2 | testsuite |
-| `pavucontrol` | `gcc_o2_lto_ipapta` | **+2.4%** | +2.4% (2×) | n/a | 0.3163 | 0.3016 | 129.2 | testsuite |
 | `libsndfile` | `clang_o2_fulllto_pgo_smf` | **+2.3%** | +2.3% (3×) | n/a | 6.5848 | 6.4308 | 483.2 | testsuite (check_unsplit) |
 | `rubberband` | `clang_o3_fulllto_dsp_pgo_smf` | **+2.3%** | +1.8% (2×) | n/a | 5.2666 | 5.1437 | 1117.9 | testsuite (check_unsplit) |
 | `libcloudproviders` | `gcc_o3_lto` | **+2.3%** | +2.3% (2×) | n/a | 0.3186 | 0.3089 | 42.4 | testsuite |
@@ -107,7 +106,7 @@
 | `jbig2dec` | `gcc_o3_lto_ipapta` | **+1.6%** | +1.5% (2×) | n/a | 0.1742 | 0.1715 | 93.5 | testsuite |
 | `bzip2` | `gcc_o2_lto_ipapta` | **+1.4%** | +1.4% (2×) | n/a | 0.7235 | 0.7098 | 68.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (246 packages — 125 measured, 121 build-verified)
+## 🧱 `stock_a76` Base System (247 packages — 125 measured, 122 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
