@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 15:55:45 UTC
+- **Updated:** 2026-12-27 15:56:03 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:18 · W5:24 · W6:71 · W7:84 · W8:98 · W9:71 · W10:74 · W11:82 · W12:78 · W13:106 · W14:97 · W15:73 · W16:23 · W17:22 · W18:35 · W19:27 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:mkvtoolnix · W5:vim · W6:qpdf · W7:ghostscript · W8:rust-rav1e · W9:libunistring · W10:fftw3 · W11:gst-plugins-base1.0 · W12:x265 · W13:man-db · W14:poppler · W15:libsdl2 · W16:appstream · W18:gst-plugins-good1.0 · W19:srt · W20:imagemagick`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:18 · W5:24 · W6:71 · W7:84 · W8:98 · W9:71 · W10:74 · W11:82 · W12:78 · W13:106 · W14:97 · W15:73 · W16:23 · W17:22 · W18:36 · W19:27 · W20:27`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:mkvtoolnix · W5:vim · W6:qpdf · W7:ghostscript · W8:rust-rav1e · W9:libunistring · W10:fftw3 · W11:gst-plugins-base1.0 · W12:x265 · W13:man-db · W14:poppler · W15:libsdl2 · W16:appstream · W17:lxml · W19:srt · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 108
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 217
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -141,6 +141,7 @@
 | `man-db` | **+3.22%** | 12.8758 | 12.4607 | 365.6 | testsuite |
 | `speexdsp` | **+3.22%** | 0.2419 | 0.2341 | 46.6 | testsuite |
 | `cups-filters` | **+3.05%** | 0.2625 | 0.2545 | 776.2 | testsuite |
+| `gst-plugins-good1.0` | **+3.02%** | 0.9502 | 0.9206 | 3754.3 | custom-bench |
 | `librda` | **+2.99%** | 0.2578 | 0.2501 | 1.6 | testsuite |
 | `libgphoto2` | **+2.78%** | 0.5034 | 0.4894 | 901.4 | testsuite |
 | `libunistring` | **+2.75%** | 11.9874 | 11.6581 | 241.1 | testsuite |
@@ -170,7 +171,6 @@
 | `usbutils` | **+1.61%** | 0.3106 | 0.3056 | 60.5 | testsuite |
 | `libcairo-perl` | **+1.61%** | 0.5464 | 0.5376 | 128.4 | testsuite |
 | `libltc` | **+1.60%** | 0.2063 | 0.203 | 9.9 | testsuite |
-| `device-tree-compiler` | **+1.57%** | 1.6218 | 1.5963 | 195.2 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
