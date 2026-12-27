@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 14:21:37 UTC
+- **Updated:** 2026-12-27 14:21:41 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:57 · W4:17 · W5:22 · W6:69 · W7:81 · W8:97 · W9:68 · W10:72 · W11:79 · W12:76 · W13:105 · W14:96 · W15:72 · W16:21 · W17:19 · W18:30 · W19:23 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:wtmpdb · W4:msgraph · W5:gst-libav1.0 · W6:spirv-tools · W7:libavtp · W8:gtk+3.0 · W9:libtext-iconv-perl · W10:libxml-parser-perl · W11:sord · W12:libgnomekbd · W13:libsfdo · W14:libgudev · W16:liblocale-gettext-perl · W17:gst-plugins-base1.0 · W18:pavucontrol · W19:metacity · W20:mozjs128`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:57 · W4:17 · W5:22 · W6:69 · W7:81 · W8:97 · W9:68 · W10:72 · W11:79 · W12:76 · W13:105 · W14:97 · W15:72 · W16:21 · W17:19 · W18:30 · W19:23 · W20:27`
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:wtmpdb · W4:msgraph · W5:gst-libav1.0 · W6:spirv-tools · W7:libavtp · W8:gtk+3.0 · W9:libtext-iconv-perl · W10:libxml-parser-perl · W11:sord · W12:libgnomekbd · W13:libsfdo · W15:vim · W16:liblocale-gettext-perl · W17:gst-plugins-base1.0 · W18:pavucontrol · W19:metacity · W20:mozjs128`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 112
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 199
 - **Keep Mandatory Mint/LMDE ARM64:** 0
@@ -195,6 +195,7 @@
 | `libxml-parser-perl` | `gcc_o3_lto_ipapta` | +0.8% | 0.526 | 0.5217 | testsuite |
 | `libgnomekbd` | `gcc_o2_lto_ipapta` | +0.8% | 0.1905 | 0.189 | testsuite |
 | `libavtp` | `gcc_o2_lto_ipapta` | +0.8% | 0.2085 | 0.2069 | testsuite |
+| `libgudev` | `gcc_o3_lto_ipapta` | +0.7% | 0.3212 | 0.318 | testsuite |
 | `sord` | `gcc_o2_lto` | +0.7% | 0.2128 | 0.2114 | testsuite |
 | `lilv` | `gcc_o2_lto` | +0.4% | 0.2973 | 0.297 | testsuite |
 | `tar` | `gcc_o2_lto_ipapta` | +0.3% | 63.1826 | 65.0234 | testsuite |
@@ -214,7 +215,6 @@
 | `libsigc++-2.0` | `stock_a76` | -2.0% | 0.4589 | 0.468 | testsuite |
 | `psmisc` | `stock_a76` | -6.0% | 1.6835 | 1.7842 | testsuite |
 | `vulkan-loader` | `stock_a76` | -6.2% | 0.396 | 0.4206 | testsuite |
-| `libgudev` | `gcc_o2_lto` | +0.0% | 0.1873 | 0.1873 | testsuite |
 
 ## 📦 Debian Stock (No Automated CPU Benchmark Yet)
 

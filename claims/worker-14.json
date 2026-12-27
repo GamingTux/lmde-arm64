@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798381184,
-  "claimed_utc": "2026-12-27 14:19:44 UTC",
-  "package": "libgudev",
-  "worker": 14
+  "worker": 14,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
