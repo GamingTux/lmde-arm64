@@ -1,6 +1,6 @@
 {
-  "worker": 11,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798391238,
+  "claimed_utc": "2026-12-27 17:07:18 UTC",
+  "package": "alsa-utils",
+  "worker": 11
 }
