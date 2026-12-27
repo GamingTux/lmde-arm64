@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798379309,
-  "claimed_utc": "2026-12-27 13:48:29 UTC",
-  "package": "nghttp3",
-  "worker": 18
+  "worker": 18,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
