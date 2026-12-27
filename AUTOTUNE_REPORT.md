@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 14:12:01 UTC
+- **Updated:** 2026-12-27 14:12:07 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:54 · W4:14 · W5:18 · W6:69 · W7:77 · W8:92 · W9:63 · W10:69 · W11:75 · W12:73 · W13:100 · W14:94 · W15:68 · W16:15 · W17:14 · W18:25 · W19:17 · W20:20`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:libnetfilter-conntrack · W4:openh264 · W6:spirv-tools · W7:libvdpau · W8:libxshmfence · W9:libexif · W10:spandsp · W11:malcontent · W12:libao · W13:cairomm1.16 · W14:libthai · W15:shaderc · W16:wavpack · W17:libglib-perl · W18:rtkit · W19:exif · W20:xdg-desktop-portal-gtk`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:54 · W4:14 · W5:18 · W6:69 · W7:78 · W8:92 · W9:63 · W10:69 · W11:75 · W12:73 · W13:100 · W14:94 · W15:68 · W16:15 · W17:14 · W18:25 · W19:17 · W20:20`
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:libnetfilter-conntrack · W4:openh264 · W5:gnome-disk-utility · W6:spirv-tools · W8:libxshmfence · W9:libexif · W10:spandsp · W11:malcontent · W12:libao · W13:cairomm1.16 · W14:libthai · W15:shaderc · W16:wavpack · W17:libglib-perl · W18:rtkit · W19:exif · W20:xdg-desktop-portal-gtk`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 101
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 149
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 150
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 96
+- **Drop → Debian Stock:** 95
 - **Legacy Stock (v4 unmeasured):** 1
 - **Failed:** 1
 
@@ -120,7 +120,7 @@
 | `brotli` | `clang_o2_fulllto_pgo_smf` | **+1.3%** | +2.6% (2×) | n/a | 0.2159 | 0.2131 | 688.6 | custom-bench (custom_split) |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (149 packages — 128 measured, 21 build-verified)
+## 🧱 `stock_a76` Base System (150 packages — 129 measured, 21 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -229,7 +229,6 @@
 | `libunibreak` | `gcc_o2_lto` | +0.2% | 0.1581 | 0.1577 | testsuite |
 | `netplan.io` | `gcc_o2_lto` | +0.2% | 0.3797 | 0.3789 | testsuite |
 | `libdecor-0` | `gcc_o2_lto` | +0.2% | 0.1901 | 0.1897 | testsuite |
-| `libvdpau` | `gcc_o3_lto_ipapta` | +0.2% | 0.3182 | 0.3176 | testsuite |
 | `msgraph` | `gcc_o2_lto` | +0.1% | 0.3369 | 0.3364 | testsuite |
 | `wayland-utils` | `gcc_o2_lto` | +0.1% | 0.2999 | 0.2995 | testsuite |
 | `shaderc` | `gcc_o2_lto` | +0.1% | 0.1827 | 0.1825 | testsuite |
