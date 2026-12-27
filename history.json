@@ -9111,6 +9111,19 @@
       "ts": 1798373252,
       "ver": "2.16-2+deb13u2",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798394832,
+      "ver": "2.16-2+deb13u2",
+      "winner": "gcc_o3_lto_part1"
     }
   ],
   "lerc": [
