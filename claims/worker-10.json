@@ -1,6 +1,6 @@
 {
-  "worker": 10,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798388669,
+  "claimed_utc": "2026-12-27 16:24:29 UTC",
+  "package": "libplist",
+  "worker": 10
 }
