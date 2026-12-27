@@ -12239,6 +12239,18 @@
       "ts": 1798317711,
       "ver": "1.26.2-1.2",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798378914,
+      "ver": "1.26.2-1.2",
+      "winner": "stock_a76"
     }
   ],
   "mate-menus": [
