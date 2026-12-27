@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 13:03:09 UTC
+- **Updated:** 2026-12-27 13:04:37 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:51 · W4:6 · W5:10 · W6:63 · W7:65 · W8:83 · W9:55 · W10:58 · W11:68 · W12:65 · W13:89 · W14:82 · W15:61 · W16:4 · W17:4 · W18:7 · W19:6 · W20:5`
-- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:vte2.91 · W4:libidn · W5:7zip · W6:libical3 · W7:zsh · W8:pcre2 · W9:libxcb · W10:gupnp · W11:xz-utils · W12:libsdl2 · W13:glibmm2.4 · W14:librist · W15:rubberband · W16:v4l-utils · W17:libnvme · W19:cpio · W20:libzstd`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:51 · W4:6 · W5:10 · W6:63 · W7:66 · W8:83 · W9:55 · W10:58 · W11:68 · W12:65 · W13:89 · W14:82 · W15:61 · W16:4 · W17:4 · W18:7 · W19:6 · W20:5`
+- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:vte2.91 · W4:libidn · W5:7zip · W6:libical3 · W8:pcre2 · W9:libxcb · W10:gupnp · W11:xz-utils · W12:libsdl2 · W13:glibmm2.4 · W14:librist · W15:rubberband · W16:v4l-utils · W17:libnvme · W18:gmp · W19:cpio · W20:libzstd`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 91
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 26
 - **Keep Mandatory Mint/LMDE ARM64:** 0
@@ -51,8 +51,8 @@
 | `freetype` | `clang_o2_thinlto_pgo_smf` | **+10.8%** | +10.8% (3×) | **+0.1%** | 0.0863 | 0.077 | 1244.7 | custom-bench (custom_split) |
 | `qrencode` | `clang_o3_fulllto` | **+10.5%** | - | n/a | 6.0573 | 5.4186 | 58.4 | testsuite |
 | `aom` | `clang_o3_thinlto` | **+10.3%** | +13.8% (3×) | **-3.2%** | 0.8507 | 0.7576 | 4718.6 | custom-bench |
-| `zsh` | `gcc_o3_lto` | **+10.3%** | +10.1% (2×) | **+1.1%** | 0.1137 | 0.102 | 3567.4 | custom-bench |
 | `pcre2` | `clang_o3_fulllto_pgo_smf` | **+10.2%** | +8.0% (3×) | **+9.8%** | 6.8721 | 6.1684 | 1965.9 | testsuite (check_unsplit) |
+| `zsh` | `gcc_o3_lto` | **+10.1%** | +10.3% (3×) | **+0.3%** | 0.1138 | 0.1025 | 3567.4 | custom-bench |
 | `wavpack` | `clang_o3_thinlto_pgo_smf` | **+10.1%** | +7.4% (2×) | **+3.5%** | 0.1327 | 0.1193 | 262.1 | custom-bench (custom_split) |
 | `sed` | `clang_o3_thinlto_cspgo_smf` | **+10.0%** | +10.6% (2×) | **-1.5%** | 0.0977 | 0.0879 | 79.6 | custom-bench (cspgo_split) |
 | `flac` | `clang_o3_thinlto_pgo_smf` | **+9.9%** | +11.4% (2×) | **+0.6%** | 0.2153 | 0.1939 | 334.2 | custom-bench (custom_split) |
