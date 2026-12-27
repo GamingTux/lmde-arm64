@@ -1,12 +1,12 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 13:34:04 UTC
+- **Updated:** 2026-12-27 13:34:16 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:52 · W4:8 · W5:11 · W6:65 · W7:69 · W8:85 · W9:57 · W10:61 · W11:69 · W12:67 · W13:92 · W14:86 · W15:63 · W16:7 · W17:7 · W18:11 · W19:9 · W20:7`
-- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:man-db · W4:lsof · W5:appstream · W6:webrtc-audio-processing · W7:alsa-lib · W8:hunspell · W9:gssdp · W10:libtasn1-6 · W11:glibmm2.68 · W12:libusb-1.0 · W13:gdk-pixbuf · W14:libtheora · W15:libxt · W16:zvbi · W17:libfido2 · W19:libunwind · W20:mpv`
-- **Keep Optimized (provably beats Stock & `stock_a76`):** 97
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 49
+- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:52 · W4:8 · W5:11 · W6:65 · W7:69 · W8:85 · W9:57 · W10:61 · W11:69 · W12:67 · W13:92 · W14:86 · W15:63 · W16:7 · W17:7 · W18:11 · W19:10 · W20:7`
+- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:man-db · W4:lsof · W5:appstream · W6:webrtc-audio-processing · W7:alsa-lib · W8:hunspell · W9:gssdp · W10:libtasn1-6 · W11:glibmm2.68 · W12:libusb-1.0 · W13:gdk-pixbuf · W14:libtheora · W15:libxt · W16:zvbi · W17:libfido2 · W18:libarchive · W20:mpv`
+- **Keep Optimized (provably beats Stock & `stock_a76`):** 96
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 50
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
@@ -18,7 +18,6 @@
 
 | Package | Winner | vs Stock | Multi-Run Med | vs Current LMDE | Stock (s) | Winner (s) | `.text` (KB) | Method / PGO |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `libunwind` | `gcc_o3_lto` | **+76.0%** | +76.3% (2×) | **+75.9%** | 10.3538 | 2.4806 | 117.0 | testsuite |
 | `coreutils` | `clang_o3_thinlto_cspgo_smf` | **+43.2%** | +43.1% (4×) | **+5.3%** | 0.1481 | 0.0839 | 2600.3 | custom-bench (cspgo_split) |
 | `babl` | `gcc_o3_lto` | **+40.7%** | +31.3% (2×) | **+41.5%** | 2.289 | 1.357 | 459.6 | testsuite |
 | `libical3` | `clang_o3_fulllto_cspgo_smf` | **+38.9%** | +38.9% (2×) | n/a | 2.9647 | 1.7895 | 591.0 | testsuite (cspgo_unsplit) |
@@ -116,7 +115,7 @@
 | `librsvg` | `clang_o2` | **+1.7%** | +1.6% (3×) | n/a | 6.2963 | 6.199 | 6646.4 | testsuite |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (49 packages — 46 measured, 3 build-verified)
+## 🧱 `stock_a76` Base System (50 packages — 46 measured, 4 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
