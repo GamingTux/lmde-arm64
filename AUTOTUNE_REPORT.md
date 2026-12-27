@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 10:35:10 UTC
+- **Updated:** 2026-12-27 10:36:00 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:11 · W2:71 · W3:48 · W4:2 · W5:5 · W6:58 · W7:62 · W8:78 · W9:50 · W10:52 · W11:61 · W12:60 · W13:84 · W14:76 · W15:54`
-- **Currently Building (18 active):** `W1:ffmpeg · W2:python3.13 · W3:qpdf · W4:poppler · W5:vte2.91 · W6:sane-backends · W7:harfbuzz · W8:rsync · W9:srt · W10:evolution-data-server · W11:bash · W12:gimp · W13:exempi · W15:libidn2 · W16:mozjs128 · W18:perl · W20:vim · W21:mkvtoolnix`
+- **Dynamic Pool (15 workers):** `W1:11 · W2:71 · W3:48 · W4:3 · W5:5 · W6:58 · W7:62 · W8:78 · W9:50 · W10:52 · W11:61 · W12:60 · W13:84 · W14:76 · W15:54`
+- **Currently Building (18 active):** `W1:ffmpeg · W2:python3.13 · W3:qpdf · W5:vte2.91 · W6:sane-backends · W7:harfbuzz · W8:rsync · W9:srt · W10:evolution-data-server · W11:bash · W12:gimp · W13:exempi · W14:man-db · W15:libidn2 · W16:mozjs128 · W18:perl · W20:vim · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 89
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -265,7 +265,6 @@
 | `dbus-python` | `gcc_o2_lto` | +0.3% | 4.6146 | 4.6013 | testsuite |
 | `libgpiod` | `gcc_o2_lto` | +0.3% | 0.1709 | 0.1704 | testsuite |
 | `zix` | `gcc_o2_lto` | +0.3% | 1.4577 | 1.4534 | testsuite |
-| `poppler` | `clang_o3_thinlto_pgo_smf` | +0.3% | 4.7798 | 4.7668 | custom-bench |
 | `logrotate` | `clang_o3_fulllto` | +0.3% | 11.9392 | 11.9072 | testsuite |
 | `libunibreak` | `gcc_o2_lto` | +0.2% | 0.1581 | 0.1577 | testsuite |
 | `speexdsp` | `gcc_o2_lto` | +0.2% | 0.2532 | 0.2526 | testsuite |
@@ -281,6 +280,7 @@
 | `glib-networking` | `gcc_o2_lto_ipapta` | +0.2% | 3.3731 | 3.3678 | testsuite |
 | `msgraph` | `gcc_o2_lto` | +0.1% | 0.3369 | 0.3364 | testsuite |
 | `wayland-utils` | `gcc_o2_lto` | +0.1% | 0.2999 | 0.2995 | testsuite |
+| `poppler` | `clang_o2_thinlto_pgo_smf` | +0.1% | 4.7817 | 4.7766 | custom-bench |
 | `shaderc` | `gcc_o2_lto` | +0.1% | 0.1827 | 0.1825 | testsuite |
 | `libsdl2` | `gcc_o2_lto_ipapta` | +0.1% | 50.6946 | 50.6444 | testsuite |
 | `zenoty` | `gcc_o2_lto_ipapta` | +0.1% | 0.3044 | 0.3041 | testsuite |

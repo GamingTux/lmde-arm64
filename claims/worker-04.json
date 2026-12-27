@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798366444,
-  "claimed_utc": "2026-12-27 10:14:04 UTC",
-  "package": "poppler",
-  "worker": 4
+  "worker": 4,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
