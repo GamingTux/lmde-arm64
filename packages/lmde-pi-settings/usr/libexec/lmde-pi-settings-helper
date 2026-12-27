@@ -495,6 +495,20 @@ def action_tryboot_commit(_req):
     ensure_boot_dir_safe()
     with open(TRYBOOT_TXT, "r", encoding="utf-8", errors="replace") as fp:
         content = fp.read()
+
+    # If tryboot was testing an LMDE Pi 5 custom kernel slot (os_prefix=lmde-pi5[-next]/),
+    # delegate atomic A/B slot promotion, panic=10 cleanup & config.txt commit to lmde-kernel-ctl!
+    if re.search(r"^\s*os_prefix\s*=\s*lmde-pi5(?:-next)?/?(?:\s*(?:#.*)?)$", content, re.M) and os.path.isfile("/usr/sbin/lmde-kernel-ctl"):
+        res = subprocess.run(
+            ["/usr/sbin/lmde-kernel-ctl", "commit", "--from-tryboot"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if res.returncode != 0:
+            fail(f"lmde-kernel-ctl commit failed: {(res.stderr or res.stdout).strip()}")
+        ok(committed=True, kernel_committed=True)
+
     atomic_write_boot(CONFIG_TXT, content)
     try:
         os.unlink(TRYBOOT_TXT)

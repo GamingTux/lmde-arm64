@@ -328,10 +328,11 @@ jobs:
             [[ "$UPLOADED" -eq 1 ]] || { echo "::error::Failed to upload ${asset}"; exit 1; }
           done
 
-          # Cleanly prune older firefox_*.deb assets using pure jq (no grep under pipefail!)
+          # Cleanly prune older firefox_*.deb assets (match both raw & GitHub '+'->'.' sanitized name!)
+          NEW_DEB_NAME_GH="$(printf '%s' "$NEW_DEB_NAME" | sed -E 's/[^A-Za-z0-9._-]+/./g')"
           gh release view "$TAG" -R "${GITHUB_REPOSITORY}" --json assets \
             --jq '.assets[].name | select(startswith("firefox_") and endswith(".deb"))' \
             | while read -r old; do
-              [[ -n "$old" && "$old" != "$NEW_DEB_NAME" ]] || continue
+              [[ -n "$old" && "$old" != "$NEW_DEB_NAME" && "$old" != "$NEW_DEB_NAME_GH" ]] || continue
               gh release delete-asset "$TAG" "$old" -R "${GITHUB_REPOSITORY}" -y || true
             done

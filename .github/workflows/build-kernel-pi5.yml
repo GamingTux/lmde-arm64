@@ -1,0 +1,227 @@
+name: Build Universal Max-Performance Kernel for Raspberry Pi 5
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish verified .debs to GitHub Release tag (keeps gh-pages untouched)'
+        required: false
+        type: boolean
+        default: true
+      release_tag:
+        description: 'Target GitHub Release tag (non-latest, never replaces Pi 5 Btrfs image latest)'
+        required: false
+        default: 'kernel-pi5-latest'
+      pinned_src_ver:
+        description: 'Optional: pin exact archive.raspberrypi.com linux source version (e.g. 1:6.18.65-1+rpt1)'
+        required: false
+        default: ''
+      pkg_rev_suffix:
+        description: 'Package revision suffix appended to upstream version'
+        required: false
+        default: '+lmde1'
+
+concurrency:
+  group: build-kernel-pi5
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  build-kernel:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 240
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare host storage, reclaim SDK space & configure 8 GB /mnt/swapfile
+        run: |
+          set -euo pipefail
+          echo "=== BEFORE HOST PREP ==="
+          df -h / /mnt || true
+          free -h
+
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /usr/share/swift \
+            /home/linuxbrew \
+            /usr/local/share/vcpkg \
+            /opt/hostedtoolcache \
+            /usr/lib/jvm \
+            /usr/local/lib/android \
+            /opt/ghc \
+            /usr/local/.ghcup \
+            /opt/microsoft \
+            /opt/az \
+            /usr/share/rust \
+            /home/runner/.rustup \
+            /home/runner/.cargo \
+            /usr/local/share/chromium \
+            /opt/google || true
+          sudo docker system prune -af --volumes || true
+
+          sudo mkdir -p /mnt
+          sudo swapoff -a || true
+          sudo rm -f /mnt/swapfile /swapfile
+
+          SWAP_GB=8
+          sudo fallocate -l "${SWAP_GB}G" /mnt/swapfile || \
+            sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=$((SWAP_GB * 1024)) status=none
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          if ! sudo swapon /mnt/swapfile 2>/dev/null; then
+            sudo rm -f /mnt/swapfile
+            sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=$((SWAP_GB * 1024)) status=none
+            sudo chmod 600 /mnt/swapfile
+            sudo mkswap /mnt/swapfile
+            sudo swapon /mnt/swapfile
+          fi
+          sudo sysctl -w vm.swappiness=10
+
+          sudo rm -rf /mnt/k-work
+          sudo mkdir -p /mnt/k-work/out
+          sudo chmod -R 0777 /mnt/k-work
+
+          echo "=== AFTER HOST PREP ==="
+          df -h / /mnt
+          free -h
+          swapon --show
+
+          FREE_WORK_GB="$(df -BG --output=avail /mnt/k-work | tail -n 1 | tr -dc '0-9')"
+          if [[ "${FREE_WORK_GB}" -lt 24 ]]; then
+            echo "::error::Insufficient free space on /mnt/k-work (${FREE_WORK_GB}G < 24G required)"
+            exit 1
+          fi
+
+      - name: Build, package & DKMS-smoke-test Pi 5 kernel in debian:trixie (Clang-19 ThinLTO)
+        env:
+          PINNED_SRC_VER: ${{ inputs.pinned_src_ver }}
+          PKG_REV_SUFFIX: ${{ inputs.pkg_rev_suffix }}
+        run: |
+          set -euo pipefail
+          docker pull debian:trixie
+
+          (
+            while true; do
+              sleep 120
+              echo "⏱️ [telemetry $(date -u +%H:%M:%S)] $(free -m | awk '/Mem:/{printf "RAM %s/%sMiB ",$3,$2} /Swap:/{printf "Swap %s/%sMiB",$3,$2}') | Disk /:$(df -h --output=avail / | tail -1 | xargs) /mnt:$(df -h --output=avail /mnt | tail -1 | xargs)"
+            done
+          ) &
+          HB_PID=$!
+          trap 'kill "$HB_PID" 2>/dev/null || true' EXIT
+
+          docker run --rm --init \
+            -v /mnt/k-work:/work \
+            -v "${GITHUB_WORKSPACE}:/repo:ro" \
+            -e LLVM_MAJOR=19 \
+            -e KERNEL_BUILD_JOBS=4 \
+            -e PINNED_SRC_VER="${PINNED_SRC_VER}" \
+            -e PKG_REV_SUFFIX="${PKG_REV_SUFFIX}" \
+            -e RUN_DKMS_SMOKE=1 \
+            debian:trixie \
+            bash /repo/scripts/build-kernel-pi5.sh
+
+      - name: Verify ARM64 16K Image, Kconfig, Stock Driver Parity, DTBs, Overlays, depmod & LSE
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends zstd kmod binutils
+          rc=0
+          python3 scripts/verify-kernel-deb.py \
+            --out-dir /mnt/k-work/out \
+            --vmlinux /mnt/k-work/build/vmlinux \
+            --llvm-major 19 \
+            --report /mnt/k-work/out/verification-report.txt || rc=$?
+          if [[ -f /mnt/k-work/out/verification-report.txt ]]; then
+            cat /mnt/k-work/out/verification-report.txt >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$rc"
+
+      - name: Upload verified Kernel .deb Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-pi5-debs
+          path: |
+            /mnt/k-work/out/*.deb
+            /mnt/k-work/out/SHA256SUMS.txt
+            /mnt/k-work/out/verification-report.txt
+            /mnt/k-work/out/src_ver.txt
+            /mnt/k-work/out/kver.txt
+            /mnt/k-work/out/deb_ver.txt
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Publish to dedicated GitHub Release (never touches gh-pages or latest image tag)
+        if: ${{ inputs.publish_release == true }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          TAG="$(echo "${RELEASE_TAG:-kernel-pi5-latest}" | tr -d '[:space:]')"
+          [[ -n "$TAG" ]] || TAG="kernel-pi5-latest"
+          KVER="$(tr -d '[:space:]' < /mnt/k-work/out/kver.txt)"
+          DEB_VER="$(tr -d '[:space:]' < /mnt/k-work/out/deb_ver.txt)"
+
+          if ! gh release view "$TAG" -R "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            CREATED=0
+            for attempt in 1 2 3 4 5; do
+              if gh release create "$TAG" -R "${GITHUB_REPOSITORY}" \
+                --target "${GITHUB_SHA}" \
+                --prerelease \
+                --latest=false \
+                --title "Universal Max-Performance Pi 5 Kernel (${KVER} / ${DEB_VER})" \
+                --notes-file /mnt/k-work/out/verification-report.txt; then
+                CREATED=1
+                break
+              fi
+              sleep $((attempt * 10))
+            done
+            [[ "$CREATED" -eq 1 ]] || { echo "::error::Failed to create release ${TAG}"; exit 1; }
+          else
+            gh release edit "$TAG" -R "${GITHUB_REPOSITORY}" \
+              --title "Universal Max-Performance Pi 5 Kernel (${KVER} / ${DEB_VER})" \
+              --notes-file /mnt/k-work/out/verification-report.txt \
+              --latest=false || true
+          fi
+
+          # Upload new assets FIRST so a network glitch never leaves the release empty!
+          # Note: GitHub Releases API normalizes '+' (and '~') in asset filenames to '.'!
+          NEW_FILES=()
+          for asset in \
+            /mnt/k-work/out/*.deb \
+            /mnt/k-work/out/SHA256SUMS.txt \
+            /mnt/k-work/out/verification-report.txt \
+            /mnt/k-work/out/src_ver.txt \
+            /mnt/k-work/out/kver.txt \
+            /mnt/k-work/out/deb_ver.txt; do
+            bn="$(basename "$asset")"
+            bn_gh="$(printf '%s' "$bn" | sed -E 's/[^A-Za-z0-9._-]+/./g')"
+            NEW_FILES+=("$bn" "$bn_gh")
+            UPLOADED=0
+            for attempt in 1 2 3 4 5; do
+              if gh release upload "$TAG" "$asset" -R "${GITHUB_REPOSITORY}" --clobber; then
+                UPLOADED=1
+                break
+              fi
+              sleep $((attempt * 15))
+            done
+            [[ "$UPLOADED" -eq 1 ]] || { echo "::error::Failed to upload ${asset}"; exit 1; }
+          done
+
+          # Prune older linux-*.deb assets while keeping all freshly uploaded ones (handles '+' -> '.'!)
+          gh release view "$TAG" -R "${GITHUB_REPOSITORY}" --json assets \
+            --jq '.assets[].name | select(startswith("linux-") and endswith(".deb"))' \
+            | while read -r old; do
+              [[ -n "$old" ]] || continue
+              KEEP=0
+              for nf in "${NEW_FILES[@]}"; do
+                [[ "$old" == "$nf" ]] && KEEP=1 && break
+              done
+              [[ "$KEEP" -eq 1 ]] && continue
+              gh release delete-asset "$TAG" "$old" -R "${GITHUB_REPOSITORY}" -y || true
+            done

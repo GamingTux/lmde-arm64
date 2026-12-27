@@ -1,0 +1,223 @@
+# ==============================================================================
+# LMDE 7 ARM64 (Raspberry Pi 5 / CM5 / Pi 500 — BCM2712 Cortex-A76 r4p1)
+# Universal Max-Performance Kernel Kconfig Fragment (Linux 6.18+rpt base)
+#
+# Merged onto the official Raspberry Pi OS stock /boot/config-*-rpi-2712 via:
+#   scripts/kconfig/merge_config.sh -m -O <build> stock.config kernel-pi5.fragment
+#   make O=<build> ARCH=arm64 LLVM=-19 olddefconfig
+#
+# Guarantees 100% Pi 5 hardware/driver parity while unlocking:
+#   1. Clang 19 + ThinLTO + Cortex-A76 scheduling (-O2, zero DKMS friction on Trixie)
+#   2. 16KB Pages + mTHP (2048KB contpte = 128x TLB reach via lmde-pi5-mthp-tune)
+#      + V3D 64K/1M GPU superpages (v3d_gemfs tmpfs huge=within_size)
+#   3. PREEMPT_LAZY + PREEMPT_DYNAMIC + HZ_1000 + BLK_WBT (eliminates write stutter)
+#   4. 64KB L1i cache relief (~722 KB FTRACE NOP-sleds & A53 ADRP veneers removed,
+#      while TRACEPOINTS, EVENT_TRACING, KPROBES & BPF_EVENTS stay intact!)
+#   5. Built-in Btrfs, ZRAM (ZSTD+LZ4), ZSTD modules, schedutil, BBR+FQ, NTSYNC
+#   6. Exact Cortex-A76 r4p1 errata (3194386 + 4118414 guaranteed ON; foreign OFF)
+# ==============================================================================
+
+# --- 1. Kernel Identity (co-exists cleanly beside stock *-rpi-2712) ---
+CONFIG_LOCALVERSION="-lmde-pi5"
+# CONFIG_LOCALVERSION_AUTO is not set
+
+# --- 2. Compiler, ThinLTO & Clean Build (Debian Trixie native LLVM=-19) ---
+# CONFIG_LTO_NONE is not set
+CONFIG_LTO_CLANG_THIN=y
+# CONFIG_LTO_CLANG_FULL is not set
+CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y
+# CONFIG_CC_OPTIMIZE_FOR_SIZE is not set
+# CONFIG_WERROR is not set
+CONFIG_DEBUG_INFO_NONE=y
+# CONFIG_DEBUG_INFO_BTF is not set
+
+# --- 3. Memory, 16K Pages, mTHP (2MB contpte) & V3D GPU Superpages ---
+CONFIG_ARM64_16K_PAGES=y
+CONFIG_ARM64_VA_BITS_47=y
+CONFIG_ARM64_PA_BITS_48=y
+CONFIG_TRANSPARENT_HUGEPAGE=y
+# CONFIG_TRANSPARENT_HUGEPAGE_ALWAYS is not set
+CONFIG_TRANSPARENT_HUGEPAGE_MADVISE=y
+# CONFIG_TRANSPARENT_HUGEPAGE_NEVER is not set
+CONFIG_READ_ONLY_THP_FOR_FS=y
+CONFIG_HUGETLBFS=y
+CONFIG_SHMEM=y
+CONFIG_LRU_GEN=y
+CONFIG_LRU_GEN_ENABLED=y
+CONFIG_LRU_GEN_WALKS_MMU=y
+# CONFIG_KSM is not set
+# CONFIG_ZSWAP is not set
+
+# --- 4. Preemption, Tick & Upstream 6.18 EEVDF (4x A76 Single-Cluster) ---
+# CONFIG_PREEMPT is not set
+# CONFIG_PREEMPT_VOLUNTARY is not set
+# CONFIG_PREEMPT_NONE is not set
+# CONFIG_PREEMPT_RT is not set
+CONFIG_PREEMPT_LAZY=y
+CONFIG_PREEMPT_DYNAMIC=y
+# CONFIG_HZ_100 is not set
+# CONFIG_HZ_250 is not set
+# CONFIG_HZ_300 is not set
+CONFIG_HZ_1000=y
+CONFIG_NO_HZ_IDLE=y
+# CONFIG_NO_HZ_FULL is not set
+CONFIG_SCHED_AUTOGROUP=y
+CONFIG_SCHED_MC=y
+# CONFIG_SCHED_SMT is not set
+# CONFIG_SCHED_CLUSTER is not set
+# CONFIG_SCHEDSTATS is not set
+# CONFIG_UCLAMP_TASK is not set
+# CONFIG_SCHED_CLASS_EXT is not set
+# CONFIG_RCU_LAZY is not set
+# CONFIG_RCU_BOOST is not set
+
+# --- 5. CPUFreq, Networking (BBR+FQ at boot t=0) & Writeback Stutter Guard ---
+# CONFIG_CPU_FREQ_DEFAULT_GOV_ONDEMAND is not set
+CONFIG_CPU_FREQ_DEFAULT_GOV_SCHEDUTIL=y
+CONFIG_CPU_FREQ_GOV_SCHEDUTIL=y
+CONFIG_CPU_FREQ_GOV_PERFORMANCE=y
+CONFIG_CPU_FREQ_GOV_POWERSAVE=y
+
+CONFIG_TCP_CONG_ADVANCED=y
+CONFIG_TCP_CONG_BBR=y
+# CONFIG_DEFAULT_CUBIC is not set
+CONFIG_DEFAULT_BBR=y
+CONFIG_NET_SCH_DEFAULT=y
+CONFIG_NET_SCH_FQ=y
+CONFIG_DEFAULT_FQ=y
+CONFIG_NET_SCH_FQ_CODEL=y
+CONFIG_NET_SCH_CAKE=m
+
+CONFIG_BLK_WBT=y
+CONFIG_BLK_WBT_MQ=y
+
+# --- 6. Fast Boot, Btrfs, ZRAM, ZSTD Modules, Crypto, GPU, KVM & Wine/Box64 ---
+CONFIG_BTRFS_FS=y
+CONFIG_BTRFS_FS_POSIX_ACL=y
+# CONFIG_BTRFS_EXPERIMENTAL is not set
+
+CONFIG_ZRAM=y
+CONFIG_ZRAM_BACKEND_ZSTD=y
+CONFIG_ZRAM_DEF_COMP_ZSTD=y
+CONFIG_ZRAM_BACKEND_LZ4=y
+CONFIG_ZRAM_MULTI_COMP=y
+CONFIG_ZRAM_WRITEBACK=y
+
+# CONFIG_MODULE_COMPRESS_XZ is not set
+# CONFIG_MODULE_COMPRESS_GZIP is not set
+CONFIG_MODULE_COMPRESS=y
+CONFIG_MODULE_COMPRESS_ALL=y
+CONFIG_MODULE_COMPRESS_ZSTD=y
+CONFIG_MODULE_DECOMPRESS=y
+
+CONFIG_NTSYNC=y
+CONFIG_DRM_V3D=m
+CONFIG_DRM_VC4=m
+CONFIG_KVM=y
+
+CONFIG_CRC_OPTIMIZATIONS=y
+CONFIG_CRYPTO_AES_ARM64=y
+CONFIG_CRYPTO_AES_ARM64_CE=y
+CONFIG_CRYPTO_AES_ARM64_CE_BLK=y
+CONFIG_CRYPTO_AES_ARM64_CE_CCM=y
+CONFIG_CRYPTO_GHASH_ARM64_CE=y
+CONFIG_CRYPTO_POLYVAL_ARM64_CE=y
+
+# --- 7. 64KB L1i Cache Relief, eBPF JIT & Balanced Universal Security ---
+CONFIG_BPF_JIT=y
+CONFIG_BPF_JIT_ALWAYS_ON=y
+CONFIG_BPF_SYSCALL=y
+
+# Keep TRACEPOINTS, EVENT_TRACING, KPROBES (0B L1i overhead on ARM64) & BPF_EVENTS
+# while dropping FUNCTION_TRACER/DYNAMIC_FTRACE (~722 KB patchable-entry NOPs!).
+# Must disable STACK_TRACER / FUNCTION_GRAPH_TRACER / FUNCTION_PROFILER too,
+# because stock STACK_TRACER=y otherwise silently re-selects FUNCTION_TRACER=y!
+CONFIG_ENABLE_DEFAULT_TRACERS=y
+CONFIG_KPROBES=y
+CONFIG_KPROBE_EVENTS=y
+CONFIG_BPF_EVENTS=y
+# CONFIG_STACK_TRACER is not set
+# CONFIG_FUNCTION_GRAPH_TRACER is not set
+# CONFIG_FUNCTION_PROFILER is not set
+# CONFIG_FUNCTION_TRACER is not set
+# CONFIG_DYNAMIC_FTRACE is not set
+# CONFIG_FTRACE_SYSCALLS is not set
+# CONFIG_SCHED_TRACER is not set
+
+# AppArmor stays 100% intact (note: AUDITSYSCALL is promptless def_bool y when
+# AUDIT && HAVE_ARCH_AUDITSYSCALL; runtime overhead is disabled via audit=0 in cmdline).
+CONFIG_SECURITY_APPARMOR=y
+CONFIG_AUDIT=y
+# CONFIG_SLUB_DEBUG is not set
+
+CONFIG_INIT_STACK_ALL_ZERO=y
+CONFIG_STACKPROTECTOR=y
+CONFIG_STACKPROTECTOR_PER_TASK=y
+# CONFIG_STACKPROTECTOR_STRONG is not set
+
+# Keep KPTI & KASLR compiled in (100% reversible); universal Pi 5 slot uses
+# kpti=off audit=0 in cmdline.txt (Cortex-A76 r4p1 is NOT affected by Meltdown).
+CONFIG_UNMAP_KERNEL_AT_EL0=y
+CONFIG_RANDOMIZE_BASE=y
+CONFIG_MITIGATE_SPECTRE_BRANCH_HISTORY=y
+
+# --- 8. Exact BCM2712 Cortex-A76 r4p1 Features & Errata ---
+CONFIG_ARM64_LSE_ATOMICS=y
+CONFIG_ARM64_PAN=y
+# CONFIG_ARM64_MTE is not set
+# CONFIG_ARM64_PTR_AUTH is not set
+# CONFIG_ARM64_BTI is not set
+# CONFIG_ARM64_SVE is not set
+# CONFIG_ARM64_SME is not set
+
+# Real Cortex-A76 r4p1 errata (explicitly guaranteed enabled)
+CONFIG_ARM64_ERRATUM_3194386=y
+CONFIG_ARM64_ERRATUM_4118414=y
+
+# Disable Cortex-A53 ADRP linker veneers (--fix-cortex-a53-843419) & other foreign/obsolete errata
+# CONFIG_ARM64_ERRATUM_843419 is not set
+# CONFIG_ARM64_ERRATUM_826319 is not set
+# CONFIG_ARM64_ERRATUM_827319 is not set
+# CONFIG_ARM64_ERRATUM_824069 is not set
+# CONFIG_ARM64_ERRATUM_819472 is not set
+# CONFIG_ARM64_ERRATUM_832075 is not set
+# CONFIG_ARM64_ERRATUM_834220 is not set
+# CONFIG_ARM64_ERRATUM_845719 is not set
+# CONFIG_ARM64_ERRATUM_858921 is not set
+# CONFIG_ARM64_ERRATUM_1024718 is not set
+# CONFIG_ARM64_ERRATUM_1165522 is not set
+# CONFIG_ARM64_ERRATUM_1286807 is not set
+# CONFIG_ARM64_ERRATUM_1319367 is not set
+# CONFIG_ARM64_ERRATUM_1418040 is not set
+# CONFIG_ARM64_ERRATUM_1463225 is not set
+# CONFIG_ARM64_ERRATUM_1508412 is not set
+# CONFIG_ARM64_ERRATUM_1530923 is not set
+# CONFIG_ARM64_ERRATUM_1542419 is not set
+# CONFIG_ARM64_ERRATUM_1742098 is not set
+# CONFIG_ARM64_ERRATUM_2051678 is not set
+# CONFIG_ARM64_ERRATUM_2054223 is not set
+# CONFIG_ARM64_ERRATUM_2067961 is not set
+# CONFIG_ARM64_ERRATUM_2077057 is not set
+# CONFIG_ARM64_ERRATUM_2441007 is not set
+# CONFIG_ARM64_ERRATUM_2441009 is not set
+# CONFIG_ARM64_ERRATUM_2457168 is not set
+# CONFIG_ARM64_ERRATUM_2645198 is not set
+# CONFIG_ARM64_ERRATUM_2658417 is not set
+# CONFIG_ARM64_ERRATUM_2966298 is not set
+# CONFIG_ARM64_ERRATUM_3117295 is not set
+# CONFIG_ARM64_ERRATUM_3821522 is not set
+# CONFIG_CAVIUM_ERRATUM_23144 is not set
+# CONFIG_CAVIUM_ERRATUM_30115 is not set
+# CONFIG_CAVIUM_TX2_ERRATUM_219 is not set
+# CONFIG_FUJITSU_ERRATUM_010001 is not set
+# CONFIG_HISILICON_ERRATUM_161010101 is not set
+# CONFIG_HISILICON_ERRATUM_161600802 is not set
+# CONFIG_HISILICON_ERRATUM_162100801 is not set
+# CONFIG_NVIDIA_CARMEL_CNP_ERRATUM is not set
+# CONFIG_QCOM_FALKOR_ERRATUM_1003 is not set
+# CONFIG_QCOM_FALKOR_ERRATUM_1009 is not set
+# CONFIG_QCOM_FALKOR_ERRATUM_E1041 is not set
+# CONFIG_QCOM_QDF2400_ERRATUM_0065 is not set
+# CONFIG_ROCKCHIP_ERRATUM_3568002 is not set
+# CONFIG_ROCKCHIP_ERRATUM_3588001 is not set
+# CONFIG_SOCIONEXT_SYNQUACER_PREITS is not set

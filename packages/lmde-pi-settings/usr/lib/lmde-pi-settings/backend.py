@@ -420,20 +420,25 @@ def parse_boot_config(path=None):
 
 
 def get_tryboot_managed_lines():
-    """Extract only the managed block lines from tryboot.txt for confirmation display."""
+    """Extract managed settings & LMDE Pi 5 kernel lines from tryboot.txt for confirmation display."""
     text = _read_text(TRYBOOT_TXT, "")
     out = []
     inside = False
+    kernel_begin = "# --- BEGIN LMDE-PI5-KERNEL (managed) ---"
+    kernel_end = "# --- END LMDE-PI5-KERNEL ---"
     for line in text.splitlines():
         s = line.strip()
-        if s == BLOCK_BEGIN:
+        if s in (BLOCK_BEGIN, kernel_begin):
             inside = True
             continue
-        if s == BLOCK_END:
+        if s in (BLOCK_END, kernel_end):
             inside = False
             continue
-        if inside and s and s != "[all]":
-            out.append(s)
+        if inside and s and s not in ("[all]", "[pi5]"):
+            if s.startswith("os_prefix=lmde-pi5"):
+                out.append(f"Kernel: {os.uname().release} ({s})")
+            else:
+                out.append(s)
     return out
 
 
