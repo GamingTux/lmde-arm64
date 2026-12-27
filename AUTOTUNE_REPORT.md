@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:18:24 UTC
+- **Updated:** 2026-12-27 17:18:34 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:20 · W5:34 · W6:74 · W7:89 · W8:103 · W9:78 · W10:78 · W11:93 · W12:88 · W13:111 · W14:107 · W15:82 · W16:32 · W17:32 · W18:44 · W19:42 · W20:29`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:sqlite3 · W5:libtheora · W6:raptor2 · W7:dbus-python · W8:pthreadpool · W9:rsync · W10:diffutils · W11:flac · W12:libplacebo · W13:libpng1.6 · W14:orc · W15:libgweather4 · W16:lzo2 · W18:libxslt · W19:libexif · W20:libcdio`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W5:libtheora · W6:raptor2 · W7:dbus-python · W8:pthreadpool · W9:rsync · W10:diffutils · W11:flac · W12:libplacebo · W13:libpng1.6 · W14:orc · W15:libgweather4 · W16:lzo2 · W17:xapp · W18:libxslt · W19:libexif · W20:libcdio`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 93
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 239
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -27,7 +27,7 @@
 | `gst-plugins-base1.0` | `gcc_o3_lto_unroll` | **+20.2%** | +27.7% (3×) | n/a | 3.9707 | 3.1696 | 4290.0 | custom-bench |
 | `gawk` | `clang_o2_thinlto_bsym_pgo_smf` | **+20.0%** | +29.6% (4×) | **-5.7%** | 0.2707 | 0.2162 | 536.4 | custom-bench (custom_split) |
 | `dash` | `clang_o3_fulllto` | **+19.8%** | +17.9% (3×) | **+0.1%** | 0.3188 | 0.2617 | 126.7 | custom-bench |
-| `sqlite3` | `clang_o2_fulllto_pgo_smf` | **+19.3%** | +20.2% (3×) | **+0.1%** | 0.4016 | 0.324 | 8775.1 | custom-bench (custom_split) |
+| `sqlite3` | `clang_o3_thinlto_bsym_pgo_bolt` | **+19.2%** | +19.8% (4×) | **+0.2%** | 0.4019 | 0.3247 | 7481.8 | custom-bench (custom_split) |
 | `glslang` | `clang_o3_thinlto_wpd_pgo_smf` | **+18.9%** (vs a76) | +13.9% (3×) | n/a | None | 5.4779 | 5989.7 | testsuite (check_unsplit) |
 | `qrencode` | `clang_o3_fulllto` | **+16.0%** | +16.0% (2×) | n/a | 6.9603 | 5.4725 | 58.4 | testsuite |
 | `vim` | `gcc_o3_lto_bsym_pgo_bolt` | **+15.5%** | +17.7% (2×) | n/a | 0.253 | 0.2137 | 16496.5 | custom-bench (custom_split) |
