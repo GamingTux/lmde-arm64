@@ -1,6 +1,6 @@
 {
-  "worker": 15,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798402447,
+  "claimed_utc": "2026-12-27 20:14:07 UTC",
+  "package": "fftw3",
+  "worker": 15
 }
