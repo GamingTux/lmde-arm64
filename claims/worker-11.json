@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798376131,
-  "claimed_utc": "2026-12-27 12:55:31 UTC",
-  "package": "xz-utils",
-  "worker": 11
+  "worker": 11,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
