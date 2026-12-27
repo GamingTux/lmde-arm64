@@ -1,6 +1,6 @@
 {
-  "worker": 11,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798388818,
+  "claimed_utc": "2026-12-27 16:26:58 UTC",
+  "package": "libblockdev",
+  "worker": 11
 }
