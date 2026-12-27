@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:46:30 UTC
+- **Updated:** 2026-12-27 17:46:36 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:39 · W5:45 · W6:83 · W7:94 · W8:106 · W9:79 · W10:98 · W11:111 · W12:98 · W13:120 · W14:115 · W15:88 · W16:40 · W17:42 · W18:59 · W19:45 · W20:34`
-- **Currently Building (18 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:lz4 · W5:iputils · W6:snappy · W7:gupnp-igd · W8:libnice · W9:vte2.91 · W10:libcairo-perl · W11:xxhash · W12:gupnp · W13:gdisk · W15:serd · W16:openfec · W17:lcms2 · W18:jbigkit · W19:libsamplerate`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:40 · W5:45 · W6:83 · W7:94 · W8:106 · W9:79 · W10:98 · W11:111 · W12:98 · W13:120 · W14:115 · W15:88 · W16:40 · W17:42 · W18:59 · W19:45 · W20:34`
+- **Currently Building (18 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W5:iputils · W6:snappy · W7:gupnp-igd · W8:libnice · W9:vte2.91 · W10:libcairo-perl · W11:xxhash · W12:gupnp · W13:gdisk · W14:libsfdo · W15:serd · W16:openfec · W17:lcms2 · W18:jbigkit · W19:libsamplerate`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 69
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 274
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -97,6 +97,7 @@
 | `wayland-utils` | **+2.44%** | 0.2995 | 0.2922 | 13.2 | testsuite |
 | `device-tree-compiler` | **+2.16%** | 2.8505 | 2.7924 | 195.2 | testsuite |
 | `gupnp` | **+2.08%** | 47.7874 | 46.7929 | 106.8 | testsuite |
+| `lz4` | **+1.94%** | 0.5278 | 0.5196 | 170.3 | custom-bench |
 | `fftw3` | **+1.75%** | 0.2628 | 0.2585 | 3301.2 | custom-bench |
 | `libavtp` | **+1.63%** | 0.3198 | 0.3146 | 4.5 | testsuite |
 | `libcairo-perl` | **+1.61%** | 0.5464 | 0.5376 | 128.4 | testsuite |
@@ -127,7 +128,6 @@
 | `libliftoff` | **+0.24%** | 0.5823 | 0.5809 | 15.0 | testsuite |
 | `cairo` | **+0.18%** | 0.2183 | 0.2177 | 938.3 | custom-bench |
 | `gdisk` | **+0.16%** | 16.4512 | 16.4251 | 419.7 | testsuite |
-| `lz4` | **+0.15%** | 0.5198 | 0.5186 | 170.3 | custom-bench |
 | `btrfs-progs` | **+0.10%** | 0.2098 | 0.2114 | 2662.3 | custom-bench |
 | `desktop-file-utils` | **+0.10%** | 0.2893 | 0.289 | 50.0 | testsuite |
 | `liblocale-gettext-perl` | **+0.08%** | 0.2623 | 0.2621 | 5.5 | testsuite |
