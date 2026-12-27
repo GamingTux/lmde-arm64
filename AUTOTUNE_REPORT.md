@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 13:36:13 UTC
+- **Updated:** 2026-12-27 13:36:31 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:52 · W4:8 · W5:11 · W6:65 · W7:69 · W8:85 · W9:57 · W10:62 · W11:69 · W12:68 · W13:92 · W14:87 · W15:63 · W16:7 · W17:7 · W18:11 · W19:10 · W20:8`
-- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:man-db · W4:lsof · W5:appstream · W6:webrtc-audio-processing · W7:alsa-lib · W8:hunspell · W9:gssdp · W11:glibmm2.68 · W12:liburcu · W13:gdk-pixbuf · W14:cups-filters · W15:libxt · W16:zvbi · W17:libfido2 · W18:libarchive · W19:libjpeg-turbo · W20:libevent`
-- **Keep Optimized (provably beats Stock & `stock_a76`):** 96
+- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:52 · W4:8 · W5:11 · W6:65 · W7:69 · W8:85 · W9:57 · W10:62 · W11:69 · W12:68 · W13:92 · W14:87 · W15:63 · W16:8 · W17:7 · W18:11 · W19:10 · W20:8`
+- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:man-db · W4:lsof · W5:appstream · W6:webrtc-audio-processing · W7:alsa-lib · W8:hunspell · W9:gssdp · W10:patch · W11:glibmm2.68 · W12:liburcu · W13:gdk-pixbuf · W14:cups-filters · W15:libxt · W17:libfido2 · W18:libarchive · W19:libjpeg-turbo · W20:libevent`
+- **Keep Optimized (provably beats Stock & `stock_a76`):** 97
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 54
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 196
+- **Drop → Debian Stock:** 195
 - **Legacy Stock (v4 unmeasured):** 1
 - **Failed:** 1
 
@@ -103,6 +103,7 @@
 | `perl` | `gcc_o3_lto` | **+3.4%** | - | n/a | 0.1821 | 0.176 | 13583.3 | custom-bench |
 | `speex` | `gcc_o2_lto` | **+3.3%** | +2.1% (2×) | n/a | 0.2708 | 0.2618 | 89.9 | testsuite |
 | `libltc` | `gcc_o2_lto_pgo` | **+3.3%** | - | n/a | 0.2098 | 0.2029 | 14.2 | testsuite (check_unsplit) |
+| `zvbi` | `gcc_o3_ipapta` | **+3.1%** | +3.1% (2×) | n/a | 2.2433 | 2.1112 | 666.0 | testsuite |
 | `gzip` | `clang_o2_thinlto_pgo_smf` | **+3.1%** | +3.1% (3×) | **+0.9%** | 0.6861 | 0.6647 | 67.9 | custom-bench (custom_split) |
 | `rsync` | `clang_o2_thinlto` | **+3.0%** | +3.5% (4×) | **-0.8%** | 47.4224 | 49.595 | 486.6 | testsuite |
 | `pcre2` | `clang_o2_thinlto_pgo_smf` | **+2.9%** | +6.7% (4×) | **+3.9%** | 9.6035 | 9.3231 | 1952.7 | testsuite (check_unsplit) |
@@ -275,7 +276,6 @@
 | `xcb-util-image` | `gcc_o2_lto` | +0.4% | 0.2327 | 0.2318 | testsuite |
 | `atkmm1.6` | `gcc_o2_lto` | +0.3% | 0.3416 | 0.3404 | testsuite |
 | `tar` | `gcc_o2_lto_ipapta` | +0.3% | 63.1826 | 65.0234 | testsuite |
-| `zvbi` | `gcc_o2` | +0.3% | 2.0965 | 2.0893 | testsuite |
 | `slang2` | `gcc_o3_lto_ipapta` | +0.3% | 23.8122 | 23.7327 | testsuite |
 | `xdg-dbus-proxy` | `gcc_o2_lto` | +0.3% | 0.4231 | 0.4217 | testsuite |
 | `webp-pixbuf-loader` | `gcc_o3_lto` | +0.3% | 0.7141 | 0.7118 | testsuite |
