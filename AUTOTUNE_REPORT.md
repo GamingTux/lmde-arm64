@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:16:15 UTC
+- **Updated:** 2026-12-27 17:16:39 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:20 · W5:33 · W6:74 · W7:89 · W8:103 · W9:78 · W10:78 · W11:93 · W12:88 · W13:110 · W14:106 · W15:82 · W16:30 · W17:31 · W18:44 · W19:41 · W20:29`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:sqlite3 · W5:libbluray · W6:raptor2 · W7:dbus-python · W8:pthreadpool · W9:rsync · W10:diffutils · W11:flac · W12:libplacebo · W13:patch · W14:chromaprint · W15:libgweather4 · W16:tiff · W17:pango1.0 · W19:openjpeg2 · W20:libcdio`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:sqlite3 · W6:raptor2 · W7:dbus-python · W8:pthreadpool · W9:rsync · W10:diffutils · W11:flac · W12:libplacebo · W13:patch · W14:chromaprint · W15:libgweather4 · W16:tiff · W17:pango1.0 · W18:libxslt · W19:openjpeg2 · W20:libcdio`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 94
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 237
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -113,7 +113,7 @@
 | `jbig2dec` | `gcc_o3_lto_ipapta` | **+1.6%** | +1.5% (2×) | n/a | 0.1742 | 0.1715 | 93.5 | testsuite |
 | `bzip2` | `gcc_o2_lto_ipapta` | **+1.4%** | +1.4% (2×) | n/a | 0.7235 | 0.7098 | 68.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (237 packages — 148 measured, 89 build-verified)
+## 🧱 `stock_a76` Base System (237 packages — 147 measured, 90 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -138,7 +138,6 @@
 | `libglib-object-introspection-perl` | **+1.66%** | 1.1268 | 1.1081 | 46.5 | testsuite |
 | `twolame` | **+1.65%** | 0.3639 | 0.3579 | 54.0 | testsuite |
 | `libavtp` | **+1.63%** | 0.3198 | 0.3146 | 4.5 | testsuite |
-| `libbluray` | **+1.62%** | 0.8216 | 0.8083 | 196.6 | testsuite |
 | `xawtv` | **+1.61%** | 0.1548 | 0.1523 | 797.1 | testsuite |
 | `usbutils` | **+1.61%** | 0.3106 | 0.3056 | 60.5 | testsuite |
 | `libcairo-perl` | **+1.61%** | 0.5464 | 0.5376 | 128.4 | testsuite |
@@ -157,6 +156,7 @@
 | `libgweather4` | **+1.06%** | 6.0638 | 5.9994 | 76.3 | testsuite |
 | `jansson` | **+1.04%** | 1.0472 | 1.0363 | 34.7 | testsuite |
 | `speex` | **+1.04%** | 0.2872 | 0.2842 | 77.0 | testsuite |
+| `gimp` | **+1.03%** | 18.2784 | 18.1973 | 9007.1 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
