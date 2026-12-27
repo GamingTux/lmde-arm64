@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 10:48:55 UTC
+- **Updated:** 2026-12-27 10:49:02 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:11 · W2:71 · W3:48 · W4:3 · W5:6 · W6:58 · W7:62 · W8:78 · W9:50 · W10:52 · W11:62 · W12:61 · W13:85 · W14:76 · W15:56`
-- **Currently Building (17 active):** `W1:ffmpeg · W2:python3.13 · W3:qpdf · W4:glib2.0 · W5:lxml · W6:sane-backends · W7:harfbuzz · W8:rsync · W9:srt · W10:evolution-data-server · W12:pixman · W13:nano · W14:man-db · W15:lua5.4 · W16:mozjs128 · W20:vim · W21:mkvtoolnix`
+- **Dynamic Pool (15 workers):** `W1:11 · W2:71 · W3:48 · W4:3 · W5:6 · W6:58 · W7:62 · W8:78 · W9:51 · W10:52 · W11:62 · W12:61 · W13:85 · W14:76 · W15:56`
+- **Currently Building (17 active):** `W1:ffmpeg · W2:python3.13 · W3:qpdf · W4:glib2.0 · W5:lxml · W6:sane-backends · W7:harfbuzz · W8:rsync · W10:evolution-data-server · W11:dpkg · W12:pixman · W13:nano · W14:man-db · W15:lua5.4 · W16:mozjs128 · W20:vim · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 89
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -152,7 +152,6 @@
 | `serd` | `gcc_o2_lto_pgo` | +1.9% | 0.6648 | 0.6525 | testsuite |
 | `libwnck3` | `gcc_o3_lto_ipapta` | +1.8% | 0.3419 | 0.3356 | testsuite |
 | `libtext-charwidth-perl` | `gcc_o2_lto` | +1.8% | 0.1785 | 0.1753 | testsuite |
-| `srt` | `gcc_o2_lto` | +1.8% | 55.7259 | 54.7498 | testsuite |
 | `mpv` | `gcc_o2_lto` | +1.7% | 0.3391 | 0.3332 | testsuite |
 | `libgtop2` | `gcc_o2_lto` | +1.7% | 0.2258 | 0.2219 | testsuite |
 | `libshout` | `gcc_o2_lto` | +1.7% | 0.1805 | 0.1774 | testsuite |
@@ -316,6 +315,7 @@
 | `libmbim` | `gcc_o2_lto` | -0.2% | 15.4535 | 15.4892 | testsuite |
 | `glibmm2.4` | `gcc_o2_lto` | -0.2% | 0.5641 | 0.5655 | testsuite |
 | `rtkit` | `gcc_o2_lto_ipapta` | -0.2% | 0.3593 | 0.3602 | testsuite |
+| `srt` | `gcc_o2_lto_ipapta` | -0.3% | 55.9049 | 55.9858 | testsuite |
 | `libsigc++-3.0` | `gcc_o2_lto` | -0.3% | 0.5152 | 0.5167 | testsuite |
 | `evolution-data-server` | `gcc_o2_lto_ipapta` | -0.3% | 1.6848 | 1.6899 | testsuite |
 | `sratom` | `gcc_o2_lto` | -0.3% | 0.1998 | 0.2004 | testsuite |
