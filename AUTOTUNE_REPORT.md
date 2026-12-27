@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 11:11:40 UTC
+- **Updated:** 2026-12-27 11:14:05 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:11 · W2:72 · W3:49 · W4:3 · W5:7 · W6:59 · W7:62 · W8:79 · W9:52 · W10:53 · W11:63 · W12:62 · W13:86 · W14:78 · W15:57`
-- **Currently Building (15 active):** `W1:ffmpeg · W2:git · W3:spirv-tools · W4:glib2.0 · W5:libidn · W6:fftw3 · W7:mpfr4 · W8:zeromq3 · W9:nghttp2 · W10:opus · W11:coreutils · W12:mate-panel · W13:libxcb · W14:expat · W21:mkvtoolnix`
+- **Dynamic Pool (15 workers):** `W1:11 · W2:72 · W3:49 · W4:3 · W5:7 · W6:59 · W7:62 · W8:79 · W9:52 · W10:53 · W11:63 · W12:63 · W13:86 · W14:78 · W15:57`
+- **Currently Building (15 active):** `W1:ffmpeg · W2:git · W3:spirv-tools · W4:glib2.0 · W5:libidn · W6:fftw3 · W7:mpfr4 · W8:zeromq3 · W9:nghttp2 · W10:opus · W11:coreutils · W13:libxcb · W14:expat · W15:libgphoto2 · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 88
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -83,13 +83,13 @@
 | `groff` | `clang_o3_thinlto_cspgo_smf` | **+4.1%** | - | n/a | 3.593 | 3.4453 | 2085.8 | testsuite (cspgo_unsplit) |
 | `seatd` | `gcc_o2_lto_ipapta` | **+4.1%** | - | n/a | 0.3248 | 0.3116 | 54.5 | testsuite |
 | `libass` | `gcc_o2_lto_ipapta` | **+4.0%** | +2.5% (2×) | n/a | 0.2101 | 0.2016 | 149.7 | testsuite |
+| `mate-panel` | `gcc_o3_lto_ipapta` | **+4.0%** | +3.7% (2×) | n/a | 1.5334 | 1.4541 | 630.1 | testsuite |
 | `exempi` | `gcc_o2_lto_ipapta_pgo` | **+4.0%** | +4.0% (3×) | **+4.6%** | 0.2886 | 0.2772 | 1153.2 | testsuite (check_unsplit) |
 | `brotli` | `clang_o3_thinlto` | **+3.9%** | - | n/a | 0.213 | 0.2046 | 756.6 | custom-bench |
 | `xdg-desktop-portal-gtk` | `gcc_o2_lto` | **+3.9%** | - | n/a | 0.3166 | 0.3042 | 108.6 | testsuite |
 | `libvorbis` | `clang_o2_fulllto_cspgo_smf` | **+3.8%** | - | n/a | 2.4448 | 2.3521 | 156.9 | testsuite (cspgo_unsplit) |
 | `protobuf-c` | `gcc_o3_lto_ipapta` | **+3.7%** | - | n/a | 0.2599 | 0.2502 | 116.4 | testsuite |
 | `tar` | `clang_o2_fulllto` | **+3.7%** | +2.1% (3×) | n/a | 63.5416 | 62.6037 | 354.1 | testsuite |
-| `mate-panel` | `gcc_o2_lto` | **+3.6%** | - | n/a | 1.5131 | 1.4586 | 543.6 | testsuite |
 | `libnftnl` | `gcc_o3_lto` | **+3.6%** | +3.6% (2×) | **+2.4%** | 0.2577 | 0.2485 | 128.9 | testsuite |
 | `libimobiledevice-glue` | `gcc_o3_lto_ipapta` | **+3.6%** | - | n/a | 0.1512 | 0.1458 | 55.2 | testsuite |
 | `xxhash` | `clang_o3_thinlto` | **+3.5%** | - | n/a | 0.0539 | 0.052 | 78.2 | custom-bench |
