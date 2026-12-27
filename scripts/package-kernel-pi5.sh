@@ -434,6 +434,17 @@ if [ -d "$OVL_DIR" ]; then
 		[ -f "$ovl" ] && atomic_copy "$ovl" "${DST}/overlays/$(basename "$ovl")"
 	done
 fi
+# Preserve custom third-party / vendor overlays (e.g. Argon ONE UP display/lid/battery,
+# CM5 carrier boards, Waveshare/HAT overlays) installed in /boot/firmware/overlays/!
+if [ -d "${FW}/overlays" ]; then
+	for custom_ovl in "${FW}/overlays"/*.dtbo; do
+		[ -f "$custom_ovl" ] || continue
+		ovl_base="$(basename "$custom_ovl")"
+		if [ ! -f "${OVL_DIR}/${ovl_base}" ]; then
+			atomic_copy "$custom_ovl" "${DST}/overlays/${ovl_base}"
+		fi
+	done
+fi
 
 # Mirror master cmdline.txt into the os_prefix slot (FAT32 has no symlinks).
 if [ -f "${FW}/cmdline.txt" ]; then
@@ -719,6 +730,21 @@ cmd_tryboot() {
   [[ -n "$slot" ]] || slot="$(pending_slot)"
   [[ -n "$slot" ]] || die "No staged LMDE Pi 5 kernel found in ${FW}/lmde-pi5*!"
   validate_slot "$slot"
+  # Sync any newly installed third-party overlays (e.g. Argon ONE UP, HATs) into the slot
+  if [[ -d "${FW}/overlays" && -d "${FW}/${slot}/overlays" ]]; then
+    local kver_slot ovl_src ovl_base
+    kver_slot="$(cat "${FW}/${slot}/.kver" 2>/dev/null || true)"
+    for ovl_src in "${FW}/overlays"/*.dtbo; do
+      [[ -f "$ovl_src" ]] || continue
+      ovl_base="$(basename "$ovl_src")"
+      if [[ -z "$kver_slot" || ! -f "/usr/lib/linux-image-${kver_slot}/overlays/${ovl_base}" ]]; then
+        if [[ ! -f "${FW}/${slot}/overlays/${ovl_base}" ]] || ! cmp -s "$ovl_src" "${FW}/${slot}/overlays/${ovl_base}"; then
+          cp -f "$ovl_src" "${FW}/${slot}/overlays/${ovl_base}.tmp"
+          mv -f "${FW}/${slot}/overlays/${ovl_base}.tmp" "${FW}/${slot}/overlays/${ovl_base}"
+        fi
+      fi
+    done
+  fi
   sync_slot_cmdline "$slot" "$kpti_mode" 1
   write_config_with_prefix "$CFG" "$TRYBOOT" "$slot"
   sync -f "$FW" 2>/dev/null || sync
@@ -779,6 +805,21 @@ cmd_commit() {
   fi
 
   validate_slot "lmde-pi5"
+  # Sync any third-party overlays (e.g. Argon ONE UP, HATs) into the committed slot
+  if [[ -d "${FW}/overlays" && -d "${FW}/lmde-pi5/overlays" ]]; then
+    local kver_slot ovl_src ovl_base
+    kver_slot="$(cat "${FW}/lmde-pi5/.kver" 2>/dev/null || true)"
+    for ovl_src in "${FW}/overlays"/*.dtbo; do
+      [[ -f "$ovl_src" ]] || continue
+      ovl_base="$(basename "$ovl_src")"
+      if [[ -z "$kver_slot" || ! -f "/usr/lib/linux-image-${kver_slot}/overlays/${ovl_base}" ]]; then
+        if [[ ! -f "${FW}/lmde-pi5/overlays/${ovl_base}" ]] || ! cmp -s "$ovl_src" "${FW}/lmde-pi5/overlays/${ovl_base}"; then
+          cp -f "$ovl_src" "${FW}/lmde-pi5/overlays/${ovl_base}.tmp"
+          mv -f "${FW}/lmde-pi5/overlays/${ovl_base}.tmp" "${FW}/lmde-pi5/overlays/${ovl_base}"
+        fi
+      fi
+    done
+  fi
   sync_slot_cmdline "lmde-pi5" "$kpti_mode" 0
 
   # Save stock backup ONCE (never overwrite stock backup with an already-modified config.txt!)
