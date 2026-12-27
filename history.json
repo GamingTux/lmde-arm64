@@ -19505,6 +19505,19 @@
       "ts": 1798380293,
       "ver": "1:0.4.41-1",
       "winner": "gcc_o2_lto_ipapta"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798392253,
+      "ver": "1:0.4.41-1",
+      "winner": "stock_a76"
     }
   ],
   "ossp-uuid": [
