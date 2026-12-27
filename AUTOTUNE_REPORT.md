@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 18:24:55 UTC
+- **Updated:** 2026-12-27 18:27:02 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (19 workers):** `W1:13 · W2:77 · W3:60 · W4:44 · W5:47 · W6:85 · W7:103 · W8:109 · W9:81 · W10:106 · W11:117 · W12:99 · W13:122 · W14:124 · W15:91 · W16:42 · W17:43 · W18:61 · W19:46`
-- **Currently Building (13 active):** `W1:icu · W2:sqlite3 · W3:gtk+3.0 · W5:freetype · W6:gst-plugins-good1.0 · W7:aom · W10:fftw3 · W11:gtk4 · W12:spirv-tools · W14:coreutils · W15:7zip · W16:apt · W19:bash`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:77 · W3:60 · W4:44 · W5:47 · W6:85 · W7:103 · W8:109 · W9:81 · W10:106 · W11:117 · W12:99 · W13:122 · W14:124 · W15:92 · W16:42 · W17:43 · W18:61 · W19:46 · W20:34`
+- **Currently Building (12 active):** `W1:icu · W2:sqlite3 · W3:gtk+3.0 · W5:freetype · W6:gst-plugins-good1.0 · W7:aom · W10:fftw3 · W11:gtk4 · W12:spirv-tools · W14:coreutils · W16:apt · W19:bash`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 69
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 275
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 276
 - **Keep Mandatory Mint/LMDE ARM64:** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 12
+- **Drop → Debian Stock:** 11
 - **Legacy Stock (v4 unmeasured):** 363
 - **Failed:** 2
 
@@ -88,7 +88,7 @@
 | `gzip` | `gcc_o3_lto_part1_ipapta` | **+2.4%** | +3.0% (5×) | **+1.2%** | 0.6563 | 0.6402 | 74.3 | custom-bench |
 | `libdeflate` | `clang_o3_thinlto_pgo_smf` | **+2.4%** | +2.4% (3×) | n/a | 0.3049 | 0.2974 | 78.5 | custom-bench (custom_split) |
 
-## 🧱 `stock_a76` Base System (275 packages — 34 measured, 241 build-verified)
+## 🧱 `stock_a76` Base System (276 packages — 35 measured, 241 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -112,6 +112,7 @@
 | `x265` | **+0.46%** | 0.523 | 0.5191 | 7274.4 | custom-bench |
 | `brotli` | **+0.44%** | 0.1968 | 0.1979 | 577.0 | custom-bench |
 | `babeltrace` | **+0.35%** | 2.4797 | 2.4713 | 315.2 | testsuite |
+| `7zip` | **+0.25%** | 0.2857 | 0.285 | 6126.8 | custom-bench |
 | `gegl` | **+0.24%** | 14.5074 | 14.4728 | 1893.7 | testsuite |
 | `cairo` | **+0.18%** | 0.2183 | 0.2177 | 938.3 | custom-bench |
 | `btrfs-progs` | **+0.10%** | 0.2098 | 0.2114 | 2662.3 | custom-bench |
@@ -139,7 +140,6 @@
 | `libcamera` | `clang_o3_thinlto` | +0.2% | 10.0058 | 10.0035 | testsuite |
 | `zenoty` | `gcc_o2_lto_ipapta` | +0.1% | 0.3044 | 0.3041 | testsuite |
 | `flashrom` | `gcc_o2_lto` | -0.1% | 0.9429 | 0.9437 | testsuite |
-| `7zip` | `gcc_o3_lto` | -0.5% | 0.454 | 0.4561 | custom-bench |
 | `libpisp` | `gcc_o2_lto_ipapta` | -0.7% | 0.3094 | 0.3115 | testsuite |
 | `gst-plugins-bad1.0` | `stock_a76` | -1.6% | 1.9512 | 1.9839 | custom-bench |
 | `spirv-tools` | `gcc_o3_lto` | -3.0% | 0.1024 | 0.1018 | custom-bench |
