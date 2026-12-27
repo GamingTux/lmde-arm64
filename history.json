@@ -6829,6 +6829,24 @@
       "ts": 1798323103,
       "ver": "0.12.2-2",
       "winner": "gcc_o2"
+    },
+    {
+      "cand_speedups": {
+        "gcc_o2": 2.87,
+        "gcc_o2_ipapta": 3.05,
+        "gcc_o2_ipapta_pgo": 4.62,
+        "gcc_o3_lto": 2.51,
+        "stock_a76": 3.86
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 3.86,
+      "ts": 1798379911,
+      "ver": "0.12.2-2",
+      "winner": "stock_a76"
     }
   ],
   "libburn": [

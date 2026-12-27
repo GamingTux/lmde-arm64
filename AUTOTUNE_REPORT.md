@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 13:58:15 UTC
+- **Updated:** 2026-12-27 13:58:31 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:53 · W4:11 · W5:13 · W6:68 · W7:74 · W8:88 · W9:61 · W10:68 · W11:74 · W12:70 · W13:96 · W14:90 · W15:66 · W16:12 · W17:11 · W18:19 · W19:14 · W20:13`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:opus · W4:mpg123 · W5:libbluray · W6:chromaprint · W8:libcdio-paranoia · W9:totem-pl-parser · W10:yyjson · W11:libchamplain · W12:speex · W13:inotify-tools · W14:gnome-online-accounts · W15:celluloid · W16:glib-networking · W17:jansson · W18:libbsd · W19:libdatrie · W20:speexdsp`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:53 · W4:11 · W5:13 · W6:68 · W7:74 · W8:88 · W9:61 · W10:68 · W11:74 · W12:70 · W13:96 · W14:90 · W15:66 · W16:12 · W17:11 · W18:20 · W19:14 · W20:13`
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:opus · W4:mpg123 · W5:libbluray · W6:chromaprint · W7:device-tree-compiler · W8:libcdio-paranoia · W9:totem-pl-parser · W10:yyjson · W11:libchamplain · W12:speex · W13:inotify-tools · W14:gnome-online-accounts · W15:celluloid · W16:glib-networking · W17:jansson · W19:libdatrie · W20:speexdsp`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 96
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 103
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 104
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 147
+- **Drop → Debian Stock:** 146
 - **Legacy Stock (v4 unmeasured):** 1
 - **Failed:** 1
 
@@ -115,7 +115,7 @@
 | `brotli` | `clang_o2_fulllto_pgo_smf` | **+1.3%** | +2.6% (2×) | n/a | 0.2159 | 0.2131 | 688.6 | custom-bench (custom_split) |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (103 packages — 88 measured, 15 build-verified)
+## 🧱 `stock_a76` Base System (104 packages — 89 measured, 15 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -124,6 +124,7 @@
 | `glib2.0` | **+6.01%** | 0.1149 | 0.108 | 6130.4 | custom-bench |
 | `libblockdev` | **+4.67%** | 0.3021 | 0.288 | 347.4 | testsuite |
 | `patch` | **+4.63%** | 0.937 | 0.8936 | 99.1 | testsuite |
+| `libbsd` | **+3.86%** | 0.8036 | 0.7726 | 40.3 | testsuite |
 | `libgtop2` | **+3.79%** | 0.2029 | 0.1952 | 40.7 | testsuite |
 | `man-db` | **+3.22%** | 12.8758 | 12.4607 | 365.6 | testsuite |
 | `cups-filters` | **+3.05%** | 0.2625 | 0.2545 | 776.2 | testsuite |
@@ -158,7 +159,6 @@
 | `libx11` | **+0.92%** | 0.4543 | 0.4501 | 538.4 | testsuite |
 | `v4l-utils` | **+0.92%** | 0.3462 | 0.343 | 2260.8 | testsuite |
 | `diffutils` | **+0.68%** | 6.2236 | 6.1812 | 193.8 | testsuite |
-| `x264` | **+0.66%** | 0.1961 | 0.1948 | 1155.7 | custom-bench |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
@@ -178,7 +178,6 @@
 | `iputils` | `gcc_o3_lto_ipapta` | +2.2% | 0.7333 | 0.7168 | testsuite |
 | `twolame` | `gcc_o2_lto` | +2.2% | 0.406 | 0.3971 | testsuite |
 | `kmod` | `gcc_o2_ipapta` | +2.1% | 1.8529 | 1.813 | testsuite |
-| `libbsd` | `gcc_o2` | +2.1% | 1.351 | 1.3219 | testsuite |
 | `pyparted` | `gcc_o2_lto` | +2.1% | 0.3201 | 0.3135 | testsuite |
 | `libsfdo` | `gcc_o3_lto` | +2.0% | 0.3385 | 0.3318 | testsuite |
 | `libtext-iconv-perl` | `gcc_o2_lto` | +1.9% | 0.1586 | 0.1555 | testsuite |
