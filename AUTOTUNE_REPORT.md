@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 11:27:57 UTC
+- **Updated:** 2026-12-27 11:28:04 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:11 · W2:73 · W3:50 · W4:4 · W5:7 · W6:60 · W7:63 · W8:80 · W9:52 · W10:54 · W11:64 · W12:63 · W13:87 · W14:78 · W15:58`
-- **Currently Building (19 active):** `W1:ffmpeg · W2:jpeg-xl · W4:glslang · W5:libidn · W6:x265 · W7:appstream · W8:slang2 · W9:nghttp2 · W10:libgdata · W11:pcre2 · W12:libsdl2 · W13:isl · W14:glibmm2.4 · W15:librist · W16:mozjs128 · W17:librsvg · W18:lxml · W19:lz4 · W21:mkvtoolnix`
+- **Dynamic Pool (15 workers):** `W1:11 · W2:73 · W3:50 · W4:4 · W5:7 · W6:60 · W7:63 · W8:80 · W9:53 · W10:54 · W11:64 · W12:63 · W13:87 · W14:78 · W15:58`
+- **Currently Building (19 active):** `W1:ffmpeg · W2:jpeg-xl · W3:findutils · W4:glslang · W5:libidn · W6:x265 · W7:appstream · W8:slang2 · W10:libgdata · W11:pcre2 · W12:libsdl2 · W13:isl · W14:glibmm2.4 · W15:librist · W16:mozjs128 · W17:librsvg · W18:lxml · W19:lz4 · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 88
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -112,6 +112,7 @@
 | `html2text` | `gcc_o3_lto_ipapta_pgo` | +3.0% | 0.2458 | 0.2385 | testsuite |
 | `ngtcp2` | `gcc_o3_lto_ipapta` | +2.9% | 0.6969 | 0.6767 | testsuite |
 | `libdrm` | `gcc_o3_lto_ipapta` | +2.9% | 0.7916 | 0.769 | testsuite |
+| `nghttp2` | `gcc_o2_lto` | +2.8% | 0.5743 | 0.553 | testsuite |
 | `slurp` | `gcc_o2_lto` | +2.8% | 0.3082 | 0.2995 | testsuite |
 | `libimagequant` | `gcc_o2_lto` | +2.8% | 0.1624 | 0.1579 | custom-bench |
 | `chromaprint` | `gcc_o2_lto` | +2.7% | 0.3175 | 0.3088 | testsuite |
@@ -139,7 +140,6 @@
 | `libblockdev` | `gcc_o3_lto_ipapta` | +2.0% | 0.309 | 0.3028 | testsuite |
 | `libsfdo` | `gcc_o3_lto` | +2.0% | 0.3385 | 0.3318 | testsuite |
 | `libtext-iconv-perl` | `gcc_o2_lto` | +1.9% | 0.1586 | 0.1555 | testsuite |
-| `nghttp2` | `gcc_o2_lto` | +1.9% | 0.516 | 0.506 | testsuite |
 | `7zip` | `gcc_o2_lto` | +1.9% | 0.4423 | 0.4551 | custom-bench |
 | `malcontent` | `gcc_o2_lto` | +1.9% | 0.4741 | 0.4651 | testsuite |
 | `libjpeg-turbo` | `clang_o2` | +1.9% | 0.18 | 0.1766 | custom-bench |
