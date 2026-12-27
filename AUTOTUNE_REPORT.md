@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:26:51 UTC
+- **Updated:** 2026-12-27 17:27:35 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:24 · W5:37 · W6:75 · W7:90 · W8:106 · W9:78 · W10:78 · W11:96 · W12:94 · W13:111 · W14:109 · W15:84 · W16:32 · W17:40 · W18:52 · W19:43 · W20:34`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libgee-0.8 · W5:libsndfile · W6:yyjson · W7:mpclib3 · W8:libnice · W9:rsync · W10:diffutils · W11:gtk-layer-shell · W12:nghttp3 · W13:libpng1.6 · W14:device-tree-compiler · W15:popt · W16:lzo2 · W17:pixman · W19:libfido2 · W20:psmisc`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libgee-0.8 · W5:libsndfile · W6:yyjson · W7:mpclib3 · W8:libnice · W9:rsync · W10:diffutils · W11:gtk-layer-shell · W12:nghttp3 · W13:libpng1.6 · W14:device-tree-compiler · W15:popt · W16:lzo2 · W17:pixman · W18:rubberband · W19:libfido2`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 87
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 249
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 250
 - **Keep Mandatory Mint/LMDE ARM64:** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 19
+- **Drop → Debian Stock:** 18
 - **Legacy Stock (v4 unmeasured):** 362
 - **Failed:** 4
 
@@ -106,7 +106,7 @@
 | `jbig2dec` | `gcc_o3_lto_ipapta` | **+1.6%** | +1.5% (2×) | n/a | 0.1742 | 0.1715 | 93.5 | testsuite |
 | `bzip2` | `gcc_o2_lto_ipapta` | **+1.4%** | +1.4% (2×) | n/a | 0.7235 | 0.7098 | 68.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (249 packages — 122 measured, 127 build-verified)
+## 🧱 `stock_a76` Base System (250 packages — 122 measured, 128 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -173,7 +173,6 @@
 | `liblc3` | `gcc_o2_lto` | -1.0% | 0.2802 | 0.2838 | testsuite |
 | `gst-plugins-bad1.0` | `stock_a76` | -1.6% | 1.9512 | 1.9839 | custom-bench |
 | `spirv-tools` | `gcc_o3_lto` | -3.0% | 0.1024 | 0.1018 | custom-bench |
-| `psmisc` | `stock_a76` | -6.0% | 1.6835 | 1.7842 | testsuite |
 
 ## 🌿 Mandatory Mint / LMDE ARM64 Packages
 
