@@ -14199,6 +14199,19 @@
       "ts": 1798380505,
       "ver": "1.2.2-1",
       "winner": "clang_o3_fulllto"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798393389,
+      "ver": "1.2.2-1",
+      "winner": "stock_a76"
     }
   ],
   "librabbitmq": [
