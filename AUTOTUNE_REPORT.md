@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 10:11:30 UTC
+- **Updated:** 2026-12-27 10:16:26 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:11 · W2:71 · W3:48 · W4:2 · W5:5 · W6:58 · W7:61 · W8:78 · W9:49 · W10:51 · W11:60 · W12:60 · W13:83 · W14:74 · W15:53`
-- **Currently Building (19 active):** `W1:ffmpeg · W2:python3.13 · W3:qpdf · W4:poppler · W5:vte2.91 · W6:sane-backends · W7:icu · W8:ghostscript · W9:libcamera · W10:7zip · W11:librsvg · W13:gettext · W14:gst-plugins-good1.0 · W15:tar · W16:mozjs128 · W17:gtk+3.0 · W18:perl · W19:gst-plugins-base1.0 · W20:vim`
+- **Dynamic Pool (15 workers):** `W1:11 · W2:71 · W3:48 · W4:2 · W5:5 · W6:58 · W7:61 · W8:78 · W9:49 · W10:51 · W11:60 · W12:60 · W13:83 · W14:75 · W15:53`
+- **Currently Building (19 active):** `W1:ffmpeg · W2:python3.13 · W3:qpdf · W4:poppler · W5:vte2.91 · W6:sane-backends · W7:icu · W8:ghostscript · W9:libcamera · W10:7zip · W11:librsvg · W12:gimp · W13:gettext · W15:tar · W16:mozjs128 · W17:gtk+3.0 · W18:perl · W19:gst-plugins-base1.0 · W20:vim`
 - **Keep (provably faster than Stock ≥ +3%):** 90
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -309,7 +309,6 @@
 | `libxmlb` | `gcc_o2_lto_ipapta` | -0.1% | 0.5537 | 0.5542 | testsuite |
 | `cairomm1.16` | `gcc_o2_lto` | -0.1% | 0.403 | 0.4034 | testsuite |
 | `json-glib` | `gcc_o2_lto` | -0.1% | 1.3075 | 1.309 | testsuite |
-| `gst-plugins-good1.0` | `clang_o2_thinlto_pgo_smf` | -0.1% | 24.307 | 24.3365 | testsuite |
 | `libarchive` | `gcc_o2_lto` | -0.1% | 0.6008 | 0.6015 | custom-bench |
 | `zlib` | `clang_o3_fulllto` | -0.2% | 0.7097 | 0.7111 | custom-bench |
 | `libxcvt` | `gcc_o2_lto` | -0.2% | 0.2982 | 0.2988 | testsuite |
@@ -324,6 +323,7 @@
 | `libteam` | `gcc_o2_lto_ipapta` | -0.3% | 0.1708 | 0.1714 | testsuite |
 | `gnome-disk-utility` | `gcc_o3_lto_ipapta` | -0.4% | 0.3762 | 0.3776 | testsuite |
 | `libmtp` | `gcc_o2_lto` | -0.4% | 0.6963 | 0.699 | testsuite |
+| `gst-plugins-good1.0` | `clang_o2_thinlto_pgo_smf` | -0.5% | 24.5364 | 24.7303 | testsuite |
 | `pcsc-lite` | `gcc_o2_lto` | -0.5% | 0.36 | 0.3618 | testsuite |
 | `mpclib3` | `clang_o2_thinlto` | -0.5% | 4.8423 | 4.8677 | testsuite |
 | `libfile-fcntllock-perl` | `clang_o3_thinlto` | -0.5% | 6.1602 | 6.1923 | testsuite |
