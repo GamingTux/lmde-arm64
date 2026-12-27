@@ -1211,13 +1211,13 @@
       },
       "csig": "gcc14+clang22",
       "method": "custom-bench",
-      "pgo": "custom_split",
-      "rec": "drop_use_stock",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
       "schema": 6,
       "speedup_vs_stock_pct": 0.27,
       "ts": 1798401845,
       "ver": "1.1.0-2+deb13u1",
-      "winner": "clang_o2_thinlto_pgo_smf"
+      "winner": "stock_a76"
     }
   ],
   "btop": [
@@ -23047,6 +23047,32 @@
       "ts": 1798394501,
       "ver": "0.46.4-1+rpt1",
       "winner": "clang_o2_thinlto_pgo_smf"
+    },
+    {
+      "bhash": "9fe85614f7c0",
+      "cand_speedups": {
+        "clang_o2_fulllto": 19.19,
+        "clang_o2_thinlto": 19.29,
+        "clang_o2_thinlto_pgo_smf": 19.23,
+        "clang_o3_thinlto": 19.12,
+        "clang_o3_thinlto_pgo_smf": 19.33,
+        "gcc_o2_lto": 12.29,
+        "gcc_o3_lto_part1": 18.13,
+        "gcc_o3_lto_unroll": 18.47,
+        "gcc_o3_lto_unroll_ipapta": 12.84,
+        "gcc_o3_lto_unroll_pgo": 19.41,
+        "gcc_o3_lto_unroll_pgo_bolt": 19.34,
+        "stock_a76": 4.01
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 19.34,
+      "ts": 1798402167,
+      "ver": "0.46.4-1+rpt1",
+      "winner": "gcc_o3_lto_unroll_pgo_bolt"
     }
   ],
   "pkgconf": [
