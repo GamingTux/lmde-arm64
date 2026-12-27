@@ -1,4 +1,4 @@
-name: Build LMDE 7 (gigi) ARM64 Pi5 Repo (v5 Full Cortex-A76 + Daily Security Watch)
+name: Build LMDE 7 (gigi) ARM64 Pi5 Repo (v6 Tailored Cortex-A76 + BOLT-22 + Daily Security Watch)
 
 on:
   workflow_dispatch:
@@ -229,7 +229,7 @@ jobs:
                   f.write("NEED_BUILD=0\n")
           PYEOF
 
-      - name: Install GCC 14, Clang 22, LLD 22, LLVM 22 & PGO build tools
+      - name: Install GCC 14, Clang 22, LLD 22, LLVM 22, BOLT 22 & v6 PGO build tools
         if: env.NEED_BUILD == '1'
         run: |
           export DEBIAN_FRONTEND=noninteractive
@@ -243,6 +243,8 @@ jobs:
             lld-22 \
             llvm-22 \
             libclang-rt-22-dev \
+            bolt-22 \
+            llvm-19 \
             wget \
             gnupg \
             xz-utils \
@@ -253,13 +255,16 @@ jobs:
             libncurses6 \
             fonts-dejavu-core
 
-          # Header/Libs für C-Harness & Desktop PGO-Training (zlib, cairo, freetype, glib, fftw3, soxr, imagequant, mozjs, gtk3, gstreamer)
-          for p in zlib1g-dev libcairo2-dev libfreetype-dev libglib2.0-dev libsoxr-dev libimagequant-dev libfftw3-dev gjs xvfb xauth python3-gi-cairo gir1.2-gtk-3.0 gstreamer1.0-tools; do
-            apt-get install -y --no-install-recommends "$p" || true
-          done
+          # Header/Libs für C-Harness, Rust-PGO (llvm-19), BOLT-22 & Desktop Split-PGO-Training (batched!)
+          BENCH_DEPS=(zlib1g-dev libcairo2-dev libfreetype-dev libglib2.0-dev libsoxr-dev libimagequant-dev libfftw3-dev gjs xvfb xauth python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gtk-4.0 gstreamer1.0-tools gstreamer1.0-plugins-good gstreamer1.0-plugins-bad libharfbuzz-dev libpixman-1-dev libgdk-pixbuf-2.0-dev libpango1.0-dev btrfs-progs fontconfig)
+          if ! apt-get install -y --no-install-recommends "${BENCH_DEPS[@]}"; then
+            for p in "${BENCH_DEPS[@]}"; do
+              apt-get install -y --no-install-recommends "$p" || true
+            done
+          fi
           apt-get clean
 
-          for tool in clang clang++ lld ld.lld llvm-ar llvm-nm llvm-ranlib llvm-profdata; do
+          for tool in clang clang++ lld ld.lld llvm-ar llvm-nm llvm-ranlib llvm-profdata llvm-bolt merge-fdata; do
             if [[ -x "/usr/bin/${tool}-22" ]]; then
               ln -sf "/usr/bin/${tool}-22" "/usr/local/bin/${tool}"
             fi
@@ -267,6 +272,8 @@ jobs:
           gcc --version | head -n 1 || true
           clang --version | head -n 1 || true
           ld.lld --version | head -n 1 || true
+          llvm-bolt-22 --version 2>/dev/null | head -n 1 || true
+          llvm-profdata-19 --version 2>/dev/null | head -n 1 || true
 
       - name: Build and sign packages
         if: env.NEED_BUILD == '1'
@@ -421,19 +428,22 @@ jobs:
             mkdir -p ./repo
           fi
 
-      - name: Install GCC 14, Clang 22, LLD 22, LLVM 22 & PGO build tools
+      - name: Install GCC 14, Clang 22, LLD 22, LLVM 22, BOLT 22 & v6 PGO build tools
         run: |
           export DEBIAN_FRONTEND=noninteractive
           apt-get install -y --no-install-recommends \
             build-essential devscripts equivs apt-utils binutils \
-            clang-22 lld-22 llvm-22 libclang-rt-22-dev \
+            clang-22 lld-22 llvm-22 libclang-rt-22-dev bolt-22 llvm-19 \
             wget gnupg xz-utils pkgconf cmake ffmpeg \
             libpam0g-dev libncurses6 fonts-dejavu-core
-          for p in zlib1g-dev libcairo2-dev libfreetype-dev libglib2.0-dev libsoxr-dev libimagequant-dev libfftw3-dev gjs xvfb xauth python3-gi-cairo gir1.2-gtk-3.0 gstreamer1.0-tools; do
-            apt-get install -y --no-install-recommends "$p" || true
-          done
+          BENCH_DEPS=(zlib1g-dev libcairo2-dev libfreetype-dev libglib2.0-dev libsoxr-dev libimagequant-dev libfftw3-dev gjs xvfb xauth python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gtk-4.0 gstreamer1.0-tools gstreamer1.0-plugins-good gstreamer1.0-plugins-bad libharfbuzz-dev libpixman-1-dev libgdk-pixbuf-2.0-dev libpango1.0-dev btrfs-progs fontconfig)
+          if ! apt-get install -y --no-install-recommends "${BENCH_DEPS[@]}"; then
+            for p in "${BENCH_DEPS[@]}"; do
+              apt-get install -y --no-install-recommends "$p" || true
+            done
+          fi
           apt-get clean
-          for tool in clang clang++ lld ld.lld llvm-ar llvm-nm llvm-ranlib llvm-profdata; do
+          for tool in clang clang++ lld ld.lld llvm-ar llvm-nm llvm-ranlib llvm-profdata llvm-bolt merge-fdata; do
             [[ -x "/usr/bin/${tool}-22" ]] && ln -sf "/usr/bin/${tool}-22" "/usr/local/bin/${tool}"
           done
 

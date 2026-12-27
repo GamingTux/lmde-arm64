@@ -11,7 +11,8 @@ Debian Trixie / Pi OS Stock .deb packages on REAL Cortex-A76 hardware!
 - Evaluates strictly on the held-out `mode="test"` dataset from autotune-worker.py
   (strict Train != Test PGO validation!).
 - Outputs PI5_VERIFICATION_REPORT.md + pi5-verified.json with clear
-  CONFIRMED_PI5 (>= threshold, default +4.0%) vs DROP_TO_STOCK verdicts.
+  CONFIRMED_PI5 (>= threshold), DEMOTE_STOCK_A76 (-0.5% .. threshold),
+  and DROP_TO_STOCK (< -0.5%) verdicts for direct `--import-pi5-verify` ingestion.
 
 Usage on Raspberry Pi 5 / CM5:
   python3 ./verify-pi5-bench.py --profiles ./package-profiles.conf --threshold 4.0
@@ -25,12 +26,14 @@ import importlib.util
 import json
 import os
 import platform
+import re
 import shutil
 import statistics
 import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 
 
 def load_worker_module(script_dir):
@@ -116,8 +119,13 @@ def build_dumpavail_source_map():
         s = src or pkg
         src_bins.setdefault(s, set()).add(pkg)
         if ver and not any(t in ver for t in ("+pi5", "+0pi5", "+c0pi5")) and ("~bpo" not in ver or "rpt" in ver):
-            if s not in src_vers:
-                src_vers[s] = ver
+            # Strip +bN binNMU suffix and pick highest version via dpkg --compare-versions (fast-path skip when equal!)
+            base_ver = re.sub(r"\+b[0-9]+$", "", ver)
+            if s not in src_vers or (base_ver != src_vers[s] and subprocess.run(["dpkg", "--compare-versions", base_ver, "gt", src_vers[s]]).returncode == 0):
+                src_vers[s] = base_ver
+        elif ver and s not in src_vers:
+            # Fallback if only our +c0pi5/+pi5 stanza exists in dumpavail
+            src_vers[s] = re.sub(r"(\+c0pi5|\+0pi5|\+pi5|\+b[0-9]+).*$", "", ver)
     return {k: sorted(v) for k, v in src_bins.items()}, src_vers
 
 
@@ -127,7 +135,7 @@ def find_local_repo_debs(local_repo, binary_pkgs, work_dir):
         return None, 0.0, ""
     debs = []
     for bp in binary_pkgs:
-        if any(bp.endswith(suf) for suf in ("-dev", "-doc", "-docs", "-dbg", "-dbgsym", "-examples", "-udeb", "-common", "-data", "-l10n")):
+        if any(bp.endswith(suf) for suf in ("-dev", "-doc", "-docs", "-dbg", "-dbgsym", "-examples", "-udeb", "-common", "-data", "-l10n", "-nopie")):
             continue
         matches = sorted(glob.glob(os.path.join(pool_dir, f"{bp}_*.deb")))
         if matches:
@@ -135,7 +143,8 @@ def find_local_repo_debs(local_repo, binary_pkgs, work_dir):
     if not debs:
         return None, 0.0, ""
     dest = os.path.join(work_dir, "local_lmde_root")
-    return dest, debs, os.path.basename(debs[0]).split("_")[1] if "_" in os.path.basename(debs[0]) else "local"
+    raw_ver = os.path.basename(debs[0]).split("_")[1] if "_" in os.path.basename(debs[0]) else "local"
+    return dest, debs, urllib.parse.unquote(raw_ver)
 
 
 def interleaved_ab_bench(aw, pkg, stock_root, lmde_root, work_dir, repeats=5):
@@ -261,10 +270,16 @@ def main():
                 print(f"  ❌ {pkg}: benchmark failed ({det})")
             else:
                 sp = round(((s_med - l_med) / s_med) * 100.0, 2) if s_med > 0 else 0.0
-                verdict = "CONFIRMED_PI5" if sp >= args.threshold else "DROP_TO_STOCK"
+                if sp >= args.threshold:
+                    verdict = "CONFIRMED_PI5"
+                elif sp >= -0.5:
+                    verdict = "DEMOTE_STOCK_A76"
+                else:
+                    verdict = "DROP_TO_STOCK"
                 c_sp = (cloud_map.get(pkg) or {}).get("cloud_vs_stock_pct")
                 results[pkg] = {
                     "verdict": verdict,
+                    "upstream_ver": up_ver,
                     "lmde_ver": lmde_ver,
                     "winner": (cloud_map.get(pkg) or {}).get("winner", ""),
                     "stock_s": s_med,
@@ -275,7 +290,7 @@ def main():
                     "lmde_text_kb": lmde_kb,
                     "detail": det,
                 }
-                icon = "✅" if verdict == "CONFIRMED_PI5" else "🧹"
+                icon = "✅" if verdict == "CONFIRMED_PI5" else ("🧱" if verdict == "DEMOTE_STOCK_A76" else "🧹")
                 c_txt = f" (Cloud war {c_sp:+.1f}%)" if isinstance(c_sp, (int, float)) else ""
                 print(f"  {icon} {pkg}: Pi 5 = {sp:+.2f}%{c_txt} | Stock={s_med}s vs LMDE={l_med}s -> {verdict}")
 
@@ -298,6 +313,10 @@ def main():
         [(v["pi5_speedup_pct"], k, v) for k, v in results.items() if v.get("verdict") == "CONFIRMED_PI5"],
         reverse=True,
     )
+    demoted = sorted(
+        [(v["pi5_speedup_pct"], k, v) for k, v in results.items() if v.get("verdict") == "DEMOTE_STOCK_A76"],
+        reverse=True,
+    )
     dropped = sorted(
         [(v["pi5_speedup_pct"], k, v) for k, v in results.items() if v.get("verdict") == "DROP_TO_STOCK"],
         reverse=True,
@@ -310,7 +329,7 @@ def main():
         f"- **Date:** {payload['updated_utc']}",
         f"- **Hardware:** `{board}` · `{cpu}`",
         f"- **Protocol:** {args.repeats}× interleaved A/B (`mode=test`, strict PGO Train ≠ Test) · Gate: **≥ +{args.threshold}%**",
-        f"- **Confirmed on Real Pi 5:** {len(confirmed)} · **Drop to Stock:** {len(dropped)} · **Testsuite-only (no standalone bench):** {len(unbench)}",
+        f"- **Confirmed on Real Pi 5:** {len(confirmed)} · **Demote to `stock_a76`:** {len(demoted)} · **Drop to Stock:** {len(dropped)} · **Testsuite-only:** {len(unbench)}",
         "",
         "## ✅ Confirmed Real Cortex-A76 Winners",
         "",
@@ -320,7 +339,12 @@ def main():
     for sp, k, v in confirmed:
         cs = f"{v['cloud_vs_stock_pct']:+.1f}%" if isinstance(v.get("cloud_vs_stock_pct"), (int, float)) else "-"
         md.append(f"| `{k}` | `{v.get('winner', '-')}` | **{sp:+.1f}%** | {cs} | {v['stock_s']} | {v['lmde_s']} |")
-    md += ["", "## 🧹 Drop to Debian Stock (Below Pi 5 Gate)", "", "| Package | Real Pi 5 | Cloud Est. | Stock (s) | LMDE (s) |", "| :--- | :---: | :---: | :---: | :---: |"]
+    if demoted:
+        md += ["", "## 🧱 Demote to Zero-Risk `stock_a76` (-0.5% .. Gate)", "", "| Package | Profile | Real Pi 5 | Cloud Est. | Stock (s) | LMDE (s) |", "| :--- | :--- | :---: | :---: | :---: | :---: |"]
+        for sp, k, v in demoted:
+            cs = f"{v['cloud_vs_stock_pct']:+.1f}%" if isinstance(v.get("cloud_vs_stock_pct"), (int, float)) else "-"
+            md.append(f"| `{k}` | `{v.get('winner', '-')}` | {sp:+.1f}% | {cs} | {v['stock_s']} | {v['lmde_s']} |")
+    md += ["", "## 🧹 Drop to Debian Stock (Regression < -0.5%)", "", "| Package | Real Pi 5 | Cloud Est. | Stock (s) | LMDE (s) |", "| :--- | :---: | :---: | :---: | :---: |"]
     for sp, k, v in dropped:
         cs = f"{v['cloud_vs_stock_pct']:+.1f}%" if isinstance(v.get("cloud_vs_stock_pct"), (int, float)) else "-"
         md.append(f"| `{k}` | {sp:+.1f}% | {cs} | {v['stock_s']} | {v['lmde_s']} |")
@@ -328,7 +352,7 @@ def main():
     with open(args.out_md, "w", encoding="utf-8") as f:
         f.write("\n".join(md))
 
-    print(f"\n🏁 Verification complete! Confirmed: {len(confirmed)} | Dropped: {len(dropped)} | Report: {args.out_md}")
+    print(f"\n🏁 Verification complete! Confirmed: {len(confirmed)} | Demote stock_a76: {len(demoted)} | Dropped: {len(dropped)} | Report: {args.out_md}")
     return 0
 
 

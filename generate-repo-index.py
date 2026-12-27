@@ -22,15 +22,25 @@ ROOT_DIR = Path(__file__).resolve().parent
 SITE_URL = "https://gamingtux.github.io/lmde-arm64"
 REPO_SLUG = "GamingTux/lmde-arm64"
 
-# Deterministic benchmark category mapping for Stage 0 keep_faster winners
+# Deterministic benchmark category mapping for v6 winners
 BENCH_MEDIA = {
-    "pocketsphinx", "aom", "libsoxr", "ffmpeg", "flac", "lame",
+    "pocketsphinx", "sphinxbase", "aom", "libsoxr", "ffmpeg", "flac", "lame",
     "libvpx", "chromaprint", "wavpack", "opus", "clutter-gst-3.0",
+    "gst-plugins-bad1.0", "gst-plugins-good1.0", "gst-plugins-base1.0",
+    "gst-plugins-ugly1.0", "gst-libav1.0", "rust-rav1e", "svt-av1", "dav1d",
+    "x264", "x265", "mpg123", "libvorbis", "speex", "speexdsp", "libsndfile",
+    "rubberband", "libsamplerate", "webrtc-audio-processing", "mkvtoolnix",
+    "mpv", "openh264", "twolame", "orc", "spandsp",
+    "a52dec", "libdca", "libgav1", "liblc3", "libogg", "librist", "libtheora", "mjpegtools",
 }
 BENCH_GRAPHICS = {
-    "qpdf", "babl", "libjpeg-turbo", "glslang", "libwebp", "pixman",
+    "qpdf", "babl", "gegl", "libjpeg-turbo", "glslang", "libwebp", "pixman",
     "jpeg-xl", "spirv-tools", "vulkan-loader", "freetype", "exempi",
-    "jbigkit", "harfbuzz", "lcms2", "xauth", "libpng1.6",
+    "jbigkit", "jbig2dec", "harfbuzz", "lcms2", "xauth", "libpng1.6",
+    "gtk4", "gtk+3.0", "pango1.0", "gdk-pixbuf", "fontconfig", "cairo",
+    "poppler", "tiff", "openjpeg2", "libimagequant", "imagemagick", "gimp",
+    "librsvg", "libplacebo", "wayland", "wlroots", "libdrm", "shaderc",
+    "libepoxy", "libass", "libva", "zbar",
 }
 
 FAVICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
@@ -213,28 +223,53 @@ def parse_package_profiles():
     return profiles
 
 
+def _parse_extra_set(extra_str):
+    return {t.strip() for t in (extra_str or "").split(",") if t.strip() and t.strip() != "none"}
+
+
 def format_profile_pill(prof, is_mint=False):
+    extras = _parse_extra_set(prof.get("extra", ""))
     if prof["comp"] == "stock" or prof["winner"] == "stock_a76":
+        if "rustfat" in extras:
+            r_tags = ["Rust", "Fat-LTO"]
+            if prof["pgo"].startswith("rust_"):
+                r_tags.append("PGO")
+            if "bolt" in extras:
+                r_tags.append("BOLT")
+            return " · ".join(r_tags)
+        if "bolt" in extras:
+            return "Cortex-A76 · BOLT-22"
         return "Mint ARM64 · Cortex-A76" if is_mint else "Cortex-A76 · Upstream Flags"
     comp_lbl = "Clang 22" if prof["comp"] == "clang" else "GCC 14"
     pgo = prof["pgo"]
     lto = prof["lto"]
-    extra = prof["extra"]
     tags = []
     if pgo.startswith("cspgo"):
         tags.append("CS-PGO")
     elif pgo == "custom_split":
         tags.append("Split-PGO")
+    elif pgo.startswith("rust_"):
+        tags.append("Rust-PGO")
     elif pgo != "none":
         tags.append("PGO")
+    if "bolt" in extras:
+        tags.append("BOLT")
+    if "rustfat" in extras:
+        tags.append("Fat-LTO")
     if lto == "full" and not tags:
         tags.append("Full-LTO")
     elif lto == "thin" and not tags:
         tags.append("ThinLTO")
-    if extra == "ipapta":
-        tags.append("IPA-PTA")
-    elif prof["dsp"]:
+    if prof["dsp"]:
         tags.append("DSP")
+    elif "wpd" in extras:
+        tags.append("WPD")
+    elif "ipapta" in extras:
+        tags.append("IPA-PTA")
+    elif "bsym" in extras and len(tags) < 2:
+        tags.append("Bsym")
+    elif "vcheap" in extras and len(tags) < 2:
+        tags.append("VCheap")
     if not tags:
         tags.append(prof["opt"])
     if is_mint:
@@ -243,7 +278,15 @@ def format_profile_pill(prof, is_mint=False):
 
 
 def build_benchmark_badges(prof):
-    badges = ["Clang 22" if prof["comp"] == "clang" else "GCC 14"]
+    extras = _parse_extra_set(prof.get("extra", ""))
+    if prof["comp"] == "stock" and "rustfat" in extras:
+        badges = ["Rust", "Fat-LTO"]
+        if prof["pgo"].startswith("rust_"):
+            badges.append("Rust-PGO")
+        if "bolt" in extras:
+            badges.append("BOLT")
+        return badges
+    badges = ["Clang 22" if prof["comp"] == "clang" else ("Cortex-A76" if prof["comp"] == "stock" else "GCC 14")]
     if prof["lto"] == "full":
         badges.append("Full-LTO")
     elif prof["lto"] == "thin":
@@ -253,16 +296,31 @@ def build_benchmark_badges(prof):
         badges.append("CS-PGO")
     elif pgo == "custom_split":
         badges.append("Split-PGO")
+    elif pgo.startswith("rust_"):
+        badges.append("Rust-PGO")
     elif pgo != "none":
         badges.append("PGO")
-    if prof["extra"] == "splitmf":
-        badges.append("SMF")
-    elif prof["extra"] == "ipapta":
-        badges.append("IPA-PTA")
+    for tag, lbl in (
+        ("bolt", "BOLT"),
+        ("exttsp", "Ext-TSP"),
+        ("splitmf", "SMF"),
+        ("wpd", "WPD"),
+        ("bsym", "Bsym"),
+        ("ipapta", "IPA-PTA"),
+        ("part1", "Part1"),
+        ("vcheap", "VCheap"),
+        ("unroll", "Unroll"),
+        ("rustfat", "Fat-LTO"),
+    ):
+        if tag in extras:
+            badges.append(lbl)
     if prof["dsp"]:
         badges.append("DSP")
     if len(badges) == 1:
-        badges.append(f"-{prof['opt']}")
+        if prof["comp"] == "stock":
+            badges.extend(["Upstream Flags", "RELR"])
+        else:
+            badges.append(f"-{prof['opt']}")
     return badges
 
 
@@ -370,17 +428,19 @@ def generate_html(repo_dir):
             gain = None
         elif prof and prof["rec"] == "keep_faster":
             cat = "tuned"
-            pkey = prof["winner"]
-            profile_table.setdefault(pkey, {"comp": prof["comp"], "pill": format_profile_pill(prof, is_mint=False)})
+            pkey = f"{prof['winner']}|{prof['pgo']}|{prof['extra']}|{int(prof['dsp'])}"
+            extras_set = _parse_extra_set(prof.get("extra", ""))
+            ui_comp = "rust" if (prof["comp"] == "stock" and "rustfat" in extras_set) else ("gcc" if prof["comp"] == "stock" else prof["comp"])
+            profile_table.setdefault(pkey, {"comp": ui_comp, "pill": format_profile_pill(prof, is_mint=False)})
             gain = prof["gain"]
         elif prof and prof["rec"] == "keep_stock_a76":
             cat = "tuned"
             pkey = "stock_a76"
             profile_table.setdefault(pkey, {"comp": "gcc", "pill": "Cortex-A76 · Upstream Flags"})
-            gain = prof["gain"]
+            gain = prof["gain"] if (isinstance(prof["gain"], (int, float)) and prof["gain"] >= 0.5) else None
         elif prof and prof["rec"] == "keep_mandatory_mint":
             cat = "mint"
-            pkey = "mint_" + prof["winner"]
+            pkey = f"mint_{prof['winner']}|{prof['pgo']}|{prof['extra']}|{int(prof['dsp'])}"
             profile_table.setdefault(pkey, {"comp": "mint", "pill": format_profile_pill(prof, is_mint=True)})
             gain = None
         elif "linuxmint" in maint or "+gigi" in ver or "+lmde" in ver or "+mint" in ver:
@@ -399,22 +459,33 @@ def generate_html(repo_dir):
         cat_counts[cat] += 1
         pkg_rows_json.append([name, ver, arch, size, fn, desc, src, cat, pkey, gain])
 
-    # Build full interactive v4 benchmark array from package-profiles.conf
+    # Build full interactive v6 benchmark array from package-profiles.conf (keep_faster + strong stock_a76 gains >= +2.0%)
     benchmarks_json = []
     clang_winners = 0
     gcc_winners = 0
+    rust_winners = 0
+    stock_a76_count = sum(1 for prof in profiles.values() if prof["rec"] == "keep_stock_a76")
     for pkg, prof in profiles.items():
-        if prof["rec"] != "keep_faster" or prof["gain"] is None:
+        if prof["gain"] is None:
             continue
+        is_strong_a76 = (prof["rec"] == "keep_stock_a76" and prof["gain"] >= 2.0)
+        if prof["rec"] != "keep_faster" and not is_strong_a76:
+            continue
+        extras_set = _parse_extra_set(prof.get("extra", ""))
         if prof["comp"] == "clang":
+            b_comp = "clang"
             clang_winners += 1
+        elif prof["comp"] == "stock" and "rustfat" in extras_set:
+            b_comp = "rust"
+            rust_winners += 1
         else:
+            b_comp = "gcc" if prof["comp"] == "gcc" else "stock_a76"
             gcc_winners += 1
         benchmarks_json.append({
             "pkg": pkg,
             "cat": classify_benchmark_cat(pkg, src_sections.get(pkg, "")),
             "gain": prof["gain"],
-            "comp": prof["comp"],
+            "comp": b_comp,
             "badges": build_benchmark_badges(prof),
             "method": prof["method"],
             "desc": src_synopses.get(pkg, ""),
@@ -435,10 +506,12 @@ def generate_html(repo_dir):
             "totalSize": total_size,
             "counts": cat_counts,
             "winners": len(benchmarks_json),
+            "stockA76Count": stock_a76_count,
             "mintSources": mint_sources,
             "toolSources": tool_sources,
             "clangWinners": clang_winners,
             "gccWinners": gcc_winners,
+            "rustWinners": rust_winners,
         },
         "profiles": profile_table,
         "benchmarks": benchmarks_json,
@@ -947,14 +1020,14 @@ def generate_html(repo_dir):
       </div>
     </section>
 
-    <!-- 4. Interactive v4 Benchmark Explorer -->
+    <!-- 4. Interactive v6 Benchmark Explorer -->
     <section id="benchmarks" class="band band-alt">
       <div class="wrap">
         <div class="sec-head">
           <div>
-            <div class="eyebrow" data-i18n="eyebrow_bench">Empirical Autotuning v4</div>
-            <h2 data-i18n="h2_bench">Measured speedups — not blind -O3 -flto</h2>
-            <p class="sub" data-i18n="sub_bench">Out of 762 swept packages, only builds beating Debian Stock by ≥ +3.0% under strict Split-PGO (Train ≠ Test) enter the pool. Click any row to filter it in the APT catalog below.</p>
+            <div class="eyebrow" data-i18n="eyebrow_bench">Empirical Autotuning v6</div>
+            <h2 data-i18n="h2_bench">Measured speedups — tailored per package</h2>
+            <p class="sub" data-i18n="sub_bench">Every measurable package gets a tailored Cortex-A76 compiler test matrix under interleaved A/B shootouts, strict Split-PGO (Train ≠ Test), RELR, and BOLT-22 — only statistically significant winners get aggressive profiles; all others stay on zero-risk stock_a76.</p>
           </div>
           <div class="controls">
             <button class="filter-btn" data-bcat="all" data-active="true" onclick="setBenchCat('all')" id="bTabAll">All</button>
@@ -986,7 +1059,7 @@ def generate_html(repo_dir):
               <span style="width:8px;height:8px;border-radius:50%;background:var(--warn-fg)"></span>
               <span data-i18n="drop_box_t">Deliberately left on Debian Stock (Honesty beats hype)</span>
             </div>
-            <p style="font-size:12.5px;color:var(--text-sec)" data-i18n="drop_box_d">Regressions and flat results drop automatically: librsvg (−6.3%), poppler (+0.3%), git (+1.0%) remain untouched Stock. Additionally, 37 crypto/TLS/SUID packages (openssl, libsodium, openssh, sudo, gnupg2…) are hard-blacklisted from PGO/LTO so constant-time guarantees are never altered.</p>
+            <p style="font-size:12.5px;color:var(--text-sec)" data-i18n="drop_box_d">Aggressive flags (O3, LTO, PGO, BOLT) only ship when beating Debian Stock above the dynamic MAD noise floor; flat packages automatically fall back to zero-risk stock_a76 (upstream flags + Cortex-A76 + RELR). Additionally, 38 crypto/TLS/SUID packages and 19 Pi 5 hardware-core packages remain untouched Debian/RPi OS Stock.</p>
           </div>
           <div class="card card-pad">
             <div style="display:flex;align-items:center;gap:8px;font-weight:650;font-size:.9rem;margin-bottom:6px">
@@ -1081,7 +1154,7 @@ def generate_html(repo_dir):
           </div>
           <div class="controls">
             <button class="filter-btn" data-pcat="all" data-active="true" onclick="setPkgCat('all')" id="pTabAll">All</button>
-            <button class="filter-btn" data-pcat="tuned" data-active="false" onclick="setPkgCat('tuned')" id="pTabTuned">Autotuned v4</button>
+            <button class="filter-btn" data-pcat="tuned" data-active="false" onclick="setPkgCat('tuned')" id="pTabTuned">Cortex-A76 v6</button>
             <button class="filter-btn" data-pcat="mint" data-active="false" onclick="setPkgCat('mint')" id="pTabMint">Mint ARM64</button>
             <button class="filter-btn" data-pcat="tool" data-active="false" onclick="setPkgCat('tool')" id="pTabTool">Tools</button>
             <select id="pkgSort" class="select-ctl" onchange="renderPackages(true)" aria-label="Sort packages">
@@ -1135,7 +1208,7 @@ def generate_html(repo_dir):
         </details>
         <details class="faq">
           <summary><span data-i18n="faq2_q">Does this repository delay official Debian security updates?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></summary>
-          <div class="faq-body" data-i18n="faq2_a">No — zero delay. Equal-700 APT pinning (mintUpdate-compatible) and +c0pi5 versioning (+b* &lt; +c0pi5 &lt; +deb13u*) ensure official trixie-security updates always win immediately via apt or mintupdate. All 37 crypto/TLS/SSH/SUID packages remain untouched Debian Stock, and a daily 03:15 UTC CI watch automatically rebuilds updates.</div>
+          <div class="faq-body" data-i18n="faq2_a">No — zero delay. Equal-700 APT pinning (mintUpdate-compatible) and +c0pi5 versioning (+b* &lt; +c0pi5 &lt; +deb13u*) ensure official trixie-security updates always win immediately via apt or mintupdate. All 38 crypto/TLS/SSH/SUID packages remain untouched Debian Stock, and a daily 03:15 UTC CI watch automatically rebuilds updates.</div>
         </details>
         <details class="faq">
           <summary><span data-i18n="faq3_q">Does LMDE 7 ARM64 use X11 or Wayland?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></summary>
@@ -1209,11 +1282,11 @@ def generate_html(repo_dir):
         pil3_d: "First-boot auto-detects storage media: zstd:1 + discard=async on NVMe, zstd:3 on microSD/USB — paired with RAM /tmp, dynamic 8 GB zstd ZRAM, and earlyoom desktop protection.",
         pil4_t: "4 Modular Pi 5 System Packages",
         pil4_d: "No unmaintainable rootfs hacks: hardware GUI (lmde-pi-settings), tuning (lmde-pi-default-settings), D-Bus power profiles (rpi-power-profiles), and instant-wake standby (rpi-suspend) upgrade cleanly via apt.",
-        eyebrow_bench: "Empirical Autotuning v4", h2_bench: "Measured speedups — not blind -O3 -flto",
-        sub_bench: "Out of 762 swept packages, only builds beating Debian Stock by ≥ +3.0% under strict Split-PGO (Train ≠ Test) enter the pool. Click any row to filter it in the APT catalog below.",
+        eyebrow_bench: "Empirical Autotuning v6", h2_bench: "Measured speedups — tailored per package",
+        sub_bench: "Every measurable package gets a tailored Cortex-A76 compiler test matrix under interleaved A/B shootouts, strict Split-PGO (Train ≠ Test), RELR, and BOLT-22 — only statistically significant winners get aggressive profiles; all others stay on zero-risk stock_a76.",
         b_all: "All", b_media: "Media & Codecs", b_gfx: "Graphics & Fonts", b_sys: "System & Shell",
-        drop_box_t: "Deliberately left on Debian Stock (Honesty beats hype)",
-        drop_box_d: "Regressions and flat results drop automatically: librsvg (−6.3%), poppler (+0.3%), git (+1.0%) remain untouched Stock. Additionally, 37 crypto/TLS/SUID packages (openssl, libsodium, openssh, sudo, gnupg2…) are hard-blacklisted from PGO/LTO so constant-time guarantees are never altered.",
+        drop_box_t: "Zero-Risk Policy & Hard Security Blacklist",
+        drop_box_d: "Aggressive flags (O3, LTO, PGO, BOLT) only ship when beating Debian Stock above the dynamic MAD noise floor; flat packages automatically fall back to zero-risk stock_a76 (upstream flags + Cortex-A76 + RELR). Additionally, 38 crypto/TLS/SUID packages and 19 Pi 5 hardware-core packages remain untouched Debian/RPi OS Stock.",
         meth_box_t: "Open Methodology & Bare-Metal Pi 5 Verification",
         meth_box_d: "All PGO workloads enforce a strict Train ≠ Test split. Because initial sweeps run on ARM64 cloud runners (ubuntu-24.04-arm), the repo ships verify-pi5-bench.py so anyone can reproduce 5× interleaved A/B held-out tests directly on bare-metal BCM2712 Cortex-A76 hardware.",
         eyebrow_gui: "New in LMDE 7 ARM64", h2_gui: "Native Raspberry Pi hardware settings inside Cinnamon.",
@@ -1228,14 +1301,14 @@ def generate_html(repo_dir):
         eyebrow_inst: "Quick Start", h2_inst: "Three clean ways to install on Raspberry Pi 5",
         itab_1: "1. Flash Btrfs Image", itab_2: "2. Convert Pi OS 64-bit", itab_3: "3. Add APT Repo Only", badge_rec: "Recommended", btn_copy: "Copy", copied: "Copied!",
         eyebrow_pkg: "Live APT Repository · Suite gigi / main", h2_pkg: "Interactive Package Catalog",
-        p_all: "All", p_tuned: "Autotuned v4", p_mint: "Mint ARM64", p_tool: "Hardware Tools",
+        p_all: "All", p_tuned: "Cortex-A76 v6", p_mint: "Mint ARM64", p_tool: "Hardware Tools",
         th_pkg: "Package", th_prof: "Compiler Profile", th_ver: "Version", th_size: "Size", th_dl: "Download",
         search_ph: "Search packages (e.g. ffmpeg, cinnamon, lmde-pi-settings)… Press / to focus",
         h2_faq: "Frequently Asked Technical Questions",
         faq1_q: "Will LMDE 7 ARM64 run on Raspberry Pi 4, Pi 400, or Pi 3?",
         faq1_a: "No. All compiled binaries target BCM2712 Cortex-A76 (-mcpu=cortex-a76+crypto, ARMv8.2-A + FP16 + DotProd). Older ARMv8.0-A boards like Pi 4 (Cortex-A72) lack these instructions and crash with Illegal instruction (SIGILL). setup-pi-lmde.sh checks hardware automatically.",
         faq2_q: "Does this repository delay official Debian security updates?",
-        faq2_a: "No — zero delay. Equal-700 APT pinning (mintUpdate-compatible) and +c0pi5 versioning (+b* < +c0pi5 < +deb13u*) ensure official trixie-security updates always win immediately via apt or mintupdate. All 37 crypto/TLS/SSH/SUID packages remain untouched Debian Stock, and a daily 03:15 UTC CI watch automatically rebuilds updates.",
+        faq2_a: "No — zero delay. Equal-700 APT pinning (mintUpdate-compatible) and +c0pi5 versioning (+b* < +c0pi5 < +deb13u*) ensure official trixie-security updates always win immediately via apt or mintupdate. All 38 crypto/TLS/SSH/SUID packages remain untouched Debian Stock, and a daily 03:15 UTC CI watch automatically rebuilds updates.",
         faq3_q: "Does LMDE 7 ARM64 use X11 or Wayland?",
         faq3_a: "Cinnamon X11 (vc4 KMS modesetting) is the default for full compatibility with Cinnamon applets, screen recording, Timeshift, GParted, and Synaptic. Cinnamon Wayland is pre-installed and selectable directly on the Slick Greeter login screen.",
         faq4_q: "Can I test newer Raspberry Pi OS beta kernels or Mesa drivers?",
@@ -1262,11 +1335,11 @@ def generate_html(repo_dir):
         pil3_d: "Beim Erststart passt das System die Btrfs-Kompression automatisch an das Boot-Medium an: zstd:1 + discard=async auf NVMe, zstd:3 auf microSD/USB — plus RAM-/tmp, 8 GB zstd-ZRAM und earlyoom.",
         pil4_t: "4 modulare Pi-5-Systempakete",
         pil4_d: "Kein unwartbares Bastel-Skript im Rootfs: Hardware-GUI (lmde-pi-settings), Tuning (lmde-pi-default-settings), D-Bus-Energieprofile (rpi-power-profiles) und Instant-Wake-Standby (rpi-suspend) sind sauber paketiert.",
-        eyebrow_bench: "Empirisches Autotuning v4", h2_bench: "Gemessene Gewinne — statt blindem -O3 -flto",
-        sub_bench: "Aus 762 getesteten Paketen schaffen es nur jene mit ≥ +3,0 % Vorsprung im strikten Split-PGO (Train ≠ Test) in den Produktiv-Pool. Klicke auf ein Paket, um es unten im APT-Katalog zu filtern.",
+        eyebrow_bench: "Empirisches Autotuning v6", h2_bench: "Gemessene Gewinne — maßgeschneidert pro Paket",
+        sub_bench: "Jedes messbare Paket erhält eine individuelle Cortex-A76-Testmatrix mit verschachteltem A/B-Shootout, striktem Split-PGO (Train ≠ Test), RELR und BOLT-22 — nur statistisch signifikante Gewinner erhalten aggressive Profile, der Rest nutzt Zero-Risk stock_a76.",
         b_all: "Alle", b_media: "Medien & Codecs", b_gfx: "Grafik & Schriften", b_sys: "System & Shell",
-        drop_box_t: "Bewusst auf Debian-Stock belassen (Ehrlichkeit schlägt Hype)",
-        drop_box_d: "Regressionen und knappe Ergebnisse fliegen automatisch raus: librsvg (−6,3 %), poppler (+0,3 %), git (+1,0 %) bleiben unverändert Stock. Zusätzlich sind 37 Krypto-/TLS-/SUID-Pakete (openssl, libsodium, openssh, sudo, gnupg2 …) hart von PGO/LTO ausgeschlossen, um Constant-Time-Garantien niemals anzutasten.",
+        drop_box_t: "Zero-Risk-Prinzip & harte Sicherheits-Blacklist",
+        drop_box_d: "Aggressive Flags (O3, LTO, PGO, BOLT) landen nur im Pool, wenn sie Debian Stock über dem dynamischen MAD-Rauschboden schlagen; flache Ergebnisse fallen automatisch auf Zero-Risk stock_a76 (Upstream-Flags + Cortex-A76 + RELR) zurück. 38 Krypto-/TLS-/SUID-Pakete sowie 19 Pi-5-Hardware-Kernpakete bleiben stets unangetastet auf Stock.",
         meth_box_t: "Offene Methodik & Bare-Metal Pi-5-Verifikation",
         meth_box_d: "Alle PGO-Workloads trennen strikt zwischen Trainings- und Testdaten (Train ≠ Test). Da die Vorselektion auf ARM64-Cloud-Runnern (ubuntu-24.04-arm) läuft, liegt im Repo verify-pi5-bench.py bei — damit kann jeder 5× verschachtelte A/B-Messungen direkt auf echter BCM2712-Cortex-A76-Hardware nachprüfen.",
         eyebrow_gui: "Neu in LMDE 7 ARM64", h2_gui: "Native Raspberry-Pi-Einstellungen direkt in Cinnamon.",
@@ -1281,14 +1354,14 @@ def generate_html(repo_dir):
         eyebrow_inst: "Schnellstart", h2_inst: "Drei saubere Wege auf deinen Raspberry Pi 5",
         itab_1: "1. Btrfs-Image flashen", itab_2: "2. Pi OS 64-Bit umstellen", itab_3: "3. Nur APT-Repo einbinden", badge_rec: "Empfohlen", btn_copy: "Kopieren", copied: "Kopiert!",
         eyebrow_pkg: "Live APT-Repository · Suite gigi / main", h2_pkg: "Interaktiver Paket-Katalog",
-        p_all: "Alle", p_tuned: "Autotuned v4", p_mint: "Mint ARM64", p_tool: "Hardware-Tools",
+        p_all: "Alle", p_tuned: "Cortex-A76 v6", p_mint: "Mint ARM64", p_tool: "Hardware-Tools",
         th_pkg: "Paket", th_prof: "Compiler-Profil", th_ver: "Version", th_size: "Größe", th_dl: "Download",
         search_ph: "Pakete durchsuchen (z. B. ffmpeg, cinnamon, lmde-pi-settings)… Taste / zum Fokussieren",
         h2_faq: "Häufige technische Fragen",
         faq1_q: "Läuft LMDE 7 ARM64 auch auf Raspberry Pi 4, Pi 400 oder Pi 3?",
         faq1_a: "Nein. Alle Pakete sind gezielt für den BCM2712 Cortex-A76 (-mcpu=cortex-a76+crypto, ARMv8.2-A + FP16 + DotProd) kompiliert. Ältere ARMv8.0-A-Boards wie der Pi 4 (Cortex-A72) besitzen diese Instruktionen nicht und stürzen mit Illegal Instruction (SIGILL) ab. setup-pi-lmde.sh prüft das Hardware-Modell vorab automatisch.",
         faq2_q: "Verzögert dieses Repo offizielle Debian-Sicherheitsupdates?",
-        faq2_a: "Nein — null Verzögerung. Durch mintUpdate-kompatibles Equal-700-Pinning und +c0pi5-Versionierung (+b* < +c0pi5 < +deb13u*) gewinnt jedes offizielle trixie-security-Update sofort via apt oder mintupdate. Alle 37 Krypto-/TLS-/SSH-/SUID-Pakete bleiben ohnehin 100 % unangetastet auf Debian Stock, und ein täglicher CI-Watch (03:15 UTC) baut geänderte Pakete automatisch nach.",
+        faq2_a: "Nein — null Verzögerung. Durch mintUpdate-kompatibles Equal-700-Pinning und +c0pi5-Versionierung (+b* < +c0pi5 < +deb13u*) gewinnt jedes offizielle trixie-security-Update sofort via apt oder mintupdate. Alle 38 Krypto-/TLS-/SSH-/SUID-Pakete bleiben ohnehin 100 % unangetastet auf Debian Stock, und ein täglicher CI-Watch (03:15 UTC) baut geänderte Pakete automatisch nach.",
         faq3_q: "Nutzt LMDE 7 ARM64 X11 oder Wayland?",
         faq3_a: "Standardmäßig startet Cinnamon unter X11 (vc4 KMS modesetting) für volle Kompatibilität mit allen Applets, Screen-Recording, Timeshift, GParted und Synaptic. Cinnamon Wayland ist vorinstalliert und lässt sich direkt im Anmeldebildschirm (Slick Greeter) auswählen.",
         faq4_q: "Kann ich neuere Raspberry-Pi-Beta-Kernel oder Mesa-Treiber testen?",
@@ -1303,7 +1376,10 @@ def generate_html(repo_dir):
       return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }}
     function fmtPct(v) {{
-      return state.lang === 'de' ? `+${{v.toFixed(1).replace('.', ',')}} %` : `+${{v.toFixed(1)}}%`;
+      const num = Number(v);
+      const sign = num >= 0 ? '+' : '−';
+      const absS = Math.abs(num).toFixed(1);
+      return state.lang === 'de' ? `${{sign}}${{absS.replace('.', ',')}} %` : `${{sign}}${{absS}}%`;
     }}
     function fmtBytes(b) {{
       const units = ['B','KB','MB','GB']; let v = Number(b) || 0, u = 0;
@@ -1482,12 +1558,14 @@ def generate_html(repo_dir):
       const med = gains.length ? gains[Math.floor(gains.length / 2)] : 0;
       const mean = gains.length ? gains.reduce((s, v) => s + v, 0) / gains.length : 0;
       const clgN = items.filter(x => x.comp === 'clang').length;
-      const gccN = items.length - clgN;
+      const rstN = items.filter(x => x.comp === 'rust').length;
+      const gccN = items.length - clgN - rstN;
       document.getElementById('benchKpi').innerHTML =
         `<span>${{state.lang === 'de' ? 'Pakete' : 'Packages'}}: <strong>${{items.length}}</strong></span>` +
         `<span>Median: <strong style="color:var(--mint-text)">${{fmtPct(med)}}</strong></span>` +
         `<span>${{state.lang === 'de' ? 'Schnitt' : 'Mean'}}: <strong>${{fmtPct(mean)}}</strong></span>` +
-        `<span>Clang 22: <strong style="color:var(--b-clg-fg)">${{clgN}}</strong> · GCC 14: <strong style="color:var(--b-gcc-fg)">${{gccN}}</strong></span>`;
+        `<span>Clang 22: <strong style="color:var(--b-clg-fg)">${{clgN}}</strong> · GCC 14: <strong style="color:var(--b-gcc-fg)">${{gccN}}</strong>` +
+        (rstN > 0 ? ` · Rust: <strong style="color:var(--b-opt-fg)">${{rstN}}</strong>` : '') + `</span>`;
 
       const maxRaw = gains.length ? gains[gains.length - 1] : 35;
       const scaleMax = Math.min(Math.max(20, Math.ceil(maxRaw / 5) * 5), 40);
@@ -1500,8 +1578,9 @@ def generate_html(repo_dir):
       document.getElementById('benchRows').innerHTML = shown.map(item => {{
         const overflow = item.gain > scaleMax;
         const pctW = Math.min(100, (item.gain / scaleMax) * 100).toFixed(1);
-        const barCol = overflow ? 'var(--b-opt-fg)' : (item.comp === 'clang' ? 'var(--b-clg-fg)' : 'var(--mint-fill)');
-        const pills = item.badges.map((bg, idx) => `<span class="pill ${{idx === 0 ? (item.comp === 'clang' ? 'pill-clang' : 'pill-gcc') : 'pill-opt'}}">${{escHtml(bg)}}</span>`).join('');
+        const barCol = overflow ? 'var(--b-opt-fg)' : (item.comp === 'clang' ? 'var(--b-clg-fg)' : item.comp === 'rust' ? 'var(--b-opt-fg)' : 'var(--mint-fill)');
+        const firstCls = item.comp === 'clang' ? 'pill-clang' : item.comp === 'rust' ? 'pill-opt' : 'pill-gcc';
+        const pills = item.badges.map((bg, idx) => `<span class="pill ${{idx === 0 ? firstCls : 'pill-opt'}}">${{escHtml(bg)}}</span>`).join('');
         return `<div class="bench-row" onclick="jumpToPkg('${{escHtml(item.pkg)}}')">
           <div style="min-width:0"><div class="bench-name mono">${{escHtml(item.pkg)}}</div><div class="bench-desc">${{escHtml(item.desc || item.method)}}</div></div>
           <div class="bar-track"><div class="bar-fill" style="width:${{pctW}}%;background:${{barCol}}"></div></div>
@@ -1560,7 +1639,7 @@ def generate_html(repo_dir):
 
       document.getElementById('pkgTbody').innerHTML = shown.map(p => {{
         const prof = DATA.profiles[p.pkey] || {{ comp: 'gcc', pill: 'GCC 14' }};
-        const pCls = prof.comp === 'clang' ? 'pill-clang' : prof.comp === 'gcc' ? 'pill-gcc' : prof.comp === 'mint' ? 'pill-mint' : 'pill-hw';
+        const pCls = prof.comp === 'clang' ? 'pill-clang' : prof.comp === 'gcc' ? 'pill-gcc' : prof.comp === 'rust' ? 'pill-opt' : prof.comp === 'mint' ? 'pill-mint' : 'pill-hw';
         const gainHtml = p.gain !== null ? ` <span class="pill pill-opt">${{fmtPct(p.gain)}}</span>` : '';
         return `<tr>
           <td class="col-name"><div class="pkg-title mono">${{escHtml(p.name)}}</div>${{p.desc ? `<div class="pkg-desc">${{escHtml(p.desc)}}</div>` : ''}}</td>
@@ -1638,7 +1717,7 @@ def generate_html(repo_dir):
     print(
         f"Generated {out_file} ({out_file.stat().st_size / 1024:.1f} KB) — "
         f"{total_pkgs} binary packages ({total_sources} sources, {total_size}), "
-        f"{len(benchmarks_json)} v4 benchmarks, {unmapped} unmapped, "
+        f"{len(benchmarks_json)} v6 benchmarks, {unmapped} unmapped, "
         f"screenshot={'yes' if has_shot else 'no'} ({shot_w}x{shot_h})"
     )
 

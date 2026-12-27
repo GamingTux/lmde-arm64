@@ -9,14 +9,22 @@ export DEB_BUILD_PROFILES="nocheck"
 export DPKG_GENSYMBOLS_CHECK_LEVEL=0
 
 # ==============================================================================
-# LMDE 7 ARM64 (Raspberry Pi 5 / BCM2712 Cortex-A76) Production Repo Builder v5
+# LMDE 7 ARM64 (Raspberry Pi 5 / BCM2712 Cortex-A76) Production Repo Builder v6
 # ==============================================================================
-# - Liest paket-spezifische Gewinner-Profile aus package-profiles.conf (v3/v4/v5):
-#     * stock_a76 (Zero-Risk Default): bewahrt 100% der originalen Debian/RPi/Mint
+# - Liest paket-spezifische Gewinner-Profile aus package-profiles.conf (v3/v4/v5/v6):
+#     * stock_a76 + RELR (Zero-Risk Default): bewahrt 100% der originalen Debian/RPi/Mint
 #       Compiler-, -O2/-O3/-Os-, LTO- & Linker-Flags und ergänzt NUR reine Cortex-A76
-#       Architektur-Flags (+ RUSTFLAGS, GOARM64=v8.2, Fortran FFLAGS)
-#     * Autotuned GCC 14 & Clang 22 + LLD 22 (-O2/-O3, ThinLTO/Full-LTO, -fipa-pta,
-#       -fsplit-machine-functions, 2-Pass Split-PGO, 3-Pass CS-PGO, DSP-Fast-Math)
+#       Architektur-Flags (+ RELR, RUSTFLAGS, GOARM64=v8.2,crypto, Fortran FFLAGS)
+#     * Autotuned GCC 14: -O2/-O3, Full-LTO, -flto-partition=one, -fipa-pta,
+#       -fvect-cost-model=very-cheap, -funroll-loops, -Wl,-Bsymbolic-functions,
+#       2-Pass Split-PGO + -fprofile-partial-training, DSP-Fast-Math
+#     * Autotuned Clang 22 + LLD 22 (LTO UND Non-LTO!): -O2/-O3, ThinLTO/Full-LTO,
+#       --icf=safe, -Wl,-Bsymbolic-non-weak-functions, -fwhole-program-vtables (C++),
+#       2-Pass Split-PGO / 3-Pass CS-PGO + LTO -Wl,-mllvm,-split-machine-functions
+#       + Ext-TSP Block Placement (-enable-ext-tsp-block-placement=1)
+#     * Rust Extreme: CARGO_PROFILE_RELEASE_LTO=fat + CGU=1 + OPT_LEVEL=3 +
+#       2-Pass Rust PGO (matched llvm-profdata-19)
+#     * Post-Link Instrumented LLVM BOLT-22 (--align-text=0x4000 --no-huge-pages)
 # - Automatischer __aarch64_* ABI-Compat-Guard (z. B. für libmozjs-128)
 # - Optionales Matrix-Sharding (SHARD_INDEX / SHARD_TOTAL / SHARD_OUTPUT_DIR)
 # - Nutzt builder-level DEB_*_STRIP / DEB_*_APPEND (immun gegen debian/rules Overwrites).
@@ -25,11 +33,12 @@ export DPKG_GENSYMBOLS_CHECK_LEVEL=0
 #   => Schlägt alle Debian-binNMUs (+b*), aber offizielle Security-Updates (+deb13u*) gewinnen SOFORT!
 # ==============================================================================
 
+RELR_LINK_FLAG="-Wl,-z,pack-relative-relocs"
 STRIP_FLAGS="-g -O2 -mbranch-protection=standard"
 STOCK_A76_STRIP_FLAGS="-g -mbranch-protection=standard"
-STOCK_A76_GCC_FLAGS="-mcpu=cortex-a76+crypto -mtune=cortex-a76 -mno-fix-cortex-a53-835769 -mno-fix-cortex-a53-843419 -mbranch-protection=none -mno-outline-atomics -g0"
+STOCK_A76_GCC_FLAGS="-mcpu=cortex-a76+crypto -mtune=cortex-a76 -mno-fix-cortex-a53-835769 -mno-fix-cortex-a53-843419 -mbranch-protection=none -mno-outline-atomics --param l1-cache-size=64 --param l1-cache-line-size=64 --param l2-cache-size=512 -g0"
 STOCK_A76_FORT_FLAGS="-mcpu=cortex-a76+crypto -mtune=cortex-a76 -mbranch-protection=none -g0"
-STOCK_A76_LINK_16K="-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
+STOCK_A76_LINK_16K="-Wl,-O1 -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 ${RELR_LINK_FLAG}"
 
 # Bekannte __aarch64_* Outline-Atomics ABI-Symbole aus Stock libmozjs-128 (für gjs/polkit-Kompatibilität)
 MOZJS128_ABI_LDFLAGS="-Wl,-u,__aarch64_cas1_relax -Wl,-u,__aarch64_cas4_acq -Wl,-u,__aarch64_cas4_acq_rel -Wl,-u,__aarch64_cas4_relax -Wl,-u,__aarch64_cas8_acq_rel -Wl,-u,__aarch64_cas8_relax -Wl,-u,__aarch64_ldadd4_acq_rel -Wl,-u,__aarch64_ldadd4_rel -Wl,-u,__aarch64_ldadd4_relax -Wl,-u,__aarch64_ldadd8_acq_rel -Wl,-u,__aarch64_ldadd8_rel -Wl,-u,__aarch64_ldadd8_relax -Wl,-u,__aarch64_ldclr4_acq_rel -Wl,-u,__aarch64_ldclr4_relax -Wl,-u,__aarch64_ldset4_acq_rel -Wl,-u,__aarch64_ldset4_relax -Wl,-u,__aarch64_ldset8_relax -Wl,-u,__aarch64_swp1_relax -Wl,-u,__aarch64_swp4_acq -Wl,-u,__aarch64_swp4_rel -Wl,-u,__aarch64_swp8_acq_rel"
@@ -42,18 +51,28 @@ GCC_O3_FLAGS="-O3 -ftree-vectorize -fvect-cost-model=dynamic -fomit-frame-pointe
 SAFE_OPT_FLAGS="-O2 -ftree-vectorize -fvect-cost-model=dynamic -fomit-frame-pointer -fno-math-errno -fno-trapping-math -ffp-contract=fast -Wno-error=array-bounds -Wno-error=stringop-overflow -Wno-error=maybe-uninitialized -g0"
 GCC_LTO_FLAGS="-flto=auto -ffat-lto-objects -fuse-linker-plugin -fdevirtualize-at-ltrans"
 GCC_IPA_PTA_FLAG="-fipa-pta"
+GCC_PART1_FLAG="-flto-partition=one"
+GCC_UNROLL_FLAG="-funroll-loops"
+GNU_BSYM_FLAG="-Wl,-Bsymbolic-functions"
 
 CLANG_O2_FLAGS="-O2 -fvectorize -fomit-frame-pointer -fno-semantic-interposition -fno-math-errno -fno-trapping-math -ffp-contract=fast -Wno-error -g0"
 CLANG_O3_FLAGS="-O3 -fvectorize -fomit-frame-pointer -fno-semantic-interposition -fno-math-errno -fno-trapping-math -ffp-contract=fast -Wno-error -g0"
 CLANG_THINLTO_FLAGS="-flto=thin"
 CLANG_FULLLTO_FLAGS="-flto=full"
+CLANG_LLD_BASE_FLAGS="-fuse-ld=lld -Wl,--icf=safe"
 CLANG_LLD_LTO_FLAGS="-fuse-ld=lld -Wl,--lto-O3 -Wl,--icf=safe"
 CLANG_SPLIT_MF_FLAG="-fsplit-machine-functions"
+CLANG_LD_SPLIT_MF_FLAG="-Wl,-mllvm,-split-machine-functions"
+CLANG_EXTTSP_FLAG="-mllvm -enable-ext-tsp-block-placement=1"
+CLANG_LD_EXTTSP_FLAG="-Wl,-mllvm,-enable-ext-tsp-block-placement=1"
+CLANG_WPD_FLAG="-fwhole-program-vtables"
+LLD_BSYM_FLAG="-Wl,-Bsymbolic-non-weak-functions"
+BOLT_PREPARE_LDFLAGS="-Wl,--emit-relocs -Wl,--no-relax -Wl,-z,now"
 
 # Gezieltes Audio-/DSP-/Pixel-Fast-Math (behält NaN/Inf-Prüfungen intakt!)
 DSP_MATH_FLAGS="-fassociative-math -freciprocal-math -fno-signed-zeros"
 
-LINK_FLAGS_16K="-Wl,-O3 -Wl,--as-needed -Wl,--hash-style=gnu -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
+LINK_FLAGS_16K="-Wl,-O3 -Wl,--as-needed -Wl,--hash-style=gnu -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 ${RELR_LINK_FLAG}"
 LINK_FLAGS_4K="-Wl,-O3 -Wl,--as-needed -Wl,--hash-style=gnu"
 
 # Sicheres Versions-Suffix (+b* binNMU < +c0pi5 < +deb13u1 Security-Update!)
@@ -80,23 +99,36 @@ PACKAGES_FILE="$REPO_DIR/dists/${SUITE}/main/binary-arm64/Packages"
 SUMMARY_FILE="${GITHUB_STEP_SUMMARY:-/tmp/github_step_summary.md}"
 ORIG_PATH="$PATH"
 
-mkdir -p "$REPO_DIR/pool/main" "$REPO_DIR/dists/${SUITE}/main/binary-arm64"
-rm -f "$ROOT_DIR/.build_failed"
-
-# Probe Clang 22 & -fsplit-machine-functions Verfügbarkeit
-HAVE_CLANG=0
-HAVE_SPLIT_MF=0
-if command -v clang >/dev/null 2>&1 && command -v ld.lld >/dev/null 2>&1; then
-  HAVE_CLANG=1
-  _smf_tmp="$(mktemp -d)"
-  printf 'int f(int x){ return x > 10 ? x * 3 : x + 1; }\n' > "$_smf_tmp/p.c"
-  if clang -mcpu=cortex-a76 -O2 "$CLANG_SPLIT_MF_FLAG" -c "$_smf_tmp/p.c" -o "$_smf_tmp/p.o" >/dev/null 2>&1 && [[ -f "$_smf_tmp/p.o" ]]; then
-    HAVE_SPLIT_MF=1
-  fi
-  rm -rf "$_smf_tmp"
+if [[ "${LMDE_BUILD_LIB_ONLY:-0}" != "1" ]]; then
+  mkdir -p "$REPO_DIR/pool/main" "$REPO_DIR/dists/${SUITE}/main/binary-arm64"
+  rm -f "$ROOT_DIR/.build_failed"
 fi
-echo "[$(date -u '+%H:%M:%S')] 🔧 Builder v4: GCC=$(gcc --version | head -n 1) | Clang=$(clang --version 2>/dev/null | head -n 1 || echo 'none') | split_mf=${HAVE_SPLIT_MF} | profiles=$( [[ -f "$PROFILES_FILE" ]] && echo 'yes' || echo 'fallback' )"
 
+# Probe Clang 22, -fsplit-machine-functions, Ext-TSP & LLVM BOLT-22 Verfügbarkeit
+HAVE_CLANG="${HAVE_CLANG:-0}"
+HAVE_SPLIT_MF="${HAVE_SPLIT_MF:-0}"
+HAVE_EXTTSP="${HAVE_EXTTSP:-0}"
+HAVE_BOLT="${HAVE_BOLT:-0}"
+if [[ "${LMDE_BUILD_LIB_ONLY:-0}" != "1" ]]; then
+  if command -v clang >/dev/null 2>&1 && command -v ld.lld >/dev/null 2>&1; then
+    HAVE_CLANG=1
+    _smf_tmp="$(mktemp -d)"
+    printf 'int f(int x){ return x > 10 ? x * 3 : x + 1; }\nint main(void){ return f(5) == 6 ? 0 : 1; }\n' > "$_smf_tmp/p.c"
+    if clang -mcpu=cortex-a76 -O2 -flto=thin -fuse-ld=lld "$CLANG_SPLIT_MF_FLAG" "$CLANG_LD_SPLIT_MF_FLAG" "$_smf_tmp/p.c" -o "$_smf_tmp/p1" >/dev/null 2>&1 && [[ -f "$_smf_tmp/p1" ]]; then
+      HAVE_SPLIT_MF=1
+    fi
+    if clang -mcpu=cortex-a76 -O2 -flto=thin -fuse-ld=lld -mllvm -enable-ext-tsp-block-placement=1 "$CLANG_LD_EXTTSP_FLAG" "$_smf_tmp/p.c" -o "$_smf_tmp/p2" >/dev/null 2>&1 && [[ -f "$_smf_tmp/p2" ]]; then
+      HAVE_EXTTSP=1
+    fi
+    rm -rf "$_smf_tmp"
+  fi
+  if (command -v llvm-bolt-22 >/dev/null 2>&1 || command -v llvm-bolt >/dev/null 2>&1) && (command -v merge-fdata-22 >/dev/null 2>&1 || command -v merge-fdata >/dev/null 2>&1); then
+    HAVE_BOLT=1
+  fi
+  echo "[$(date -u '+%H:%M:%S')] 🔧 Builder v6: GCC=$(gcc --version | head -n 1) | Clang=$(clang --version 2>/dev/null | head -n 1 || echo 'none') | split_mf=${HAVE_SPLIT_MF} | exttsp=${HAVE_EXTTSP} | bolt=${HAVE_BOLT} | profiles=$( [[ -f "$PROFILES_FILE" ]] && echo 'yes' || echo 'fallback' )"
+fi
+
+if [[ "${LMDE_BUILD_LIB_ONLY:-0}" != "1" ]]; then
 # Erzwinge maximale .deb-Kompression (-Zxz -z9 -Sextreme) für finale Pakete,
 # aber blitzschnelles -Znone während temporärer PGO-Instrumentierungs-Pässe (LMDE_FAST_DEB=1)!
 if [[ ! -f /usr/bin/dpkg-deb.distrib ]]; then
@@ -464,13 +496,14 @@ finalize_and_sign_repo() {
 trap finalize_and_sign_repo EXIT
 
 {
-  echo "## 🛠️ LMDE 7 ARM64 (Cortex-A76) Build-Dashboard v5 (Shard ${SHARD_INDEX}/${SHARD_TOTAL})"
+  echo "## 🛠️ LMDE 7 ARM64 (Cortex-A76) Build-Dashboard v6 (Shard ${SHARD_INDEX}/${SHARD_TOTAL})"
   echo ""
   echo "| # | Paket | Version | Profil | Status | Dauer |"
   echo "|---|---|---|---|---|---|"
 } >> "$SUMMARY_FILE"
+fi # end LMDE_BUILD_LIB_ONLY != 1
 
-# Erstellt temporären PATH-Wrapper für Clang 22 (identisch zum Autotune-Worker v4)
+# Erstellt temporären PATH-Wrapper für Clang 22 (identisch zum Autotune-Worker v6)
 setup_clang_shim() {
   local shim_dir="$1"
   mkdir -p "$shim_dir"
@@ -505,7 +538,8 @@ SHIM_CXX
   done
 }
 
-# Liest paket-spezifisches Profil aus package-profiles.conf (v3, v4 & v5 stock_a76 kompatibel)
+# Liest paket-spezifisches Profil aus package-profiles.conf (v3/v4/v5/v6 kompatibel)
+# Ausgabe: comp opt lto_mode pgo dsp extras_csv wid
 lookup_autotune_profile() {
   local pkg_name="$1"
   [[ -f "$PROFILES_FILE" ]] || return 1
@@ -520,16 +554,23 @@ for line in open(pfile, encoding="utf-8"):
     if len(parts) < 7 or parts[0] != pkg:
         continue
     rec, wid, comp, opt = parts[1], parts[2], parts[3], parts[4]
-    if comp == "stock" and wid == "stock_a76":
-        print("stock upstream none none 0 0 0 stock_a76")
+    if rec in ("drop_use_stock", "review_drop_stock", "stock_security_policy", "stock_hw_core", "failed"):
+        print("stock upstream none none 0 none stock_a76")
         sys.exit(0)
-    if comp not in ("gcc", "clang") or opt not in ("o2", "o3"):
-        sys.exit(1)
     kv = {}
     for tok in parts[5:]:
         if "=" in tok:
             k, v = tok.split("=", 1)
             kv[k] = v
+    pgo = kv.get("pgo", "none")
+    dsp = "1" if kv.get("dsp", "0") == "1" else "0"
+    extras_raw = kv.get("extra", "none")
+    extras_clean = ",".join(sorted({t.strip() for t in extras_raw.split(",") if t.strip() and t.strip() != "none"})) or "none"
+    if comp == "stock":
+        print(f"stock upstream none {pgo} 0 {extras_clean} {wid}")
+        sys.exit(0)
+    if comp not in ("gcc", "clang") or opt not in ("o2", "o3"):
+        sys.exit(1)
     lto_raw = kv.get("lto", "0")
     if lto_raw in ("1", "full"):
         lto_mode = "full" if comp == "gcc" or lto_raw == "full" else "thin"
@@ -537,49 +578,75 @@ for line in open(pfile, encoding="utf-8"):
         lto_mode = "thin"
     else:
         lto_mode = "none"
-    pgo = kv.get("pgo", "none")
-    dsp = "1" if kv.get("dsp", "0") == "1" else "0"
-    extras = set(kv.get("extra", "none").split(","))
-    ipapta = "1" if "ipapta" in extras else "0"
-    splitmf = "1" if "splitmf" in extras else "0"
-    print(f"{comp} {opt} {lto_mode} {pgo} {dsp} {ipapta} {splitmf} {wid}")
+    print(f"{comp} {opt} {lto_mode} {pgo} {dsp} {extras_clean} {wid}")
     sys.exit(0)
 sys.exit(1)
 PYEOF
 }
 
-# Konfiguriert Builder-Level DEB_*_STRIP / DEB_*_APPEND & Compiler-Environment
+# Konfiguriert Builder-Level DEB_*_STRIP / DEB_*_APPEND & Compiler-Environment (v6)
 configure_build_flags() {
   local pkg_name="$1"
   local comp="$2"
   local opt="$3"
   local lto_mode="$4"
   local dsp="$5"
-  local ipapta="$6"
-  local splitmf="$7"
-  local pgo_mode="${8:-none}"
-  local pgo_arg1="${9:-}"
-  local pgo_arg2="${10:-}"
-  local shim_dir="${11:-}"
+  local extras_csv="${6:-none}"
+  local pgo_mode="${7:-none}"
+  local pgo_arg1="${8:-}"
+  local pgo_arg2="${9:-}"
+  local shim_dir="${10:-}"
+  local bolt_prepare="${11:-0}"
+
+  _has_extra() { [[ ",${extras_csv}," == *",$1,"* ]]; }
 
   unset DEB_CFLAGS_MAINT_STRIP DEB_CXXFLAGS_MAINT_STRIP DEB_CFLAGS_MAINT_APPEND DEB_CXXFLAGS_MAINT_APPEND DEB_LDFLAGS_MAINT_APPEND
   unset DEB_FFLAGS_STRIP DEB_FCFLAGS_STRIP DEB_FFLAGS_APPEND DEB_FCFLAGS_APPEND
-  unset CC CXX AR NM RANLIB RUSTFLAGS GOARM64
+  unset CC CXX AR NM RANLIB RUSTFLAGS CARGO_ENCODED_RUSTFLAGS GOARM64
+  unset CARGO_PROFILE_RELEASE_OPT_LEVEL CARGO_PROFILE_RELEASE_LTO CARGO_PROFILE_RELEASE_CODEGEN_UNITS
   export PATH="$ORIG_PATH"
 
   # Multi-Language Cortex-A76 Targeting (Rust / Go / Fortran)
   case "$pkg_name" in
     librsvg|rust-rav1e|rust-zram-generator|gstreamer1.0)
-      export RUSTFLAGS="-C target-cpu=cortex-a76" ;;
+      local rf="-C target-cpu=cortex-a76 -C link-arg=-Wl,-z,relro"
+      if [[ "$pgo_mode" == "rust_generate" && -n "$pgo_arg1" ]]; then
+        rf="${rf} -C profile-generate=${pgo_arg1}"
+      elif [[ "$pgo_mode" == "rust_use" && -n "$pgo_arg1" ]]; then
+        rf="${rf} -C profile-use=${pgo_arg1}"
+      fi
+      export RUSTFLAGS="$rf"
+      if _has_extra "rustfat"; then
+        export CARGO_PROFILE_RELEASE_OPT_LEVEL="3"
+        export CARGO_PROFILE_RELEASE_LTO="fat"
+        export CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1"
+      fi
+      ;;
     ipp-usb)
-      export GOARM64="v8.2" ;;
+      export GOARM64="v8.2,crypto" ;;
   esac
 
   local abi_ld=""
   [[ "$pkg_name" == "mozjs128" ]] && abi_ld="$MOZJS128_ABI_LDFLAGS"
 
+  local bolt_ld=""
+  [[ "$bolt_prepare" == "1" ]] && bolt_ld="$BOLT_PREPARE_LDFLAGS"
+
+  local no_relr=0
+  [[ "$bolt_prepare" == "1" || "$pkg_name" == "glibc" || "$pkg_name" == "systemd" ]] && no_relr=1
+
   local link_f="$LINK_FLAGS_16K"
-  [[ "$pkg_name" == "systemd" ]] && link_f="$LINK_FLAGS_4K"
+  if [[ "$pkg_name" == "systemd" ]]; then
+    link_f="$LINK_FLAGS_4K"
+  elif [[ "$no_relr" -eq 1 ]]; then
+    link_f="${LINK_FLAGS_16K//${RELR_LINK_FLAG}/}"
+  fi
+
+  local bsym_allowed=1
+  case "$pkg_name" in
+    jemalloc|gperftools|mimalloc|fakeroot|eatmydata|proxychains-ng|tsocks|libgtk3-nocsd|glibc|systemd|mesa|libglvnd|gdb|valgrind|qtbase-opensource-src|qt6-base|libxt|vulkan-loader|ocl-icd|libepoxy|libva|libvdpau|libunwind|gtk+3.0|gtk4|libsdl2)
+      bsym_allowed=0 ;;
+  esac
 
   local strip_val="$STRIP_FLAGS"
   [[ "$pkg_name" == "libgcrypt20" ]] && strip_val="-g -mbranch-protection=standard"
@@ -593,14 +660,19 @@ configure_build_flags() {
     return 0
   fi
 
-  local cflags="" ldflags=""
+  local cflags="" cxxflags="" ldflags=""
   if [[ "$comp" == "stock" ]]; then
-    # Zero-Risk stock_a76: bewahrt 100% der originalen Debian/RPi/Mint Compiler-, -O2/-O3/-Os-, LTO- & Linker-Flags!
+    # Zero-Risk stock_a76 (+ RELR): bewahrt 100% der originalen Debian/RPi/Mint Compiler-, -O2/-O3/-Os-, LTO- & Linker-Flags!
     strip_val="$STOCK_A76_STRIP_FLAGS"
     cflags="$STOCK_A76_GCC_FLAGS"
+    cxxflags="$cflags"
     local stock_ld="$STOCK_A76_LINK_16K"
-    [[ "$pkg_name" == "systemd" ]] && stock_ld=""
-    ldflags="$(echo "${stock_ld} ${abi_ld}" | xargs)"
+    if [[ "$pkg_name" == "systemd" ]]; then
+      stock_ld=""
+    elif [[ "$no_relr" -eq 1 ]]; then
+      stock_ld="${STOCK_A76_LINK_16K//${RELR_LINK_FLAG}/}"
+    fi
+    ldflags="$(echo "${stock_ld} ${bolt_ld} ${abi_ld}" | xargs)"
     case "$pkg_name" in
       fftw3|lapack|libtool)
         export DEB_FFLAGS_STRIP="$strip_val"
@@ -630,10 +702,23 @@ configure_build_flags() {
     local lto_f="" ld_extra=""
     if [[ "$lto_mode" == "full" ]]; then
       lto_f="$CLANG_FULLLTO_FLAGS"
-      ld_extra="$CLANG_LLD_LTO_FLAGS "
+      ld_extra="${CLANG_LLD_LTO_FLAGS} "
     elif [[ "$lto_mode" == "thin" ]]; then
       lto_f="$CLANG_THINLTO_FLAGS"
-      ld_extra="$CLANG_LLD_LTO_FLAGS "
+      ld_extra="${CLANG_LLD_LTO_FLAGS} "
+    else
+      # v6 Fix: IMMER ld.lld + --icf=safe + -ffunction-sections auch bei Non-LTO Clang!
+      opt_f="${opt_f} -ffunction-sections"
+      ld_extra="${CLANG_LLD_BASE_FLAGS} "
+    fi
+
+    if _has_extra "bsym" && [[ "$bsym_allowed" -eq 1 ]]; then
+      ld_extra="${ld_extra}${LLD_BSYM_FLAG} "
+    fi
+
+    local cxx_only=""
+    if _has_extra "wpd" && [[ "$lto_mode" == "thin" || "$lto_mode" == "full" ]]; then
+      cxx_only="$CLANG_WPD_FLAG"
     fi
 
     local pgo_c="" pgo_l=""
@@ -645,15 +730,32 @@ configure_build_flags() {
       pgo_l="-fcs-profile-generate=${pgo_arg1}"
     elif [[ "$pgo_mode" == "use" ]]; then
       pgo_c="-fprofile-use=${pgo_arg1} -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date"
-      [[ "$splitmf" == "1" && "$HAVE_SPLIT_MF" -eq 1 ]] && pgo_c="${pgo_c} ${CLANG_SPLIT_MF_FLAG}"
+      if [[ "$bolt_prepare" != "1" ]]; then
+        if _has_extra "splitmf" && [[ "$HAVE_SPLIT_MF" -eq 1 ]]; then
+          pgo_c="${pgo_c} ${CLANG_SPLIT_MF_FLAG}"
+          if [[ "$lto_mode" == "thin" || "$lto_mode" == "full" ]]; then
+            pgo_l="${pgo_l} ${CLANG_LD_SPLIT_MF_FLAG}"
+          fi
+        fi
+        if _has_extra "exttsp" && [[ "$HAVE_EXTTSP" -eq 1 ]]; then
+          pgo_c="${pgo_c} ${CLANG_EXTTSP_FLAG}"
+          if [[ "$lto_mode" == "thin" || "$lto_mode" == "full" ]]; then
+            pgo_l="${pgo_l} ${CLANG_LD_EXTTSP_FLAG}"
+          fi
+        fi
+      fi
     fi
 
-    cflags="${CLANG_ARCH_FLAGS} ${opt_f} ${lto_f} ${pgo_c}"
-    ldflags="${ld_extra}${lto_f} ${link_f} ${abi_ld} ${pgo_l}"
+    cflags="$(echo "${CLANG_ARCH_FLAGS} ${opt_f} ${lto_f} ${pgo_c}" | xargs)"
+    cxxflags="$(echo "${cflags} ${cxx_only}" | xargs)"
+    ldflags="$(echo "${ld_extra}${lto_f} ${link_f} ${bolt_ld} ${abi_ld} ${pgo_l}" | xargs)"
   else
     local opt_f="$GCC_O2_FLAGS"
     [[ "$opt" == "o3" ]] && opt_f="$GCC_O3_FLAGS"
     [[ "$opt" == "safe" ]] && opt_f="$SAFE_OPT_FLAGS"
+    if _has_extra "vcheap" && [[ "$opt" == "o2" ]]; then
+      opt_f="${opt_f//-fvect-cost-model=dynamic/-fvect-cost-model=very-cheap}"
+    fi
     case "$pkg_name" in
       jemalloc|gperftools|mimalloc|fakeroot|eatmydata|proxychains-ng|tsocks|libgtk3-nocsd)
         opt_f="${opt_f//-fno-semantic-interposition/}" ;;
@@ -661,22 +763,35 @@ configure_build_flags() {
         opt_f="-fomit-frame-pointer -g0" ;;
     esac
     [[ "$dsp" == "1" ]] && opt_f="${opt_f} ${DSP_MATH_FLAGS}"
-    [[ "$ipapta" == "1" ]] && opt_f="${opt_f} ${GCC_IPA_PTA_FLAG}"
+    if _has_extra "unroll" && [[ "$opt" == "o3" ]]; then
+      opt_f="${opt_f} ${GCC_UNROLL_FLAG}"
+    fi
+    _has_extra "ipapta" && opt_f="${opt_f} ${GCC_IPA_PTA_FLAG}"
 
     local lto_f=""
-    [[ "$lto_mode" != "none" && "$lto_mode" != "0" ]] && lto_f="$GCC_LTO_FLAGS"
+    if [[ "$lto_mode" != "none" && "$lto_mode" != "0" ]]; then
+      lto_f="$GCC_LTO_FLAGS"
+      _has_extra "part1" && lto_f="${lto_f} ${GCC_PART1_FLAG}"
+    fi
+
+    local bsym_ld=""
+    if _has_extra "bsym" && [[ "$bsym_allowed" -eq 1 ]]; then
+      bsym_ld="$GNU_BSYM_FLAG"
+    fi
 
     local pgo_c="" pgo_l=""
     if [[ "$pgo_mode" == "generate" ]]; then
       pgo_c="-fprofile-generate=${pgo_arg1}"
       pgo_l="-fprofile-generate=${pgo_arg1}"
     elif [[ "$pgo_mode" == "use" ]]; then
-      pgo_c="-fprofile-use=${pgo_arg1} -fprofile-correction -Wno-error=missing-profile"
-      pgo_l="-fprofile-use=${pgo_arg1} -fprofile-correction"
+      # v6 Fix: -fprofile-partial-training verhindert -Os-Regressionen in ungetesteten Codepfaden!
+      pgo_c="-fprofile-use=${pgo_arg1} -fprofile-partial-training -fprofile-correction -Wno-error=missing-profile"
+      pgo_l="-fprofile-use=${pgo_arg1} -fprofile-partial-training -fprofile-correction"
     fi
 
-    cflags="${ARCH_FLAGS} ${opt_f} ${lto_f} ${pgo_c}"
-    ldflags="${lto_f} ${link_f} ${abi_ld} ${pgo_l}"
+    cflags="$(echo "${ARCH_FLAGS} ${opt_f} ${lto_f} ${pgo_c}" | xargs)"
+    cxxflags="$cflags"
+    ldflags="$(echo "${lto_f} ${bsym_ld} ${link_f} ${bolt_ld} ${abi_ld} ${pgo_l}" | xargs)"
     case "$pkg_name" in
       fftw3|lapack|libtool)
         export DEB_FFLAGS_STRIP="$STOCK_A76_STRIP_FLAGS"
@@ -689,12 +804,178 @@ configure_build_flags() {
   export DEB_CFLAGS_STRIP="$strip_val"
   export DEB_CXXFLAGS_STRIP="$strip_val"
   export DEB_CFLAGS_APPEND="$cflags"
-  export DEB_CXXFLAGS_APPEND="$cflags"
+  export DEB_CXXFLAGS_APPEND="$cxxflags"
   if [[ -n "$ldflags" ]]; then
     export DEB_LDFLAGS_APPEND="$ldflags"
   else
     unset DEB_LDFLAGS_APPEND
   fi
+}
+
+# Erkennt passendes llvm-profdata-<major> zur installierten rustc LLVM-Version (z.B. llvm-profdata-19)
+detect_rust_llvm_profdata() {
+  local maj=""
+  maj="$(rustc -vV 2>/dev/null | awk '/LLVM version:/ {split($3, a, "."); print a[1]; exit}')"
+  if [[ -n "$maj" && -x "/usr/bin/llvm-profdata-${maj}" ]]; then
+    echo "/usr/bin/llvm-profdata-${maj}"
+    return 0
+  fi
+  return 1
+}
+
+# Wendet instrumentiertes llvm-bolt-22 (--align-text=0x4000) auf das exakte Ziel-ELF in PKG_WORK an,
+# strippt alle anderen unter nostrip gebauten ELFs und erneuert DEBIAN/md5sums sauber!
+apply_bolt_to_built_debs() {
+  local pkg_name="$1"
+  local pkg_work="$2"
+  local log_f="$3"
+
+  python3 - "$ROOT_DIR/autotune-worker.py" "$pkg_name" "$pkg_work" << 'PYEOF' >> "$log_f" 2>&1
+import glob, hashlib, importlib.util, os, shutil, subprocess, sys, tempfile
+aw_path, pkg, pkg_work = sys.argv[1:4]
+spec = importlib.util.spec_from_file_location("aw", aw_path)
+aw = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(aw)
+
+debs = sorted(glob.glob(os.path.join(pkg_work, "*.deb")))
+eligible_debs = [
+    d for d in debs
+    if not any(s in os.path.basename(d) for s in ("dbgsym", "-dbg_", "-debug_", "-dev_", "-doc_", "-docs_", "-tests_", "-examples_", "_all.deb"))
+]
+if not eligible_debs:
+    print("BOLT: no eligible arm64 runtime .deb found")
+    sys.exit(1)
+
+def regen_md5sums(repack_dir):
+    md5_path = os.path.join(repack_dir, "DEBIAN", "md5sums")
+    if not os.path.isfile(md5_path):
+        return
+    conffiles = set()
+    cf_path = os.path.join(repack_dir, "DEBIAN", "conffiles")
+    if os.path.isfile(cf_path):
+        with open(cf_path, "r", encoding="utf-8", errors="ignore") as cf:
+            for line in cf:
+                p = line.strip().lstrip("/")
+                if p:
+                    conffiles.add(p)
+    entries = []
+    for dp, _, fns in os.walk(repack_dir):
+        if os.path.relpath(dp, repack_dir).split(os.sep)[0] == "DEBIAN":
+            continue
+        for fn in sorted(fns):
+            fp = os.path.join(dp, fn)
+            if os.path.islink(fp) or not os.path.isfile(fp):
+                continue
+            rel = os.path.relpath(fp, repack_dir)
+            if rel in conffiles:
+                continue
+            h = hashlib.md5()
+            with open(fp, "rb") as fh:
+                for chunk in iter(lambda: fh.read(65536), b""):
+                    h.update(chunk)
+            entries.append(f"{h.hexdigest()}  {rel}\n")
+    entries.sort(key=lambda s: s.split("  ", 1)[1])
+    with open(md5_path, "w", encoding="utf-8") as mf:
+        mf.writelines(entries)
+
+def strip_non_bolt_elfs(repack_dir, skip_rel=None):
+    stripped = 0
+    skip_ino = None
+    if skip_rel:
+        sp = os.path.join(repack_dir, skip_rel)
+        if os.path.isfile(sp):
+            st = os.stat(sp)
+            skip_ino = (st.st_dev, st.st_ino)
+    for dp, _, fns in os.walk(repack_dir):
+        if os.path.relpath(dp, repack_dir).split(os.sep)[0] == "DEBIAN":
+            continue
+        for fn in fns:
+            fp = os.path.join(dp, fn)
+            if os.path.islink(fp) or not os.path.isfile(fp):
+                continue
+            rel = os.path.relpath(fp, repack_dir)
+            if skip_rel and rel == skip_rel:
+                continue
+            try:
+                if skip_ino is not None:
+                    st = os.stat(fp)
+                    if (st.st_dev, st.st_ino) == skip_ino:
+                        continue
+                with open(fp, "rb") as fh:
+                    if fh.read(4) != b"\x7fELF":
+                        continue
+            except OSError:
+                continue
+            rc = subprocess.run(["strip", "--strip-unneeded", "--remove-section=.comment", "--remove-section=.note", fp], stderr=subprocess.DEVNULL).returncode
+            if rc == 0:
+                stripped += 1
+    return stripped
+
+bolt_stage = tempfile.mkdtemp(prefix="lmde-bolt-stage-")
+try:
+    root_dir = os.path.join(bolt_stage, "root")
+    aw.extract_debs(debs, root_dir)
+
+    target_elf = aw.select_bolt_target_elf(pkg, root_dir)
+    if not target_elf:
+        print("BOLT: no eligible hot ELF found via select_bolt_target_elf")
+        sys.exit(1)
+    elf_rel = os.path.relpath(target_elf, root_dir)
+
+    # Exact path-column match in dpkg-deb -c (prevents ./usr/bin/bash matching ./usr/bin/bash-static and skips -nopie_!)
+    owner_deb = None
+    for d in eligible_debs:
+        if "-nopie_" in os.path.basename(d):
+            continue
+        listing = subprocess.check_output(["dpkg-deb", "-c", d], text=True, errors="ignore")
+        for line in listing.splitlines():
+            parts = line.split()
+            if len(parts) < 6:
+                continue
+            path_tok = parts[5]
+            if path_tok.startswith("./"):
+                path_tok = path_tok[2:]
+            if path_tok == elf_rel and " -> " not in line:
+                owner_deb = d
+                break
+        if owner_deb:
+            break
+    if not owner_deb:
+        print(f"BOLT: could not locate owning .deb for {elf_rel}")
+        sys.exit(1)
+
+    ok, detail = aw.apply_instrumented_bolt(pkg, root_dir, bolt_stage)
+    print(f"BOLT apply on {os.path.basename(owner_deb)} ({elf_rel}): ok={ok} ({detail})")
+    if not ok:
+        sys.exit(1)
+
+    # Repack owning .deb (preserve st_mode, strip sibling ELFs, regenerate DEBIAN/md5sums)
+    # AND strip all other runtime .debs built under nostrip so repo size stays lean!
+    for idx, d in enumerate(eligible_debs):
+        repack_dir = os.path.join(bolt_stage, f"repack_{idx}")
+        subprocess.run(["dpkg-deb", "-R", d, repack_dir], check=True)
+        if d == owner_deb:
+            dst_elf = os.path.join(repack_dir, elf_rel)
+            if not os.path.isfile(dst_elf):
+                print(f"BOLT: target {dst_elf} not found inside unpacked deb")
+                sys.exit(1)
+            orig_mode = os.stat(dst_elf).st_mode
+            shutil.copy2(os.path.join(root_dir, elf_rel), dst_elf)
+            os.chmod(dst_elf, orig_mode)
+            n_st = strip_non_bolt_elfs(repack_dir, skip_rel=elf_rel)
+        else:
+            n_st = strip_non_bolt_elfs(repack_dir, skip_rel=None)
+            if n_st == 0:
+                continue
+        regen_md5sums(repack_dir)
+        tmp_out = d + ".bolt.tmp"
+        subprocess.run(["dpkg-deb", "--root-owner-group", "-b", repack_dir, tmp_out], check=True)
+        os.replace(tmp_out, d)
+        print(f"BOLT: repacked {os.path.basename(d)} (owner={d == owner_deb}, stripped_siblings={n_st}, md5sums=updated)")
+    sys.exit(0)
+finally:
+    shutil.rmtree(bolt_stage, ignore_errors=True)
+PYEOF
 }
 
 run_dpkg_build_with_heartbeat() {
@@ -753,7 +1034,7 @@ extra_env = {}
 if comp == "clang":
     extra_env["LLVM_PROFILE_FILE"] = os.path.join(prof_dir, "prof_%p_%m.profraw")
 
-if pgo_kind in ("custom", "custom_split", "cspgo_split"):
+if pgo_kind in ("custom", "custom_split", "cspgo_split", "rust_split"):
     debs = sorted(glob.glob(os.path.join(parent_dir, "*.deb")))
     if not debs:
         sys.exit(1)
@@ -761,20 +1042,27 @@ if pgo_kind in ("custom", "custom_split", "cspgo_split"):
     aw.extract_debs(debs, root_dir)
     # Train on BOTH train + test datasets in production for maximal branch coverage!
     sup, ok1, _, det1 = aw.run_custom_benchmark(pkg, root_dir, prof_dir, repeats=1, extra_env=extra_env, mode="train")
-    _, ok2, _, det2 = aw.run_custom_benchmark(pkg, root_dir, prof_dir, repeats=1, extra_env=extra_env, mode="test")
-    print(f"PGO custom train={ok1} ({det1}) test={ok2} ({det2})")
-    sys.exit(0 if (sup and (ok1 or ok2)) else 1)
-else:
-    env = os.environ.copy()
-    env.update(extra_env)
-    cmd, _ = aw.detect_working_testsuite(src_dir, env)
-    if not cmd:
-        cmd = ["dh_auto_test"]
-    ok, _ = aw.run_testsuite_timing(src_dir, env, test_cmd=cmd, repeats=1, extra_env=extra_env, warmup=False)
-    print(f"PGO testsuite ({cmd}) ok={ok}")
-    sys.exit(0 if ok else 1)
+    if sup:
+        _, ok2, _, det2 = aw.run_custom_benchmark(pkg, root_dir, prof_dir, repeats=1, extra_env=extra_env, mode="test")
+        print(f"PGO custom train={ok1} ({det1}) test={ok2} ({det2})")
+        sys.exit(0 if (ok1 or ok2) else 1)
+    # Fallback cleanly to testsuite if no custom benchmark exists
+    print(f"PGO custom unsupported for {pkg}, falling back to testsuite...")
+
+env = os.environ.copy()
+env.update(extra_env)
+cmd, _ = aw.detect_working_testsuite(src_dir, env)
+if not cmd:
+    cmd = ["dh_auto_test"]
+ok, _ = aw.run_testsuite_timing(src_dir, env, test_cmd=cmd, repeats=1, extra_env=extra_env, warmup=False)
+print(f"PGO testsuite ({cmd}) ok={ok}")
+sys.exit(0 if ok else 1)
 PYEOF
 }
+
+if [[ "${LMDE_BUILD_LIB_ONLY:-0}" == "1" ]]; then
+  return 0 2>/dev/null || exit 0
+fi
 
 mkdir -p /var/tmp/lmde-build
 BINNMU_FILE="/var/tmp/lmde-binnmu.txt"
@@ -809,18 +1097,21 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
   LOG_FILE="/var/tmp/lmde-build-${pkg}.log"
   : > "$LOG_FILE"
 
-  # 1. Paket-spezifisches Profil aus package-profiles.conf laden (Zero-Risk Default: stock_a76!)
+  # 1. Paket-spezifisches Profil aus package-profiles.conf laden (Zero-Risk Default: stock_a76 + RELR!)
   PROF_COMP="stock"
   PROF_OPT="upstream"
   PROF_LTO="none"
   PROF_PGO="none"
   PROF_DSP="0"
-  PROF_IPAPTA="0"
-  PROF_SPLITMF="0"
+  PROF_EXTRAS="none"
   PROF_LABEL="stock_a76"
+  PROF_BOLT="0"
 
   if prof_out="$(lookup_autotune_profile "$pkg" 2>/dev/null)"; then
-    read -r PROF_COMP PROF_OPT PROF_LTO PROF_PGO PROF_DSP PROF_IPAPTA PROF_SPLITMF PROF_LABEL <<< "$prof_out"
+    read -r PROF_COMP PROF_OPT PROF_LTO PROF_PGO PROF_DSP PROF_EXTRAS PROF_LABEL <<< "$prof_out"
+  fi
+  if [[ ",${PROF_EXTRAS}," == *",bolt,"* ]]; then
+    PROF_BOLT="1"
   fi
 
   if [[ "$pkg" == "python3.13" ]]; then
@@ -936,7 +1227,7 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
     break
   fi
 
-  echo "[$(date -u '+%H:%M:%S')] 🚀 [$CURRENT/$TOTAL] Starte $pkg ($TARGET_VER) [Profil: $PROF_LABEL | ${PROF_COMP}/${PROF_OPT}/lto=${PROF_LTO}/pgo=${PROF_PGO}]..."
+  echo "[$(date -u '+%H:%M:%S')] 🚀 [$CURRENT/$TOTAL] Starte $pkg ($TARGET_VER) [Profil: $PROF_LABEL | ${PROF_COMP}/${PROF_OPT}/lto=${PROF_LTO}/pgo=${PROF_PGO}/extra=${PROF_EXTRAS}]..."
 
   # Quellcode laden, patchen und Build-Deps installieren (/var/tmp schützt vor /tmp-Cleanups)
   STEP_OK=1
@@ -993,6 +1284,8 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
       : > debian/mesa-teflon-delegate.install 2>/dev/null || true
     elif [[ "$pkg" == "qpdf" && -f libqpdf/libqpdf.pc.in ]]; then
       sed -i 's/@CRYPTO_PKG@//g' libqpdf/libqpdf.pc.in || true
+    elif [[ "$pkg" == "mozjs128" && -f debian/rules ]]; then
+      sed -i 's/RUSTFLAGS += -Clto=thin/RUSTFLAGS += -Clto=thin -C target-cpu=cortex-a76/g' debian/rules || true
     fi
 
     if ! DEBEMAIL="builder@localhost" DEBFULLNAME="LMDE ARM64 Builder" dch --preserve --force-distribution -v "${TARGET_VER}" --distribution "${SUITE}" "Autotuned for Raspberry Pi 5 Cortex-A76 (${PROF_LABEL})" < /dev/null >> "$LOG_FILE" 2>&1; then
@@ -1017,10 +1310,10 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
 
   BUILD_MODE="-b"
   case "$pkg" in
-    xz-utils|imagemagick|python3.13|gdb) BUILD_MODE="-B" ;;
+    xz-utils|imagemagick|python3.13|gdb|gtk+3.0|gtk4) BUILD_MODE="-B" ;;
   esac
 
-  # 4. Universelle 2-Pass GCC/Clang PGO & 3-Pass Clang CS-PGO (saubere Kopie von SRC_DIR -> kein fehleranfälliges rules clean!)
+  # 4. Universelle 2-Pass GCC/Clang/Rust PGO & 3-Pass Clang CS-PGO (saubere Kopie von SRC_DIR -> kein fehleranfälliges rules clean!)
   PGO_DIR=""
   FINAL_PGO_MODE="none"
   FINAL_PGO_ARG=""
@@ -1034,50 +1327,74 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
     PGO_PASS1_SRC="$PGO_PASS1_WORK/$(basename "$SRC_DIR")"
     cp -a "$SRC_DIR" "$PGO_PASS1_SRC"
 
-    echo "   🎯 [$CURRENT/$TOTAL] PGO Pass 1 (${PROF_COMP}/${PROF_PGO}) für $pkg..."
-    configure_build_flags "$pkg" "$PROF_COMP" "$PROF_OPT" "$PROF_LTO" "$PROF_DSP" "$PROF_IPAPTA" "0" "generate" "$PGO_DIR" "" "$SHIM_DIR"
-    cd "$PGO_PASS1_SRC"
-    if LMDE_FAST_DEB=1 run_dpkg_build_with_heartbeat "${pkg}[pgo-1]" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
-      if run_pgo_training_workload "$pkg" "$PROF_PGO" "$PGO_PASS1_SRC" "$PGO_PASS1_WORK" "$PGO_DIR" "$PROF_COMP" "$LOG_FILE"; then
-        if [[ "$PROF_COMP" == "clang" ]]; then
-          mapfile -t PROFRAWS < <(find "$PGO_DIR" -name '*.profraw' 2>/dev/null)
-          if [[ ${#PROFRAWS[@]} -gt 0 ]] && llvm-profdata merge -output "$PGO_DIR/merged.profdata" "${PROFRAWS[@]}" >> "$LOG_FILE" 2>&1 && [[ -s "$PGO_DIR/merged.profdata" ]]; then
-            FINAL_PGO_MODE="use"
-            FINAL_PGO_ARG="$PGO_DIR/merged.profdata"
-            echo "   ✨ [$CURRENT/$TOTAL] Clang PGO-Profil erfasst (${#PROFRAWS[@]} profraw)."
+    if [[ "$PROF_PGO" == rust_* ]]; then
+      RUST_PD="$(detect_rust_llvm_profdata || true)"
+      if [[ -n "$RUST_PD" ]]; then
+        echo "   🦀 [$CURRENT/$TOTAL] Rust PGO Pass 1 (${PROF_PGO}/${PROF_EXTRAS}, $(basename "$RUST_PD")) für $pkg..."
+        configure_build_flags "$pkg" "$PROF_COMP" "$PROF_OPT" "$PROF_LTO" "$PROF_DSP" "$PROF_EXTRAS" "rust_generate" "$PGO_DIR" "" "" "0"
+        cd "$PGO_PASS1_SRC"
+        if LMDE_FAST_DEB=1 run_dpkg_build_with_heartbeat "${pkg}[rust-pgo-1]" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
+          # Compile-time build.rs / proc-macro .profraw-Dateien vor dem echten Training entfernen!
+          find "$PGO_DIR" -name '*.profraw' -delete 2>/dev/null || true
+          if run_pgo_training_workload "$pkg" "$PROF_PGO" "$PGO_PASS1_SRC" "$PGO_PASS1_WORK" "$PGO_DIR" "clang" "$LOG_FILE"; then
+            mapfile -t RPROFRAWS < <(find "$PGO_DIR" -name '*.profraw' 2>/dev/null)
+            if [[ ${#RPROFRAWS[@]} -gt 0 ]] && "$RUST_PD" merge -o "$PGO_DIR/rust_merged.profdata" "${RPROFRAWS[@]}" >> "$LOG_FILE" 2>&1 && [[ -s "$PGO_DIR/rust_merged.profdata" ]]; then
+              FINAL_PGO_MODE="rust_use"
+              FINAL_PGO_ARG="$PGO_DIR/rust_merged.profdata"
+              echo "   🦀✨ [$CURRENT/$TOTAL] Rust PGO-Profil erfasst (${#RPROFRAWS[@]} profraw)."
+            fi
           fi
-        else
-          if find "$PGO_DIR" -name '*.gcda' 2>/dev/null | grep -q .; then
-            FINAL_PGO_MODE="use"
-            FINAL_PGO_ARG="$PGO_DIR"
-            echo "   ✨ [$CURRENT/$TOTAL] GCC PGO-Profil erfasst."
+        fi
+      else
+        echo "   ⚠️ [$CURRENT/$TOTAL] Kein passendes llvm-profdata für rustc gefunden — baue $pkg ohne Rust-PGO."
+      fi
+      rm -rf "$PGO_PASS1_WORK"
+    else
+      echo "   🎯 [$CURRENT/$TOTAL] PGO Pass 1 (${PROF_COMP}/${PROF_PGO}) für $pkg..."
+      configure_build_flags "$pkg" "$PROF_COMP" "$PROF_OPT" "$PROF_LTO" "$PROF_DSP" "$PROF_EXTRAS" "generate" "$PGO_DIR" "" "$SHIM_DIR" "0"
+      cd "$PGO_PASS1_SRC"
+      if LMDE_FAST_DEB=1 run_dpkg_build_with_heartbeat "${pkg}[pgo-1]" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
+        if run_pgo_training_workload "$pkg" "$PROF_PGO" "$PGO_PASS1_SRC" "$PGO_PASS1_WORK" "$PGO_DIR" "$PROF_COMP" "$LOG_FILE"; then
+          if [[ "$PROF_COMP" == "clang" ]]; then
+            mapfile -t PROFRAWS < <(find "$PGO_DIR" -name '*.profraw' 2>/dev/null)
+            if [[ ${#PROFRAWS[@]} -gt 0 ]] && llvm-profdata merge -output "$PGO_DIR/merged.profdata" "${PROFRAWS[@]}" >> "$LOG_FILE" 2>&1 && [[ -s "$PGO_DIR/merged.profdata" ]]; then
+              FINAL_PGO_MODE="use"
+              FINAL_PGO_ARG="$PGO_DIR/merged.profdata"
+              echo "   ✨ [$CURRENT/$TOTAL] Clang PGO-Profil erfasst (${#PROFRAWS[@]} profraw)."
+            fi
+          else
+            if find "$PGO_DIR" -name '*.gcda' 2>/dev/null | grep -q .; then
+              FINAL_PGO_MODE="use"
+              FINAL_PGO_ARG="$PGO_DIR"
+              echo "   ✨ [$CURRENT/$TOTAL] GCC PGO-Profil erfasst."
+            fi
           fi
         fi
       fi
-    fi
-    rm -rf "$PGO_PASS1_WORK"
+      rm -rf "$PGO_PASS1_WORK"
 
-    # Optional: Pass 2 für 3-Pass Clang CS-PGO
-    if [[ "$FINAL_PGO_MODE" == "use" && "$PROF_COMP" == "clang" && "$PROF_PGO" == cspgo* ]]; then
-      CSPGO_DIR="$PKG_WORK/cspgo_data"
-      PGO_PASS2_WORK="$PKG_WORK/pgo_pass2"
-      mkdir -p "$CSPGO_DIR" "$PGO_PASS2_WORK"
-      chmod 0777 "$CSPGO_DIR"
-      PGO_PASS2_SRC="$PGO_PASS2_WORK/$(basename "$SRC_DIR")"
-      cp -a "$SRC_DIR" "$PGO_PASS2_SRC"
-      echo "   🚀 [$CURRENT/$TOTAL] CS-PGO Pass 2 für $pkg..."
-      configure_build_flags "$pkg" "clang" "$PROF_OPT" "$PROF_LTO" "$PROF_DSP" "0" "0" "cs_generate" "$CSPGO_DIR" "$FINAL_PGO_ARG" "$SHIM_DIR"
-      cd "$PGO_PASS2_SRC"
-      if LMDE_FAST_DEB=1 run_dpkg_build_with_heartbeat "${pkg}[cspgo-2]" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
-        if run_pgo_training_workload "$pkg" "$PROF_PGO" "$PGO_PASS2_SRC" "$PGO_PASS2_WORK" "$CSPGO_DIR" "clang" "$LOG_FILE"; then
-          mapfile -t CSRAWS < <(find "$CSPGO_DIR" -name '*.profraw' 2>/dev/null)
-          if [[ ${#CSRAWS[@]} -gt 0 ]] && llvm-profdata merge -output "$CSPGO_DIR/merged_cs.profdata" "$FINAL_PGO_ARG" "${CSRAWS[@]}" >> "$LOG_FILE" 2>&1 && [[ -s "$CSPGO_DIR/merged_cs.profdata" ]]; then
-            FINAL_PGO_ARG="$CSPGO_DIR/merged_cs.profdata"
-            echo "   🌟 [$CURRENT/$TOTAL] Clang CS-PGO-Profil erfasst (${#CSRAWS[@]} csraw)."
+      # Optional: Pass 2 für 3-Pass Clang CS-PGO
+      if [[ "$FINAL_PGO_MODE" == "use" && "$PROF_COMP" == "clang" && "$PROF_PGO" == cspgo* ]]; then
+        CSPGO_DIR="$PKG_WORK/cspgo_data"
+        PGO_PASS2_WORK="$PKG_WORK/pgo_pass2"
+        mkdir -p "$CSPGO_DIR" "$PGO_PASS2_WORK"
+        chmod 0777 "$CSPGO_DIR"
+        PGO_PASS2_SRC="$PGO_PASS2_WORK/$(basename "$SRC_DIR")"
+        cp -a "$SRC_DIR" "$PGO_PASS2_SRC"
+        echo "   🚀 [$CURRENT/$TOTAL] CS-PGO Pass 2 für $pkg..."
+        configure_build_flags "$pkg" "clang" "$PROF_OPT" "$PROF_LTO" "$PROF_DSP" "$PROF_EXTRAS" "cs_generate" "$CSPGO_DIR" "$FINAL_PGO_ARG" "$SHIM_DIR" "0"
+        cd "$PGO_PASS2_SRC"
+        if LMDE_FAST_DEB=1 run_dpkg_build_with_heartbeat "${pkg}[cspgo-2]" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
+          if run_pgo_training_workload "$pkg" "$PROF_PGO" "$PGO_PASS2_SRC" "$PGO_PASS2_WORK" "$CSPGO_DIR" "clang" "$LOG_FILE"; then
+            mapfile -t CSRAWS < <(find "$CSPGO_DIR" -name '*.profraw' 2>/dev/null)
+            if [[ ${#CSRAWS[@]} -gt 0 ]] && llvm-profdata merge -output "$CSPGO_DIR/merged_cs.profdata" "$FINAL_PGO_ARG" "${CSRAWS[@]}" >> "$LOG_FILE" 2>&1 && [[ -s "$CSPGO_DIR/merged_cs.profdata" ]]; then
+              FINAL_PGO_ARG="$CSPGO_DIR/merged_cs.profdata"
+              echo "   🌟 [$CURRENT/$TOTAL] Clang CS-PGO-Profil erfasst (${#CSRAWS[@]} csraw)."
+            fi
           fi
         fi
+        rm -rf "$PGO_PASS2_WORK"
       fi
-      rm -rf "$PGO_PASS2_WORK"
     fi
     if ! cd "$SRC_DIR"; then
       echo "FEHLER: SRC_DIR nach PGO verschwunden: $SRC_DIR" >> "$LOG_FILE"
@@ -1086,7 +1403,7 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
     fi
   fi
 
-  # 5. Finaler Produktiv-Build mit mehrstufigem Self-Healing-Fallback (Profil -> ohne split_mf/PGO -> GCC Non-LTO -> GCC Safe -O2 -> -B)
+  # 5. Finaler Produktiv-Build (+ optionalem Post-Link LLVM BOLT-22) mit mehrstufigem Self-Healing-Fallback
   if [[ "$STEP_OK" -eq 1 ]]; then
     if ! cd "$SRC_DIR"; then
       echo "FEHLER: SRC_DIR vor Final-Build verschwunden: $SRC_DIR" >> "$LOG_FILE"
@@ -1095,27 +1412,86 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
     fi
   fi
   if [[ "$STEP_OK" -eq 1 ]]; then
-    configure_build_flags "$pkg" "$PROF_COMP" "$PROF_OPT" "$PROF_LTO" "$PROF_DSP" "$PROF_IPAPTA" "$PROF_SPLITMF" "$FINAL_PGO_MODE" "$FINAL_PGO_ARG" "" "$SHIM_DIR"
-    if ! run_dpkg_build_with_heartbeat "$pkg" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
+    USE_BOLT_PREP=0
+    ORIG_DEB_BUILD_OPTIONS="$DEB_BUILD_OPTIONS"
+    if [[ "$PROF_BOLT" == "1" && "$HAVE_BOLT" -eq 1 && -f "$ROOT_DIR/autotune-worker.py" ]]; then
+      USE_BOLT_PREP=1
+      export DEB_BUILD_OPTIONS="${ORIG_DEB_BUILD_OPTIONS} nostrip"
+    fi
+    configure_build_flags "$pkg" "$PROF_COMP" "$PROF_OPT" "$PROF_LTO" "$PROF_DSP" "$PROF_EXTRAS" "$FINAL_PGO_MODE" "$FINAL_PGO_ARG" "" "$SHIM_DIR" "$USE_BOLT_PREP"
+    BUILD_PRIMARY_OK=0
+    if run_dpkg_build_with_heartbeat "$pkg" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
+      BUILD_PRIMARY_OK=1
+      if [[ "$USE_BOLT_PREP" -eq 1 ]]; then
+        echo "   ⚡ [$CURRENT/$TOTAL] Wende instrumentiertes LLVM BOLT-22 (--align-text=0x4000) auf $pkg an..."
+        if apply_bolt_to_built_debs "$pkg" "$PKG_WORK" "$LOG_FILE"; then
+          echo "   ⚡✅ [$CURRENT/$TOTAL] BOLT-22 erfolgreich auf $pkg angewendet!"
+        else
+          echo "   ⚠️ [$CURRENT/$TOTAL] BOLT-22 fehlgeschlagen — baue $pkg sauber ohne nostrip/BOLT neu..."
+          rm -f "$PKG_WORK"/*.deb
+          export DEB_BUILD_OPTIONS="$ORIG_DEB_BUILD_OPTIONS"
+          USE_BOLT_PREP=0
+          PROF_LABEL="${PROF_LABEL%_bolt}"
+          _no_bolt_extras="$(echo "$PROF_EXTRAS" | tr ',' '\n' | grep -vx 'bolt' | paste -sd, -)"
+          [[ -z "$_no_bolt_extras" ]] && _no_bolt_extras="none"
+          configure_build_flags "$pkg" "$PROF_COMP" "$PROF_OPT" "$PROF_LTO" "$PROF_DSP" "$_no_bolt_extras" "$FINAL_PGO_MODE" "$FINAL_PGO_ARG" "" "$SHIM_DIR" "0"
+          debian/rules clean < /dev/null >> "$LOG_FILE" 2>&1 || true
+          if ! run_dpkg_build_with_heartbeat "$pkg" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
+            BUILD_PRIMARY_OK=0
+          fi
+        fi
+      fi
+    elif [[ "$USE_BOLT_PREP" -eq 1 ]]; then
+      echo "   ⚠️ [$CURRENT/$TOTAL] Primärbuild mit BOLT-Prepare fehlgeschlagen — baue $pkg ohne BOLT (PGO+LTO behalten)..."
+      rm -f "$PKG_WORK"/*.deb
+      export DEB_BUILD_OPTIONS="$ORIG_DEB_BUILD_OPTIONS"
+      USE_BOLT_PREP=0
+      PROF_LABEL="${PROF_LABEL%_bolt}"
+      _no_bolt_extras="$(echo "$PROF_EXTRAS" | tr ',' '\n' | grep -vx 'bolt' | paste -sd, -)"
+      [[ -z "$_no_bolt_extras" ]] && _no_bolt_extras="none"
+      configure_build_flags "$pkg" "$PROF_COMP" "$PROF_OPT" "$PROF_LTO" "$PROF_DSP" "$_no_bolt_extras" "$FINAL_PGO_MODE" "$FINAL_PGO_ARG" "" "$SHIM_DIR" "0"
+      debian/rules clean < /dev/null >> "$LOG_FILE" 2>&1 || true
+      if run_dpkg_build_with_heartbeat "$pkg" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
+        BUILD_PRIMARY_OK=1
+      fi
+    fi
+    export DEB_BUILD_OPTIONS="$ORIG_DEB_BUILD_OPTIONS"
+
+    if [[ "$BUILD_PRIMARY_OK" -ne 1 ]]; then
       if [[ "$pkg" == "glibc" ]]; then
         STEP_OK=0
       else
         BUILD_RECOVERED=0
-        # Fallback 1: Gewinner-Compiler ohne PGO/split_mf/LTO
-        if [[ "$FINAL_PGO_MODE" != "none" || "$PROF_LTO" != "none" || "$PROF_SPLITMF" == "1" ]]; then
-          echo "   🔄 [$CURRENT/$TOTAL] Primärprofil für $pkg fehlgeschlagen – versuche ${PROF_COMP}/${PROF_OPT} ohne PGO/LTO..."
-          PROF_LABEL="${PROF_COMP}_${PROF_OPT}_fb"
-          configure_build_flags "$pkg" "$PROF_COMP" "$PROF_OPT" "none" "$PROF_DSP" "0" "0" "none" "" "" "$SHIM_DIR"
+        # Fallback 0: Bei Clang PGO mit splitmf/exttsp/wpd erst PGO+LTO+bsym/rustfat behalten und nur die riskanten Extras weglassen!
+        if [[ "$PROF_COMP" == "clang" && "$FINAL_PGO_MODE" == "use" && ( ",${PROF_EXTRAS}," == *",splitmf,"* || ",${PROF_EXTRAS}," == *",exttsp,"* || ",${PROF_EXTRAS}," == *",wpd,"* ) ]]; then
+          echo "   🔄 [$CURRENT/$TOTAL] Clang PGO+Extras fehlgeschlagen – versuche reines Clang PGO+LTO ohne splitmf/exttsp/wpd..."
+          PROF_LABEL="${PROF_COMP}_${PROF_OPT}_pgo_fb"
+          rm -f "$PKG_WORK"/*.deb
+          _fb0_extras="$(echo "$PROF_EXTRAS" | tr ',' '\n' | grep -vE '^(splitmf|exttsp|wpd|bolt|none|)$' | paste -sd, -)"
+          [[ -z "$_fb0_extras" ]] && _fb0_extras="none"
+          configure_build_flags "$pkg" "$PROF_COMP" "$PROF_OPT" "$PROF_LTO" "$PROF_DSP" "$_fb0_extras" "$FINAL_PGO_MODE" "$FINAL_PGO_ARG" "" "$SHIM_DIR" "0"
           debian/rules clean < /dev/null >> "$LOG_FILE" 2>&1 || true
           if run_dpkg_build_with_heartbeat "$pkg" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
             BUILD_RECOVERED=1
           fi
         fi
-        # Fallback 2: Zero-Risk stock_a76 (originale Upstream-Flags + -mcpu=cortex-a76+crypto)
+        # Fallback 1: Gewinner-Compiler ohne PGO/LTO/Extras/BOLT
+        if [[ "$BUILD_RECOVERED" -eq 0 && ( "$FINAL_PGO_MODE" != "none" || "$PROF_LTO" != "none" || "$PROF_EXTRAS" != "none" ) ]]; then
+          echo "   🔄 [$CURRENT/$TOTAL] Primärprofil für $pkg fehlgeschlagen – versuche ${PROF_COMP}/${PROF_OPT} ohne PGO/LTO/Extras..."
+          PROF_LABEL="${PROF_COMP}_${PROF_OPT}_fb"
+          rm -f "$PKG_WORK"/*.deb
+          configure_build_flags "$pkg" "$PROF_COMP" "$PROF_OPT" "none" "$PROF_DSP" "none" "none" "" "" "$SHIM_DIR" "0"
+          debian/rules clean < /dev/null >> "$LOG_FILE" 2>&1 || true
+          if run_dpkg_build_with_heartbeat "$pkg" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
+            BUILD_RECOVERED=1
+          fi
+        fi
+        # Fallback 2: Zero-Risk stock_a76 (+ RELR)
         if [[ "$BUILD_RECOVERED" -eq 0 ]]; then
           echo "   🔄 [$CURRENT/$TOTAL] Versuche Zero-Risk stock_a76 für $pkg..."
           PROF_LABEL="stock_a76_fb"
-          configure_build_flags "$pkg" "stock" "upstream" "none" "0" "0" "0" "none" "" "" ""
+          rm -f "$PKG_WORK"/*.deb
+          configure_build_flags "$pkg" "stock" "upstream" "none" "0" "none" "none" "" "" "" "0"
           debian/rules clean < /dev/null >> "$LOG_FILE" 2>&1 || true
           if run_dpkg_build_with_heartbeat "$pkg" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
             BUILD_RECOVERED=1

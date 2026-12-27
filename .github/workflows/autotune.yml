@@ -1,4 +1,4 @@
-name: Autotune Pi 5 Compiler Profiles (v5 Full Cortex-A76 & Split-PGO)
+name: Autotune Pi 5 Compiler Profiles (v6 Tailored Matrix, RELR, BOLT-22 & Split-PGO)
 
 on:
   workflow_dispatch:
@@ -8,11 +8,11 @@ on:
         required: false
         default: 'all'
       total_workers:
-        description: 'Gesamtanzahl paralleler Worker im dynamischen Pool (Standard: 15)'
+        description: 'Gesamtanzahl paralleler Worker im dynamischen Pool (Standard: 20)'
         required: false
-        default: '15'
+        default: '20'
       mode:
-        description: 'Modus: "incremental" (nur neue/geänderte Pakete & Benchmarks) oder "full" (alle auf v5 inkl. stock_a76)'
+        description: 'Modus: "incremental" (nur neue/geänderte Pakete & Benchmarks) oder "full" (alle auf v6 inkl. Tailored Matrix, RELR & BOLT-22)'
         required: false
         type: choice
         options:
@@ -20,9 +20,9 @@ on:
           - full
         default: 'incremental'
       packages_file:
-        description: 'Paketliste (Standard: packages-autotune-all.txt = Grundsystem + Top-Apps, nach build_s sortiert)'
+        description: 'Paketliste (Standard: packages-autotune-v6.txt = 397 Pakete inkl. aller 41 Mint- & Top-Desktop-Targets, LPT-sortiert)'
         required: false
-        default: 'packages-autotune-all.txt'
+        default: 'packages-autotune-v6.txt'
       state_branch:
         description: 'Ziel-Branch für Messdaten (Standard: autotune)'
         required: false
@@ -76,13 +76,13 @@ jobs:
       - name: Checkout main repository
         uses: actions/checkout@v4
 
-      - name: Dispatch dynamic work-stealing workers (v5)
+      - name: Dispatch dynamic work-stealing workers (v6)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TOTAL_WORKERS="${{ inputs.total_workers || '15' }}"
+          TOTAL_WORKERS="${{ inputs.total_workers || '20' }}"
           MODE="${{ inputs.mode || 'incremental' }}"
-          PKG_FILE="${{ inputs.packages_file || 'packages-autotune-all.txt' }}"
+          PKG_FILE="${{ inputs.packages_file || 'packages-autotune-v6.txt' }}"
           STATE_BRANCH="${{ inputs.state_branch || 'autotune' }}"
           MAX_PKGS="${{ inputs.max_packages || '30' }}"
           MAX_SECS="${{ inputs.max_seconds || '8400' }}"
@@ -108,13 +108,17 @@ jobs:
             BRANCH_EXISTS=1
           fi
 
-          # Optional: Frischer Orphan-Branch (z.B. für v4-Volllauf), nimmt history.json sauber mit!
+          # Optional: Frischer Orphan-Branch (z.B. für v6-Volllauf), nimmt history.json & pi5-verified-overrides.json sauber mit!
           if [[ "$FRESH_ORPHAN" == "true" && "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            echo "🧹 Erstelle sauberen Orphan-Branch ${STATE_BRANCH} (history.json wird bewahrt)..."
+            echo "🧹 Erstelle sauberen Orphan-Branch ${STATE_BRANCH} (history.json + pi5-verified-overrides.json werden bewahrt)..."
             HIST_BAK="${GITHUB_WORKSPACE}/history-bak.json"
-            rm -f "$HIST_BAK"
+            OV_BAK="${GITHUB_WORKSPACE}/pi5-overrides-bak.json"
+            rm -f "$HIST_BAK" "$OV_BAK"
             if [[ -f "${WORK_DIR}/history.json" ]]; then
               cp "${WORK_DIR}/history.json" "$HIST_BAK"
+            fi
+            if [[ -f "${WORK_DIR}/pi5-verified-overrides.json" ]]; then
+              cp "${WORK_DIR}/pi5-verified-overrides.json" "$OV_BAK"
             fi
             rm -rf "$WORK_DIR"
             mkdir -p "${WORK_DIR}/shards" "${WORK_DIR}/claims"
@@ -127,8 +131,12 @@ jobs:
               cp "$HIST_BAK" "${WORK_DIR}/history.json"
               git -C "$WORK_DIR" add history.json
             fi
+            if [[ -f "$OV_BAK" ]]; then
+              cp "$OV_BAK" "${WORK_DIR}/pi5-verified-overrides.json"
+              git -C "$WORK_DIR" add pi5-verified-overrides.json
+            fi
             git -C "$WORK_DIR" add shards/.gitkeep claims/.gitkeep
-            git -C "$WORK_DIR" commit -m "chore(autotune): start clean v5 orphan branch ${STATE_BRANCH}"
+            git -C "$WORK_DIR" commit -m "chore(autotune): start clean v6 orphan branch ${STATE_BRANCH}"
             git -C "$WORK_DIR" push --force -u origin "$STATE_BRANCH"
             BRANCH_EXISTS=1
           elif [[ "$BRANCH_EXISTS" -eq 0 ]]; then
@@ -144,7 +152,7 @@ jobs:
             git -C "$WORK_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             touch "${WORK_DIR}/shards/.gitkeep" "${WORK_DIR}/claims/.gitkeep"
             git -C "$WORK_DIR" add shards/.gitkeep claims/.gitkeep
-            git -C "$WORK_DIR" commit -m "chore(autotune): initialize clean v5 pool branch ${STATE_BRANCH}"
+            git -C "$WORK_DIR" commit -m "chore(autotune): initialize clean v6 pool branch ${STATE_BRANCH}"
             git -C "$WORK_DIR" push -u origin "$STATE_BRANCH"
           fi
 
@@ -239,13 +247,16 @@ jobs:
                   1 for p in pkgs
                   if p not in claimed_pkgs and (
                       p not in done
-                      or int(done[p].get("schema_version") or 0) < 5
+                      or int(done[p].get("schema_version") or 0) < 6
                       or (run_ts > 0 and int(done[p].get("tested_ts") or 0) < run_ts)
                   )
               )
           else:
-              # Incremental: dispatcher always checks missing packages; for updates, workers resolve apt versions
-              unclaimed = sum(1 for p in pkgs if p not in done and p not in claimed_pkgs)
+              # Incremental: check missing packages OR outdated schema_version < 6!
+              unclaimed = sum(
+                  1 for p in pkgs
+                  if p not in claimed_pkgs and (p not in done or int(done[p].get("schema_version") or 0) < 6)
+              )
               if not is_cron and unclaimed == 0:
                   # Manual incremental dispatch -> wake workers so they can detect Debian/Mint version updates!
                   unclaimed = min(total_workers, len(pkgs))
@@ -264,7 +275,7 @@ jobs:
             exit 0
           fi
 
-          echo "🚀 [${STATE_BRANCH}] Starte v4 Pool-Worker: ${WORKERS_TO_RUN} (mode=${MODE}, run_ts=${RUN_TS}, only='${ONLY_PKGS}')"
+          echo "🚀 [${STATE_BRANCH}] Starte v6 Pool-Worker: ${WORKERS_TO_RUN} (mode=${MODE}, run_ts=${RUN_TS}, only='${ONLY_PKGS}')"
           for w in $WORKERS_TO_RUN; do
             PAYLOAD=$(python3 -c 'import json,sys; print(json.dumps({
               "ref": "main",
@@ -293,7 +304,7 @@ jobs:
   autotune:
     if: github.event_name == 'workflow_dispatch' && inputs.worker != 'all'
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 210
+    timeout-minutes: 330
     container:
       image: debian:trixie
     defaults:
@@ -338,62 +349,6 @@ jobs:
                   f.write("SKIP_RUN=1\nAUTOTUNE_QUEUE_REMAINING=0\n")
           PYEOF
 
-      - name: Install GCC 14, Clang 22, LLD 22, LLVM 22 & benchmark tools
-        if: env.SKIP_RUN != '1'
-        run: |
-          export DEBIAN_FRONTEND=noninteractive
-          apt-get install -y --no-install-recommends \
-            build-essential \
-            devscripts \
-            equivs \
-            apt-utils \
-            binutils \
-            clang-22 \
-            lld-22 \
-            llvm-22 \
-            libclang-rt-22-dev \
-            wget \
-            gnupg \
-            jq \
-            xz-utils \
-            pkgconf \
-            cmake \
-            ffmpeg \
-            libpam0g-dev \
-            libncurses6 \
-            fonts-dejavu-core
-
-          for p in zlib1g-dev libcairo2-dev libfreetype-dev libglib2.0-dev libsoxr-dev libimagequant-dev libfftw3-dev gjs xvfb xauth python3-gi-cairo gir1.2-gtk-3.0 gstreamer1.0-tools; do
-            apt-get install -y --no-install-recommends "$p" || true
-          done
-          apt-get clean
-
-          for tool in clang clang++ lld ld.lld llvm-ar llvm-nm llvm-ranlib llvm-profdata; do
-            if [[ -x "/usr/bin/${tool}-22" ]]; then
-              ln -sf "/usr/bin/${tool}-22" "/usr/local/bin/${tool}"
-            fi
-          done
-          gcc --version | head -n 1 || true
-          clang --version | head -n 1 || true
-          ld.lld --version | head -n 1 || true
-          llvm-profdata --version | head -n 1 || true
-
-          # Debhelper dh_missing Wrapper (v4 fix: erzwingt --list-missing auch bei compat >= 13!)
-          # Behebt Abbrüche bei libxklavier, mesa-demos, p11-kit u.ä.
-          if [[ -x /usr/bin/dh_missing && ! -f /usr/bin/dh_missing.distrib ]]; then
-            dpkg-divert --local --rename --add /usr/bin/dh_missing >/dev/null
-            cat << 'WRAP' > /usr/bin/dh_missing
-          #!/bin/bash
-          args=()
-          for arg in "$@"; do
-            [[ "$arg" == "--fail-missing" || "$arg" == "--list-missing" ]] && continue
-            args+=("$arg")
-          done
-          exec /usr/bin/dh_missing.distrib --list-missing "${args[@]}"
-          WRAP
-            chmod +x /usr/bin/dh_missing
-          fi
-
       - name: Configure Debian Trixie, Raspberry Pi & LMDE 7 (gigi) APT sources
         if: env.SKIP_RUN != '1'
         run: |
@@ -432,7 +387,101 @@ jobs:
           EOF
           apt-get update
 
-      - name: Run dynamic work-stealing autotune worker (v4)
+      - name: Install GCC 14, Clang 22, LLD 22, LLVM 22, BOLT 22 & v6 benchmark tools
+        if: env.SKIP_RUN != '1'
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get install -y --no-install-recommends \
+            build-essential \
+            devscripts \
+            equivs \
+            apt-utils \
+            binutils \
+            clang-22 \
+            lld-22 \
+            llvm-22 \
+            libclang-rt-22-dev \
+            bolt-22 \
+            llvm-19 \
+            wget \
+            gnupg \
+            jq \
+            xz-utils \
+            pkgconf \
+            cmake \
+            ffmpeg \
+            libpam0g-dev \
+            libncurses6 \
+            fonts-dejavu-core
+
+          BENCH_DEPS=(zlib1g-dev libcairo2-dev libfreetype-dev libglib2.0-dev libsoxr-dev libimagequant-dev libfftw3-dev gjs xvfb xauth python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gtk-4.0 gstreamer1.0-tools gstreamer1.0-plugins-good gstreamer1.0-plugins-bad libharfbuzz-dev libpixman-1-dev libgdk-pixbuf-2.0-dev libpango1.0-dev btrfs-progs fontconfig)
+          if ! apt-get install -y --no-install-recommends "${BENCH_DEPS[@]}"; then
+            for p in "${BENCH_DEPS[@]}"; do
+              apt-get install -y --no-install-recommends "$p" || true
+            done
+          fi
+          apt-get clean
+
+          for tool in clang clang++ lld ld.lld llvm-ar llvm-nm llvm-ranlib llvm-profdata llvm-bolt merge-fdata; do
+            if [[ -x "/usr/bin/${tool}-22" ]]; then
+              ln -sf "/usr/bin/${tool}-22" "/usr/local/bin/${tool}"
+            fi
+          done
+          gcc --version | head -n 1 || true
+          clang --version | head -n 1 || true
+          ld.lld --version | head -n 1 || true
+          llvm-profdata --version | head -n 1 || true
+          llvm-bolt-22 --version 2>/dev/null | head -n 1 || true
+          llvm-profdata-19 --version 2>/dev/null | head -n 1 || true
+
+          # v6 CI-Turbo: Autotune-.debs werden nur entpackt und sofort gelöscht -> -Znone spart 5-20% Buildzeit!
+          if [[ -x /usr/bin/dpkg-deb && ! -f /usr/bin/dpkg-deb.distrib ]]; then
+            dpkg-divert --local --rename --add /usr/bin/dpkg-deb >/dev/null
+            cat << 'WRAPDEB' > /usr/bin/dpkg-deb
+          #!/usr/bin/env bash
+          is_build=0
+          for arg in "$@"; do
+            if [[ "$arg" == "-b" || "$arg" == "--build" ]]; then
+              is_build=1
+              break
+            fi
+          done
+          if [[ "$is_build" -eq 1 ]]; then
+            args=()
+            skip=0
+            for arg in "$@"; do
+              if [[ "$skip" -eq 1 ]]; then skip=0; continue; fi
+              case "$arg" in
+                -Z|-z|-S|--compression|--compression-level|--compression-strategy) skip=1 ;;
+                -Z*|-z*|-S*|--compression=*|--compression-level=*|--compression-strategy=*) ;;
+                *) args+=("$arg") ;;
+              esac
+            done
+            exec /usr/bin/dpkg-deb.distrib -Znone "${args[@]}"
+          else
+            exec /usr/bin/dpkg-deb.distrib "$@"
+          fi
+          WRAPDEB
+            chmod +x /usr/bin/dpkg-deb
+          fi
+
+          # Debhelper dh_missing Wrapper (v4 fix: erzwingt --list-missing auch bei compat >= 13!)
+          # Behebt Abbrüche bei libxklavier, mesa-demos, p11-kit u.ä.
+          if [[ -x /usr/bin/dh_missing && ! -f /usr/bin/dh_missing.distrib ]]; then
+            dpkg-divert --local --rename --add /usr/bin/dh_missing >/dev/null
+            cat << 'WRAP' > /usr/bin/dh_missing
+          #!/bin/bash
+          args=()
+          for arg in "$@"; do
+            [[ "$arg" == "--fail-missing" || "$arg" == "--list-missing" ]] && continue
+            args+=("$arg")
+          done
+          exec /usr/bin/dh_missing.distrib --list-missing "${args[@]}"
+          WRAP
+            chmod +x /usr/bin/dh_missing
+          fi
+
+      - name: Run dynamic work-stealing autotune worker (v6)
         if: env.SKIP_RUN != '1'
         run: |
           chmod +x ./autotune-worker.py
@@ -444,12 +493,12 @@ jobs:
             EXTRA_ARGS+=(--run-ts "${{ inputs.run_ts }}")
           fi
           python3 ./autotune-worker.py \
-            --packages-file "./${{ inputs.packages_file || 'packages-autotune-all.txt' }}" \
+            --packages-file "./${{ inputs.packages_file || 'packages-autotune-v6.txt' }}" \
             --results-dir ./autotune-state \
             --state-branch "${{ inputs.state_branch || 'autotune' }}" \
             --mode "${{ inputs.mode || 'incremental' }}" \
             --worker "${{ inputs.worker || '1' }}" \
-            --total-workers "${{ inputs.total_workers || '15' }}" \
+            --total-workers "${{ inputs.total_workers || '20' }}" \
             --max-packages "${{ inputs.max_packages || '30' }}" \
             --max-seconds "${{ inputs.max_seconds || '8400' }}" \
             --push-each \
@@ -484,7 +533,7 @@ jobs:
               "run_ts": sys.argv[8],
               "auto_continue": "true",
             }
-          }))' "${{ inputs.worker || '1' }}" "${{ inputs.total_workers || '15' }}" "${{ inputs.mode || 'incremental' }}" "${{ inputs.packages_file || 'packages-autotune-all.txt' }}" "${{ inputs.state_branch || 'autotune' }}" "${{ inputs.max_packages || '30' }}" "${{ inputs.max_seconds || '8400' }}" "${{ inputs.run_ts || '0' }}")
+          }))' "${{ inputs.worker || '1' }}" "${{ inputs.total_workers || '20' }}" "${{ inputs.mode || 'incremental' }}" "${{ inputs.packages_file || 'packages-autotune-v6.txt' }}" "${{ inputs.state_branch || 'autotune' }}" "${{ inputs.max_packages || '30' }}" "${{ inputs.max_seconds || '8400' }}" "${{ inputs.run_ts || '0' }}")
           echo "🔄 Noch ${AUTOTUNE_QUEUE_REMAINING} unbeanspruchte Pakete in der Queue – starte Folgelauf..."
           curl -sf -X POST \
             -H "Accept: application/vnd.github+json" \
