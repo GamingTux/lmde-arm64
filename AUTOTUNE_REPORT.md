@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 18:33:48 UTC
+- **Updated:** 2026-12-27 18:38:39 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
 - **Dynamic Pool (19 workers):** `W1:13 · W2:77 · W3:60 · W4:44 · W5:48 · W6:86 · W7:103 · W8:109 · W9:81 · W10:106 · W11:117 · W12:99 · W13:122 · W14:125 · W15:92 · W16:43 · W17:43 · W18:61 · W19:46`
-- **Currently Building (8 active):** `W1:icu · W2:sqlite3 · W3:gtk+3.0 · W7:aom · W10:fftw3 · W11:gtk4 · W12:spirv-tools · W19:bash`
+- **Currently Building (12 active):** `W1:icu · W2:sqlite3 · W3:gtk+3.0 · W4:apt · W5:harfbuzz · W6:libzstd · W7:aom · W8:zsh · W9:qpdf · W11:gtk4 · W12:spirv-tools · W19:bash`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 69
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 276
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -96,10 +96,10 @@
 | `device-tree-compiler` | **+2.16%** | 2.8505 | 2.7924 | 195.2 | testsuite |
 | `lz4` | **+1.94%** | 0.5278 | 0.5196 | 170.3 | custom-bench |
 | `gst-plugins-good1.0` | **+1.83%** | 1.1882 | 1.1823 | 3754.7 | custom-bench |
-| `fftw3` | **+1.75%** | 0.2628 | 0.2585 | 3301.2 | custom-bench |
 | `libdrm` | **+1.38%** | 0.7957 | 0.7951 | 215.0 | testsuite |
 | `glib2.0` | **+1.34%** | 0.1044 | 0.1035 | 2468.1 | custom-bench |
 | `pcre2` | **+1.10%** | 9.8964 | 9.7872 | 1251.5 | testsuite |
+| `fftw3` | **+1.05%** | 0.2577 | 0.2568 | 3301.2 | custom-bench |
 | `gimp` | **+1.03%** | 18.2784 | 18.1973 | 9007.1 | testsuite |
 | `zlib` | **+0.92%** | 0.6927 | 0.6856 | 102.2 | custom-bench |
 | `gmp` | **+0.86%** | 6.2753 | 6.2216 | 360.1 | testsuite |
