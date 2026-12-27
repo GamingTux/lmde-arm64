@@ -9375,6 +9375,26 @@
       "ts": 1798320241,
       "ver": "2.74.3-10.1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -0.19,
+        "clang_o2_thinlto": -0.0,
+        "clang_o3_thinlto": -0.16,
+        "gcc_o2_lto": 0.15,
+        "gcc_o3_lto": 0.37,
+        "gcc_o3_lto_ipapta": 0.03,
+        "stock_a76": 0.11
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 0.11,
+      "ts": 1798377511,
+      "ver": "2.74.3-10.1",
+      "winner": "stock_a76"
     }
   ],
   "libsoup3": [
@@ -15808,12 +15828,12 @@
       "csig": "gcc14+clang22",
       "method": "testsuite",
       "pgo": "none",
-      "rec": "keep_faster",
+      "rec": "keep_stock_a76",
       "schema": 5,
       "speedup_vs_stock_pct": 2.77,
       "ts": 1798376818,
       "ver": "1.30.1-1",
-      "winner": "gcc_o2_lto"
+      "winner": "stock_a76"
     }
   ],
   "vdpauinfo": [
