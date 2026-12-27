@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798380089,
-  "claimed_utc": "2026-12-27 14:01:29 UTC",
-  "package": "zenity",
-  "worker": 16
+  "worker": 16,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
