@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 14:17:38 UTC
+- **Updated:** 2026-12-27 14:17:45 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:56 · W4:15 · W5:21 · W6:69 · W7:80 · W8:94 · W9:65 · W10:70 · W11:77 · W12:75 · W13:103 · W14:96 · W15:70 · W16:18 · W17:16 · W18:28 · W19:20 · W20:24`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W4:netplan.io · W5:dav1d · W6:spirv-tools · W7:libva-utils · W8:xdg-dbus-proxy · W9:html2text · W10:libva · W11:pcsc-lite · W12:liblc3 · W13:seatd · W14:iputils · W15:baobab · W16:libcloudproviders · W17:librest · W18:libdecor-0 · W19:dosfstools · W20:bubblewrap`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:56 · W4:16 · W5:21 · W6:69 · W7:80 · W8:94 · W9:65 · W10:70 · W11:77 · W12:75 · W13:103 · W14:96 · W15:70 · W16:18 · W17:16 · W18:28 · W19:20 · W20:24`
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:ethtool · W5:dav1d · W6:spirv-tools · W7:libva-utils · W8:xdg-dbus-proxy · W9:html2text · W10:libva · W11:pcsc-lite · W12:liblc3 · W13:seatd · W14:iputils · W15:baobab · W16:libcloudproviders · W17:librest · W18:libdecor-0 · W19:dosfstools · W20:bubblewrap`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 104
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 179
 - **Keep Mandatory Mint/LMDE ARM64:** 0
@@ -209,12 +209,12 @@
 | `xdg-dbus-proxy` | `gcc_o2_lto` | +0.3% | 0.4231 | 0.4217 | testsuite |
 | `webp-pixbuf-loader` | `gcc_o3_lto` | +0.3% | 0.7141 | 0.7118 | testsuite |
 | `xdotool` | `gcc_o2_lto` | +0.3% | 0.3936 | 0.3924 | testsuite |
-| `netplan.io` | `gcc_o2_lto` | +0.2% | 0.3797 | 0.3789 | testsuite |
 | `libdecor-0` | `gcc_o2_lto` | +0.2% | 0.1901 | 0.1897 | testsuite |
 | `msgraph` | `gcc_o2_lto` | +0.1% | 0.3369 | 0.3364 | testsuite |
 | `wayland-utils` | `gcc_o2_lto` | +0.1% | 0.2999 | 0.2995 | testsuite |
 | `pavucontrol` | `gcc_o2_lto_ipapta` | +0.1% | 0.329 | 0.3288 | testsuite |
 | `sphinxbase` | `gcc_o2_lto` | -0.0% | 3.3669 | 3.8556 | testsuite |
+| `netplan.io` | `gcc_o2_lto` | -0.0% | 0.3236 | 0.3245 | testsuite |
 | `libxcvt` | `gcc_o2_lto` | -0.2% | 0.2982 | 0.2988 | testsuite |
 | `sratom` | `gcc_o2_lto` | -0.3% | 0.1998 | 0.2004 | testsuite |
 | `mesa-demos` | `gcc_o2_lto` | -0.3% | 0.1916 | 0.1922 | testsuite |
