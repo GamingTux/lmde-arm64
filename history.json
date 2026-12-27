@@ -19278,6 +19278,19 @@
       "ts": 1798326522,
       "ver": "2025.10.06+lmde",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798393774,
+      "ver": "2025.10.06+lmde",
+      "winner": "stock_a76"
     }
   ],
   "mjpegtools": [
