@@ -7351,6 +7351,19 @@
       "ts": 1798302455,
       "ver": "1.7.6+mint2+gigi",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_mandatory_mint",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798386130,
+      "ver": "1.7.6+mint2+gigi",
+      "winner": "gcc_o3_lto_bsym_pgo"
     }
   ],
   "libalgorithm-diff-xs-perl": [
