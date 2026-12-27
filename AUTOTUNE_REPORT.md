@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 13:53:07 UTC
+- **Updated:** 2026-12-27 13:53:11 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:53 · W4:10 · W5:12 · W6:67 · W7:73 · W8:88 · W9:60 · W10:66 · W11:73 · W12:70 · W13:95 · W14:89 · W15:65 · W16:10 · W17:9 · W18:18 · W19:13 · W20:11`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:opus · W4:openjpeg2 · W5:brotli · W6:ntfs-3g · W7:x264 · W8:libcdio-paranoia · W9:libgweather4 · W10:flac · W11:babl · W12:sphinxbase · W13:shared-mime-info · W14:file · W15:libnma · W16:libcap-ng · W17:vulkan-loader · W18:fstrm · W20:libsigc++-2.0`
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:opus · W4:openjpeg2 · W5:brotli · W6:ntfs-3g · W8:libcdio-paranoia · W9:libgweather4 · W10:flac · W11:babl · W12:sphinxbase · W13:shared-mime-info · W14:file · W15:libnma · W16:libcap-ng · W17:vulkan-loader · W18:fstrm · W19:libwnck3 · W20:libsigc++-2.0`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 99
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 93
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 94
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 154
+- **Drop → Debian Stock:** 153
 - **Legacy Stock (v4 unmeasured):** 1
 - **Failed:** 1
 
@@ -118,7 +118,7 @@
 | `libgee-0.8` | `gcc_o2_lto` | **+1.6%** | +1.6% (2×) | n/a | 2.8085 | 2.7493 | 489.7 | testsuite |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (93 packages — 80 measured, 13 build-verified)
+## 🧱 `stock_a76` Base System (94 packages — 81 measured, 13 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -159,9 +159,9 @@
 | `libx11` | **+0.92%** | 0.4543 | 0.4501 | 538.4 | testsuite |
 | `v4l-utils` | **+0.92%** | 0.3462 | 0.343 | 2260.8 | testsuite |
 | `diffutils` | **+0.68%** | 6.2236 | 6.1812 | 193.8 | testsuite |
+| `x264` | **+0.66%** | 0.1961 | 0.1948 | 1155.7 | custom-bench |
 | `protobuf-c` | **+0.59%** | 0.2543 | 0.2528 | 197.5 | testsuite |
 | `zlib` | **+0.58%** | 0.7075 | 0.7034 | 102.2 | custom-bench |
-| `x265` | **+0.54%** | 0.4287 | 0.4264 | 7274.4 | custom-bench |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
@@ -204,7 +204,6 @@
 | `libinih` | `gcc_o3_lto` | +1.5% | 0.2351 | 0.2315 | testsuite |
 | `libmanette` | `gcc_o2_lto` | +1.5% | 0.3565 | 0.3511 | testsuite |
 | `totem-pl-parser` | `gcc_o2_lto` | +1.5% | 4.419 | 4.3534 | testsuite |
-| `x264` | `gcc_o2_lto` | +1.5% | 0.2651 | 0.2612 | custom-bench |
 | `file` | `gcc_o2_lto_ipapta` | +1.4% | 1.062 | 1.0467 | testsuite |
 | `gsound` | `gcc_o2_lto` | +1.4% | 0.319 | 0.3144 | testsuite |
 | `libmnl` | `gcc_o2_lto` | +1.4% | 0.232 | 0.2287 | testsuite |
