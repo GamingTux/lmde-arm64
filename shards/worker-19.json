@@ -166,10 +166,174 @@
         "split_mf": false,
         "text_kb": 3742.8
       }
+    },
+    "lz4": {
+      "aarch64_abi_compat_syms": [],
+      "bench_hash": "8ee5e7a26cd6",
+      "candidate_history_medians": {
+        "gcc_o2_lto": {
+          "median_pct": -0.83,
+          "runs": 2
+        },
+        "gcc_o2_lto_ipapta": {
+          "median_pct": -0.6,
+          "runs": 1
+        },
+        "gcc_o2_lto_ipapta_pgo": {
+          "median_pct": -0.21,
+          "runs": 1
+        },
+        "gcc_o3_lto": {
+          "median_pct": -2.7,
+          "runs": 2
+        },
+        "gcc_o3_lto_ipapta": {
+          "median_pct": 0.45,
+          "runs": 1
+        },
+        "gcc_o3_lto_ipapta_pgo": {
+          "median_pct": -0.28,
+          "runs": 1
+        },
+        "stock_a76": {
+          "median_pct": 0.07,
+          "runs": 1
+        }
+      },
+      "candidates": {
+        "0_stock": {
+          "detail": "split=test runs=[0.526, 0.571, 0.533]",
+          "id": "0_stock",
+          "median_s": 0.5335,
+          "ok": true,
+          "text_kb": 176.2
+        },
+        "clang_o2": {
+          "build_s": 7.1,
+          "error": "dh_dwz: error: dwz -- debian/liblz4-1/usr/lib/aarch64-linux-gnu/liblz4.so.1.10.0 returned exit code 1\ndh_dwz: error: dwz -- debian/lz4/usr/bin/lz4 returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:28: binary] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 6.9,
+          "error": "dh_dwz: error: dwz -- debian/liblz4-1/usr/lib/aarch64-linux-gnu/liblz4.so.1.10.0 returned exit code 1\ndh_dwz: error: dwz -- debian/lz4/usr/bin/lz4 returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:28: binary] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 15.0,
+          "compiler": "gcc",
+          "detail": "split=test runs=[0.531, 0.564, 0.538]",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.538,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 175.3
+        },
+        "gcc_o3_lto": {
+          "build_s": 15.8,
+          "compiler": "gcc",
+          "detail": "split=test runs=[0.533, 0.531, 0.539]",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.5335,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 175.3
+        },
+        "gcc_o3_lto_ipapta": {
+          "build_s": 15.0,
+          "compiler": "gcc",
+          "detail": "split=test runs=[0.53, 0.54, 0.531]",
+          "dsp_math": false,
+          "id": "gcc_o3_lto_ipapta",
+          "ipa_pta": true,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.5311,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 175.4
+        },
+        "gcc_o3_lto_ipapta_pgo": {
+          "build_s": 21.4,
+          "compiler": "gcc",
+          "detail": "pgo(11 gcda) split=test runs=[0.522, 0.538, 0.535]",
+          "dsp_math": false,
+          "id": "gcc_o3_lto_ipapta_pgo",
+          "ipa_pta": true,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.535,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "custom_split",
+          "split_mf": false,
+          "text_kb": 332.7
+        },
+        "stock_a76": {
+          "build_s": 9.0,
+          "compiler": "stock",
+          "detail": "split=test runs=[0.531, 0.541, 0.533]",
+          "dsp_math": false,
+          "id": "stock_a76",
+          "ipa_pta": false,
+          "lto": false,
+          "lto_mode": "none",
+          "median_s": 0.5331,
+          "ok": true,
+          "opt": "upstream",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 170.3
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "history_median_speedup_pct": -0.38,
+      "history_runs": 2,
+      "mandatory_arm64": false,
+      "method": "custom-bench",
+      "recommendation": "keep_stock_a76",
+      "schema_version": 5,
+      "single_run_speedup_vs_stock_pct": 0.07,
+      "source": "lz4",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": 0.07,
+      "stock_a76_speedup_vs_stock_pct": 0.07,
+      "tested_ts": 1798371013,
+      "total_build_s": 150.4,
+      "version": "1.10.0-4",
+      "winner": {
+        "compiler": "stock",
+        "dsp_math": false,
+        "id": "stock_a76",
+        "ipa_pta": false,
+        "lto": false,
+        "lto_mode": "none",
+        "median_s": 0.5331,
+        "opt": "upstream",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 170.3
+      },
+      "winner_source": "multi-run-median(1x)"
     }
   },
-  "schema_version": 4,
-  "total_workers": 21,
-  "updated_utc": "2026-12-27 10:24:58 UTC",
+  "schema_version": 5,
+  "total_workers": 19,
+  "updated_utc": "2026-12-27 11:30:13 UTC",
   "worker": 19
 }
