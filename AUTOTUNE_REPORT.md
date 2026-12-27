@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 11:05:50 UTC
+- **Updated:** 2026-12-27 11:07:00 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
-- **Progress:** **762 / 762** packages tested (100.0%)
-- **Dynamic Pool (21 workers):** `W1:11 · W2:72 · W3:49 · W4:3 · W5:6 · W6:59 · W7:62 · W8:79 · W9:51 · W10:53 · W11:63 · W12:62 · W13:85 · W14:77 · W15:56 · W16:0 · W17:1 · W18:1 · W19:1 · W20:1 · W21:0`
-- **Currently Building (17 active):** `W1:ffmpeg · W2:git · W3:spirv-tools · W4:glib2.0 · W5:lxml · W6:fftw3 · W7:mpfr4 · W8:zeromq3 · W9:libx11 · W10:opus · W11:coreutils · W12:mate-panel · W13:nano · W14:libvpx · W15:lua5.4 · W16:mozjs128 · W21:mkvtoolnix`
-- **Keep (provably faster than Stock ≥ +3%):** 92
-- **Keep (mandatory Mint/LMDE ARM64):** 41
+- **Progress:** **347 / 347** packages tested (100.0%)
+- **Dynamic Pool (15 workers):** `W1:11 · W2:72 · W3:49 · W4:3 · W5:6 · W6:59 · W7:62 · W8:79 · W9:51 · W10:53 · W11:63 · W12:62 · W13:86 · W14:77 · W15:56`
+- **Currently Building (16 active):** `W1:ffmpeg · W2:git · W3:spirv-tools · W4:glib2.0 · W5:lxml · W6:fftw3 · W7:mpfr4 · W8:zeromq3 · W9:libx11 · W10:opus · W11:coreutils · W12:mate-panel · W14:libvpx · W15:lua5.4 · W16:mozjs128 · W21:mkvtoolnix`
+- **Keep (provably faster than Stock ≥ +3%):** 88
+- **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Drop → Debian Stock (equal or < +3%):** 257
-- **Stock (no CPU benchmark yet):** 369
-- **Failed:** 3
+- **Stock (no CPU benchmark yet):** 2
+- **Failed:** 0
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
 
@@ -23,12 +23,10 @@
 | `icu` | `clang_o2_thinlto_cspgo_smf` | **+30.4%** | +30.4% (3×) | **-12.1%** | 0.7096 | 0.4939 | 3040.9 | custom-bench (cspgo_split) |
 | `sphinxbase` | `gcc_o3_lto_pgo` | **+29.6%** | - | n/a | 3.0893 | 2.1733 | 426.5 | testsuite (check_unsplit) |
 | `gawk` | `clang_o3_thinlto_pgo_smf` | **+29.6%** | +29.6% (2×) | **-1.9%** | 0.3738 | 0.2631 | 540.6 | custom-bench (custom_split) |
-| `gst-plugins-base1.0` | `gcc_o3_lto` | **+27.7%** | - | n/a | 4.755 | 3.4399 | 3742.8 | custom-bench |
 | `lzo2` | `clang_o2_thinlto` | **+25.8%** | +25.8% (2×) | n/a | 16.376 | 12.1485 | 132.9 | testsuite |
 | `bash` | `clang_o3_thinlto_cspgo_smf` | **+25.6%** | +25.5% (3×) | **+0.3%** | 0.3433 | 0.2547 | 2454.8 | custom-bench (cspgo_split) |
 | `dash` | `clang_o3_thinlto` | **+23.3%** | +20.2% (2×) | **+2.2%** | 0.4136 | 0.3172 | 133.3 | custom-bench |
 | `sqlite3` | `clang_o3_thinlto_pgo_smf` | **+20.2%** | +20.9% (2×) | **+15.8%** | 0.607 | 0.4845 | 8613.6 | custom-bench (custom_split) |
-| `vim` | `clang_o2_thinlto_pgo_smf` | **+19.8%** | - | n/a | 0.25 | 0.2004 | 12859.6 | custom-bench (custom_split) |
 | `xz-utils` | `clang_o2_fulllto_cspgo_smf` | **+17.9%** | +17.9% (2×) | n/a | 1.6663 | 1.368 | 254.4 | custom-bench (cspgo_split) |
 | `libva` | `gcc_o3_lto_pgo` | **+17.1%** | +9.1% (2×) | n/a | 0.2353 | 0.1951 | 155.6 | testsuite (check_unsplit) |
 | `babeltrace` | `clang_o2_fulllto` | **+16.1%** | +15.7% (2×) | **+16.4%** | 2.1877 | 1.836 | 293.0 | testsuite |
@@ -82,7 +80,6 @@
 | `alsa-lib` | `gcc_o3_lto_ipapta` | **+4.5%** | - | n/a | 0.4152 | 0.3967 | 898.4 | testsuite |
 | `libsndfile` | `clang_o3_fulllto_pgo_smf` | **+4.3%** | +2.7% (2×) | n/a | 9.9821 | 9.5527 | 474.6 | testsuite (check_unsplit) |
 | `ossp-uuid` | `gcc_o2_lto_ipapta` | **+4.3%** | - | n/a | 2.379 | 2.2766 | 21.2 | testsuite |
-| `gtk+3.0` | `clang_o2_thinlto` | **+4.1%** | - | n/a | 0.547 | 0.5244 | 6019.8 | custom-bench |
 | `groff` | `clang_o3_thinlto_cspgo_smf` | **+4.1%** | - | n/a | 3.593 | 3.4453 | 2085.8 | testsuite (cspgo_unsplit) |
 | `seatd` | `gcc_o2_lto_ipapta` | **+4.1%** | - | n/a | 0.3248 | 0.3116 | 54.5 | testsuite |
 | `libass` | `gcc_o2_lto_ipapta` | **+4.0%** | +2.5% (2×) | n/a | 0.2101 | 0.2016 | 149.7 | testsuite |
@@ -100,7 +97,6 @@
 | `x265` | `gcc_o2_lto_ipapta` | **+3.5%** | - | n/a | 0.5365 | 0.518 | 7619.9 | custom-bench |
 | `libdeflate` | `clang_o3_fulllto_pgo_smf` | **+3.4%** | - | n/a | 0.306 | 0.2956 | 79.6 | custom-bench (custom_split) |
 | `pthreadpool` | `clang_o3_fulllto` | **+3.4%** | +4.2% (2×) | **+8.4%** | 1.7269 | 1.6685 | 48.2 | testsuite |
-| `perl` | `gcc_o3_lto` | **+3.4%** | - | n/a | 0.1821 | 0.176 | 13583.3 | custom-bench |
 | `device-tree-compiler` | `gcc_o2_lto_ipapta` | **+3.4%** | - | n/a | 2.9234 | 2.8256 | 172.1 | testsuite |
 | `speex` | `gcc_o2_lto` | **+3.3%** | +2.1% (2×) | n/a | 0.2708 | 0.2618 | 89.9 | testsuite |
 | `libltc` | `gcc_o2_lto_pgo` | **+3.3%** | - | n/a | 0.2098 | 0.2029 | 14.2 | testsuite (check_unsplit) |
@@ -126,8 +122,8 @@
 | `mpg123` | `clang_o3_fulllto_pgo_smf` | +2.5% | 0.3639 | 0.3548 | testsuite |
 | `libva-utils` | `gcc_o2_lto_ipapta_pgo` | +2.5% | 0.2041 | 0.199 | testsuite |
 | `python3.13` | `gcc_o2_lto` | +2.5% | 0.0659 | 0.0643 | custom-bench |
-| `liburcu` | `gcc_o2_lto` | +2.5% | 0.6981 | 0.6808 | testsuite |
 | `libgsf` | `gcc_o3_lto_ipapta_pgo` | +2.5% | 0.4111 | 0.4009 | testsuite |
+| `liburcu` | `gcc_o2_lto` | +2.5% | 0.6981 | 0.6808 | testsuite |
 | `libsigc++-2.0` | `gcc_o2_lto_pgo` | +2.4% | 0.4873 | 0.4754 | testsuite |
 | `pango1.0` | `gcc_o2_lto` | +2.4% | 0.693 | 0.6763 | testsuite |
 | `libb2` | `gcc_o2_lto_ipapta` | +2.2% | 0.2262 | 0.2211 | testsuite |
@@ -137,7 +133,6 @@
 | `gpm` | `gcc_o3_lto` | +2.1% | 0.8963 | 0.877 | testsuite |
 | `kmod` | `gcc_o2_ipapta` | +2.1% | 1.8529 | 1.813 | testsuite |
 | `libbsd` | `gcc_o2` | +2.1% | 1.351 | 1.3219 | testsuite |
-| `nano` | `gcc_o2_lto` | +2.1% | 0.1913 | 0.1872 | testsuite |
 | `mate-menus` | `gcc_o2_lto` | +2.1% | 0.1532 | 0.15 | testsuite |
 | `pyparted` | `gcc_o2_lto` | +2.1% | 0.3201 | 0.3135 | testsuite |
 | `libpaper` | `gcc_o2_lto` | +2.0% | 0.2724 | 0.2669 | testsuite |
@@ -203,8 +198,8 @@
 | `libx11` | `gcc_o2_lto` | +1.1% | 0.4882 | 0.4828 | testsuite |
 | `plymouth` | `gcc_o3_lto` | +1.1% | 0.3144 | 0.3109 | testsuite |
 | `libgee-0.8` | `gcc_o2_lto` | +1.1% | 3.0971 | 3.063 | testsuite |
-| `librda` | `gcc_o2_lto` | +1.1% | 0.2761 | 0.2731 | testsuite |
 | `libnetfilter-conntrack` | `gcc_o2_lto` | +1.1% | 0.2651 | 0.2622 | testsuite |
+| `librda` | `gcc_o2_lto` | +1.1% | 0.2761 | 0.2731 | testsuite |
 | `celluloid` | `gcc_o2_lto` | +1.1% | 0.5643 | 0.5582 | testsuite |
 | `popt` | `gcc_o2_lto` | +1.1% | 0.9434 | 0.9334 | testsuite |
 | `git` | `gcc_o3_lto` | +1.0% | 0.106 | 0.1049 | custom-bench |
@@ -265,16 +260,17 @@
 | `webp-pixbuf-loader` | `gcc_o3_lto` | +0.3% | 0.7141 | 0.7118 | testsuite |
 | `nautilus` | `gcc_o2_lto_ipapta` | +0.3% | 0.2288 | 0.2281 | testsuite |
 | `xdotool` | `gcc_o2_lto` | +0.3% | 0.3936 | 0.3924 | testsuite |
-| `libgpiod` | `gcc_o2_lto` | +0.3% | 0.1709 | 0.1704 | testsuite |
 | `dbus-python` | `gcc_o2_lto` | +0.3% | 4.6146 | 4.6013 | testsuite |
+| `libgpiod` | `gcc_o2_lto` | +0.3% | 0.1709 | 0.1704 | testsuite |
 | `zix` | `gcc_o2_lto` | +0.3% | 1.4577 | 1.4534 | testsuite |
 | `logrotate` | `clang_o3_fulllto` | +0.3% | 11.9392 | 11.9072 | testsuite |
+| `nano` | `gcc_o2_lto` | +0.2% | 0.1935 | 0.1967 | testsuite |
 | `libunibreak` | `gcc_o2_lto` | +0.2% | 0.1581 | 0.1577 | testsuite |
 | `speexdsp` | `gcc_o2_lto` | +0.2% | 0.2532 | 0.2526 | testsuite |
 | `diffutils` | `clang_o2_fulllto` | +0.2% | 8.0185 | 8.0011 | testsuite |
-| `libdecor-0` | `gcc_o2_lto` | +0.2% | 0.1901 | 0.1897 | testsuite |
-| `netplan.io` | `gcc_o2_lto` | +0.2% | 0.3797 | 0.3789 | testsuite |
 | `wayland` | `gcc_o2_lto` | +0.2% | 4.8648 | 4.8548 | testsuite |
+| `netplan.io` | `gcc_o2_lto` | +0.2% | 0.3797 | 0.3789 | testsuite |
+| `libdecor-0` | `gcc_o2_lto` | +0.2% | 0.1901 | 0.1897 | testsuite |
 | `libtasn1-6` | `gcc_o2_lto` | +0.2% | 1.0217 | 1.0197 | testsuite |
 | `double-conversion` | `gcc_o2_lto_ipapta` | +0.2% | 0.3718 | 0.3711 | testsuite |
 | `libvdpau` | `gcc_o3_lto_ipapta` | +0.2% | 0.3182 | 0.3176 | testsuite |
@@ -292,10 +288,10 @@
 | `libglib-object-introspection-perl` | `gcc_o2_lto_ipapta` | +0.1% | 1.1045 | 1.1036 | testsuite |
 | `pavucontrol` | `gcc_o2_lto_ipapta` | +0.1% | 0.329 | 0.3288 | testsuite |
 | `appstream` | `gcc_o2_lto` | +0.1% | 25.0232 | 25.0109 | testsuite |
-| `mjpegtools` | `gcc_o2_lto_ipapta` | +0.1% | 0.1909 | 0.1908 | testsuite |
 | `cairo` | `gcc_o2_lto` | +0.1% | 0.2173 | 0.2172 | custom-bench |
-| `libfido2` | `gcc_o2_lto` | +0.0% | 10.1148 | 10.1109 | testsuite |
+| `mjpegtools` | `gcc_o2_lto_ipapta` | +0.1% | 0.1909 | 0.1908 | testsuite |
 | `librist` | `gcc_o2_lto` | +0.0% | 37.053 | 37.0389 | testsuite |
+| `libfido2` | `gcc_o2_lto` | +0.0% | 10.1148 | 10.1109 | testsuite |
 | `lua5.4` | `gcc_o2_lto` | +0.0% | 1.1868 | 1.1864 | testsuite |
 | `libnice` | `gcc_o2_lto` | +0.0% | 37.9828 | 37.9733 | testsuite |
 | `libsamplerate` | `clang_o3_thinlto_dsp_pgo_smf` | +0.0% | 28.4287 | 28.4229 | testsuite |
@@ -364,65 +360,13 @@
 | `libhtml-parser-perl` | `gcc_o2_lto` | -2.6% | 2.3583 | 2.4186 | testsuite |
 | `libdisplay-info` | `gcc_o2_lto` | -3.0% | 0.3851 | 0.3968 | testsuite |
 | `psmisc` | `gcc_o2_lto` | -6.9% | 1.6906 | 1.8078 | testsuite |
-| `farmhash` | `gcc_o2_lto` | +0.0% | 0.2263 | 0.2263 | testsuite |
-| `librest` | `gcc_o2_lto` | +0.0% | 0.2037 | 0.2037 | testsuite |
 | `gdisk` | `gcc_o2_lto` | +0.0% | 16.5273 | 16.5267 | testsuite |
 | `gssdp` | `gcc_o2_lto` | +0.0% | 20.9991 | 20.9988 | testsuite |
-| `libgudev` | `gcc_o2_lto` | +0.0% | 0.1873 | 0.1873 | testsuite |
+| `farmhash` | `gcc_o2_lto` | +0.0% | 0.2263 | 0.2263 | testsuite |
 | `yajl` | `gcc_o2_lto` | +0.0% | 2.1115 | 2.1115 | testsuite |
-
-## 🌿 Mandatory Mint / LMDE ARM64 Packages
-
-| Package | Best Profile | `.text` (KB) | Method |
-| :--- | :--- | :---: | :--- |
-| `cinnamon` | `gcc_o2_lto` | 421.8 | build+size |
-| `cinnamon-control-center` | `gcc_o2_lto` | 293.8 | testsuite |
-| `cinnamon-desktop` | `gcc_o2_lto` | 182.9 | testsuite |
-| `cinnamon-menus` | `gcc_o3_lto` | 86.1 | testsuite |
-| `cinnamon-screensaver` | `gcc_o2_lto_ipapta` | 134.8 | testsuite |
-| `cinnamon-session` | `gcc_o2_lto_ipapta` | 134.8 | testsuite |
-| `cinnamon-settings-daemon` | `gcc_o2_lto` | 259.0 | testsuite |
-| `cjs` | `gcc_o2_lto` | 585.8 | build+size |
-| `fcitx` | `gcc_o2_lto` | 684.9 | testsuite |
-| `file-roller` | `gcc_o2_lto` | 266.4 | testsuite |
-| `fingwit` | `gcc_o2_lto` | 1.1 | testsuite |
-| `gnome-calendar` | `gcc_o2_lto` | 294.7 | build+size |
-| `gnome-online-accounts-gtk` | `gcc_o2_lto_ipapta` | 3.8 | testsuite |
-| `gnome-screenshot` | `gcc_o2_lto` | 17.7 | testsuite |
-| `gnome-terminal` | `gcc_o2_lto` | 206.3 | testsuite |
-| `libadapta-1` | `gcc_o2_lto` | 650.0 | build+size |
-| `libadwaita-1` | `gcc_o2_lto` | 758.9 | testsuite |
-| `mint-info` | `gcc_o2_lto` | 0.0 | build+size |
-| `muffin` | `gcc_o2_lto` | 1879.8 | build+size |
-| `nemo` | `gcc_o2_lto` | 2111.8 | build+size |
-| `nemo-filename-repairer` | `gcc_o2_lto` | 10.2 | testsuite |
-| `nemo-fileroller` | `gcc_o3_lto_pgo` | 2.4 | testsuite |
-| `nemo-image-converter` | `gcc_o2_lto` | 7.5 | testsuite |
-| `nemo-preview` | `gcc_o2_lto_ipapta` | 25.3 | testsuite |
-| `nemo-python` | `gcc_o3_lto` | 9.0 | testsuite |
-| `nemo-seahorse` | `gcc_o2_lto` | 34.2 | testsuite |
-| `nemo-share` | `gcc_o2_lto` | 14.2 | testsuite |
-| `packagekit` | `gcc_o2_lto` | 693.7 | build+size |
-| `pix` | `gcc_o2_lto` | 1492.0 | testsuite |
-| `slick-greeter` | `gcc_o2_lto` | 224.2 | testsuite |
-| `timeshift` | `gcc_o2_lto` | 597.5 | testsuite |
-| `touchegg` | `gcc_o2_lto` | 166.5 | build+size |
-| `transmission` | `gcc_o2_lto` | 10016.3 | build+size |
-| `warpinator` | `gcc_o2_lto` | 6283.6 | build+size |
-| `xapp` | `gcc_o2_lto_ipapta` | 151.3 | testsuite |
-| `xdg-desktop-portal-xapp` | `gcc_o2_lto_ipapta` | 68.3 | testsuite |
-| `xed` | `gcc_o2_lto` | 328.0 | build+size |
-| `xenity` | `gcc_o2_lto` | 33.9 | testsuite |
-| `xreader` | `gcc_o2_lto` | 604.6 | build+size |
-| `xviewer` | `gcc_o3_lto_ipapta` | 278.6 | testsuite |
-| `xviewer-plugins` | `gcc_o2_lto` | 14.3 | testsuite |
+| `librest` | `gcc_o2_lto` | +0.0% | 0.2037 | 0.2037 | testsuite |
+| `libgudev` | `gcc_o2_lto` | +0.0% | 0.1873 | 0.1873 | testsuite |
 
 ## 📦 Debian Stock (No Automated CPU Benchmark Yet)
 
-369 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
-
-## ❌ Failed Packages
-
-- `imagemagick`: 0_stock: bench-failed(rc=134): Aborted (core dumped)
-- `libcaca`: 0_stock: no-custom-bench
-- `vulkan-tools`: 0_stock: no-custom-bench
+2 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
