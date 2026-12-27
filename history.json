@@ -18645,6 +18645,28 @@
       "ts": 1798326480,
       "ver": "0.10.2-1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -2.64,
+        "clang_o2_thinlto": -1.77,
+        "clang_o2_thinlto_pgo_smf": -2.26,
+        "clang_o3_thinlto": -3.14,
+        "gcc_o2_lto": -0.07,
+        "gcc_o3_lto": -0.06,
+        "gcc_o3_lto_ipapta": -0.26,
+        "gcc_o3_lto_pgo": -1.07,
+        "stock_a76": -0.41
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": -0.41,
+      "ts": 1798381448,
+      "ver": "0.10.2-1",
+      "winner": "stock_a76"
     }
   ],
   "raspi-utils": [
