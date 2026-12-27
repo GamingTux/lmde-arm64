@@ -1,6 +1,6 @@
 {
-  "worker": 17,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798380793,
+  "claimed_utc": "2026-12-27 14:13:13 UTC",
+  "package": "libsoxr",
+  "worker": 17
 }
