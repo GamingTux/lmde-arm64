@@ -2099,6 +2099,24 @@
       "ts": 1798323922,
       "ver": "1.7.2-2",
       "winner": "gcc_o2_lto_ipapta"
+    },
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": 0.83,
+        "gcc_o3_lto": 2.53,
+        "gcc_o3_lto_ipapta": 1.29,
+        "gcc_o3_lto_pgo": 1.2,
+        "stock_a76": 1.57
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 1.57,
+      "ts": 1798380077,
+      "ver": "1.7.2-2",
+      "winner": "stock_a76"
     }
   ],
   "dhcpcd": [
@@ -7215,7 +7233,7 @@
       "speedup_vs_stock_pct": -16.55,
       "ts": 1798379895,
       "ver": "2.2.0-4.1~deb13u1",
-      "winner": "gcc_o2_lto_ipapta"
+      "winner": "gcc_o3_lto"
     }
   ],
   "libcdio-paranoia": [
