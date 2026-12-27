@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 12:59:56 UTC
+- **Updated:** 2026-12-27 13:00:40 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:51 · W4:5 · W5:10 · W6:63 · W7:65 · W8:83 · W9:55 · W10:58 · W11:68 · W12:65 · W13:89 · W14:82 · W15:61 · W16:4 · W17:4 · W18:6 · W19:5 · W20:5`
-- **Currently Building (19 active):** `W1:ffmpeg · W2:sane-backends · W3:vte2.91 · W4:librsvg · W5:7zip · W6:libical3 · W7:zsh · W8:pcre2 · W9:libxcb · W10:gupnp · W11:xz-utils · W12:libsdl2 · W13:glibmm2.4 · W14:librist · W15:rubberband · W16:v4l-utils · W17:libnvme · W18:libsndfile · W19:libmbim`
-- **Keep Optimized (provably beats Stock & `stock_a76`):** 91
+- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:51 · W4:6 · W5:10 · W6:63 · W7:65 · W8:83 · W9:55 · W10:58 · W11:68 · W12:65 · W13:89 · W14:82 · W15:61 · W16:4 · W17:4 · W18:6 · W19:5 · W20:5`
+- **Currently Building (19 active):** `W1:ffmpeg · W2:sane-backends · W3:vte2.91 · W5:7zip · W6:libical3 · W7:zsh · W8:pcre2 · W9:libxcb · W10:gupnp · W11:xz-utils · W12:libsdl2 · W13:glibmm2.4 · W14:librist · W15:rubberband · W16:v4l-utils · W17:libnvme · W18:libsndfile · W19:libmbim · W20:libzstd`
+- **Keep Optimized (provably beats Stock & `stock_a76`):** 92
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 24
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 230
+- **Drop → Debian Stock:** 229
 - **Legacy Stock (v4 unmeasured):** 2
 - **Failed:** 1
 
@@ -109,6 +109,7 @@
 | `gzip` | `clang_o2_thinlto_pgo_smf` | **+3.0%** | +3.1% (2×) | **+0.4%** | 0.6789 | 0.6583 | 67.9 | custom-bench (custom_split) |
 | `rsync` | `clang_o2_thinlto` | **+3.0%** | +3.5% (4×) | **-0.8%** | 47.4224 | 49.595 | 486.6 | testsuite |
 | `pocketsphinx` | `clang_o2_fulllto` | **+2.9%** | +1.8% (3×) | **+3.3%** | 22.9672 | 22.3059 | 221.5 | testsuite |
+| `librsvg` | `clang_o2` | **+1.7%** | +1.6% (3×) | n/a | 6.2963 | 6.199 | 6646.4 | testsuite |
 
 ## 🧱 `stock_a76` Base System (24 packages — 22 measured, 2 build-verified)
 
@@ -177,7 +178,6 @@
 | `libgdata` | `gcc_o2_lto` | +1.9% | 3.5079 | 3.4419 | testsuite |
 | `libbluray` | `gcc_o3_lto_ipapta` | +1.9% | 0.7816 | 0.7669 | testsuite |
 | `libchamplain` | `gcc_o3_lto` | +1.9% | 0.3712 | 0.3643 | testsuite |
-| `librsvg` | `clang_o2` | +1.9% | 6.6305 | 6.5081 | testsuite |
 | `libnvme` | `gcc_o2_lto_ipapta` | +1.9% | 1.0299 | 1.0108 | testsuite |
 | `serd` | `gcc_o2_lto_pgo` | +1.9% | 0.6648 | 0.6525 | testsuite |
 | `libwnck3` | `gcc_o3_lto_ipapta` | +1.8% | 0.3419 | 0.3356 | testsuite |
