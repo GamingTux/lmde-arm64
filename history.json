@@ -2202,6 +2202,29 @@
       "ts": 1798368410,
       "ver": "2.6.6-2",
       "winner": "gcc_o2_lto_ipapta_pgo"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -11.3,
+        "clang_o3_fulllto": -12.68,
+        "clang_o3_thinlto": -8.78,
+        "clang_o3_thinlto_cspgo_smf": -6.88,
+        "clang_o3_thinlto_pgo_smf": -3.32,
+        "gcc_o2_lto": 2.76,
+        "gcc_o2_lto_ipapta": 1.38,
+        "gcc_o2_lto_pgo": -4.94,
+        "gcc_o3_lto": -0.14,
+        "stock_a76": 1.42
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 1.42,
+      "ts": 1798374753,
+      "ver": "2.6.6-2",
+      "winner": "stock_a76"
     }
   ],
   "exfatprogs": [
