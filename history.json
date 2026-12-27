@@ -6498,6 +6498,27 @@
       "ts": 1798310094,
       "ver": "2.3.8-2",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": 6.97,
+        "clang_o2_thinlto": 7.64,
+        "clang_o2_thinlto_pgo_smf": 7.97,
+        "clang_o3_thinlto": 7.37,
+        "gcc_o2_lto": 1.72,
+        "gcc_o3_lto": 8.67,
+        "gcc_o3_lto_ipapta": 8.66,
+        "gcc_o3_lto_pgo": 7.77
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 8.67,
+      "ts": 1798368031,
+      "ver": "2.3.8-2",
+      "winner": "gcc_o3_lto"
     }
   ],
   "libiec61883": [
@@ -13199,12 +13220,12 @@
       "csig": "gcc14+clang22",
       "method": "testsuite",
       "pgo": "none",
-      "rec": "drop_use_stock",
+      "rec": "keep_faster",
       "schema": 4,
       "speedup_vs_stock_pct": 0.34,
       "ts": 1798366795,
       "ver": "1.35+dfsg-3.1",
-      "winner": "gcc_o2_lto_ipapta"
+      "winner": "clang_o2_fulllto"
     }
   ],
   "tcp-wrappers": [
