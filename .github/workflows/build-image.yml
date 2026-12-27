@@ -195,8 +195,8 @@ jobs:
             sleep 10
           done
 
-          # Alte Image-Releases automatisch bereinigen (immer nur die 3 neuesten behalten)
-          gh release list -R "${GITHUB_REPOSITORY}" --limit 50 --json tagName --jq '.[3:][].tagName' | while read -r old_tag; do
+          # Alte Image-Releases automatisch bereinigen (immer nur die 3 neuesten v*-Image-Releases behalten; nie firefox-pi5-latest löschen!)
+          gh release list -R "${GITHUB_REPOSITORY}" --limit 50 --json tagName --jq '[.[] | select(.tagName | startswith("v"))][3:][].tagName' | while read -r old_tag; do
             [[ -n "$old_tag" ]] || continue
             echo "🧹 Lösche altes Image-Release und Git-Tag: $old_tag"
             gh release delete "$old_tag" -R "${GITHUB_REPOSITORY}" --cleanup-tag -y || true

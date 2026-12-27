@@ -161,6 +161,14 @@ jobs:
             exit 0
           fi
 
+          if [[ -f "${WORK_DIR}/MAX_WORKERS" ]]; then
+            CAP="$(tr -dc '0-9' < "${WORK_DIR}/MAX_WORKERS")"
+            if [[ -n "$CAP" && "$CAP" -lt "$TOTAL_WORKERS" ]]; then
+              echo "🎚️ MAX_WORKERS=${CAP} aktiv auf ${STATE_BRANCH} (Pool: ${TOTAL_WORKERS} -> ${CAP})"
+              TOTAL_WORKERS="$CAP"
+            fi
+          fi
+
           # Bei manuellem --only oder --mode full automatisch gemeinsamen run_ts vergeben
           # und veraltete Claims für only_packages sauber zurücksetzen
           if [[ "$RUN_TS" == "0" && ( -n "$ONLY_PKGS" || "$MODE" == "full" ) ]]; then
@@ -264,8 +272,9 @@ jobs:
           if unclaimed <= 0:
               print("")
           else:
+              slots_free = max(0, total_workers - len(busy_workers)) if is_cron else total_workers
               candidates = [w for w in range(1, total_workers + 1) if (not is_cron or w not in busy_workers)]
-              chosen = candidates[:unclaimed]
+              chosen = candidates[:min(unclaimed, slots_free)]
               print(" ".join(str(w) for w in chosen))
           PYEOF
           )
@@ -343,8 +352,21 @@ jobs:
           import os
           only = "${{ inputs.only_packages }}".strip()
           stop_flag = os.path.exists("autotune-state/STOP_AUTOTUNE") and not only
+          cap_file = "autotune-state/MAX_WORKERS"
+          cap_exceeded = False
+          cap_val = 999
+          if os.path.isfile(cap_file) and not only:
+              cap_raw = "".join(c for c in open(cap_file).read() if c.isdigit())
+              if cap_raw:
+                  cap_val = int(cap_raw)
+                  if int("${{ inputs.worker || '1' }}") > cap_val:
+                      cap_exceeded = True
           if stop_flag:
               print("🛑 STOP_AUTOTUNE aktiv – überspringe Lauf sauber.")
+              with open(os.environ["GITHUB_ENV"], "a") as f:
+                  f.write("SKIP_RUN=1\nAUTOTUNE_QUEUE_REMAINING=0\n")
+          elif cap_exceeded:
+              print(f"⏸️ Worker ${{ inputs.worker }} > MAX_WORKERS ({cap_val}) – gebe Runner-Slot sauber frei.")
               with open(os.environ["GITHUB_ENV"], "a") as f:
                   f.write("SKIP_RUN=1\nAUTOTUNE_QUEUE_REMAINING=0\n")
           PYEOF
@@ -519,6 +541,13 @@ jobs:
           if [[ "${{ inputs.auto_continue }}" == "false" || -f ./autotune-state/STOP_AUTOTUNE ]]; then
             echo "⏹️ Auto-Continue deaktiviert oder STOP_AUTOTUNE vorhanden."
             exit 0
+          fi
+          if [[ -f ./autotune-state/MAX_WORKERS ]]; then
+            CAP="$(tr -dc '0-9' < ./autotune-state/MAX_WORKERS)"
+            if [[ -n "$CAP" && "${{ inputs.worker || '1' }}" -gt "$CAP" ]]; then
+              echo "⏸️ Worker ${{ inputs.worker }} > MAX_WORKERS (${CAP}) – kein Folgelauf (Slot bleibt frei)."
+              exit 0
+            fi
           fi
           PAYLOAD=$(python3 -c 'import json,sys; print(json.dumps({
             "ref": "main",
