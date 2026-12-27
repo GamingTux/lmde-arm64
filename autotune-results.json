@@ -77182,11 +77182,24 @@
       }
     },
     "pixman": {
+      "aarch64_abi_compat_syms": [],
       "bench_hash": "",
       "candidate_history_medians": {
+        "clang_o2_fulllto": {
+          "median_pct": -20.84,
+          "runs": 1
+        },
         "clang_o2_thinlto": {
-          "median_pct": -11.42,
-          "runs": 2
+          "median_pct": -12.06,
+          "runs": 3
+        },
+        "clang_o2_thinlto_cspgo_smf": {
+          "median_pct": -9.87,
+          "runs": 1
+        },
+        "clang_o2_thinlto_pgo_smf": {
+          "median_pct": -13.09,
+          "runs": 1
         },
         "clang_o3_fulllto": {
           "median_pct": -10.02,
@@ -77201,27 +77214,31 @@
           "runs": 2
         },
         "clang_o3_thinlto": {
-          "median_pct": -10.7,
-          "runs": 2
+          "median_pct": -11.37,
+          "runs": 3
         },
         "gcc_o2_lto": {
-          "median_pct": -0.82,
-          "runs": 2
+          "median_pct": -0.78,
+          "runs": 3
         },
         "gcc_o3_lto": {
-          "median_pct": 4.71,
-          "runs": 2
+          "median_pct": 4.55,
+          "runs": 3
         },
         "gcc_o3_lto_ipapta": {
-          "median_pct": 13.04,
-          "runs": 2
+          "median_pct": 12.76,
+          "runs": 3
+        },
+        "stock_a76": {
+          "median_pct": -0.02,
+          "runs": 1
         }
       },
       "candidates": {
         "0_current": {
           "detail": "testsuite-ld-override",
           "id": "0_current",
-          "median_s": 35.1066,
+          "median_s": 28.0193,
           "ok": true,
           "text_kb": 834.0,
           "version": "0.46.4-1+rpt1+0pi5"
@@ -77229,12 +77246,28 @@
         "0_stock": {
           "detail": "testsuite-ld-override",
           "id": "0_stock",
-          "median_s": 35.0972,
+          "median_s": 27.9158,
           "ok": true,
           "text_kb": 493.0
         },
+        "clang_o2_fulllto": {
+          "build_s": 50.7,
+          "compiler": "clang",
+          "detail": "dh_auto_test --builddirectory=build",
+          "dsp_math": false,
+          "id": "clang_o2_fulllto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 33.7333,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 609.5
+        },
         "clang_o2_thinlto": {
-          "build_s": 20.5,
+          "build_s": 12.6,
           "compiler": "clang",
           "detail": "dh_auto_test --builddirectory=build",
           "dsp_math": false,
@@ -77242,63 +77275,47 @@
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "thin",
-          "median_s": 38.8812,
+          "median_s": 32.8478,
           "ok": true,
           "opt": "o2",
           "pgo": "none",
           "split_mf": false,
           "text_kb": 630.8
         },
-        "clang_o3_fulllto": {
-          "build_s": 71.5,
-          "compiler": "clang",
-          "detail": "dh_auto_test --builddirectory=build",
-          "dsp_math": false,
-          "id": "clang_o3_fulllto",
-          "ipa_pta": false,
-          "lto": true,
-          "lto_mode": "full",
-          "median_s": 38.3707,
-          "ok": true,
-          "opt": "o3",
-          "pgo": "none",
-          "split_mf": false,
-          "text_kb": 621.9
-        },
-        "clang_o3_fulllto_cspgo_smf": {
-          "build_s": 26.5,
+        "clang_o2_thinlto_cspgo_smf": {
+          "build_s": 13.0,
           "compiler": "clang",
           "detail": "clang-cspgo(71 csraw) dh_auto_test --builddirectory=build",
           "dsp_math": false,
-          "id": "clang_o3_fulllto_cspgo_smf",
+          "id": "clang_o2_thinlto_cspgo_smf",
           "ipa_pta": false,
           "lto": true,
-          "lto_mode": "full",
-          "median_s": 35.3638,
+          "lto_mode": "thin",
+          "median_s": 30.6718,
           "ok": true,
-          "opt": "o3",
+          "opt": "o2",
           "pgo": "cspgo_unsplit",
           "split_mf": true,
-          "text_kb": 766.2
+          "text_kb": 734.8
         },
-        "clang_o3_fulllto_pgo_smf": {
-          "build_s": 25.7,
+        "clang_o2_thinlto_pgo_smf": {
+          "build_s": 12.4,
           "compiler": "clang",
           "detail": "clang-pgo(73 profraw) dh_auto_test --builddirectory=build",
           "dsp_math": false,
-          "id": "clang_o3_fulllto_pgo_smf",
+          "id": "clang_o2_thinlto_pgo_smf",
           "ipa_pta": false,
           "lto": true,
-          "lto_mode": "full",
-          "median_s": 36.0923,
+          "lto_mode": "thin",
+          "median_s": 31.5708,
           "ok": true,
-          "opt": "o3",
+          "opt": "o2",
           "pgo": "check_unsplit",
           "split_mf": true,
-          "text_kb": 745.5
+          "text_kb": 732.2
         },
         "clang_o3_thinlto": {
-          "build_s": 21.0,
+          "build_s": 12.4,
           "compiler": "clang",
           "detail": "dh_auto_test --builddirectory=build",
           "dsp_math": false,
@@ -77306,7 +77323,7 @@
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "thin",
-          "median_s": 38.6219,
+          "median_s": 33.006,
           "ok": true,
           "opt": "o3",
           "pgo": "none",
@@ -77314,7 +77331,7 @@
           "text_kb": 634.5
         },
         "gcc_o2_lto": {
-          "build_s": 26.7,
+          "build_s": 16.4,
           "compiler": "gcc",
           "detail": "dh_auto_test --builddirectory=build",
           "dsp_math": false,
@@ -77322,7 +77339,7 @@
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 35.3723,
+          "median_s": 27.6589,
           "ok": true,
           "opt": "o2",
           "pgo": "none",
@@ -77330,7 +77347,7 @@
           "text_kb": 563.5
         },
         "gcc_o3_lto": {
-          "build_s": 31.2,
+          "build_s": 19.4,
           "compiler": "gcc",
           "detail": "dh_auto_test --builddirectory=build",
           "dsp_math": false,
@@ -77338,7 +77355,7 @@
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 33.386,
+          "median_s": 26.7973,
           "ok": true,
           "opt": "o3",
           "pgo": "none",
@@ -77346,7 +77363,7 @@
           "text_kb": 833.8
         },
         "gcc_o3_lto_ipapta": {
-          "build_s": 31.3,
+          "build_s": 19.1,
           "compiler": "gcc",
           "detail": "dh_auto_test --builddirectory=build",
           "dsp_math": false,
@@ -77354,27 +77371,44 @@
           "ipa_pta": true,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 30.4173,
+          "median_s": 26.6018,
           "ok": true,
           "opt": "o3",
           "pgo": "none",
           "split_mf": false,
           "text_kb": 834.0
+        },
+        "stock_a76": {
+          "build_s": 10.8,
+          "compiler": "stock",
+          "detail": "dh_auto_test --builddirectory=build",
+          "dsp_math": false,
+          "id": "stock_a76",
+          "ipa_pta": false,
+          "lto": false,
+          "lto_mode": "none",
+          "median_s": 27.9214,
+          "ok": true,
+          "opt": "upstream",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 484.6
         }
       },
       "compiler_sig": "gcc14+clang22",
-      "history_median_speedup_pct": 13.33,
-      "history_runs": 3,
+      "history_median_speedup_pct": 13.04,
+      "history_runs": 4,
       "mandatory_arm64": false,
       "method": "testsuite",
       "recommendation": "keep_faster",
-      "schema_version": 4,
-      "single_run_speedup_vs_stock_pct": 13.33,
+      "schema_version": 5,
+      "single_run_speedup_vs_stock_pct": 4.01,
       "source": "pixman",
-      "speedup_vs_current_pct": 13.36,
-      "speedup_vs_stock_pct": 13.04,
-      "tested_ts": 1798369120,
-      "total_build_s": 1262.3,
+      "speedup_vs_current_pct": 4.36,
+      "speedup_vs_stock_pct": 12.76,
+      "stock_a76_speedup_vs_stock_pct": -0.02,
+      "tested_ts": 1798373960,
+      "total_build_s": 1067.9,
       "version": "0.46.4-1+rpt1",
       "winner": {
         "compiler": "gcc",
@@ -77383,13 +77417,13 @@
         "ipa_pta": true,
         "lto": true,
         "lto_mode": "full",
-        "median_s": 30.4173,
+        "median_s": 26.6018,
         "opt": "o3",
         "pgo": "none",
         "split_mf": false,
         "text_kb": 834.0
       },
-      "winner_source": "multi-run-median(2x)"
+      "winner_source": "multi-run-median(3x)"
     },
     "pkgconf": {
       "bench_hash": "",
@@ -100427,7 +100461,7 @@
     }
   },
   "schema_version": 5,
-  "updated_utc": "2026-12-27 12:17:19 UTC",
+  "updated_utc": "2026-12-27 12:19:20 UTC",
   "worker_counts": {
     "01": 12,
     "02": 73,
@@ -100446,7 +100480,7 @@
     "15": 59,
     "16": 2,
     "17": 1,
-    "18": 2,
+    "18": 3,
     "19": 3,
     "20": 2
   }
