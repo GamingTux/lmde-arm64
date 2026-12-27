@@ -5833,6 +5833,28 @@
       "ts": 1798325697,
       "ver": "2.8.8-7",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -3.33,
+        "clang_o3_fulllto": -2.7,
+        "clang_o3_fulllto_pgo_smf": -3.77,
+        "clang_o3_thinlto": -3.28,
+        "gcc_o2_lto": 1.72,
+        "gcc_o3_lto": 3.01,
+        "gcc_o3_lto_ipapta": 0.37,
+        "gcc_o3_lto_pgo": 0.44,
+        "stock_a76": 2.38
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 2.38,
+      "ts": 1798381044,
+      "ver": "2.8.8-7",
+      "winner": "stock_a76"
     }
   ],
   "i2c-tools": [
