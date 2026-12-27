@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 14:09:36 UTC
+- **Updated:** 2026-12-27 14:09:40 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:53 · W4:13 · W5:16 · W6:69 · W7:77 · W8:91 · W9:63 · W10:69 · W11:75 · W12:72 · W13:99 · W14:93 · W15:67 · W16:14 · W17:14 · W18:24 · W19:17 · W20:19`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:opus · W4:libfile-fcntllock-perl · W5:libxml++2.6 · W6:spirv-tools · W7:libvdpau · W8:libnftnl · W9:libexif · W10:spandsp · W12:twolame · W13:libogg · W14:atkmm1.6 · W15:jbig2dec · W16:a52dec · W17:libglib-perl · W18:labwc · W19:exif · W20:dash`
-- **Keep Optimized (provably beats Stock & `stock_a76`):** 99
+- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:54 · W4:13 · W5:16 · W6:69 · W7:77 · W8:91 · W9:63 · W10:69 · W11:75 · W12:72 · W13:99 · W14:93 · W15:67 · W16:14 · W17:14 · W18:24 · W19:17 · W20:19`
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W4:libfile-fcntllock-perl · W5:libxml++2.6 · W6:spirv-tools · W7:libvdpau · W8:libnftnl · W9:libexif · W10:spandsp · W11:malcontent · W12:twolame · W13:libogg · W14:atkmm1.6 · W15:jbig2dec · W16:a52dec · W17:libglib-perl · W18:labwc · W19:exif · W20:dash`
+- **Keep Optimized (provably beats Stock & `stock_a76`):** 100
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 141
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 106
+- **Drop → Debian Stock:** 105
 - **Legacy Stock (v4 unmeasured):** 1
 - **Failed:** 1
 
@@ -70,6 +70,7 @@
 | `groff` | `gcc_o3_lto_pgo` | **+7.1%** | +5.6% (2×) | n/a | 2.7204 | 2.5281 | 1891.4 | testsuite (check_unsplit) |
 | `evolution-data-server` | `clang_o2_thinlto_cspgo_smf` | **+7.0%** | +0.8% (4×) | n/a | 2.4905 | 2.3159 | 4414.1 | testsuite (cspgo_unsplit) |
 | `pthreadpool` | `clang_o2_thinlto_pgo_smf` | **+6.8%** | +4.9% (3×) | **+10.2%** | 1.7575 | 1.6387 | 49.3 | testsuite (check_unsplit) |
+| `opus` | `gcc_o3_lto_dsp_ipapta` | **+6.6%** | +6.0% (4×) | **+10.4%** | 35.7099 | 32.6202 | 490.1 | testsuite |
 | `xz-utils` | `gcc_o3_lto_ipapta` | **+6.2%** | +17.9% (3×) | **-1.3%** | 1.163 | 1.2089 | 261.9 | custom-bench |
 | `hunspell` | `gcc_o3_lto_pgo` | **+6.1%** | +3.3% (3×) | **+5.4%** | 4.4226 | 4.1545 | 428.4 | testsuite (check_unsplit) |
 | `gettext` | `gcc_o3_lto` | **+5.9%** | +5.9% (2×) | n/a | 51.7775 | 50.4887 | 1372.6 | testsuite |
@@ -171,7 +172,6 @@
 | `libdrm` | `gcc_o3_lto_ipapta` | +2.9% | 0.7916 | 0.769 | testsuite |
 | `slurp` | `gcc_o2_lto` | +2.8% | 0.3082 | 0.2995 | testsuite |
 | `libimagequant` | `gcc_o2_lto` | +2.8% | 0.1624 | 0.1579 | custom-bench |
-| `opus` | `gcc_o3_lto` | +2.6% | 33.1993 | 32.2597 | testsuite |
 | `libexif` | `gcc_o2_lto` | +2.5% | 0.5507 | 0.5368 | testsuite |
 | `libva-utils` | `gcc_o2_lto_ipapta_pgo` | +2.5% | 0.2041 | 0.199 | testsuite |
 | `python3.13` | `gcc_o2_lto` | +2.5% | 0.0659 | 0.0643 | custom-bench |
