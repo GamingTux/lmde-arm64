@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 13:18:02 UTC
+- **Updated:** 2026-12-27 13:18:21 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:52 · W4:7 · W5:11 · W6:64 · W7:67 · W8:84 · W9:56 · W10:59 · W11:69 · W12:65 · W13:90 · W14:84 · W15:62 · W16:5 · W17:5 · W18:8 · W19:7 · W20:6`
-- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:man-db · W4:isl · W5:appstream · W6:raptor2 · W7:freetype · W8:libpng1.6 · W9:gnome-themes-extra · W10:diffutils · W11:libxslt · W12:lzo2 · W13:libplist · W14:aspell · W15:alsa-utils · W16:libsoup2.4 · W17:ngtcp2 · W18:cwidget · W19:libwebp`
+- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:man-db · W4:isl · W5:appstream · W6:raptor2 · W7:freetype · W8:libpng1.6 · W9:gnome-themes-extra · W10:diffutils · W11:libxslt · W12:lzo2 · W13:libplist · W14:aspell · W16:libsoup2.4 · W17:ngtcp2 · W18:cwidget · W19:libwebp · W20:grep`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 94
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 36
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 37
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 216
+- **Drop → Debian Stock:** 215
 - **Legacy Stock (v4 unmeasured):** 1
 - **Failed:** 1
 
@@ -113,7 +113,7 @@
 | `rubberband` | `clang_o3_fulllto_dsp_pgo_smf` | **+2.3%** | +1.8% (2×) | n/a | 5.2666 | 5.1437 | 1117.9 | testsuite (check_unsplit) |
 | `librsvg` | `clang_o2` | **+1.7%** | +1.6% (3×) | n/a | 6.2963 | 6.199 | 6646.4 | testsuite |
 
-## 🧱 `stock_a76` Base System (36 packages — 34 measured, 2 build-verified)
+## 🧱 `stock_a76` Base System (37 packages — 35 measured, 2 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -143,6 +143,7 @@
 | `ghostscript` | **+0.08%** | 0.2485 | 0.2483 | 3984.7 | testsuite |
 | `lz4` | **+0.07%** | 0.5335 | 0.5331 | 170.3 | custom-bench |
 | `libsamplerate` | **+0.02%** | 28.2108 | 28.2049 | 16.1 | testsuite |
+| `alsa-utils` | **+0.02%** | 7.6582 | 7.6568 | 400.7 | testsuite |
 | `libxcb` | **-0.02%** | 0.5614 | 0.5615 | 303.6 | testsuite |
 | `poppler` | **-0.09%** | 4.7642 | 4.7686 | 2528.6 | custom-bench |
 | `librist` | **-0.10%** | 36.9598 | 36.9986 | 138.6 | testsuite |
@@ -317,7 +318,6 @@
 | `libsoup2.4` | `gcc_o2_lto` | -0.1% | 13.2585 | 13.2664 | testsuite |
 | `fstrm` | `gcc_o3_lto_ipapta` | -0.1% | 3.6269 | 3.6291 | testsuite |
 | `libmaxminddb` | `gcc_o2_lto` | -0.1% | 0.1708 | 0.1709 | testsuite |
-| `alsa-utils` | `gcc_o2_lto` | -0.1% | 7.4984 | 7.5048 | testsuite |
 | `libxmlb` | `gcc_o2_lto_ipapta` | -0.1% | 0.5537 | 0.5542 | testsuite |
 | `cairomm1.16` | `gcc_o2_lto` | -0.1% | 0.403 | 0.4034 | testsuite |
 | `json-glib` | `gcc_o2_lto` | -0.1% | 1.3075 | 1.309 | testsuite |
