@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798391656,
-  "claimed_utc": "2026-12-27 17:14:16 UTC",
-  "package": "pangomm2.48",
-  "worker": 15
+  "worker": 15,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
