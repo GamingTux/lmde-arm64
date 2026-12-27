@@ -4141,6 +4141,30 @@
       "ts": 1798377795,
       "ver": "2.13.3+dfsg-1+deb13u2",
       "winner": "clang_o2_fulllto_cspgo_smf"
+    },
+    {
+      "bhash": "e589f37f8a5d",
+      "cand_speedups": {
+        "clang_o2_thinlto_bsym": 6.39,
+        "clang_o3_fulllto_bsym": 8.12,
+        "clang_o3_fulllto_bsym_cspgo_smf": 10.93,
+        "clang_o3_fulllto_bsym_pgo_smf": 10.9,
+        "clang_o3_thinlto_bsym": 7.71,
+        "gcc_o2_lto_bsym_vcheap": 3.84,
+        "gcc_o3_lto_bsym": 9.16,
+        "gcc_o3_lto_bsym_ipapta": 9.31,
+        "gcc_o3_lto_bsym_pgo": 5.12,
+        "stock_a76": -0.12
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "cspgo_split",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 10.93,
+      "ts": 1798391145,
+      "ver": "2.13.3+dfsg-1+deb13u2",
+      "winner": "clang_o3_fulllto_bsym_cspgo_smf"
     }
   ],
   "fribidi": [
