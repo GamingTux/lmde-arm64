@@ -2295,6 +2295,28 @@
       "ts": 1798326073,
       "ver": "0.28-1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -14.14,
+        "clang_o2_thinlto": -11.82,
+        "clang_o2_thinlto_pgo_smf": -15.52,
+        "clang_o3_thinlto": -14.1,
+        "gcc_o2_lto": 0.31,
+        "gcc_o2_lto_ipapta": -2.59,
+        "gcc_o2_lto_pgo": -1.73,
+        "gcc_o3_lto": -0.28,
+        "stock_a76": 0.1
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 0.1,
+      "ts": 1798381282,
+      "ver": "0.28-1",
+      "winner": "stock_a76"
     }
   ],
   "device-tree-compiler": [
