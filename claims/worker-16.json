@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798374949,
-  "claimed_utc": "2026-12-27 12:35:49 UTC",
-  "package": "lua5.4",
-  "worker": 16
+  "worker": 16,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
