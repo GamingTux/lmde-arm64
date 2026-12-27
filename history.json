@@ -13216,7 +13216,7 @@
       "speedup_vs_stock_pct": 1.83,
       "ts": 1798375996,
       "ver": "0.8+5prealpha+1-15",
-      "winner": "gcc_o2_lto"
+      "winner": "clang_o2_fulllto"
     }
   ],
   "policykit-1": [
@@ -14094,6 +14094,29 @@
       "ts": 1798319360,
       "ver": "3.3.0+dfsg-2",
       "winner": "clang_o3_thinlto_dsp_pgo_smf"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": 1.31,
+        "clang_o3_fulllto_dsp": 3.39,
+        "clang_o3_fulllto_dsp_pgo_smf": 2.33,
+        "clang_o3_thinlto": 1.98,
+        "clang_o3_thinlto_dsp": 3.09,
+        "gcc_o2_lto": 2.2,
+        "gcc_o3_lto": 3.06,
+        "gcc_o3_lto_dsp": 3.73,
+        "gcc_o3_lto_dsp_pgo": 3.39,
+        "stock_a76": -0.16
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_faster",
+      "schema": 5,
+      "speedup_vs_stock_pct": 2.33,
+      "ts": 1798376849,
+      "ver": "3.3.0+dfsg-2",
+      "winner": "clang_o3_fulllto_dsp_pgo_smf"
     }
   ],
   "rust-rav1e": [
