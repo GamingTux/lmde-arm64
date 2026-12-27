@@ -258,14 +258,11 @@ EOF
 }
 
 # APT-Pinning für den Build-Container sicherstellen
+# Hinweis: Pin: origin "" gilt gezielt NUR für file:${REPO_DIR} (nicht für https://gamingtux.github.io Bootstrap!)
 if [[ -d /etc/apt/preferences.d ]]; then
   cat << 'EOF' > /etc/apt/preferences.d/rpi-build.pref
 Package: *
 Pin: origin ""
-Pin-Priority: 995
-
-Package: *
-Pin: release o=LMDE-ARM64
 Pin-Priority: 995
 
 Package: *

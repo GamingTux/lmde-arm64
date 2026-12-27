@@ -83,6 +83,7 @@ jobs:
           deb-src [trusted=yes] http://archive.raspberrypi.com/debian trixie main
           deb-src [trusted=yes] http://packages.linuxmint.com gigi main upstream import backport
           deb [arch=amd64 trusted=yes] http://packages.linuxmint.com gigi main upstream import backport
+          deb [arch=arm64 trusted=yes] https://gamingtux.github.io/lmde-arm64 gigi main
           deb http://deb.debian.org/debian trixie main contrib non-free non-free-firmware
           deb-src http://deb.debian.org/debian trixie main contrib non-free non-free-firmware
           deb http://deb.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
@@ -100,6 +101,15 @@ jobs:
           Package: *
           Pin: origin "archive.raspberrypi.com"
           Pin-Priority: 990
+          EOF
+          cat << 'EOF' > /etc/apt/preferences.d/lmde-bootstrap.pref
+          Package: libcvc* gir1.2-cvc* libcinnamon* gir1.2-cinnamon* gir1.2-cmenu* cinnamon-desktop-data cinnamon-l10n libmuffin* gir1.2-meta-muffin* muffin-common libxapp* xapps-common gir1.2-xapp* libcjs* libnemo* gir1.2-nemo* libadapta* gir1.2-adapta* libxreader* gir1.2-xreader*
+          Pin: origin "gamingtux.github.io"
+          Pin-Priority: 600
+
+          Package: *
+          Pin: origin "gamingtux.github.io"
+          Pin-Priority: 400
           EOF
           apt-get update
 
@@ -395,6 +405,7 @@ jobs:
           deb-src [trusted=yes] http://archive.raspberrypi.com/debian trixie main
           deb-src [trusted=yes] http://packages.linuxmint.com gigi main upstream import backport
           deb [arch=amd64 trusted=yes] http://packages.linuxmint.com gigi main upstream import backport
+          deb [arch=arm64 trusted=yes] https://gamingtux.github.io/lmde-arm64 gigi main
           deb http://deb.debian.org/debian trixie main contrib non-free non-free-firmware
           deb-src http://deb.debian.org/debian trixie main contrib non-free non-free-firmware
           deb http://deb.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
@@ -412,6 +423,15 @@ jobs:
           Package: *
           Pin: origin "archive.raspberrypi.com"
           Pin-Priority: 990
+          EOF
+          cat << 'EOF' > /etc/apt/preferences.d/lmde-bootstrap.pref
+          Package: libcvc* gir1.2-cvc* libcinnamon* gir1.2-cinnamon* gir1.2-cmenu* cinnamon-desktop-data cinnamon-l10n libmuffin* gir1.2-meta-muffin* muffin-common libxapp* xapps-common gir1.2-xapp* libcjs* libnemo* gir1.2-nemo* libadapta* gir1.2-adapta* libxreader* gir1.2-xreader*
+          Pin: origin "gamingtux.github.io"
+          Pin-Priority: 600
+
+          Package: *
+          Pin: origin "gamingtux.github.io"
+          Pin-Priority: 400
           EOF
           apt-get update
 
