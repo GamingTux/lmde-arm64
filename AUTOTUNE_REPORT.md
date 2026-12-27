@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:42:06 UTC
+- **Updated:** 2026-12-27 17:42:14 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:37 · W5:42 · W6:83 · W7:91 · W8:106 · W9:79 · W10:93 · W11:106 · W12:98 · W13:115 · W14:114 · W15:87 · W16:39 · W17:42 · W18:56 · W19:45 · W20:34`
-- **Currently Building (18 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:gsound · W6:snappy · W7:fstrm · W8:libnice · W9:vte2.91 · W10:libglib-perl · W11:nemo-seahorse · W12:gupnp · W13:glib-networking · W14:gssdp · W15:wayland · W16:gst-libav1.0 · W17:lcms2 · W18:libsoxr · W19:libsamplerate`
+- **Currently Building (18 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:gsound · W5:gnome-disk-utility · W6:snappy · W7:fstrm · W8:libnice · W9:vte2.91 · W10:libglib-perl · W12:gupnp · W13:glib-networking · W14:gssdp · W15:wayland · W16:gst-libav1.0 · W17:lcms2 · W18:libsoxr · W19:libsamplerate`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 71
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 269
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -185,7 +185,7 @@
 | `nemo-image-converter` | `gcc_o2_lto` | 7.5 | testsuite |
 | `nemo-preview` | `stock_a76` | 26.0 | build+size |
 | `nemo-python` | `gcc_o3_lto` | 9.0 | testsuite |
-| `nemo-seahorse` | `gcc_o2_lto` | 34.2 | testsuite |
+| `nemo-seahorse` | `stock_a76` | 36.9 | build+size |
 | `nemo-share` | `gcc_o2_lto` | 14.2 | testsuite |
 | `packagekit` | `stock_a76` | 739.4 | build+size |
 | `pix` | `stock_a76` | 1493.0 | build+size |
