@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:02:58 UTC
+- **Updated:** 2026-12-27 17:03:15 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:20 · W5:32 · W6:71 · W7:88 · W8:103 · W9:73 · W10:77 · W11:90 · W12:82 · W13:109 · W14:105 · W15:78 · W16:29 · W17:28 · W18:41 · W19:37 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:sqlite3 · W6:qpdf · W7:libsoup2.4 · W8:pthreadpool · W9:libmbim · W10:expat · W11:libwebp · W12:mjpegtools · W13:slang2 · W14:babeltrace · W15:isl · W16:libxt · W17:cwidget · W18:libarchive · W19:freetype · W20:imagemagick`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:sqlite3 · W5:gobject-introspection · W6:qpdf · W7:libsoup2.4 · W8:pthreadpool · W9:libmbim · W10:expat · W11:libwebp · W12:mjpegtools · W13:slang2 · W14:babeltrace · W15:isl · W16:libxt · W17:cwidget · W19:freetype · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 97
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 231
 - **Keep Mandatory Mint/LMDE ARM64:** 41
