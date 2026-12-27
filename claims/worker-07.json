@@ -1,6 +1,6 @@
 {
-  "worker": 7,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798393728,
+  "claimed_utc": "2026-12-27 17:48:48 UTC",
+  "package": "bubblewrap",
+  "worker": 7
 }
