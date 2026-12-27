@@ -8189,6 +8189,28 @@
       "ts": 1798326690,
       "ver": "0.22-4",
       "winner": "clang_o3_thinlto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -0.71,
+        "clang_o2_thinlto": -0.59,
+        "clang_o2_thinlto_pgo_smf": -0.74,
+        "clang_o3_thinlto": -0.82,
+        "gcc_o2_lto": 0.1,
+        "gcc_o2_lto_ipapta": 0.17,
+        "gcc_o2_lto_ipapta_pgo": -0.09,
+        "gcc_o3_lto": 0.09,
+        "stock_a76": 0.25
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 0.25,
+      "ts": 1798380656,
+      "ver": "0.22-4",
+      "winner": "stock_a76"
     }
   ],
   "libfontenc": [
