@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798377040,
-  "claimed_utc": "2026-12-27 13:10:40 UTC",
-  "package": "libwebp",
-  "worker": 19
+  "worker": 19,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }

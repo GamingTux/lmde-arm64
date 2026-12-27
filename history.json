@@ -1462,12 +1462,12 @@
       "csig": "gcc14+clang22",
       "method": "testsuite",
       "pgo": "none",
-      "rec": "keep_stock_a76",
+      "rec": "keep_faster",
       "schema": 5,
       "speedup_vs_stock_pct": -0.04,
       "ts": 1798377037,
       "ver": "2.15+dfsg-2",
-      "winner": "stock_a76"
+      "winner": "gcc_o3_lto"
     }
   ],
   "cpuinfo": [
@@ -10257,6 +10257,28 @@
       "ts": 1798315863,
       "ver": "1.5.0-0.1",
       "winner": "clang_o2_fulllto_pgo_smf"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": 10.93,
+        "clang_o3_fulllto": 14.05,
+        "clang_o3_fulllto_pgo_smf": 11.11,
+        "clang_o3_thinlto": 11.01,
+        "gcc_o2_lto": 1.49,
+        "gcc_o3_lto": 5.26,
+        "gcc_o3_lto_ipapta": 4.4,
+        "gcc_o3_lto_pgo": 5.01,
+        "stock_a76": 0.64
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 5,
+      "speedup_vs_stock_pct": 14.05,
+      "ts": 1798377631,
+      "ver": "1.5.0-0.1",
+      "winner": "clang_o3_fulllto"
     }
   ],
   "libwmf": [
