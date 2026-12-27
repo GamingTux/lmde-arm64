@@ -1,6 +1,6 @@
 {
-  "worker": 18,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798392372,
+  "claimed_utc": "2026-12-27 17:26:12 UTC",
+  "package": "gst-plugins-ugly1.0",
+  "worker": 18
 }
