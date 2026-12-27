@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:30:27 UTC
+- **Updated:** 2026-12-27 17:30:34 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:24 · W5:37 · W6:76 · W7:90 · W8:106 · W9:78 · W10:80 · W11:96 · W12:95 · W13:111 · W14:109 · W15:86 · W16:33 · W17:40 · W18:52 · W19:43 · W20:34`
-- **Currently Building (18 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libgee-0.8 · W5:libsndfile · W6:celluloid · W7:mpclib3 · W8:libnice · W9:rsync · W10:libbsd · W11:gtk-layer-shell · W13:libpng1.6 · W14:device-tree-compiler · W15:lsof · W16:logrotate · W17:pixman · W18:rubberband · W19:libfido2`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:24 · W5:37 · W6:76 · W7:90 · W8:106 · W9:78 · W10:80 · W11:96 · W12:95 · W13:111 · W14:110 · W15:86 · W16:33 · W17:40 · W18:52 · W19:43 · W20:34`
+- **Currently Building (17 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libgee-0.8 · W5:libsndfile · W6:celluloid · W7:mpclib3 · W8:libnice · W9:rsync · W10:libbsd · W11:gtk-layer-shell · W13:libpng1.6 · W15:lsof · W16:logrotate · W17:pixman · W18:rubberband · W19:libfido2`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 86
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 251
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -117,6 +117,7 @@
 | `fribidi` | **+2.41%** | 0.7954 | 0.7762 | 17.1 | testsuite |
 | `hyphen` | **+2.38%** | 0.4081 | 0.3984 | 10.3 | testsuite |
 | `fstrm` | **+2.21%** | 3.3957 | 3.3205 | 61.0 | testsuite |
+| `device-tree-compiler` | **+2.16%** | 2.8505 | 2.7924 | 195.2 | testsuite |
 | `libsixel` | **+2.14%** | 0.2994 | 0.293 | 125.9 | testsuite |
 | `libgnomekbd` | **+2.09%** | 0.3068 | 0.3004 | 43.2 | testsuite |
 | `gupnp` | **+2.08%** | 47.7874 | 46.7929 | 106.8 | testsuite |
@@ -128,7 +129,6 @@
 | `usbutils` | **+1.61%** | 0.3106 | 0.3056 | 60.5 | testsuite |
 | `libcairo-perl` | **+1.61%** | 0.5464 | 0.5376 | 128.4 | testsuite |
 | `libltc` | **+1.60%** | 0.2063 | 0.203 | 9.9 | testsuite |
-| `device-tree-compiler` | **+1.57%** | 1.6218 | 1.5963 | 195.2 | testsuite |
 | `pyparted` | **+1.46%** | 0.4784 | 0.4714 | 52.0 | testsuite |
 | `libogg` | **+1.44%** | 0.1803 | 0.1777 | 9.0 | testsuite |
 | `rtkit` | **+1.35%** | 0.3048 | 0.3007 | 29.4 | testsuite |
