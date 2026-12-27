@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798391771,
-  "claimed_utc": "2026-12-27 17:16:11 UTC",
-  "package": "chromaprint",
-  "worker": 14
+  "worker": 14,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }

@@ -1591,6 +1591,19 @@
       "ts": 1798379953,
       "ver": "1.5.1-7",
       "winner": "gcc_o3_lto_ipapta_pgo"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798391816,
+      "ver": "1.5.1-7",
+      "winner": "stock_a76"
     }
   ],
   "cifs-utils": [
