@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:50:12 UTC
+- **Updated:** 2026-12-27 17:51:20 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:77 · W3:60 · W4:42 · W5:47 · W6:85 · W7:102 · W8:107 · W9:79 · W10:105 · W11:117 · W12:98 · W13:120 · W14:121 · W15:91 · W16:40 · W17:42 · W18:59 · W19:45 · W20:34`
-- **Currently Building (13 active):** `W1:python3.13 · W4:librist · W8:libfile-fcntllock-perl · W9:vte2.91 · W11:gtk4 · W12:gupnp · W13:gdisk · W14:lame · W15:7zip · W16:openfec · W17:lcms2 · W18:jbigkit · W19:libsamplerate`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:77 · W3:60 · W4:42 · W5:47 · W6:85 · W7:102 · W8:108 · W9:79 · W10:105 · W11:117 · W12:98 · W13:120 · W14:121 · W15:91 · W16:40 · W17:42 · W18:59 · W19:45 · W20:34`
+- **Currently Building (12 active):** `W1:python3.13 · W4:librist · W9:vte2.91 · W11:gtk4 · W12:gupnp · W13:gdisk · W14:lame · W15:7zip · W16:openfec · W17:lcms2 · W18:jbigkit · W19:libsamplerate`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 67
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 276
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -86,7 +86,7 @@
 | `gzip` | `gcc_o3_lto_part1_ipapta` | **+2.4%** | +3.1% (4×) | **+1.1%** | 0.6544 | 0.6386 | 74.3 | custom-bench |
 | `libdeflate` | `clang_o3_thinlto_pgo_smf` | **+2.4%** | +2.4% (3×) | n/a | 0.3049 | 0.2974 | 78.5 | custom-bench (custom_split) |
 
-## 🧱 `stock_a76` Base System (276 packages — 39 measured, 237 build-verified)
+## 🧱 `stock_a76` Base System (276 packages — 38 measured, 238 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -110,7 +110,6 @@
 | `x265` | **+0.46%** | 0.523 | 0.5191 | 7274.4 | custom-bench |
 | `brotli` | **+0.44%** | 0.1968 | 0.1979 | 577.0 | custom-bench |
 | `babeltrace` | **+0.35%** | 2.4797 | 2.4713 | 315.2 | testsuite |
-| `libfile-fcntllock-perl` | **+0.25%** | 6.2535 | 6.2377 | 1.8 | testsuite |
 | `gegl` | **+0.24%** | 14.5074 | 14.4728 | 1893.7 | testsuite |
 | `cairo` | **+0.18%** | 0.2183 | 0.2177 | 938.3 | custom-bench |
 | `gdisk` | **+0.16%** | 16.4512 | 16.4251 | 419.7 | testsuite |
