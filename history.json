@@ -18229,6 +18229,19 @@
       "ts": 1798380570,
       "ver": "1.5.2-2",
       "winner": "gcc_o3_lto_dsp_ipapta"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798390407,
+      "ver": "1.5.2-2",
+      "winner": "clang_o3_fulllto_dsp"
     }
   ],
   "orc": [
