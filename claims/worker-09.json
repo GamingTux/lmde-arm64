@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798380304,
-  "claimed_utc": "2026-12-27 14:05:04 UTC",
-  "package": "librda",
-  "worker": 9
+  "worker": 9,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
