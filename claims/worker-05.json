@@ -1,6 +1,6 @@
 {
-  "worker": 5,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798379130,
+  "claimed_utc": "2026-12-27 13:45:30 UTC",
+  "package": "brotli",
+  "worker": 5
 }
