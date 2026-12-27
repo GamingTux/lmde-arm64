@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:36:31 UTC
+- **Updated:** 2026-12-27 17:36:37 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:26 · W5:38 · W6:80 · W7:91 · W8:106 · W9:79 · W10:88 · W11:101 · W12:97 · W13:112 · W14:114 · W15:86 · W16:37 · W17:42 · W18:52 · W19:45 · W20:34`
-- **Currently Building (17 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libvorbis · W6:librest · W7:ocl-icd · W8:libnice · W9:vte2.91 · W10:libxml++2.6 · W12:double-conversion · W13:cinnamon-desktop · W14:gssdp · W15:lsof · W16:totem-pl-parser · W17:lcms2 · W18:rubberband · W19:libsamplerate`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:26 · W5:38 · W6:80 · W7:91 · W8:106 · W9:79 · W10:89 · W11:101 · W12:97 · W13:112 · W14:114 · W15:86 · W16:37 · W17:42 · W18:52 · W19:45 · W20:34`
+- **Currently Building (17 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libvorbis · W6:librest · W7:ocl-icd · W8:libnice · W9:vte2.91 · W11:ethtool · W12:double-conversion · W13:cinnamon-desktop · W14:gssdp · W15:lsof · W16:totem-pl-parser · W17:lcms2 · W18:rubberband · W19:libsamplerate`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 77
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 261
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -96,7 +96,7 @@
 | `slurp` | `gcc_o2_lto` | **+1.6%** | +1.4% (2×) | n/a | 0.2122 | 0.2114 | 10.4 | testsuite |
 | `bzip2` | `gcc_o2_lto_ipapta` | **+1.4%** | +1.4% (2×) | n/a | 0.7235 | 0.7098 | 68.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (261 packages — 102 measured, 159 build-verified)
+## 🧱 `stock_a76` Base System (261 packages — 101 measured, 160 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -126,7 +126,6 @@
 | `zlib` | **+0.92%** | 0.6927 | 0.6856 | 102.2 | custom-bench |
 | `json-glib` | **+0.91%** | 0.8312 | 0.8236 | 89.6 | testsuite |
 | `libtext-charwidth-perl` | **+0.91%** | 0.1869 | 0.1852 | 1.8 | testsuite |
-| `libxml++2.6` | **+0.88%** | 0.239 | 0.2369 | 86.4 | testsuite |
 | `labwc` | **+0.87%** | 0.3094 | 0.3067 | 254.7 | testsuite |
 | `gmp` | **+0.86%** | 6.2753 | 6.2216 | 360.1 | testsuite |
 | `ed` | **+0.86%** | 0.5574 | 0.5526 | 31.5 | testsuite |
@@ -140,6 +139,7 @@
 | `wavpack` | **+0.60%** | 0.1348 | 0.1328 | 237.2 | custom-bench |
 | `gnome-disk-utility` | **+0.58%** | 0.2083 | 0.2071 | 179.4 | testsuite |
 | `libmanette` | **+0.58%** | 0.3284 | 0.3265 | 33.3 | testsuite |
+| `yyjson` | **+0.55%** | 0.6602 | 0.6552 | 153.1 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
