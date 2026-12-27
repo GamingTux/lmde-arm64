@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:11:55 UTC
+- **Updated:** 2026-12-27 17:12:11 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:20 · W5:33 · W6:74 · W7:89 · W8:103 · W9:77 · W10:77 · W11:91 · W12:87 · W13:110 · W14:106 · W15:78 · W16:30 · W17:31 · W18:43 · W19:40 · W20:28`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:sqlite3 · W5:libbluray · W6:raptor2 · W7:dbus-python · W8:pthreadpool · W9:mate-desktop · W10:expat · W11:alsa-utils · W12:libcdio-paranoia · W13:patch · W14:file · W15:isl · W16:tiff · W18:zlib · W19:libgsf · W20:x264`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:20 · W5:33 · W6:74 · W7:89 · W8:103 · W9:78 · W10:77 · W11:91 · W12:87 · W13:110 · W14:106 · W15:78 · W16:30 · W17:31 · W18:43 · W19:40 · W20:28`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:sqlite3 · W5:libbluray · W6:raptor2 · W7:dbus-python · W8:pthreadpool · W10:expat · W11:alsa-utils · W12:libcdio-paranoia · W13:patch · W14:file · W15:isl · W16:tiff · W17:pango1.0 · W18:zlib · W19:libgsf · W20:x264`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 95
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 235
 - **Keep Mandatory Mint/LMDE ARM64:** 41
