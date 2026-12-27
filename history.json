@@ -18952,6 +18952,28 @@
       "ts": 1798379832,
       "ver": "2.5.3-2.1~deb13u2",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "bhash": "56afaaa82326",
+      "cand_speedups": {
+        "clang_o2_thinlto": -22.19,
+        "clang_o3_thinlto": -22.4,
+        "gcc_o2_lto": 1.95,
+        "gcc_o3_lto_part1": 3.81,
+        "gcc_o3_lto_unroll": 4.75,
+        "gcc_o3_lto_unroll_ipapta": 4.78,
+        "gcc_o3_lto_unroll_pgo": 2.97,
+        "stock_a76": -0.19
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 3.81,
+      "ts": 1798391861,
+      "ver": "2.5.3-2.1~deb13u2",
+      "winner": "gcc_o3_lto_part1"
     }
   ],
   "openldap": [
