@@ -1,6 +1,6 @@
 {
-  "worker": 19,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798401877,
+  "claimed_utc": "2026-12-27 20:04:37 UTC",
+  "package": "7zip",
+  "worker": 19
 }
