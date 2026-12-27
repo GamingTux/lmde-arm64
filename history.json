@@ -2008,6 +2008,27 @@
       "ts": 1798311418,
       "ver": "2.6.6-2",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -7.62,
+        "clang_o2_thinlto": -7.28,
+        "clang_o2_thinlto_pgo_smf": -11.43,
+        "clang_o3_thinlto": -8.59,
+        "gcc_o2_lto": 0.59,
+        "gcc_o2_lto_ipapta": 2.04,
+        "gcc_o2_lto_ipapta_pgo": 3.95,
+        "gcc_o3_lto": 0.45
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 3.95,
+      "ts": 1798368410,
+      "ver": "2.6.6-2",
+      "winner": "gcc_o2_lto_ipapta_pgo"
     }
   ],
   "exfatprogs": [
@@ -2805,7 +2826,7 @@
       "csig": "gcc14+clang22",
       "method": "testsuite",
       "pgo": "none",
-      "rec": "drop_use_stock",
+      "rec": "keep_faster",
       "schema": 4,
       "speedup_vs_stock_pct": 2.49,
       "ts": 1798367215,
