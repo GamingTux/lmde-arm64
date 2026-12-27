@@ -2796,6 +2796,21 @@
       "ts": 1798305300,
       "ver": "0.23.1-2",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": -1.7,
+        "gcc_o3_lto": 2.49
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 4,
+      "speedup_vs_stock_pct": 2.49,
+      "ts": 1798367215,
+      "ver": "0.23.1-2",
+      "winner": "gcc_o3_lto"
     }
   ],
   "ghostscript": [
