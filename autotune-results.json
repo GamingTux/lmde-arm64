@@ -58342,29 +58342,48 @@
       "winner_source": "multi-run-median(1x)"
     },
     "libsigc++-3.0": {
+      "aarch64_abi_compat_syms": [],
       "bench_hash": "",
+      "candidate_history_medians": {
+        "gcc_o2_lto": {
+          "median_pct": 0.18,
+          "runs": 2
+        },
+        "gcc_o2_lto_ipapta": {
+          "median_pct": 0.05,
+          "runs": 2
+        },
+        "gcc_o3_lto": {
+          "median_pct": -1.15,
+          "runs": 2
+        },
+        "stock_a76": {
+          "median_pct": 0.85,
+          "runs": 1
+        }
+      },
       "candidates": {
         "0_stock": {
           "detail": "testsuite-ld-override",
           "id": "0_stock",
-          "median_s": 0.5152,
+          "median_s": 0.281,
           "ok": true,
           "text_kb": 13.6
         },
         "clang_o2": {
-          "build_s": 19.6,
+          "build_s": 10.5,
           "error": "arnings: max (warning_level: 1, werror: false)\ndpkg-gensymbols: error: some new symbols appeared in the symbols file: see diff output below\ndh_makeshlibs: error: failing due to earlier errors\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\n  _ZTSN4sigc9trackableE@Base 3.2.0\nmake: *** [debian/rules:8: binary] Error 25",
           "id": "clang_o2",
           "ok": false
         },
         "clang_o3": {
-          "build_s": 19.4,
+          "build_s": 10.4,
           "error": "arnings: max (warning_level: 1, werror: false)\ndpkg-gensymbols: error: some new symbols appeared in the symbols file: see diff output below\ndh_makeshlibs: error: failing due to earlier errors\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\n  _ZTSN4sigc9trackableE@Base 3.2.0\nmake: *** [debian/rules:8: binary] Error 25",
           "id": "clang_o3",
           "ok": false
         },
         "gcc_o2_lto": {
-          "build_s": 21.0,
+          "build_s": 12.4,
           "compiler": "gcc",
           "detail": "dh_auto_test",
           "dsp_math": false,
@@ -58372,7 +58391,7 @@
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 0.5167,
+          "median_s": 0.2792,
           "ok": true,
           "opt": "o2",
           "pgo": "none",
@@ -58380,7 +58399,7 @@
           "text_kb": 14.6
         },
         "gcc_o2_lto_ipapta": {
-          "build_s": 21.1,
+          "build_s": 12.2,
           "compiler": "gcc",
           "detail": "dh_auto_test",
           "dsp_math": false,
@@ -58388,7 +58407,7 @@
           "ipa_pta": true,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 0.5125,
+          "median_s": 0.2822,
           "ok": true,
           "opt": "o2",
           "pgo": "none",
@@ -58396,7 +58415,7 @@
           "text_kb": 15.4
         },
         "gcc_o3_lto": {
-          "build_s": 21.3,
+          "build_s": 12.4,
           "compiler": "gcc",
           "detail": "dh_auto_test",
           "dsp_math": false,
@@ -58404,39 +58423,59 @@
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 0.5276,
+          "median_s": 0.2807,
           "ok": true,
           "opt": "o3",
           "pgo": "none",
           "split_mf": false,
           "text_kb": 24.5
+        },
+        "stock_a76": {
+          "build_s": 12.3,
+          "compiler": "stock",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "stock_a76",
+          "ipa_pta": false,
+          "lto": false,
+          "lto_mode": "none",
+          "median_s": 0.2786,
+          "ok": true,
+          "opt": "upstream",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 12.6
         }
       },
       "compiler_sig": "gcc14+clang22",
+      "history_median_speedup_pct": 0.28,
+      "history_runs": 2,
       "mandatory_arm64": false,
       "method": "testsuite",
-      "recommendation": "drop_use_stock",
-      "schema_version": 4,
-      "single_run_speedup_vs_stock_pct": -0.29,
+      "recommendation": "keep_stock_a76",
+      "schema_version": 5,
+      "single_run_speedup_vs_stock_pct": 0.85,
       "source": "libsigc++-3.0",
       "speedup_vs_current_pct": null,
-      "speedup_vs_stock_pct": -0.29,
-      "tested_ts": 1798323456,
-      "total_build_s": 188.6,
+      "speedup_vs_stock_pct": 0.85,
+      "stock_a76_speedup_vs_stock_pct": 0.85,
+      "tested_ts": 1798380554,
+      "total_build_s": 126.1,
       "version": "3.6.0-2",
       "winner": {
-        "compiler": "gcc",
+        "compiler": "stock",
         "dsp_math": false,
-        "id": "gcc_o2_lto",
+        "id": "stock_a76",
         "ipa_pta": false,
-        "lto": true,
-        "lto_mode": "full",
-        "median_s": 0.5167,
-        "opt": "o2",
+        "lto": false,
+        "lto_mode": "none",
+        "median_s": 0.2786,
+        "opt": "upstream",
         "pgo": "none",
         "split_mf": false,
-        "text_kb": 14.6
-      }
+        "text_kb": 12.6
+      },
+      "winner_source": "multi-run-median(1x)"
     },
     "libsixel": {
       "bench_hash": "",
@@ -109899,13 +109938,13 @@
     }
   },
   "schema_version": 5,
-  "updated_utc": "2026-12-27 14:08:58 UTC",
+  "updated_utc": "2026-12-27 14:09:14 UTC",
   "worker_counts": {
     "01": 12,
     "02": 74,
     "03": 53,
     "04": 13,
-    "05": 15,
+    "05": 16,
     "06": 69,
     "07": 77,
     "08": 91,

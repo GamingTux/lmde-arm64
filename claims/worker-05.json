@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798380426,
-  "claimed_utc": "2026-12-27 14:07:06 UTC",
-  "package": "libsigc++-3.0",
-  "worker": 5
+  "worker": 5,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }

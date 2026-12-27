@@ -11026,6 +11026,23 @@
       "ts": 1798323456,
       "ver": "3.6.0-2",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": 0.64,
+        "gcc_o2_lto_ipapta": -0.43,
+        "gcc_o3_lto": 0.11,
+        "stock_a76": 0.85
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 0.85,
+      "ts": 1798380554,
+      "ver": "3.6.0-2",
+      "winner": "stock_a76"
     }
   ],
   "libsixel": [
