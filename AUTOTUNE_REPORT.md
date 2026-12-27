@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 14:19:36 UTC
+- **Updated:** 2026-12-27 14:19:42 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:56 · W4:16 · W5:21 · W6:69 · W7:80 · W8:95 · W9:67 · W10:71 · W11:78 · W12:76 · W13:103 · W14:96 · W15:70 · W16:19 · W17:17 · W18:29 · W19:22 · W20:26`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:ethtool · W4:mesa-demos · W5:dav1d · W6:spirv-tools · W7:libva-utils · W8:lz4 · W9:libproxy · W10:pyparted · W11:libliftoff · W12:libgnomekbd · W13:xxhash · W14:iputils · W15:baobab · W17:libxcvt · W18:usbutils · W19:uchardet · W20:xdg-desktop-portal-wlr`
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:ethtool · W4:mesa-demos · W5:dav1d · W6:spirv-tools · W7:libva-utils · W8:lz4 · W9:libproxy · W10:pyparted · W11:libliftoff · W12:libgnomekbd · W13:xxhash · W15:baobab · W16:libimagequant · W17:libxcvt · W18:usbutils · W19:uchardet · W20:xdg-desktop-portal-wlr`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 109
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 184
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 185
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 53
+- **Drop → Debian Stock:** 52
 - **Legacy Stock (v4 unmeasured):** 1
 - **Failed:** 1
 
@@ -128,7 +128,7 @@
 | `brotli` | `clang_o2_fulllto_pgo_smf` | **+1.3%** | +2.6% (2×) | n/a | 0.2159 | 0.2131 | 688.6 | custom-bench (custom_split) |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (184 packages — 162 measured, 22 build-verified)
+## 🧱 `stock_a76` Base System (185 packages — 163 measured, 22 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -180,7 +180,6 @@
 | `libimagequant` | `gcc_o2_lto` | +2.8% | 0.1624 | 0.1579 | custom-bench |
 | `libva-utils` | `gcc_o2_lto_ipapta_pgo` | +2.5% | 0.2041 | 0.199 | testsuite |
 | `python3.13` | `gcc_o2_lto` | +2.5% | 0.0659 | 0.0643 | custom-bench |
-| `iputils` | `gcc_o3_lto_ipapta` | +2.2% | 0.7333 | 0.7168 | testsuite |
 | `pyparted` | `gcc_o2_lto` | +2.1% | 0.3201 | 0.3135 | testsuite |
 | `libsfdo` | `gcc_o3_lto` | +2.0% | 0.3385 | 0.3318 | testsuite |
 | `libtext-iconv-perl` | `gcc_o2_lto` | +1.9% | 0.1586 | 0.1555 | testsuite |
