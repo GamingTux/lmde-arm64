@@ -13774,6 +13774,28 @@
       "ts": 1798325306,
       "ver": "0.24.26-1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -21.93,
+        "clang_o3_fulllto": -11.47,
+        "clang_o3_thinlto": -10.36,
+        "clang_o3_thinlto_pgo_smf": -12.55,
+        "gcc_o2_lto": 0.1,
+        "gcc_o2_lto_ipapta": -1.68,
+        "gcc_o2_lto_pgo": 2.25,
+        "gcc_o3_lto": -2.93,
+        "stock_a76": -17.89
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 5,
+      "speedup_vs_stock_pct": 2.25,
+      "ts": 1798380953,
+      "ver": "0.24.26-1",
+      "winner": "gcc_o2_lto"
     }
   ],
   "lm-sensors": [
