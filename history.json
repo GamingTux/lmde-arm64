@@ -2737,6 +2737,29 @@
       "ts": 1798323958,
       "ver": "1:6.14.2-1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -14.31,
+        "clang_o3_fulllto": -14.25,
+        "clang_o3_thinlto": -14.09,
+        "clang_o3_thinlto_cspgo_smf": -12.48,
+        "clang_o3_thinlto_pgo_smf": -13.18,
+        "gcc_o2_lto": 0.7,
+        "gcc_o3_lto": 1.18,
+        "gcc_o3_lto_ipapta": 1.4,
+        "gcc_o3_lto_ipapta_pgo": 1.88,
+        "stock_a76": 1.02
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 1.02,
+      "ts": 1798381257,
+      "ver": "1:6.14.2-1",
+      "winner": "stock_a76"
     }
   ],
   "evolution-data-server": [
