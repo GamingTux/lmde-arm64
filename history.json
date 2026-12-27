@@ -26820,6 +26820,19 @@
       "ts": 1798325618,
       "ver": "1.1.3+gigi",
       "winner": "gcc_o2_lto_ipapta"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798393510,
+      "ver": "1.1.3+gigi",
+      "winner": "stock_a76"
     }
   ],
   "xdg-user-dirs": [
