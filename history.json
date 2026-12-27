@@ -15053,6 +15053,27 @@
       "ts": 1798314556,
       "ver": "17.0+dfsg1-2+rpt1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2": -8.01,
+        "clang_o2_pgo_smf": -10.99,
+        "clang_o3": -8.88,
+        "gcc_o2_lto": -0.7,
+        "gcc_o3_lto": 0.6,
+        "gcc_o3_lto_ipapta": 1.15,
+        "gcc_o3_lto_ipapta_pgo": -2.31,
+        "stock_a76": -0.7
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": -0.7,
+      "ts": 1798379390,
+      "ver": "17.0+dfsg1-2+rpt1",
+      "winner": "stock_a76"
     }
   ],
   "pycairo": [

@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 13:48:57 UTC
+- **Updated:** 2026-12-27 13:49:51 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:53 · W4:9 · W5:12 · W6:67 · W7:73 · W8:87 · W9:59 · W10:65 · W11:72 · W12:70 · W13:94 · W14:88 · W15:64 · W16:10 · W17:8 · W18:16 · W19:12 · W20:11`
-- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:opus · W4:libxml2 · W5:brotli · W6:ntfs-3g · W7:x264 · W8:gtk-layer-shell · W9:zlib · W10:libgee-0.8 · W11:protobuf-c · W12:sphinxbase · W13:clutter-gst-3.0 · W14:libgtop2 · W15:pulseaudio · W16:libcap-ng · W17:mpclib3 · W18:nghttp3 · W19:gpm`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:53 · W4:9 · W5:12 · W6:67 · W7:73 · W8:87 · W9:59 · W10:65 · W11:72 · W12:70 · W13:94 · W14:88 · W15:65 · W16:10 · W17:8 · W18:16 · W19:12 · W20:11`
+- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:opus · W4:libxml2 · W5:brotli · W6:ntfs-3g · W7:x264 · W8:gtk-layer-shell · W9:zlib · W10:libgee-0.8 · W11:protobuf-c · W12:sphinxbase · W13:clutter-gst-3.0 · W14:libgtop2 · W16:libcap-ng · W17:mpclib3 · W18:nghttp3 · W19:gpm · W20:libsigc++-2.0`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 99
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 83
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 84
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 164
+- **Drop → Debian Stock:** 163
 - **Legacy Stock (v4 unmeasured):** 1
 - **Failed:** 1
 
@@ -118,7 +118,7 @@
 | `librsvg` | `clang_o2` | **+1.7%** | +1.6% (3×) | n/a | 6.2963 | 6.199 | 6646.4 | testsuite |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (83 packages — 71 measured, 12 build-verified)
+## 🧱 `stock_a76` Base System (84 packages — 72 measured, 12 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -274,7 +274,6 @@
 | `libdecor-0` | `gcc_o2_lto` | +0.2% | 0.1901 | 0.1897 | testsuite |
 | `double-conversion` | `gcc_o2_lto_ipapta` | +0.2% | 0.3718 | 0.3711 | testsuite |
 | `libvdpau` | `gcc_o3_lto_ipapta` | +0.2% | 0.3182 | 0.3176 | testsuite |
-| `pulseaudio` | `gcc_o2_lto` | +0.2% | 0.2202 | 0.2198 | testsuite |
 | `glib-networking` | `gcc_o2_lto_ipapta` | +0.2% | 3.3731 | 3.3678 | testsuite |
 | `msgraph` | `gcc_o2_lto` | +0.1% | 0.3369 | 0.3364 | testsuite |
 | `wayland-utils` | `gcc_o2_lto` | +0.1% | 0.2999 | 0.2995 | testsuite |
