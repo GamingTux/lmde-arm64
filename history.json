@@ -15873,6 +15873,24 @@
       "ts": 1798367812,
       "ver": "0.80.1-1",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -0.52,
+        "clang_o3_thinlto": -0.13,
+        "gcc_o2_lto": 0.19,
+        "gcc_o3_lto": 5.38,
+        "stock_a76": 0.0
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 5,
+      "speedup_vs_stock_pct": 5.38,
+      "ts": 1798377366,
+      "ver": "0.80.1-1",
+      "winner": "gcc_o3_lto"
     }
   ],
   "vulkan-loader": [

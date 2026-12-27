@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 13:15:52 UTC
+- **Updated:** 2026-12-27 13:16:06 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:51 · W4:6 · W5:11 · W6:64 · W7:67 · W8:84 · W9:56 · W10:59 · W11:69 · W12:65 · W13:90 · W14:83 · W15:62 · W16:5 · W17:5 · W18:8 · W19:7 · W20:5`
-- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:vte2.91 · W4:libidn · W5:appstream · W6:raptor2 · W7:freetype · W8:libpng1.6 · W10:diffutils · W11:libxslt · W12:lzo2 · W13:libplist · W14:libblockdev · W15:alsa-utils · W16:libsoup2.4 · W17:ngtcp2 · W18:cwidget · W19:libwebp · W20:libzstd`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:52 · W4:6 · W5:11 · W6:64 · W7:67 · W8:84 · W9:56 · W10:59 · W11:69 · W12:65 · W13:90 · W14:83 · W15:62 · W16:5 · W17:5 · W18:8 · W19:7 · W20:5`
+- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W4:libidn · W5:appstream · W6:raptor2 · W7:freetype · W8:libpng1.6 · W9:gnome-themes-extra · W10:diffutils · W11:libxslt · W12:lzo2 · W13:libplist · W14:libblockdev · W15:alsa-utils · W16:libsoup2.4 · W17:ngtcp2 · W18:cwidget · W19:libwebp · W20:libzstd`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 94
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 34
 - **Keep Mandatory Mint/LMDE ARM64:** 0
@@ -75,7 +75,7 @@
 | `xz-utils` | `gcc_o3_lto_ipapta` | **+6.2%** | +17.9% (3×) | **-1.3%** | 1.163 | 1.2089 | 261.9 | custom-bench |
 | `gettext` | `gcc_o3_lto` | **+5.9%** | +5.9% (2×) | n/a | 51.7775 | 50.4887 | 1372.6 | testsuite |
 | `snappy` | `gcc_o2_lto_ipapta` | **+5.5%** | +4.0% (2×) | n/a | 3.6646 | 3.4612 | 19.6 | testsuite |
-| `vte2.91` | `gcc_o3_lto` | **+5.4%** | +5.4% (3×) | **+5.3%** | 22.2435 | 21.0523 | 906.9 | testsuite |
+| `vte2.91` | `gcc_o3_lto` | **+5.4%** | +5.4% (4×) | **+5.3%** | 22.2086 | 21.0145 | 906.9 | testsuite |
 | `wtmpdb` | `gcc_o3_lto` | **+5.3%** | - | n/a | 0.4227 | 0.4001 | 20.0 | testsuite |
 | `cifs-utils` | `gcc_o2_pgo` | **+5.2%** | - | n/a | 0.1639 | 0.1553 | 83.6 | testsuite (check_unsplit) |
 | `raptor2` | `clang_o2_pgo_smf` | **+5.2%** | - | n/a | 30.8651 | 29.2492 | 224.0 | testsuite (check_unsplit) |

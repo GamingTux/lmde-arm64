@@ -93295,30 +93295,35 @@
       }
     },
     "vte2.91": {
+      "aarch64_abi_compat_syms": [],
       "bench_hash": "",
       "candidate_history_medians": {
         "clang_o2_thinlto": {
-          "median_pct": -0.57,
-          "runs": 2
+          "median_pct": -0.52,
+          "runs": 3
         },
         "clang_o3_thinlto": {
-          "median_pct": -0.09,
-          "runs": 2
+          "median_pct": -0.13,
+          "runs": 3
         },
         "gcc_o2_lto": {
-          "median_pct": 0.02,
-          "runs": 2
+          "median_pct": 0.19,
+          "runs": 3
         },
         "gcc_o3_lto": {
           "median_pct": 5.38,
-          "runs": 2
+          "runs": 3
+        },
+        "stock_a76": {
+          "median_pct": 0.0,
+          "runs": 1
         }
       },
       "candidates": {
         "0_current": {
           "detail": "testsuite-ld-override",
           "id": "0_current",
-          "median_s": 22.2255,
+          "median_s": 22.1858,
           "ok": true,
           "text_kb": 905.6,
           "version": "0.80.1-1+0pi5"
@@ -93326,12 +93331,12 @@
         "0_stock": {
           "detail": "testsuite-ld-override",
           "id": "0_stock",
-          "median_s": 22.2435,
+          "median_s": 22.2086,
           "ok": true,
           "text_kb": 945.4
         },
         "clang_o2_thinlto": {
-          "build_s": 363.9,
+          "build_s": 348.9,
           "compiler": "clang",
           "detail": "dh_auto_test --builddirectory=build-deb",
           "dsp_math": false,
@@ -93339,7 +93344,7 @@
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "thin",
-          "median_s": 22.3866,
+          "median_s": 22.3239,
           "ok": true,
           "opt": "o2",
           "pgo": "none",
@@ -93347,7 +93352,7 @@
           "text_kb": 936.6
         },
         "clang_o3_thinlto": {
-          "build_s": 363.1,
+          "build_s": 347.1,
           "compiler": "clang",
           "detail": "dh_auto_test --builddirectory=build-deb",
           "dsp_math": false,
@@ -93355,7 +93360,7 @@
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "thin",
-          "median_s": 22.3022,
+          "median_s": 22.2366,
           "ok": true,
           "opt": "o3",
           "pgo": "none",
@@ -93363,7 +93368,7 @@
           "text_kb": 937.0
         },
         "gcc_o2_lto": {
-          "build_s": 389.6,
+          "build_s": 380.9,
           "compiler": "gcc",
           "detail": "dh_auto_test --builddirectory=build-deb",
           "dsp_math": false,
@@ -93371,7 +93376,7 @@
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 22.1979,
+          "median_s": 22.1671,
           "ok": true,
           "opt": "o2",
           "pgo": "none",
@@ -93379,7 +93384,7 @@
           "text_kb": 826.4
         },
         "gcc_o3_lto": {
-          "build_s": 411.3,
+          "build_s": 399.1,
           "compiler": "gcc",
           "detail": "dh_auto_test --builddirectory=build-deb",
           "dsp_math": false,
@@ -93387,27 +93392,44 @@
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 21.0523,
+          "median_s": 21.0145,
           "ok": true,
           "opt": "o3",
           "pgo": "none",
           "split_mf": false,
           "text_kb": 906.9
+        },
+        "stock_a76": {
+          "build_s": 337.8,
+          "compiler": "stock",
+          "detail": "dh_auto_test --builddirectory=build-deb",
+          "dsp_math": false,
+          "id": "stock_a76",
+          "ipa_pta": false,
+          "lto": false,
+          "lto_mode": "none",
+          "median_s": 22.2084,
+          "ok": true,
+          "opt": "upstream",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 896.5
         }
       },
       "compiler_sig": "gcc14+clang22",
-      "history_median_speedup_pct": 5.36,
-      "history_runs": 3,
+      "history_median_speedup_pct": 5.37,
+      "history_runs": 4,
       "mandatory_arm64": false,
       "method": "testsuite",
       "recommendation": "keep_faster",
-      "schema_version": 4,
-      "single_run_speedup_vs_stock_pct": 5.36,
+      "schema_version": 5,
+      "single_run_speedup_vs_stock_pct": 5.38,
       "source": "vte2.91",
       "speedup_vs_current_pct": 5.28,
       "speedup_vs_stock_pct": 5.38,
-      "tested_ts": 1798367812,
-      "total_build_s": 2830.8,
+      "stock_a76_speedup_vs_stock_pct": 0.0,
+      "tested_ts": 1798377366,
+      "total_build_s": 3142.6,
       "version": "0.80.1-1",
       "winner": {
         "compiler": "gcc",
@@ -93416,13 +93438,13 @@
         "ipa_pta": false,
         "lto": true,
         "lto_mode": "full",
-        "median_s": 21.0523,
+        "median_s": 21.0145,
         "opt": "o3",
         "pgo": "none",
         "split_mf": false,
         "text_kb": 906.9
       },
-      "winner_source": "multi-run-median(2x)"
+      "winner_source": "multi-run-median(3x)"
     },
     "vulkan-loader": {
       "bench_hash": "",
@@ -102674,11 +102696,11 @@
     }
   },
   "schema_version": 5,
-  "updated_utc": "2026-12-27 13:15:52 UTC",
+  "updated_utc": "2026-12-27 13:16:06 UTC",
   "worker_counts": {
     "01": 12,
     "02": 73,
-    "03": 51,
+    "03": 52,
     "04": 6,
     "05": 11,
     "06": 64,
