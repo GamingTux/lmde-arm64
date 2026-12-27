@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798393324,
-  "claimed_utc": "2026-12-27 17:42:04 UTC",
-  "package": "gst-libav1.0",
-  "worker": 16
+  "worker": 16,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
