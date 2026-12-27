@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 13:55:52 UTC
+- **Updated:** 2026-12-27 13:55:58 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:53 · W4:10 · W5:12 · W6:68 · W7:73 · W8:88 · W9:60 · W10:67 · W11:73 · W12:70 · W13:96 · W14:90 · W15:66 · W16:11 · W17:9 · W18:18 · W19:13 · W20:12`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:opus · W4:openjpeg2 · W5:brotli · W6:chromaprint · W7:libcdio · W8:libcdio-paranoia · W9:libgweather4 · W10:double-conversion · W11:babl · W12:sphinxbase · W13:inotify-tools · W15:celluloid · W16:jbigkit · W17:vulkan-loader · W18:fstrm · W19:libwnck3 · W20:psmisc`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:53 · W4:10 · W5:13 · W6:68 · W7:73 · W8:88 · W9:60 · W10:67 · W11:73 · W12:70 · W13:96 · W14:90 · W15:66 · W16:11 · W17:9 · W18:18 · W19:13 · W20:12`
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:opus · W4:openjpeg2 · W6:chromaprint · W7:libcdio · W8:libcdio-paranoia · W9:libgweather4 · W10:double-conversion · W11:babl · W12:sphinxbase · W13:inotify-tools · W14:gnome-online-accounts · W15:celluloid · W16:jbigkit · W17:vulkan-loader · W18:fstrm · W19:libwnck3 · W20:psmisc`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 100
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 97
 - **Keep Mandatory Mint/LMDE ARM64:** 0
@@ -91,7 +91,6 @@
 | `shared-mime-info` | `gcc_o3_lto` | **+4.1%** | +2.7% (2×) | n/a | 0.585 | 0.5716 | 48.4 | testsuite |
 | `seatd` | `gcc_o2_lto_ipapta` | **+4.1%** | - | n/a | 0.3248 | 0.3116 | 54.5 | testsuite |
 | `libass` | `gcc_o2_lto_ipapta` | **+4.0%** | +2.5% (2×) | n/a | 0.2101 | 0.2016 | 149.7 | testsuite |
-| `brotli` | `clang_o3_thinlto` | **+3.9%** | - | n/a | 0.213 | 0.2046 | 756.6 | custom-bench |
 | `xdg-desktop-portal-gtk` | `gcc_o2_lto` | **+3.9%** | - | n/a | 0.3166 | 0.3042 | 108.6 | testsuite |
 | `libnftnl` | `gcc_o3_lto` | **+3.6%** | +3.6% (2×) | **+2.4%** | 0.2577 | 0.2485 | 128.9 | testsuite |
 | `libimobiledevice-glue` | `gcc_o3_lto_ipapta` | **+3.6%** | - | n/a | 0.1512 | 0.1458 | 55.2 | testsuite |
@@ -117,6 +116,7 @@
 | `libjpeg-turbo` | `clang_o2` | **+1.8%** | +4.2% (3×) | **+3.7%** | 0.1919 | 0.1885 | 806.7 | custom-bench |
 | `librsvg` | `clang_o2` | **+1.7%** | +1.6% (3×) | n/a | 6.2963 | 6.199 | 6646.4 | testsuite |
 | `libgee-0.8` | `gcc_o2_lto` | **+1.6%** | +1.6% (2×) | n/a | 2.8085 | 2.7493 | 489.7 | testsuite |
+| `brotli` | `clang_o2_fulllto_pgo_smf` | **+1.3%** | +2.6% (2×) | n/a | 0.2159 | 0.2131 | 688.6 | custom-bench (custom_split) |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
 ## 🧱 `stock_a76` Base System (97 packages — 84 measured, 13 build-verified)
