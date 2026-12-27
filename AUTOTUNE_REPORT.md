@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 13:56:05 UTC
+- **Updated:** 2026-12-27 13:56:17 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:53 · W4:10 · W5:13 · W6:68 · W7:73 · W8:88 · W9:60 · W10:67 · W11:73 · W12:70 · W13:96 · W14:90 · W15:66 · W16:11 · W17:9 · W18:19 · W19:13 · W20:12`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:opus · W4:openjpeg2 · W5:libbluray · W6:chromaprint · W7:libcdio · W8:libcdio-paranoia · W9:libgweather4 · W10:double-conversion · W11:babl · W12:sphinxbase · W13:inotify-tools · W14:gnome-online-accounts · W15:celluloid · W16:jbigkit · W17:vulkan-loader · W19:libwnck3 · W20:psmisc`
-- **Keep Optimized (provably beats Stock & `stock_a76`):** 100
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:opus · W4:openjpeg2 · W5:libbluray · W6:chromaprint · W7:libcdio · W8:libcdio-paranoia · W9:libgweather4 · W10:double-conversion · W11:babl · W13:inotify-tools · W14:gnome-online-accounts · W15:celluloid · W16:jbigkit · W17:vulkan-loader · W18:libbsd · W19:libwnck3 · W20:psmisc`
+- **Keep Optimized (provably beats Stock & `stock_a76`):** 99
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 98
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 148
+- **Drop → Debian Stock:** 149
 - **Legacy Stock (v4 unmeasured):** 1
 - **Failed:** 1
 
@@ -23,7 +23,6 @@
 | `libical3` | `clang_o3_fulllto_cspgo_smf` | **+38.9%** | +38.9% (2×) | n/a | 2.9647 | 1.7895 | 591.0 | testsuite (cspgo_unsplit) |
 | `icu` | `clang_o2_thinlto_cspgo_smf` | **+30.3%** | +30.3% (4×) | **-13.0%** | 0.7125 | 0.498 | 3040.9 | custom-bench (cspgo_split) |
 | `gawk` | `clang_o3_thinlto_pgo_smf` | **+29.7%** | +29.6% (3×) | **-1.4%** | 0.3742 | 0.2627 | 540.6 | custom-bench (custom_split) |
-| `sphinxbase` | `gcc_o3_lto_pgo` | **+29.6%** | - | n/a | 3.0893 | 2.1733 | 426.5 | testsuite (check_unsplit) |
 | `gst-plugins-base1.0` | `gcc_o3_lto` | **+27.7%** | - | n/a | 4.755 | 3.4399 | 3742.8 | custom-bench |
 | `jq` | `clang_o2_fulllto_pgo_smf` | **+27.6%** | +31.6% (3×) | **-4.1%** | 0.1979 | 0.1433 | 225.5 | custom-bench (custom_split) |
 | `bash` | `clang_o3_fulllto_pgo_smf` | **+24.8%** | +25.1% (4×) | **-1.4%** | 0.4772 | 0.3589 | 2462.2 | custom-bench (custom_split) |
@@ -273,6 +272,7 @@
 | `libglib-object-introspection-perl` | `gcc_o2_lto_ipapta` | +0.1% | 1.1045 | 1.1036 | testsuite |
 | `pavucontrol` | `gcc_o2_lto_ipapta` | +0.1% | 0.329 | 0.3288 | testsuite |
 | `libgweather4` | `gcc_o2_lto` | +0.0% | 6.0001 | 5.9997 | testsuite |
+| `sphinxbase` | `gcc_o2_lto` | -0.0% | 3.3669 | 3.8556 | testsuite |
 | `btop` | `gcc_o2_lto` | -0.0% | 0.4164 | 0.4165 | testsuite |
 | `wlroots` | `gcc_o3_lto` | -0.1% | 0.2056 | 0.2057 | testsuite |
 | `libsixel` | `gcc_o2_lto` | -0.1% | 0.1876 | 0.1877 | testsuite |

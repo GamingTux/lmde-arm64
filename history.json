@@ -9071,7 +9071,7 @@
       "speedup_vs_stock_pct": -0.35,
       "ts": 1798379329,
       "ver": "1.1.22-1",
-      "winner": "gcc_o3_lto_ipapta"
+      "winner": "gcc_o2_lto"
     }
   ],
   "libmusicbrainz5": [
@@ -16785,6 +16785,21 @@
       "ts": 1798319562,
       "ver": "0.8+5prealpha+1-21",
       "winner": "gcc_o3_lto_pgo"
+    },
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": -14.51,
+        "stock_a76": -14.82
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 5,
+      "speedup_vs_stock_pct": -14.82,
+      "ts": 1798379776,
+      "ver": "0.8+5prealpha+1-21",
+      "winner": "stock_a76"
     }
   ],
   "spidev": [
