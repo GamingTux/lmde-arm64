@@ -1,9 +1,9 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 16:29:21 UTC
+- **Updated:** 2026-12-27 16:30:10 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:19 · W5:26 · W6:71 · W7:85 · W8:102 · W9:72 · W10:75 · W11:88 · W12:79 · W13:107 · W14:103 · W15:74 · W16:25 · W17:24 · W18:37 · W19:30 · W20:27`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:19 · W5:26 · W6:71 · W7:85 · W8:102 · W9:72 · W10:75 · W11:88 · W12:80 · W13:107 · W14:103 · W15:74 · W16:25 · W17:24 · W18:37 · W19:30 · W20:27`
 - **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:spirv-tools · W5:lua5.4 · W6:qpdf · W7:libidn · W8:zeromq3 · W9:glslang · W10:libplist · W11:opus · W13:libzstd · W14:zbar · W15:pcre2 · W16:cairo · W17:dpkg · W18:tar · W19:findutils · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 108
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 220
@@ -127,7 +127,7 @@
 | `brotli` | `clang_o2_fulllto_pgo_smf` | **+1.3%** | +2.6% (2×) | n/a | 0.2159 | 0.2131 | 688.6 | custom-bench (custom_split) |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (220 packages — 175 measured, 45 build-verified)
+## 🧱 `stock_a76` Base System (220 packages — 174 measured, 46 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -148,7 +148,6 @@
 | `fribidi` | **+2.41%** | 0.7954 | 0.7762 | 17.1 | testsuite |
 | `hyphen` | **+2.38%** | 0.4081 | 0.3984 | 10.3 | testsuite |
 | `libtheora` | **+2.26%** | 0.2836 | 0.2772 | 379.0 | testsuite |
-| `metacity` | **+2.22%** | 0.2302 | 0.2251 | 369.1 | testsuite |
 | `fstrm` | **+2.21%** | 3.3957 | 3.3205 | 61.0 | testsuite |
 | `libsixel` | **+2.14%** | 0.2994 | 0.293 | 125.9 | testsuite |
 | `libgnomekbd` | **+2.09%** | 0.3068 | 0.3004 | 43.2 | testsuite |
@@ -171,6 +170,7 @@
 | `pyparted` | **+1.46%** | 0.4784 | 0.4714 | 52.0 | testsuite |
 | `libogg` | **+1.44%** | 0.1803 | 0.1777 | 9.0 | testsuite |
 | `nghttp3` | **+1.43%** | 0.4766 | 0.4698 | 78.6 | testsuite |
+| `liburcu` | **+1.41%** | 0.7105 | 0.7005 | 100.6 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
