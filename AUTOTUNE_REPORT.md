@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 11:31:03 UTC
+- **Updated:** 2026-12-27 11:32:38 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:11 · W2:73 · W3:50 · W4:4 · W5:8 · W6:60 · W7:63 · W8:80 · W9:53 · W10:54 · W11:64 · W12:63 · W13:87 · W14:79 · W15:58`
-- **Currently Building (18 active):** `W1:ffmpeg · W2:jpeg-xl · W3:findutils · W4:glslang · W5:libnice · W6:x265 · W7:appstream · W8:slang2 · W9:svt-av1 · W10:libgdata · W11:pcre2 · W12:libsdl2 · W13:isl · W15:librist · W16:mozjs128 · W17:librsvg · W18:lxml · W21:mkvtoolnix`
+- **Dynamic Pool (15 workers):** `W1:11 · W2:73 · W3:50 · W4:4 · W5:8 · W6:60 · W7:63 · W8:81 · W9:53 · W10:54 · W11:64 · W12:63 · W13:87 · W14:79 · W15:58`
+- **Currently Building (18 active):** `W1:ffmpeg · W2:jpeg-xl · W3:findutils · W4:glslang · W5:libnice · W6:x265 · W7:appstream · W9:svt-av1 · W10:libgdata · W11:pcre2 · W12:libsdl2 · W13:isl · W14:freetype · W15:librist · W16:mozjs128 · W17:librsvg · W18:lxml · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 88
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -237,7 +237,6 @@
 | `isl` | `gcc_o3_lto` | +0.6% | 7.2498 | 7.2081 | testsuite |
 | `cdrdao` | `gcc_o2_lto` | +0.6% | 0.1618 | 0.1609 | testsuite |
 | `dpkg` | `gcc_o2_lto` | +0.5% | 13.1305 | 12.9862 | testsuite |
-| `slang2` | `gcc_o3_lto_ipapta` | +0.5% | 23.9065 | 23.7771 | testsuite |
 | `uchardet` | `gcc_o2_lto` | +0.5% | 0.1654 | 0.1645 | testsuite |
 | `mate-desktop` | `gcc_o2_lto` | +0.5% | 0.1703 | 0.1694 | testsuite |
 | `gupnp` | `clang_o2_thinlto` | +0.5% | 46.4483 | 46.215 | testsuite |
@@ -252,6 +251,7 @@
 | `xcb-util-image` | `gcc_o2_lto` | +0.4% | 0.2327 | 0.2318 | testsuite |
 | `atkmm1.6` | `gcc_o2_lto` | +0.3% | 0.3416 | 0.3404 | testsuite |
 | `zvbi` | `gcc_o2` | +0.3% | 2.0965 | 2.0893 | testsuite |
+| `slang2` | `gcc_o3_lto_ipapta` | +0.3% | 23.7878 | 23.7622 | testsuite |
 | `xdg-dbus-proxy` | `gcc_o2_lto` | +0.3% | 0.4231 | 0.4217 | testsuite |
 | `libunistring` | `gcc_o3_lto` | +0.3% | 12.2334 | 12.3248 | testsuite |
 | `webp-pixbuf-loader` | `gcc_o3_lto` | +0.3% | 0.7141 | 0.7118 | testsuite |
