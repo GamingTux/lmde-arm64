@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 14:32:31 UTC
+- **Updated:** 2026-12-27 14:32:56 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:75 · W3:58 · W4:18 · W5:24 · W6:70 · W7:83 · W8:97 · W9:70 · W10:74 · W11:81 · W12:77 · W13:106 · W14:97 · W15:72 · W16:22 · W17:19 · W18:31 · W19:24 · W20:27`
-- **Currently Building (7 active):** `W1:python3.13 · W8:gtk+3.0 · W12:perl · W14:mkvtoolnix · W15:vim · W17:gst-plugins-base1.0 · W20:mozjs128`
-- **Keep Optimized (provably beats Stock & `stock_a76`):** 110
+- **Dynamic Pool (20 workers):** `W1:13 · W2:75 · W3:58 · W4:18 · W5:24 · W6:70 · W7:83 · W8:97 · W9:70 · W10:74 · W11:81 · W12:77 · W13:106 · W14:97 · W15:72 · W16:22 · W17:19 · W18:31 · W19:24 · W20:27`
+- **Currently Building (6 active):** `W8:gtk+3.0 · W12:perl · W14:mkvtoolnix · W15:vim · W17:gst-plugins-base1.0 · W20:mozjs128`
+- **Keep Optimized (provably beats Stock & `stock_a76`):** 111
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 215
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 21
+- **Drop → Debian Stock:** 20
 - **Legacy Stock (v4 unmeasured):** 1
 - **Failed:** 1
 
@@ -109,6 +109,7 @@
 | `gst-plugins-ugly1.0` | `gcc_o2_lto_ipapta` | **+2.6%** | +2.6% (2×) | n/a | 0.5418 | 0.5205 | 211.3 | testsuite |
 | `libmd` | `gcc_o2_lto` | **+2.6%** | +2.6% (2×) | n/a | 0.2195 | 0.2118 | 28.9 | testsuite |
 | `libnma` | `gcc_o2_lto_pgo` | **+2.5%** | +1.5% (2×) | n/a | 0.4013 | 0.3911 | 287.3 | testsuite (check_unsplit) |
+| `python3.13` | `gcc_o2_lto` | **+2.5%** | +3.9% (4×) | **-1.1%** | 0.0697 | 0.0679 | 7800.2 | custom-bench |
 | `sratom` | `gcc_o2_lto_ipapta` | **+2.5%** | +1.1% (2×) | n/a | 0.3232 | 0.3151 | 17.6 | testsuite |
 | `libexif` | `gcc_o2_lto` | **+2.4%** | +2.4% (2×) | n/a | 0.8785 | 0.858 | 101.2 | testsuite |
 | `ossp-uuid` | `gcc_o2_lto_ipapta` | **+2.4%** | +2.5% (2×) | n/a | 1.3528 | 1.3457 | 21.2 | testsuite |
@@ -178,7 +179,6 @@
 
 | Package | Best Built Variant | vs Stock | Stock (s) | Best Built (s) | Method |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| `python3.13` | `gcc_o2_lto` | +2.5% | 0.0659 | 0.0643 | custom-bench |
 | `libnetfilter-conntrack` | `gcc_o2_lto` | +1.5% | 0.2441 | 0.2396 | testsuite |
 | `libtext-iconv-perl` | `gcc_o2_lto` | +1.4% | 0.1585 | 0.1571 | testsuite |
 | `pcsc-lite` | `gcc_o3_lto_ipapta` | +1.3% | 0.3131 | 0.3053 | testsuite |

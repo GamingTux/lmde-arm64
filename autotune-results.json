@@ -93264,79 +93264,101 @@
       }
     },
     "python3.13": {
-      "bench_hash": "3680b169e25f",
+      "aarch64_abi_compat_syms": [],
+      "bench_hash": "9ce0ac60620e",
       "candidate_history_medians": {
         "gcc_o2_lto": {
-          "median_pct": 2.48,
-          "runs": 2
+          "median_pct": 2.53,
+          "runs": 3
         },
         "gcc_o3_lto": {
-          "median_pct": 1.27,
-          "runs": 2
+          "median_pct": 1.52,
+          "runs": 3
+        },
+        "stock_a76": {
+          "median_pct": -2.15,
+          "runs": 1
         }
       },
       "candidates": {
         "0_current": {
-          "detail": "split=test runs=[0.1, 0.064, 0.062]",
+          "detail": "split=test runs=[0.102, 0.065, 0.064]",
           "id": "0_current",
-          "median_s": 0.064,
+          "median_s": 0.0651,
           "ok": true,
           "text_kb": 7809.1,
           "version": "3.13.5-2+deb13u5+0pi5"
         },
         "0_stock": {
-          "detail": "split=test runs=[0.104, 0.066, 0.065]",
+          "detail": "split=test runs=[0.107, 0.068, 0.07]",
           "id": "0_stock",
-          "median_s": 0.0659,
+          "median_s": 0.0697,
           "ok": true,
           "text_kb": 7620.8
         },
         "gcc_o2_lto": {
-          "build_s": 1762.1,
+          "build_s": 1810.5,
           "compiler": "gcc",
-          "detail": "split=test runs=[0.103, 0.063, 0.064]",
+          "detail": "split=test runs=[0.103, 0.065, 0.068]",
           "dsp_math": false,
           "id": "gcc_o2_lto",
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 0.0643,
+          "median_s": 0.0679,
           "ok": true,
           "opt": "o2",
           "pgo": "none",
           "split_mf": false,
-          "text_kb": 7792.1
+          "text_kb": 7800.2
         },
         "gcc_o3_lto": {
-          "build_s": 1758.3,
+          "build_s": 1794.3,
           "compiler": "gcc",
-          "detail": "split=test runs=[0.102, 0.064, 0.065]",
+          "detail": "split=test runs=[0.103, 0.066, 0.066]",
           "dsp_math": false,
           "id": "gcc_o3_lto",
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 0.0649,
+          "median_s": 0.0658,
           "ok": true,
           "opt": "o3",
           "pgo": "none",
           "split_mf": false,
-          "text_kb": 7801.7
+          "text_kb": 7810.3
+        },
+        "stock_a76": {
+          "build_s": 1755.0,
+          "compiler": "stock",
+          "detail": "split=test runs=[0.108, 0.071, 0.069]",
+          "dsp_math": false,
+          "id": "stock_a76",
+          "ipa_pta": false,
+          "lto": false,
+          "lto_mode": "none",
+          "median_s": 0.0712,
+          "ok": true,
+          "opt": "upstream",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 7418.6
         }
       },
       "compiler_sig": "gcc14+clang22",
-      "history_median_speedup_pct": 2.53,
-      "history_runs": 3,
+      "history_median_speedup_pct": 3.89,
+      "history_runs": 4,
       "mandatory_arm64": false,
       "method": "custom-bench",
-      "recommendation": "drop_use_stock",
-      "schema_version": 4,
-      "single_run_speedup_vs_stock_pct": 2.43,
+      "recommendation": "keep_faster",
+      "schema_version": 5,
+      "single_run_speedup_vs_stock_pct": 5.6,
       "source": "python3.13",
-      "speedup_vs_current_pct": -0.47,
-      "speedup_vs_stock_pct": 2.48,
-      "tested_ts": 1798368543,
-      "total_build_s": 3595.6,
+      "speedup_vs_current_pct": -1.08,
+      "speedup_vs_stock_pct": 2.53,
+      "stock_a76_speedup_vs_stock_pct": -2.15,
+      "tested_ts": 1798381975,
+      "total_build_s": 5443.1,
       "version": "3.13.5-2+deb13u5",
       "winner": {
         "compiler": "gcc",
@@ -93345,13 +93367,13 @@
         "ipa_pta": false,
         "lto": true,
         "lto_mode": "full",
-        "median_s": 0.0643,
+        "median_s": 0.0679,
         "opt": "o2",
         "pgo": "none",
         "split_mf": false,
-        "text_kb": 7792.1
+        "text_kb": 7800.2
       },
-      "winner_source": "multi-run-median(2x)"
+      "winner_source": "multi-run-median(3x)"
     },
     "pyyaml": {
       "bench_hash": "",
@@ -116566,9 +116588,9 @@
     }
   },
   "schema_version": 5,
-  "updated_utc": "2026-12-27 14:32:31 UTC",
+  "updated_utc": "2026-12-27 14:32:56 UTC",
   "worker_counts": {
-    "01": 12,
+    "01": 13,
     "02": 75,
     "03": 58,
     "04": 18,
