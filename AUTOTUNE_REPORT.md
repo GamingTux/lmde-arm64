@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 11:38:29 UTC
+- **Updated:** 2026-12-27 11:39:07 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
 - **Dynamic Pool (15 workers):** `W1:12 · W2:73 · W3:50 · W4:4 · W5:8 · W6:61 · W7:63 · W8:81 · W9:53 · W10:54 · W11:65 · W12:63 · W13:87 · W14:80 · W15:58`
-- **Currently Building (18 active):** `W1:sqlite3 · W2:jpeg-xl · W3:findutils · W4:glslang · W5:libnice · W6:libsamplerate · W7:appstream · W8:gupnp · W9:svt-av1 · W10:libgdata · W11:libpng1.6 · W12:libxslt · W13:isl · W15:librist · W16:mozjs128 · W17:librsvg · W18:lxml · W21:mkvtoolnix`
+- **Currently Building (18 active):** `W1:sqlite3 · W2:jpeg-xl · W3:findutils · W4:glslang · W5:libnice · W6:libsamplerate · W7:appstream · W8:gupnp · W9:svt-av1 · W10:libgdata · W11:libpng1.6 · W12:libxslt · W13:isl · W14:libsndfile · W16:mozjs128 · W17:librsvg · W18:lxml · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 88
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -276,6 +276,7 @@
 | `pulseaudio` | `gcc_o2_lto` | +0.2% | 0.2202 | 0.2198 | testsuite |
 | `lua5.4` | `gcc_o2_lto` | +0.2% | 1.7073 | 1.7018 | testsuite |
 | `libcamera` | `clang_o3_thinlto` | +0.2% | 10.0058 | 10.0035 | testsuite |
+| `librist` | `gcc_o2_lto` | +0.2% | 37.1443 | 37.0384 | testsuite |
 | `glib-networking` | `gcc_o2_lto_ipapta` | +0.2% | 3.3731 | 3.3678 | testsuite |
 | `glibmm2.4` | `gcc_o3_lto` | +0.1% | 0.3412 | 0.3366 | testsuite |
 | `msgraph` | `gcc_o2_lto` | +0.1% | 0.3369 | 0.3364 | testsuite |
@@ -290,7 +291,6 @@
 | `cairo` | `gcc_o2_lto` | +0.1% | 0.2173 | 0.2172 | custom-bench |
 | `mjpegtools` | `gcc_o2_lto_ipapta` | +0.1% | 0.1909 | 0.1908 | testsuite |
 | `zeromq3` | `gcc_o2_lto_ipapta` | +0.0% | 51.353 | 51.3334 | testsuite |
-| `librist` | `gcc_o2_lto` | +0.0% | 37.053 | 37.0389 | testsuite |
 | `libfido2` | `gcc_o2_lto` | +0.0% | 10.1148 | 10.1109 | testsuite |
 | `libnice` | `gcc_o2_lto` | +0.0% | 37.9828 | 37.9733 | testsuite |
 | `libsamplerate` | `clang_o3_thinlto_dsp_pgo_smf` | +0.0% | 28.4287 | 28.4229 | testsuite |
