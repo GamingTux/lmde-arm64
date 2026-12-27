@@ -3915,6 +3915,28 @@
       "ts": 1798312892,
       "ver": "1.23.0-9",
       "winner": "clang_o3_thinlto_cspgo_smf"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": 2.51,
+        "clang_o3_fulllto": 5.31,
+        "clang_o3_fulllto_pgo_smf": 2.74,
+        "clang_o3_thinlto": 4.17,
+        "gcc_o2_lto": 1.11,
+        "gcc_o3_lto": 2.26,
+        "gcc_o3_lto_ipapta": 1.73,
+        "gcc_o3_lto_pgo": 7.07,
+        "stock_a76": 1.14
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_faster",
+      "schema": 5,
+      "speedup_vs_stock_pct": 7.07,
+      "ts": 1798376302,
+      "ver": "1.23.0-9",
+      "winner": "gcc_o3_lto_pgo"
     }
   ],
   "gsound": [
@@ -15904,12 +15926,12 @@
       "csig": "gcc14+clang22",
       "method": "custom-bench",
       "pgo": "none",
-      "rec": "keep_faster",
+      "rec": "keep_stock_a76",
       "schema": 5,
       "speedup_vs_stock_pct": 1.68,
       "ts": 1798375643,
       "ver": "4.1-2",
-      "winner": "gcc_o3_lto_ipapta"
+      "winner": "stock_a76"
     }
   ],
   "xapian-core": [
