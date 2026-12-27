@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 11:38:21 UTC
+- **Updated:** 2026-12-27 11:38:29 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:12 · W2:73 · W3:50 · W4:4 · W5:8 · W6:61 · W7:63 · W8:81 · W9:53 · W10:54 · W11:65 · W12:63 · W13:87 · W14:79 · W15:58`
-- **Currently Building (18 active):** `W1:sqlite3 · W2:jpeg-xl · W3:findutils · W4:glslang · W5:libnice · W6:libsamplerate · W7:appstream · W8:gupnp · W9:svt-av1 · W10:libgdata · W11:libpng1.6 · W13:isl · W14:freetype · W15:librist · W16:mozjs128 · W17:librsvg · W18:lxml · W21:mkvtoolnix`
+- **Dynamic Pool (15 workers):** `W1:12 · W2:73 · W3:50 · W4:4 · W5:8 · W6:61 · W7:63 · W8:81 · W9:53 · W10:54 · W11:65 · W12:63 · W13:87 · W14:80 · W15:58`
+- **Currently Building (18 active):** `W1:sqlite3 · W2:jpeg-xl · W3:findutils · W4:glslang · W5:libnice · W6:libsamplerate · W7:appstream · W8:gupnp · W9:svt-av1 · W10:libgdata · W11:libpng1.6 · W12:libxslt · W13:isl · W15:librist · W16:mozjs128 · W17:librsvg · W18:lxml · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 88
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -44,7 +44,7 @@
 | `libwebp` | `clang_o2_fulllto_pgo_smf` | **+12.1%** | +13.1% (2×) | **-2.4%** | 0.6211 | 0.5457 | 744.5 | custom-bench (custom_split) |
 | `vulkan-loader` | `clang_o2_fulllto` | **+12.1%** | +11.8% (2×) | **+11.3%** | 0.4994 | 0.4391 | 290.7 | testsuite |
 | `libqrtr-glib` | `clang_o3_thinlto_pgo_smf` | **+11.8%** | +12.9% (2×) | **+11.3%** | 2.2548 | 1.9879 | 12.0 | testsuite (check_unsplit) |
-| `freetype` | `clang_o3_fulllto_pgo_smf` | **+11.0%** | +10.9% (2×) | **-0.1%** | 0.1118 | 0.0995 | 1346.8 | custom-bench (custom_split) |
+| `freetype` | `clang_o2_thinlto_pgo_smf` | **+10.8%** | +10.8% (3×) | **+0.1%** | 0.0863 | 0.077 | 1244.7 | custom-bench (custom_split) |
 | `qrencode` | `clang_o3_fulllto` | **+10.5%** | - | n/a | 6.0573 | 5.4186 | 58.4 | testsuite |
 | `zsh` | `gcc_o3_lto` | **+10.3%** | +10.1% (2×) | **+1.1%** | 0.1137 | 0.102 | 3567.4 | custom-bench |
 | `pcre2` | `clang_o3_fulllto_pgo_smf` | **+10.2%** | +8.0% (3×) | **+9.8%** | 6.8721 | 6.1684 | 1965.9 | testsuite (check_unsplit) |
