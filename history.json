@@ -14100,6 +14100,28 @@
       "ts": 1798320515,
       "ver": "1:2022.10.3-5+deb13u3",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -19.24,
+        "clang_o2_thinlto": -14.83,
+        "clang_o2_thinlto_pgo_smf": -19.04,
+        "clang_o3_thinlto": -15.54,
+        "gcc_o2_lto": -0.71,
+        "gcc_o2_lto_ipapta": 1.04,
+        "gcc_o2_lto_ipapta_pgo": -0.45,
+        "gcc_o3_lto": -0.78,
+        "stock_a76": -0.06
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": -0.06,
+      "ts": 1798379604,
+      "ver": "1:2022.10.3-5+deb13u3",
+      "winner": "stock_a76"
     }
   ],
   "numactl": [
@@ -15258,13 +15280,13 @@
       },
       "csig": "gcc14+clang22",
       "method": "testsuite",
-      "pgo": "none",
+      "pgo": "check_unsplit",
       "rec": "keep_faster",
       "schema": 5,
       "speedup_vs_stock_pct": 6.62,
       "ts": 1798379212,
       "ver": "0.0~git20240616.560c60d-1",
-      "winner": "clang_o2_thinlto"
+      "winner": "clang_o2_thinlto_pgo_smf"
     }
   ],
   "pugixml": [
