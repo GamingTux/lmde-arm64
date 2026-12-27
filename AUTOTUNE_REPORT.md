@@ -1,12 +1,12 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 22:13:08 UTC
+- **Updated:** 2026-12-27 22:38:04 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
 - **Dynamic Pool (19 workers):** `W1:14 · W2:79 · W3:62 · W4:45 · W5:50 · W6:89 · W7:107 · W8:113 · W9:84 · W10:108 · W11:117 · W12:101 · W13:123 · W14:128 · W15:95 · W16:45 · W17:44 · W18:63 · W19:48`
-- **Currently Building (2 active):** `W1:ffmpeg · W4:gtk4`
-- **Keep Optimized (provably beats Stock & `stock_a76`):** 73
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 273
+- **Currently Building (1 active):** `W4:gtk4`
+- **Keep Optimized (provably beats Stock & `stock_a76`):** 72
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 274
 - **Keep Mandatory Mint/LMDE ARM64:** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
@@ -19,7 +19,6 @@
 | Package | Winner | vs Stock | Multi-Run Med | vs Current LMDE | Stock (s) | Winner (s) | `.text` (KB) | Method / PGO |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | `libical3` | `clang_o3_fulllto_bsym_pgo_smf` | **+37.4%** | +38.1% (3×) | n/a | 2.91 | 1.8417 | 585.0 | testsuite (check_unsplit) |
-| `ffmpeg` | `gcc_o3_lto` | **+36.5%** | +14.0% (5×) | **+5.7%** | 1.1566 | 0.7366 | 22844.1 | custom-bench |
 | `jq` | `clang_o2_thinlto_bsym_pgo_smf` | **+32.3%** | +31.6% (5×) | **-3.1%** | 0.2983 | 0.2004 | 246.2 | custom-bench (custom_split) |
 | `icu` | `clang_o2_thinlto_cspgo_bolt` | **+31.7%** | +30.4% (6×) | **-11.3%** | 0.7055 | 0.4828 | 1407.3 | custom-bench (cspgo_split) |
 | `gst-plugins-base1.0` | `gcc_o3_lto_unroll_bolt` | **+29.0%** | +28.6% (5×) | n/a | 4.8032 | 3.4122 | 3451.2 | custom-bench |
@@ -92,10 +91,11 @@
 | `gzip` | `gcc_o3_lto_part1_ipapta` | **+2.4%** | +3.0% (5×) | **+1.2%** | 0.6563 | 0.6402 | 74.3 | custom-bench |
 | `libdeflate` | `clang_o3_thinlto_pgo_smf` | **+2.4%** | +2.4% (3×) | n/a | 0.3049 | 0.2974 | 78.5 | custom-bench (custom_split) |
 
-## 🧱 `stock_a76` Base System (273 packages — 32 measured, 241 build-verified)
+## 🧱 `stock_a76` Base System (274 packages — 33 measured, 241 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
+| `ffmpeg` | **+31.49%** | 0.8998 | 0.6458 | 21854.6 | custom-bench |
 | `grep` | **+2.32%** | 0.1843 | 0.1807 | 135.6 | custom-bench |
 | `device-tree-compiler` | **+2.16%** | 2.8505 | 2.7924 | 195.2 | testsuite |
 | `lz4` | **+1.94%** | 0.5278 | 0.5196 | 170.3 | custom-bench |
