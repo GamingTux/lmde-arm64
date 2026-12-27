@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 14:13:48 UTC
+- **Updated:** 2026-12-27 14:13:51 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:54 · W4:14 · W5:18 · W6:69 · W7:78 · W8:92 · W9:64 · W10:69 · W11:75 · W12:74 · W13:101 · W14:94 · W15:69 · W16:16 · W17:15 · W18:25 · W19:18 · W20:21`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:libnetfilter-conntrack · W4:openh264 · W5:gnome-disk-utility · W6:spirv-tools · W7:ocl-icd · W8:libxshmfence · W9:libmd · W10:spandsp · W11:bzip2 · W12:libsixel · W14:libthai · W15:yajl · W16:libunibreak · W17:libsoxr · W18:rtkit · W19:libhtml-parser-perl · W20:libwacom`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:54 · W4:14 · W5:18 · W6:69 · W7:78 · W8:92 · W9:64 · W10:69 · W11:75 · W12:74 · W13:101 · W14:94 · W15:69 · W16:16 · W17:15 · W18:26 · W19:18 · W20:21`
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:libnetfilter-conntrack · W4:openh264 · W5:gnome-disk-utility · W6:spirv-tools · W7:ocl-icd · W8:libxshmfence · W9:libmd · W10:spandsp · W11:bzip2 · W12:libsixel · W13:libb2 · W14:libthai · W15:yajl · W16:libunibreak · W17:libsoxr · W19:libhtml-parser-perl · W20:libwacom`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 102
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 156
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 157
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 88
+- **Drop → Debian Stock:** 87
 - **Legacy Stock (v4 unmeasured):** 1
 - **Failed:** 1
 
@@ -121,7 +121,7 @@
 | `brotli` | `clang_o2_fulllto_pgo_smf` | **+1.3%** | +2.6% (2×) | n/a | 0.2159 | 0.2131 | 688.6 | custom-bench (custom_split) |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (156 packages — 135 measured, 21 build-verified)
+## 🧱 `stock_a76` Base System (157 packages — 136 measured, 21 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -164,7 +164,7 @@
 | `evolution-ews` | **+1.40%** | 0.2005 | 0.1977 | 946.5 | testsuite |
 | `webrtc-audio-processing` | **+1.39%** | 0.3376 | 0.3329 | 627.7 | testsuite |
 | `libplist` | **+1.38%** | 0.6447 | 0.6358 | 288.3 | testsuite |
-| `libgsf` | **+1.34%** | 0.2683 | 0.2647 | 138.2 | testsuite |
+| `rtkit` | **+1.35%** | 0.3048 | 0.3007 | 29.4 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
@@ -233,7 +233,6 @@
 | `sphinxbase` | `gcc_o2_lto` | -0.0% | 3.3669 | 3.8556 | testsuite |
 | `libsixel` | `gcc_o2_lto` | -0.1% | 0.1876 | 0.1877 | testsuite |
 | `libxcvt` | `gcc_o2_lto` | -0.2% | 0.2982 | 0.2988 | testsuite |
-| `rtkit` | `gcc_o2_lto_ipapta` | -0.2% | 0.3593 | 0.3602 | testsuite |
 | `sratom` | `gcc_o2_lto` | -0.3% | 0.1998 | 0.2004 | testsuite |
 | `mesa-demos` | `gcc_o2_lto` | -0.3% | 0.1916 | 0.1922 | testsuite |
 | `gnome-disk-utility` | `gcc_o3_lto_ipapta` | -0.4% | 0.3762 | 0.3776 | testsuite |
