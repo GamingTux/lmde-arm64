@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 16:16:10 UTC
+- **Updated:** 2026-12-27 16:16:38 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:18 · W5:25 · W6:71 · W7:85 · W8:99 · W9:71 · W10:74 · W11:85 · W12:79 · W13:107 · W14:101 · W15:74 · W16:24 · W17:22 · W18:37 · W19:30 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:mkvtoolnix · W5:harfbuzz · W6:qpdf · W7:zsh · W8:libidn2 · W9:libunistring · W10:apt · W11:fontconfig · W12:gegl · W13:libzstd · W14:spandsp · W15:pcre2 · W17:lxml · W18:coreutils · W19:findutils · W20:imagemagick`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:mkvtoolnix · W5:harfbuzz · W6:qpdf · W7:zsh · W8:libidn2 · W9:libunistring · W10:apt · W11:fontconfig · W12:gegl · W13:libzstd · W14:spandsp · W15:pcre2 · W16:btrfs-progs · W17:lxml · W19:findutils · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 107
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 218
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -18,7 +18,7 @@
 
 | Package | Winner | vs Stock | Multi-Run Med | vs Current LMDE | Stock (s) | Winner (s) | `.text` (KB) | Method / PGO |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `coreutils` | `clang_o3_thinlto_cspgo_smf` | **+43.2%** | +43.1% (4×) | **+5.3%** | 0.1481 | 0.0839 | 2600.3 | custom-bench (cspgo_split) |
+| `coreutils` | `gcc_o3_lto_bsym` | **+39.7%** | +43.0% (5×) | **-0.2%** | 0.1472 | 0.0891 | 2837.6 | custom-bench |
 | `libical3` | `clang_o3_fulllto_bsym_pgo_smf` | **+37.4%** | +38.1% (3×) | n/a | 2.91 | 1.8417 | 585.0 | testsuite (check_unsplit) |
 | `icu` | `clang_o3_thinlto_cspgo_bolt` | **+31.1%** | +30.4% (5×) | **-10.9%** | 0.7118 | 0.4896 | 1418.0 | custom-bench (cspgo_split) |
 | `babl` | `gcc_o3_lto_dsp_pgo` | **+29.9%** | +28.9% (3×) | **+24.2%** | 2.511 | 1.7598 | 626.5 | testsuite (check_unsplit) |
