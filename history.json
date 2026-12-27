@@ -4324,6 +4324,24 @@
       "ts": 1798378438,
       "ver": "1:0.4.62-2+deb13u2",
       "winner": "gcc_o2_lto_ipapta"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {
+        "gcc_o2_lto": 0.39,
+        "gcc_o3_lto_dsp": 0.63,
+        "gcc_o3_lto_part1": 0.08,
+        "stock_a76": 0.24
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": 0.24,
+      "ts": 1798388960,
+      "ver": "1:0.4.62-2+deb13u2",
+      "winner": "stock_a76"
     }
   ],
   "geoclue-2.0": [
