@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 19:57:29 UTC
+- **Updated:** 2026-12-27 20:03:56 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (19 workers):** `W1:14 · W2:78 · W3:61 · W4:45 · W5:48 · W6:87 · W7:104 · W8:110 · W9:82 · W10:106 · W11:117 · W12:100 · W13:122 · W14:125 · W15:92 · W16:43 · W17:43 · W18:61 · W19:46`
-- **Currently Building (18 active):** `W1:ffmpeg · W2:gtk+3.0 · W3:mkvtoolnix · W4:poppler · W5:gst-plugins-good1.0 · W6:gst-plugins-base1.0 · W7:spirv-tools · W8:libxml2 · W10:librsvg · W11:gtk4 · W12:aom · W13:imagemagick · W14:xz-utils · W15:freetype · W16:libjpeg-turbo · W17:glib2.0 · W18:brotli · W19:pango1.0`
+- **Dynamic Pool (19 workers):** `W1:14 · W2:78 · W3:61 · W4:45 · W5:48 · W6:87 · W7:104 · W8:110 · W9:82 · W10:106 · W11:117 · W12:100 · W13:122 · W14:125 · W15:92 · W16:44 · W17:43 · W18:61 · W19:46`
+- **Currently Building (18 active):** `W1:ffmpeg · W2:gtk+3.0 · W3:mkvtoolnix · W4:poppler · W5:gst-plugins-good1.0 · W6:gst-plugins-base1.0 · W7:spirv-tools · W8:libxml2 · W9:libvpx · W10:librsvg · W11:gtk4 · W12:aom · W13:imagemagick · W14:xz-utils · W15:freetype · W17:glib2.0 · W18:brotli · W19:pango1.0`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 69
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 276
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -111,6 +111,7 @@
 | `yyjson` | **+0.55%** | 0.6602 | 0.6552 | 153.1 | testsuite |
 | `x265` | **+0.46%** | 0.523 | 0.5191 | 7274.4 | custom-bench |
 | `brotli` | **+0.44%** | 0.1968 | 0.1979 | 577.0 | custom-bench |
+| `libjpeg-turbo` | **+0.41%** | 0.1728 | 0.1709 | 682.8 | custom-bench |
 | `babeltrace` | **+0.35%** | 2.4797 | 2.4713 | 315.2 | testsuite |
 | `7zip` | **+0.25%** | 0.2857 | 0.285 | 6126.8 | custom-bench |
 | `gegl` | **+0.24%** | 14.5074 | 14.4728 | 1893.7 | testsuite |
@@ -124,7 +125,6 @@
 | `libsdl2` | **-0.03%** | 50.5414 | 50.5546 | 1078.2 | testsuite |
 | `gtk-layer-shell` | **-0.13%** | 5.8202 | 5.827 | 94.3 | testsuite |
 | `libarchive` | **-0.20%** | 0.6033 | 0.6045 | 585.2 | custom-bench |
-| `libjpeg-turbo` | **-0.54%** | 0.1651 | 0.165 | 682.8 | custom-bench |
 | `libnvme` | **-0.71%** | 0.9836 | 0.9932 | 235.7 | testsuite |
 | `git` | **+0.00%** | 0.0999 | 0.0987 | 23240.8 | custom-bench |
 
