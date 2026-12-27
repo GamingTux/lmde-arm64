@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798393318,
-  "claimed_utc": "2026-12-27 17:41:58 UTC",
-  "package": "gsound",
-  "worker": 4
+  "worker": 4,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
