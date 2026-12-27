@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 0,
-  "claimed_utc": "",
-  "package": null,
+  "claimed_ts": 1798371749,
+  "claimed_utc": "2026-12-27 11:42:29 UTC",
+  "package": "lcms2",
   "worker": 15
 }
