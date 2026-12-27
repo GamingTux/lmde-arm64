@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798393013,
-  "claimed_utc": "2026-12-27 17:36:53 UTC",
-  "package": "xserver-xorg-input-libinput",
-  "worker": 5
+  "worker": 5,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
