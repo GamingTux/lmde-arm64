@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 11:08:55 UTC
+- **Updated:** 2026-12-27 11:09:58 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:11 · W2:72 · W3:49 · W4:3 · W5:6 · W6:59 · W7:62 · W8:79 · W9:52 · W10:53 · W11:63 · W12:62 · W13:86 · W14:78 · W15:56`
-- **Currently Building (16 active):** `W1:ffmpeg · W2:git · W3:spirv-tools · W4:glib2.0 · W5:lxml · W6:fftw3 · W7:mpfr4 · W8:zeromq3 · W10:opus · W11:coreutils · W12:mate-panel · W13:libxcb · W14:expat · W15:lua5.4 · W16:mozjs128 · W21:mkvtoolnix`
+- **Dynamic Pool (15 workers):** `W1:11 · W2:72 · W3:49 · W4:3 · W5:7 · W6:59 · W7:62 · W8:79 · W9:52 · W10:53 · W11:63 · W12:62 · W13:86 · W14:78 · W15:56`
+- **Currently Building (16 active):** `W1:ffmpeg · W2:git · W3:spirv-tools · W4:glib2.0 · W6:fftw3 · W7:mpfr4 · W8:zeromq3 · W9:nghttp2 · W10:opus · W11:coreutils · W12:mate-panel · W13:libxcb · W14:expat · W15:lua5.4 · W16:mozjs128 · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 88
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -249,7 +249,6 @@
 | `libxshmfence` | `gcc_o3_lto` | +0.5% | 1.156 | 1.1507 | testsuite |
 | `dav1d` | `gcc_o2_lto` | +0.4% | 0.2811 | 0.2799 | testsuite |
 | `exif` | `gcc_o2_lto` | +0.4% | 1.1529 | 1.1481 | testsuite |
-| `lxml` | `gcc_o2_lto_ipapta` | +0.4% | 4.0907 | 4.0741 | testsuite |
 | `openfec` | `clang_o3_thinlto_pgo_smf` | +0.4% | 3.9133 | 3.8971 | testsuite |
 | `xserver-xorg-input-libinput` | `gcc_o2_lto` | +0.4% | 0.2013 | 0.2005 | testsuite |
 | `xcb-util-image` | `gcc_o2_lto` | +0.4% | 0.2327 | 0.2318 | testsuite |
@@ -360,6 +359,7 @@
 | `libhtml-parser-perl` | `gcc_o2_lto` | -2.6% | 2.3583 | 2.4186 | testsuite |
 | `libdisplay-info` | `gcc_o2_lto` | -3.0% | 0.3851 | 0.3968 | testsuite |
 | `psmisc` | `gcc_o2_lto` | -6.9% | 1.6906 | 1.8078 | testsuite |
+| `lxml` | `gcc_o3_lto_ipapta` | -8.3% | 4.8807 | 5.286 | testsuite |
 | `gdisk` | `gcc_o2_lto` | +0.0% | 16.5273 | 16.5267 | testsuite |
 | `gssdp` | `gcc_o2_lto` | +0.0% | 20.9991 | 20.9988 | testsuite |
 | `farmhash` | `gcc_o2_lto` | +0.0% | 0.2263 | 0.2263 | testsuite |
