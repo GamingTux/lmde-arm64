@@ -13707,6 +13707,19 @@
       "ts": 1798377511,
       "ver": "2.74.3-10.1",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "review_drop_stock",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798391461,
+      "ver": "2.74.3-10.1",
+      "winner": "gcc_o2_lto_bsym_vcheap"
     }
   ],
   "libsoup3": [
