@@ -1,6 +1,6 @@
 {
-  "worker": 13,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798380957,
+  "claimed_utc": "2026-12-27 14:15:57 UTC",
+  "package": "libcairo-perl",
+  "worker": 13
 }
