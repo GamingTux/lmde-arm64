@@ -3,7 +3,7 @@ set -eu
 
 export DEBIAN_FRONTEND=noninteractive
 export FORCE_UNSAFE_CONFIGURE=1
-export DEB_BUILD_OPTIONS="nocheck parallel=$(nproc)"
+export DEB_BUILD_OPTIONS="nocheck noddebs parallel=$(nproc)"
 export DEB_BUILD_PROFILES="nocheck"
 # Verhindert dpkg-gensymbols Abbrüche bei C++/Clang/Template-Inlining durch Cortex-A76 Optimierungen
 export DPKG_GENSYMBOLS_CHECK_LEVEL=0
@@ -151,15 +151,15 @@ if [[ "$is_build" -eq 1 ]]; then
       continue
     fi
     case "$arg" in
-      -Z|-z|-S) skip=1 ;;
-      -Z*|-z*|-S*|--compression=*|--compression-level=*|--compression-strategy=*) ;;
+      -Z|-z|-S|--compression|--compression-level|--compression-strategy|--threads-max) skip=1 ;;
+      -Z*|-z*|-S*|--compression=*|--compression-level=*|--compression-strategy=*|--threads-max=*|--uniform-compression|--no-uniform-compression) ;;
       *) args+=("$arg") ;;
     esac
   done
   if [[ "${LMDE_FAST_DEB:-0}" == "1" ]]; then
     exec /usr/bin/dpkg-deb.distrib -Znone "${args[@]}"
   else
-    exec /usr/bin/dpkg-deb.distrib -Zxz -z9 -Sextreme "${args[@]}"
+    exec /usr/bin/dpkg-deb.distrib -Zxz -z9 -Sextreme --uniform-compression --threads-max="$(nproc)" "${args[@]}"
   fi
 else
   exec /usr/bin/dpkg-deb.distrib "$@"
@@ -1112,14 +1112,14 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
   fi
 
   if [[ "$pkg" == "python3.13" ]]; then
-    export DEB_BUILD_OPTIONS="nocheck nobench nodoc parallel=$(nproc)"
+    export DEB_BUILD_OPTIONS="nocheck noddebs nobench nodoc parallel=$(nproc)"
     export DEB_BUILD_PROFILES="nocheck"
   elif [[ "$pkg" == "glibc" ]]; then
     PROF_LTO="none"
-    export DEB_BUILD_OPTIONS="nocheck nodoc parallel=$(nproc)"
+    export DEB_BUILD_OPTIONS="nocheck noddebs nodoc parallel=$(nproc)"
     export DEB_BUILD_PROFILES="nocheck nodoc noudeb nobiarch"
   else
-    export DEB_BUILD_OPTIONS="nocheck parallel=$(nproc)"
+    export DEB_BUILD_OPTIONS="nocheck noddebs parallel=$(nproc)"
     export DEB_BUILD_PROFILES="nocheck"
   fi
 

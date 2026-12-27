@@ -589,7 +589,7 @@ jobs:
               pv="$(grep -i '^Version:' "$pkg_dir/DEBIAN/control" | awk '{print $2}')"
               pa="$(grep -i '^Architecture:' "$pkg_dir/DEBIAN/control" | awk '{print $2}')"
               rm -f "$REPO_DIR/pool/main/${pn}_"*.deb
-              dpkg-deb --root-owner-group -b "$pkg_dir" "$REPO_DIR/pool/main/${pn}_${pv}_${pa}.deb" >/dev/null
+              dpkg-deb -Zxz -z9 -Sextreme --uniform-compression --threads-max="$(nproc)" --root-owner-group -b "$pkg_dir" "$REPO_DIR/pool/main/${pn}_${pv}_${pa}.deb" >/dev/null
               echo "📦 Lokales Paket gebaut: ${pn} (${pv})"
             done
           fi
