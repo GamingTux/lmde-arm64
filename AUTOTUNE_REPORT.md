@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 14:21:47 UTC
+- **Updated:** 2026-12-27 14:21:53 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:57 · W4:17 · W5:22 · W6:69 · W7:81 · W8:97 · W9:68 · W10:72 · W11:80 · W12:76 · W13:105 · W14:97 · W15:72 · W16:21 · W17:19 · W18:30 · W19:23 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:wtmpdb · W4:msgraph · W5:gst-libav1.0 · W6:spirv-tools · W7:libavtp · W8:gtk+3.0 · W9:libtext-iconv-perl · W10:libxml-parser-perl · W12:libgnomekbd · W13:libsfdo · W14:mkvtoolnix · W15:vim · W16:liblocale-gettext-perl · W17:gst-plugins-base1.0 · W18:pavucontrol · W19:metacity · W20:mozjs128`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:57 · W4:17 · W5:22 · W6:69 · W7:81 · W8:97 · W9:69 · W10:72 · W11:80 · W12:76 · W13:105 · W14:97 · W15:72 · W16:21 · W17:19 · W18:30 · W19:23 · W20:27`
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:wtmpdb · W4:msgraph · W5:gst-libav1.0 · W6:spirv-tools · W7:libavtp · W8:gtk+3.0 · W10:libxml-parser-perl · W11:libtext-charwidth-perl · W12:libgnomekbd · W13:libsfdo · W14:mkvtoolnix · W15:vim · W16:liblocale-gettext-perl · W17:gst-plugins-base1.0 · W18:pavucontrol · W19:metacity · W20:mozjs128`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 112
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 200
 - **Keep Mandatory Mint/LMDE ARM64:** 0
@@ -182,11 +182,11 @@
 | :--- | :--- | :---: | :---: | :---: | :--- |
 | `python3.13` | `gcc_o2_lto` | +2.5% | 0.0659 | 0.0643 | custom-bench |
 | `libsfdo` | `gcc_o3_lto` | +2.0% | 0.3385 | 0.3318 | testsuite |
-| `libtext-iconv-perl` | `gcc_o2_lto` | +1.9% | 0.1586 | 0.1555 | testsuite |
 | `libtext-charwidth-perl` | `gcc_o2_lto` | +1.8% | 0.1785 | 0.1753 | testsuite |
 | `liblocale-gettext-perl` | `gcc_o2_lto_ipapta` | +1.7% | 0.2528 | 0.2486 | testsuite |
 | `libinih` | `gcc_o3_lto` | +1.5% | 0.2351 | 0.2315 | testsuite |
 | `libnetfilter-conntrack` | `gcc_o2_lto` | +1.5% | 0.2441 | 0.2396 | testsuite |
+| `libtext-iconv-perl` | `gcc_o2_lto` | +1.4% | 0.1585 | 0.1571 | testsuite |
 | `gst-libav1.0` | `gcc_o2_lto` | +1.4% | 0.8057 | 0.7943 | testsuite |
 | `pcsc-lite` | `gcc_o3_lto_ipapta` | +1.3% | 0.3131 | 0.3053 | testsuite |
 | `pango1.0` | `gcc_o2_lto` | +1.1% | 0.4517 | 0.4524 | testsuite |
