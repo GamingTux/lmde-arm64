@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798379890,
-  "claimed_utc": "2026-12-27 13:58:10 UTC",
-  "package": "totem-pl-parser",
-  "worker": 9
+  "worker": 9,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
