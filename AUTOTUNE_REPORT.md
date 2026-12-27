@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 11:22:20 UTC
+- **Updated:** 2026-12-27 11:22:25 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
 - **Dynamic Pool (15 workers):** `W1:11 · W2:72 · W3:49 · W4:3 · W5:7 · W6:60 · W7:62 · W8:80 · W9:52 · W10:53 · W11:64 · W12:63 · W13:86 · W14:78 · W15:57`
-- **Currently Building (15 active):** `W1:ffmpeg · W2:git · W3:spirv-tools · W4:glib2.0 · W5:libidn · W6:x265 · W7:mpfr4 · W8:slang2 · W9:nghttp2 · W10:opus · W12:libsdl2 · W13:libxcb · W14:expat · W15:libgphoto2 · W21:mkvtoolnix`
+- **Currently Building (15 active):** `W1:ffmpeg · W2:git · W3:spirv-tools · W4:glib2.0 · W5:libidn · W6:x265 · W7:mpfr4 · W8:slang2 · W9:nghttp2 · W10:opus · W11:pcre2 · W12:libsdl2 · W13:libxcb · W15:libgphoto2 · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 88
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -27,11 +27,11 @@
 | `bash` | `clang_o3_thinlto_cspgo_smf` | **+25.6%** | +25.5% (3×) | **+0.3%** | 0.3433 | 0.2547 | 2454.8 | custom-bench (cspgo_split) |
 | `dash` | `clang_o3_thinlto` | **+23.3%** | +20.2% (2×) | **+2.2%** | 0.4136 | 0.3172 | 133.3 | custom-bench |
 | `sqlite3` | `clang_o3_thinlto_pgo_smf` | **+20.2%** | +20.9% (2×) | **+15.8%** | 0.607 | 0.4845 | 8613.6 | custom-bench (custom_split) |
+| `expat` | `clang_o2_thinlto_cspgo_smf` | **+18.3%** | +15.1% (3×) | **+18.0%** | 16.6454 | 13.6042 | 298.6 | testsuite (cspgo_unsplit) |
 | `xz-utils` | `clang_o2_fulllto_cspgo_smf` | **+17.9%** | +17.9% (2×) | n/a | 1.6663 | 1.368 | 254.4 | custom-bench (cspgo_split) |
 | `libva` | `gcc_o3_lto_pgo` | **+17.1%** | +9.1% (2×) | n/a | 0.2353 | 0.1951 | 155.6 | testsuite (check_unsplit) |
 | `babeltrace` | `clang_o2_fulllto` | **+16.1%** | +15.7% (2×) | **+16.4%** | 2.1877 | 1.836 | 293.0 | testsuite |
 | `libzstd` | `clang_o2_thinlto_cspgo_smf` | **+15.2%** | +15.0% (2×) | n/a | 0.4425 | 0.3754 | 1747.7 | custom-bench (cspgo_split) |
-| `expat` | `clang_o3_thinlto_cspgo_smf` | **+15.1%** | +15.1% (2×) | **+14.8%** | 17.3115 | 14.6929 | 302.3 | testsuite (cspgo_unsplit) |
 | `libcdio` | `gcc_o3_lto_ipapta` | **+14.3%** | - | n/a | 0.8872 | 0.76 | 184.0 | testsuite |
 | `bubblewrap` | `gcc_o2_lto_ipapta` | **+14.3%** | - | n/a | 0.4522 | 0.3874 | 32.0 | testsuite |
 | `aom` | `clang_o3_fulllto_cspgo_smf` | **+13.8%** | +14.3% (2×) | **+6.6%** | 0.6353 | 0.5474 | 4571.3 | custom-bench (cspgo_split) |
