@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 14:02:44 UTC
+- **Updated:** 2026-12-27 14:02:47 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:53 · W4:12 · W5:14 · W6:69 · W7:75 · W8:89 · W9:61 · W10:69 · W11:75 · W12:70 · W13:98 · W14:91 · W15:67 · W16:13 · W17:12 · W18:22 · W19:15 · W20:14`
-- **Currently Building (18 active):** `W1:python3.13 · W2:gettext · W3:opus · W4:wayland · W6:kmod · W7:ossp-uuid · W8:nautilus · W9:totem-pl-parser · W10:snappy · W11:libmspack · W12:geoclue-2.0 · W14:libxmlb · W15:plymouth · W16:zenity · W17:libtimezonemap · W18:wlroots · W19:network-manager-applet · W20:orc`
+- **Currently Building (17 active):** `W1:python3.13 · W2:gettext · W3:opus · W4:wayland · W6:kmod · W7:ossp-uuid · W8:nautilus · W9:totem-pl-parser · W10:snappy · W11:libmspack · W12:geoclue-2.0 · W14:libxmlb · W16:zenity · W17:libtimezonemap · W18:wlroots · W19:network-manager-applet · W20:orc`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 97
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 118
 - **Keep Mandatory Mint/LMDE ARM64:** 0
@@ -205,7 +205,6 @@
 | `openh264` | `gcc_o2_lto_ipapta` | +1.3% | 0.2276 | 0.2247 | testsuite |
 | `libcairo-gobject-perl` | `gcc_o3_lto` | +1.2% | 0.1959 | 0.1936 | testsuite |
 | `pango1.0` | `gcc_o2_lto` | +1.1% | 0.4517 | 0.4524 | testsuite |
-| `plymouth` | `gcc_o3_lto` | +1.1% | 0.3144 | 0.3109 | testsuite |
 | `libnetfilter-conntrack` | `gcc_o2_lto` | +1.1% | 0.2651 | 0.2622 | testsuite |
 | `librda` | `gcc_o2_lto` | +1.1% | 0.2761 | 0.2731 | testsuite |
 | `gpm` | `gcc_o2_lto` | +1.1% | 0.9469 | 0.9248 | testsuite |
@@ -282,6 +281,7 @@
 | `pangomm` | `gcc_o2_lto` | -0.8% | 0.2895 | 0.2917 | testsuite |
 | `desktop-file-utils` | `gcc_o2_lto` | -0.8% | 0.1848 | 0.1863 | testsuite |
 | `xdg-desktop-portal-wlr` | `gcc_o2_lto_ipapta` | -0.9% | 0.1863 | 0.1879 | testsuite |
+| `plymouth` | `stock_a76` | -1.1% | 0.3533 | 0.357 | testsuite |
 | `libmtp` | `gcc_o2_lto` | -1.2% | 0.6851 | 0.6995 | testsuite |
 | `labwc` | `gcc_o2_lto` | -1.5% | 0.3541 | 0.3595 | testsuite |
 | `zenity` | `gcc_o2_lto` | -1.7% | 0.3499 | 0.3559 | testsuite |
