@@ -257,8 +257,8 @@ def classify_and_plan(pkg, audit_entry, tel_entry):
     can_part1 = (stock_text_kb <= 2000.0)
     is_small_fast = (stock_text_kb <= 1500.0 or stock_text_kb == 0.0) and (est_build_s <= 95.0 or est_build_s == 0.0)
     is_dsp = pkg in DSP_FAST_MATH_PKGS
-    is_bolt = pkg in BOLT_ELIGIBLE_PKGS
     has_custom_bench = (tel_entry or {}).get("method") == "custom-bench" or pkg in V6_NEW_DESKTOP_BENCH_PKGS
+    is_bolt = bool(has_custom_bench or pkg in BOLT_ELIGIBLE_PKGS)
     skip_pgo = pkg in SKIP_PGO_PKGS
 
     # Determine archetype
@@ -445,7 +445,7 @@ def main():
         "",
         f"- **Generated:** {plan_json['generated_utc']}",
         f"- **Total Measurable Packages:** **{len(pkgs_lpt)}** (LPT-sorted; incl. newly added desktop targets: {', '.join(f'`{x}`' for x in added_new) or 'all already queued'})",
-        f"- **BOLT-22 Post-Link Targets (Top 12 I-Cache Monsters):** {', '.join(f'`{x}`' for x in plan_json['bolt_targets'])}",
+        f"- **BOLT-22 Post-Link Targets (All custom-bench ELFs >= 256 KB, shootout-gated):** {len(plan_json['bolt_targets'])} Pakete",
         f"- **Global v6 Baseline Upgrades:** Zero-risk `stock_a76` now ships RELR (`-Wl,-z,pack-relative-relocs`), `-Wl,-O1`, and exact BCM2712 cache params (`--param l1-cache-size=64 --param l1-cache-line-size=64 --param l2-cache-size=512`); `ld.lld` + `--icf=safe` on ALL Clang builds, fixed `-Wl,-mllvm,-split-machine-functions` + Ext-TSP on Clang PGO, `-fprofile-partial-training` on GCC PGO, Interleaved A/B/C Shootout.",
         "",
         "## Archetype Breakdown",

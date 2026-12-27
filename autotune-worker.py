@@ -2948,6 +2948,8 @@ def build_variant(
     if pkg in RUST_CARGO_ENV_SAFE_PKGS:
         # Keep -C link-arg=-Wl,-z,relro so overriding dh-cargo's config.toml never drops RELRO hardening!
         rf_parts = ["-C target-cpu=cortex-a76", "-C link-arg=-Wl,-z,relro"]
+        if bolt_prepare:
+            rf_parts.append("-C link-arg=-Wl,--emit-relocs -C link-arg=-Wl,--no-relax -C link-arg=-Wl,-z,now")
         if rust_pgo_mode == "generate" and rust_pgo_dir:
             rf_parts.append(f"-C profile-generate={rust_pgo_dir}")
         elif rust_pgo_mode == "use" and rust_pgo_use_file:
@@ -3162,6 +3164,32 @@ BOLT_TARGET_ELFS = {
     "libzstd": ["usr/bin/zstd"],
     "zsh": ["usr/bin/zsh", "bin/zsh"],
     "qpdf": ["usr/lib/aarch64-linux-gnu/libqpdf.so.*"],
+    "gtk+3.0": ["usr/lib/aarch64-linux-gnu/libgtk-3.so.*"],
+    "gtk4": ["usr/lib/aarch64-linux-gnu/libgtk-4.so.*"],
+    "glib2.0": ["usr/lib/aarch64-linux-gnu/libglib-2.0.so.*"],
+    "freetype": ["usr/lib/aarch64-linux-gnu/libfreetype.so.*"],
+    "pango1.0": ["usr/lib/aarch64-linux-gnu/libpango-1.0.so.*"],
+    "librsvg": ["usr/lib/aarch64-linux-gnu/librsvg-2.so.*"],
+    "poppler": ["usr/lib/aarch64-linux-gnu/libpoppler.so.*"],
+    "libxml2": ["usr/lib/aarch64-linux-gnu/libxml2.so.*"],
+    "ffmpeg": ["usr/lib/aarch64-linux-gnu/libavcodec.so.*"],
+    "aom": ["usr/lib/aarch64-linux-gnu/libaom.so.*"],
+    "svt-av1": ["usr/lib/aarch64-linux-gnu/libSvtAv1Enc.so.*"],
+    "libvpx": ["usr/lib/aarch64-linux-gnu/libvpx.so.*"],
+    "libwebp": ["usr/lib/aarch64-linux-gnu/libwebp.so.*"],
+    "cairo": ["usr/lib/aarch64-linux-gnu/libcairo.so.*"],
+    "pixman": ["usr/lib/aarch64-linux-gnu/libpixman-1.so.*"],
+    "openjpeg2": ["usr/lib/aarch64-linux-gnu/libopenjp2.so.*"],
+    "flac": ["usr/lib/aarch64-linux-gnu/libFLAC.so.*"],
+    "lame": ["usr/lib/aarch64-linux-gnu/libmp3lame.so.*"],
+    "libarchive": ["usr/lib/aarch64-linux-gnu/libarchive.so.*"],
+    "tiff": ["usr/lib/aarch64-linux-gnu/libtiff.so.*"],
+    "gawk": ["usr/bin/gawk"],
+    "git": ["usr/bin/git"],
+    "btrfs-progs": ["usr/bin/btrfs", "bin/btrfs"],
+    "7zip": ["usr/lib/7zip/7z.so"],
+    "mkvtoolnix": ["usr/bin/mkvmerge"],
+    "imagemagick": ["usr/lib/aarch64-linux-gnu/libMagickCore-*.so.*"],
 }
 
 
@@ -4154,8 +4182,9 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
             best_clang = min(clang_ok, key=_cand_score_key)
             best_gcc_now = min(gcc_ok, key=_cand_score_key) if gcc_ok else None
             gcc_lead = _pct_gap(best_gcc_now, best_clang) if best_gcc_now else 0.0
-            if gcc_lead > 6.0:
-                log(f"  ⚡ Pruning Clang PGO (GCC already leads Clang by +{gcc_lead:.1f}%)")
+            clang_prune_limit = 10.0 if method == "custom-bench" else 6.0
+            if gcc_lead > clang_prune_limit:
+                log(f"  ⚡ Pruning Clang PGO (GCC already leads Clang by +{gcc_lead:.1f}% > {clang_prune_limit:.0f}%)")
             else:
                 clang_pgo_parents = _pick_pgo_parents(clang_ok, "Clang")
                 clang_pgo_entries = []
@@ -4328,9 +4357,9 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
             else:
                 log(f"  ⚠️ Skipping Rust PGO for {pkg}: no llvm-profdata matching rustc LLVM major installed")
 
-    # 5f. Instrumented llvm-bolt-22 (Top-7 I-cache monsters ONLY, custom-bench ONLY!)
+    # 5f. Instrumented llvm-bolt-22 (ALL custom-bench targets with .text >= 256KB — shootout-gated & 16KB-verified!)
     # Decoupled from SKIP_PGO_PKGS so python3.13 stacks BOLT cleanly on top of Debian's upstream PGO stock_a76!
-    if plan.get("bolt_eligible") and method == "custom-bench" and detect_bolt_tools()[0]:
+    if method == "custom-bench" and detect_bolt_tools()[0]:
         best_so_far = [c for k, c in candidates_out.items() if k not in ("0_stock", "0_current") and c.get("ok") and isinstance(c.get("median_s"), (int, float))]
         if best_so_far:
             bparent = min(best_so_far, key=_cand_score_key)

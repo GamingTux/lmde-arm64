@@ -607,6 +607,9 @@ configure_build_flags() {
   case "$pkg_name" in
     librsvg|rust-rav1e|rust-zram-generator|gstreamer1.0)
       local rf="-C target-cpu=cortex-a76 -C link-arg=-Wl,-z,relro"
+      if [[ "$bolt_prepare" == "1" ]]; then
+        rf="${rf} -C link-arg=-Wl,--emit-relocs -C link-arg=-Wl,--no-relax -C link-arg=-Wl,-z,now"
+      fi
       if [[ "$pgo_mode" == "rust_generate" && -n "$pgo_arg1" ]]; then
         rf="${rf} -C profile-generate=${pgo_arg1}"
       elif [[ "$pgo_mode" == "rust_use" && -n "$pgo_arg1" ]]; then
