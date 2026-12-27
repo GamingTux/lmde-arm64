@@ -8834,6 +8834,28 @@
       "ts": 1798321848,
       "ver": "1.1.22-1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -4.38,
+        "clang_o3_fulllto": -3.71,
+        "clang_o3_fulllto_pgo_smf": -3.58,
+        "clang_o3_thinlto": -3.91,
+        "gcc_o2_lto": -2.1,
+        "gcc_o3_lto": -0.8,
+        "gcc_o3_lto_ipapta": -0.35,
+        "gcc_o3_lto_ipapta_pgo": -1.05,
+        "stock_a76": -3.02
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 5,
+      "speedup_vs_stock_pct": -0.35,
+      "ts": 1798379329,
+      "ver": "1.1.22-1",
+      "winner": "gcc_o3_lto_ipapta"
     }
   ],
   "libmusicbrainz5": [
@@ -10685,12 +10707,12 @@
       "csig": "gcc14+clang22",
       "method": "testsuite",
       "pgo": "none",
-      "rec": "keep_faster",
+      "rec": "keep_stock_a76",
       "schema": 5,
       "speedup_vs_stock_pct": 4.35,
       "ts": 1798378993,
       "ver": "0.15.2-2",
-      "winner": "gcc_o2_lto_ipapta"
+      "winner": "stock_a76"
     }
   ],
   "liburing": [
