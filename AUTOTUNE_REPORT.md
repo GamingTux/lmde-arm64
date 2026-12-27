@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 16:44:18 UTC
+- **Updated:** 2026-12-27 16:44:51 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:20 · W5:26 · W6:71 · W7:87 · W8:102 · W9:72 · W10:76 · W11:88 · W12:81 · W13:108 · W14:103 · W15:77 · W16:26 · W17:26 · W18:37 · W19:32 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:sqlite3 · W5:lua5.4 · W6:qpdf · W7:libxml2 · W8:zeromq3 · W9:libnvme · W10:xz-utils · W11:opus · W13:mpfr4 · W14:zbar · W15:sphinxbase · W16:gmp · W17:sed · W18:tar · W19:pocketsphinx · W20:imagemagick`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:sqlite3 · W5:lua5.4 · W6:qpdf · W7:libxml2 · W8:zeromq3 · W10:xz-utils · W11:opus · W12:libgdata · W13:mpfr4 · W14:zbar · W15:sphinxbase · W16:gmp · W17:sed · W18:tar · W19:pocketsphinx · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 104
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 222
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -137,7 +137,6 @@
 | `gst-plugins-good1.0` | **+3.02%** | 0.9502 | 0.9206 | 3754.3 | custom-bench |
 | `librda` | **+2.99%** | 0.2578 | 0.2501 | 1.6 | testsuite |
 | `btop` | **+2.63%** | 0.2666 | 0.2596 | 815.6 | testsuite |
-| `libnvme` | **+2.53%** | 1.068 | 1.041 | 235.7 | testsuite |
 | `wayland-utils` | **+2.44%** | 0.2995 | 0.2922 | 13.2 | testsuite |
 | `logrotate` | **+2.41%** | 12.258 | 11.9622 | 45.7 | testsuite |
 | `fribidi` | **+2.41%** | 0.7954 | 0.7762 | 17.1 | testsuite |
@@ -167,6 +166,7 @@
 | `liburcu` | **+1.41%** | 0.7105 | 0.7005 | 100.6 | testsuite |
 | `evolution-ews` | **+1.40%** | 0.2005 | 0.1977 | 946.5 | testsuite |
 | `webrtc-audio-processing` | **+1.39%** | 0.3376 | 0.3329 | 627.7 | testsuite |
+| `rtkit` | **+1.35%** | 0.3048 | 0.3007 | 29.4 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
