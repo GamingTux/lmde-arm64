@@ -30784,12 +30784,39 @@
       }
     },
     "kbd": {
+      "aarch64_abi_compat_syms": [],
       "bench_hash": "",
+      "candidate_history_medians": {
+        "gcc_o2_lto": {
+          "median_pct": 1.78,
+          "runs": 2
+        },
+        "gcc_o3_lto": {
+          "median_pct": 5.83,
+          "runs": 2
+        },
+        "gcc_o3_lto_ipapta": {
+          "median_pct": 7.72,
+          "runs": 2
+        },
+        "gcc_o3_lto_ipapta_pgo": {
+          "median_pct": 7.05,
+          "runs": 1
+        },
+        "gcc_o3_lto_pgo": {
+          "median_pct": 11.68,
+          "runs": 1
+        },
+        "stock_a76": {
+          "median_pct": -0.63,
+          "runs": 1
+        }
+      },
       "candidates": {
         "0_current": {
           "detail": "testsuite-ld-override",
           "id": "0_current",
-          "median_s": 0.5674,
+          "median_s": 0.6496,
           "ok": true,
           "text_kb": 160.9,
           "version": "2.7.1-2+0pi5"
@@ -30797,24 +30824,24 @@
         "0_stock": {
           "detail": "testsuite-ld-override",
           "id": "0_stock",
-          "median_s": 0.566,
+          "median_s": 0.6372,
           "ok": true,
           "text_kb": 213.2
         },
         "clang_o2": {
-          "build_s": 42.7,
+          "build_s": 44.1,
           "error": "howconsolefont debian/kbd/usr/bin/showkey debian/kbd/usr/bin/splitfont debian/kbd/usr/sbin/kbdrate debian/kbd/usr/sbin/setvesablank debian/kbd/usr/sbin/vcstime returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:25: binary] Error 25",
           "id": "clang_o2",
           "ok": false
         },
         "clang_o3": {
-          "build_s": 42.2,
+          "build_s": 44.8,
           "error": "howconsolefont debian/kbd/usr/bin/showkey debian/kbd/usr/bin/splitfont debian/kbd/usr/sbin/kbdrate debian/kbd/usr/sbin/setvesablank debian/kbd/usr/sbin/vcstime returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:25: binary] Error 25",
           "id": "clang_o3",
           "ok": false
         },
         "gcc_o2_lto": {
-          "build_s": 64.4,
+          "build_s": 66.5,
           "compiler": "gcc",
           "detail": "dh_auto_test",
           "dsp_math": false,
@@ -30822,7 +30849,7 @@
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 0.5696,
+          "median_s": 0.6105,
           "ok": true,
           "opt": "o2",
           "pgo": "none",
@@ -30830,7 +30857,7 @@
           "text_kb": 157.4
         },
         "gcc_o3_lto": {
-          "build_s": 67.0,
+          "build_s": 69.2,
           "compiler": "gcc",
           "detail": "dh_auto_test",
           "dsp_math": false,
@@ -30838,7 +30865,7 @@
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 0.543,
+          "median_s": 0.5888,
           "ok": true,
           "opt": "o3",
           "pgo": "none",
@@ -30846,7 +30873,7 @@
           "text_kb": 160.9
         },
         "gcc_o3_lto_ipapta": {
-          "build_s": 65.8,
+          "build_s": 70.1,
           "compiler": "gcc",
           "detail": "dh_auto_test",
           "dsp_math": false,
@@ -30854,57 +30881,75 @@
           "ipa_pta": true,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 0.5175,
+          "median_s": 0.5934,
           "ok": true,
           "opt": "o3",
           "pgo": "none",
           "split_mf": false,
           "text_kb": 160.9
         },
-        "gcc_o3_lto_ipapta_pgo": {
-          "build_s": 69.4,
+        "gcc_o3_lto_pgo": {
+          "build_s": 73.1,
           "compiler": "gcc",
           "detail": "pgo(48 gcda) dh_auto_test",
           "dsp_math": false,
-          "id": "gcc_o3_lto_ipapta_pgo",
-          "ipa_pta": true,
+          "id": "gcc_o3_lto_pgo",
+          "ipa_pta": false,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 0.5261,
+          "median_s": 0.5628,
           "ok": true,
           "opt": "o3",
           "pgo": "check_unsplit",
           "split_mf": false,
-          "text_kb": 187.0
+          "text_kb": 186.7
+        },
+        "stock_a76": {
+          "build_s": 43.5,
+          "compiler": "stock",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "stock_a76",
+          "ipa_pta": false,
+          "lto": false,
+          "lto_mode": "none",
+          "median_s": 0.6412,
+          "ok": true,
+          "opt": "upstream",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 206.7
         }
       },
       "compiler_sig": "gcc14+clang22",
-      "history_median_speedup_pct": 7.42,
-      "history_runs": 2,
+      "history_median_speedup_pct": 8.57,
+      "history_runs": 3,
       "mandatory_arm64": false,
       "method": "testsuite",
       "recommendation": "keep_faster",
-      "schema_version": 4,
-      "single_run_speedup_vs_stock_pct": 8.57,
+      "schema_version": 5,
+      "single_run_speedup_vs_stock_pct": 11.68,
       "source": "kbd",
-      "speedup_vs_current_pct": 8.79,
-      "speedup_vs_stock_pct": 8.57,
-      "tested_ts": 1798316414,
-      "total_build_s": 547.3,
+      "speedup_vs_current_pct": 13.36,
+      "speedup_vs_stock_pct": 11.68,
+      "stock_a76_speedup_vs_stock_pct": -0.63,
+      "tested_ts": 1798378127,
+      "total_build_s": 622.2,
       "version": "2.7.1-2",
       "winner": {
         "compiler": "gcc",
         "dsp_math": false,
-        "id": "gcc_o3_lto_ipapta",
-        "ipa_pta": true,
+        "id": "gcc_o3_lto_pgo",
+        "ipa_pta": false,
         "lto": true,
         "lto_mode": "full",
-        "median_s": 0.5175,
+        "median_s": 0.5628,
         "opt": "o3",
-        "pgo": "none",
+        "pgo": "check_unsplit",
         "split_mf": false,
-        "text_kb": 160.9
-      }
+        "text_kb": 186.7
+      },
+      "winner_source": "multi-run-median(1x)"
     },
     "keybinder-3.0": {
       "bench_hash": "",
@@ -103916,7 +103961,7 @@
     }
   },
   "schema_version": 5,
-  "updated_utc": "2026-12-27 13:28:45 UTC",
+  "updated_utc": "2026-12-27 13:28:50 UTC",
   "worker_counts": {
     "01": 12,
     "02": 73,
@@ -103932,7 +103977,7 @@
     "12": 66,
     "13": 91,
     "14": 86,
-    "15": 62,
+    "15": 63,
     "16": 7,
     "17": 6,
     "18": 10,
