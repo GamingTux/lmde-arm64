@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798392555,
-  "claimed_utc": "2026-12-27 17:29:15 UTC",
-  "package": "malcontent",
-  "worker": 15
+  "worker": 15,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
