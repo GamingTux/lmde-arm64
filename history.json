@@ -19057,6 +19057,19 @@
       "ts": 1798375996,
       "ver": "0.8+5prealpha+1-15",
       "winner": "clang_o2_fulllto"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798390403,
+      "ver": "0.8+5prealpha+1-15",
+      "winner": "stock_a76"
     }
   ],
   "policykit-1": [

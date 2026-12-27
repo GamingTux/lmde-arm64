@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798389716,
-  "claimed_utc": "2026-12-27 16:41:56 UTC",
-  "package": "pocketsphinx",
-  "worker": 19
+  "worker": 19,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
