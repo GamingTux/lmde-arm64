@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 11:27:32 UTC
+- **Updated:** 2026-12-27 11:27:57 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:11 · W2:73 · W3:49 · W4:4 · W5:7 · W6:60 · W7:63 · W8:80 · W9:52 · W10:54 · W11:64 · W12:63 · W13:87 · W14:78 · W15:58`
-- **Currently Building (17 active):** `W1:ffmpeg · W2:jpeg-xl · W3:spirv-tools · W4:glslang · W5:libidn · W6:x265 · W7:appstream · W8:slang2 · W9:nghttp2 · W10:libgdata · W11:pcre2 · W12:libsdl2 · W14:glibmm2.4 · W15:librist · W16:mozjs128 · W18:lxml · W21:mkvtoolnix`
+- **Dynamic Pool (15 workers):** `W1:11 · W2:73 · W3:50 · W4:4 · W5:7 · W6:60 · W7:63 · W8:80 · W9:52 · W10:54 · W11:64 · W12:63 · W13:87 · W14:78 · W15:58`
+- **Currently Building (19 active):** `W1:ffmpeg · W2:jpeg-xl · W4:glslang · W5:libidn · W6:x265 · W7:appstream · W8:slang2 · W9:nghttp2 · W10:libgdata · W11:pcre2 · W12:libsdl2 · W13:isl · W14:glibmm2.4 · W15:librist · W16:mozjs128 · W17:librsvg · W18:lxml · W19:lz4 · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 88
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -56,10 +56,10 @@
 | `yelp` | `gcc_o2_lto_ipapta_pgo` | **+8.9%** | - | n/a | 0.1654 | 0.1506 | 171.7 | testsuite (check_unsplit) |
 | `kbd` | `gcc_o3_lto_ipapta` | **+8.6%** | +7.4% (2×) | **+8.8%** | 0.566 | 0.5175 | 160.9 | testsuite |
 | `libidn2` | `gcc_o3_lto` | **+8.5%** | +8.7% (3×) | **+0.3%** | 1.9786 | 1.807 | 19.9 | testsuite |
+| `spirv-tools` | `gcc_o2_lto_ipapta` | **+8.3%** | +8.3% (3×) | **+5.7%** | 0.1622 | 0.1487 | 6169.8 | custom-bench |
 | `lame` | `clang_o3_dsp_pgo_smf` | **+8.2%** | +8.6% (2×) | **-1.1%** | 0.0778 | 0.0714 | 259.4 | custom-bench (custom_split) |
 | `libvpx` | `clang_o2_fulllto_cspgo_smf` | **+8.0%** | +8.5% (3×) | **+0.7%** | 0.9508 | 0.8748 | 2372.7 | custom-bench (cspgo_split) |
 | `pcre2` | `clang_o2_fulllto_pgo_smf` | **+8.0%** | +6.7% (2×) | **+8.4%** | 9.3812 | 8.6331 | 1847.8 | testsuite (check_unsplit) |
-| `spirv-tools` | `gcc_o3_lto` | **+7.5%** | +9.6% (2×) | n/a | 0.1708 | 0.158 | 6187.5 | custom-bench |
 | `gnome-themes-extra` | `gcc_o3_lto_ipapta_pgo` | **+7.5%** | - | n/a | 0.3437 | 0.3181 | 1.7 | testsuite (check_unsplit) |
 | `lcms2` | `gcc_o3_lto` | **+7.1%** | +7.1% (3×) | **+7.2%** | 57.8836 | 53.832 | 470.3 | testsuite |
 | `libxml2` | `clang_o2_pgo_smf` | **+7.0%** | +6.8% (2×) | **-2.0%** | 0.1538 | 0.1431 | 1061.2 | custom-bench (custom_split) |
