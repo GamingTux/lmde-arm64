@@ -3020,6 +3020,19 @@
       "ts": 1798381100,
       "ver": "4.2-1.2",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798393188,
+      "ver": "4.2-1.2",
+      "winner": "stock_a76"
     }
   ],
   "double-conversion": [
