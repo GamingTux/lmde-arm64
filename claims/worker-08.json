@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798389812,
-  "claimed_utc": "2026-12-27 16:43:32 UTC",
-  "package": "zeromq3",
-  "worker": 8
+  "worker": 8,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
