@@ -1,9 +1,9 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 16:11:34 UTC
+- **Updated:** 2026-12-27 16:13:04 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:18 · W5:25 · W6:71 · W7:85 · W8:99 · W9:71 · W10:74 · W11:83 · W12:78 · W13:106 · W14:100 · W15:73 · W16:23 · W17:22 · W18:37 · W19:30 · W20:27`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:18 · W5:25 · W6:71 · W7:85 · W8:99 · W9:71 · W10:74 · W11:83 · W12:78 · W13:106 · W14:101 · W15:73 · W16:23 · W17:22 · W18:37 · W19:30 · W20:27`
 - **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:mkvtoolnix · W5:harfbuzz · W6:qpdf · W7:zsh · W8:libidn2 · W9:libunistring · W10:apt · W11:mate-panel · W12:x265 · W13:man-db · W15:libsdl2 · W16:appstream · W17:lxml · W18:coreutils · W19:findutils · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 108
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 217
@@ -224,7 +224,7 @@
 | `gnome-online-accounts-gtk` | `gcc_o2_lto_ipapta` | 3.8 | testsuite |
 | `gnome-screenshot` | `gcc_o2_lto` | 17.7 | testsuite |
 | `gnome-terminal` | `gcc_o2_lto` | 206.3 | testsuite |
-| `libadapta-1` | `gcc_o2_lto` | 650.0 | build+size |
+| `libadapta-1` | `stock_a76` | 646.7 | build+size |
 | `libadwaita-1` | `gcc_o3_lto_bsym_pgo` | 950.6 | testsuite |
 | `mint-info` | `gcc_o2_lto` | 0.0 | build+size |
 | `muffin` | `stock_a76` | 1955.7 | build+size |
