@@ -17842,6 +17842,19 @@
       "ts": 1798380060,
       "ver": "1.32.10-1+deb13u1",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "ed12f60bc20f",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798392109,
+      "ver": "1.32.10-1+deb13u1",
+      "winner": "stock_a76"
     }
   ],
   "mpv": [
