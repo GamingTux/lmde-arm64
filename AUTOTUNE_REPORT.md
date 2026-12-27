@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:48:08 UTC
+- **Updated:** 2026-12-27 17:48:14 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:59 · W4:42 · W5:46 · W6:84 · W7:97 · W8:106 · W9:79 · W10:100 · W11:114 · W12:98 · W13:120 · W14:119 · W15:89 · W16:40 · W17:42 · W18:59 · W19:45 · W20:34`
-- **Currently Building (17 active):** `W1:python3.13 · W2:ffmpeg · W4:librist · W5:yajl · W6:libdeflate · W7:libliftoff · W8:libnice · W9:vte2.91 · W10:libhtml-parser-perl · W11:nemo-filename-repairer · W12:gupnp · W13:gdisk · W15:libtext-iconv-perl · W16:openfec · W17:lcms2 · W18:jbigkit · W19:libsamplerate`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:59 · W4:42 · W5:46 · W6:84 · W7:97 · W8:106 · W9:79 · W10:100 · W11:115 · W12:98 · W13:120 · W14:119 · W15:89 · W16:40 · W17:42 · W18:59 · W19:45 · W20:34`
+- **Currently Building (17 active):** `W1:python3.13 · W2:ffmpeg · W4:librist · W5:yajl · W6:libdeflate · W7:libliftoff · W8:libnice · W9:vte2.91 · W10:libhtml-parser-perl · W12:gupnp · W13:gdisk · W14:libcairo-gobject-perl · W15:libtext-iconv-perl · W16:openfec · W17:lcms2 · W18:jbigkit · W19:libsamplerate`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 69
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 273
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -176,7 +176,7 @@
 | `mint-info` | `gcc_o2_lto` | 0.0 | build+size |
 | `muffin` | `stock_a76` | 1955.7 | build+size |
 | `nemo` | `stock_a76` | 2978.6 | build+size |
-| `nemo-filename-repairer` | `gcc_o2_lto` | 10.2 | testsuite |
+| `nemo-filename-repairer` | `stock_a76` | 10.8 | build+size |
 | `nemo-fileroller` | `gcc_o3_lto_pgo` | 2.4 | testsuite |
 | `nemo-image-converter` | `gcc_o2_lto` | 7.5 | testsuite |
 | `nemo-preview` | `stock_a76` | 26.0 | build+size |
