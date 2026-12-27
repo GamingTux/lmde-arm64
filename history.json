@@ -23440,6 +23440,19 @@
       "ts": 1798381138,
       "ver": "0.9.1-1",
       "winner": "gcc_o3_lto_ipapta"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798393544,
+      "ver": "0.9.1-1",
+      "winner": "stock_a76"
     }
   ],
   "sed": [
