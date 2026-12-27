@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 14:08:50 UTC
+- **Updated:** 2026-12-27 14:08:58 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:53 · W4:13 · W5:15 · W6:69 · W7:77 · W8:91 · W9:63 · W10:69 · W11:75 · W12:72 · W13:99 · W14:93 · W15:67 · W16:14 · W17:13 · W18:23 · W19:16 · W20:17`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:opus · W4:libfile-fcntllock-perl · W5:libsigc++-3.0 · W6:spirv-tools · W8:libnftnl · W9:libexif · W10:spandsp · W11:gst-plugins-ugly1.0 · W12:twolame · W13:libogg · W14:atkmm1.6 · W15:jbig2dec · W16:a52dec · W17:fribidi · W18:pangomm2.48 · W19:pangomm · W20:libdca`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:53 · W4:13 · W5:15 · W6:69 · W7:77 · W8:91 · W9:63 · W10:69 · W11:75 · W12:72 · W13:99 · W14:93 · W15:67 · W16:14 · W17:13 · W18:23 · W19:16 · W20:18`
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:opus · W4:libfile-fcntllock-perl · W5:libsigc++-3.0 · W6:spirv-tools · W7:libvdpau · W8:libnftnl · W9:libexif · W10:spandsp · W11:gst-plugins-ugly1.0 · W12:twolame · W13:libogg · W14:atkmm1.6 · W15:jbig2dec · W16:a52dec · W17:fribidi · W18:pangomm2.48 · W19:pangomm`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 98
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 135
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 136
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 113
+- **Drop → Debian Stock:** 112
 - **Legacy Stock (v4 unmeasured):** 1
 - **Failed:** 1
 
@@ -117,7 +117,7 @@
 | `brotli` | `clang_o2_fulllto_pgo_smf` | **+1.3%** | +2.6% (2×) | n/a | 0.2159 | 0.2131 | 688.6 | custom-bench (custom_split) |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (135 packages — 117 measured, 18 build-verified)
+## 🧱 `stock_a76` Base System (136 packages — 117 measured, 19 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -261,7 +261,6 @@
 | `libproxy` | `gcc_o2_lto` | -0.6% | 0.2663 | 0.2679 | testsuite |
 | `libxml++2.6` | `gcc_o2_lto` | -0.6% | 0.3914 | 0.3938 | testsuite |
 | `dosfstools` | `gcc_o2_lto_ipapta` | -0.6% | 0.176 | 0.1771 | testsuite |
-| `libdca` | `gcc_o2_lto` | -0.7% | 0.1865 | 0.1878 | testsuite |
 | `liblc3` | `gcc_o2_lto` | -0.7% | 0.2821 | 0.2841 | testsuite |
 | `pangomm` | `gcc_o2_lto` | -0.8% | 0.2895 | 0.2917 | testsuite |
 | `desktop-file-utils` | `gcc_o2_lto` | -0.8% | 0.1848 | 0.1863 | testsuite |
