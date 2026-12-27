@@ -4671,7 +4671,7 @@
       "speedup_vs_stock_pct": 13.36,
       "ts": 1798394940,
       "ver": "1.5.0+ds-2",
-      "winner": "clang_o2_fulllto_pgo_smf"
+      "winner": "clang_o3_thinlto_pgo_smf"
     }
   ],
   "flashrom": [
@@ -25571,6 +25571,26 @@
       "ts": 1798389768,
       "ver": "2025.1~rc1-1",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "bhash": "680d9cc553f7",
+      "cand_speedups": {
+        "clang_o2_thinlto_wpd": -6.74,
+        "clang_o3_thinlto_wpd": -4.69,
+        "gcc_o2_lto": -3.06,
+        "gcc_o2_lto_pgo": -2.49,
+        "gcc_o3_lto": -3.6,
+        "stock_a76": -5.5
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 6,
+      "speedup_vs_stock_pct": -3.06,
+      "ts": 1798397241,
+      "ver": "2025.1~rc1-1",
+      "winner": "gcc_o2_lto"
     }
   ],
   "sqlite3": [
