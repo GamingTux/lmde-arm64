@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 19:06:10 UTC
+- **Updated:** 2026-12-27 19:57:29 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (19 workers):** `W1:14 · W2:78 · W3:61 · W4:45 · W5:48 · W6:87 · W7:104 · W8:110 · W9:81 · W10:106 · W11:117 · W12:100 · W13:122 · W14:125 · W15:92 · W16:43 · W17:43 · W18:61 · W19:46`
-- **Currently Building (2 active):** `W9:qpdf · W11:gtk4`
+- **Dynamic Pool (19 workers):** `W1:14 · W2:78 · W3:61 · W4:45 · W5:48 · W6:87 · W7:104 · W8:110 · W9:82 · W10:106 · W11:117 · W12:100 · W13:122 · W14:125 · W15:92 · W16:43 · W17:43 · W18:61 · W19:46`
+- **Currently Building (18 active):** `W1:ffmpeg · W2:gtk+3.0 · W3:mkvtoolnix · W4:poppler · W5:gst-plugins-good1.0 · W6:gst-plugins-base1.0 · W7:spirv-tools · W8:libxml2 · W10:librsvg · W11:gtk4 · W12:aom · W13:imagemagick · W14:xz-utils · W15:freetype · W16:libjpeg-turbo · W17:glib2.0 · W18:brotli · W19:pango1.0`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 69
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 276
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -47,7 +47,7 @@
 | `freetype` | `clang_o2_thinlto_bsym_pgo_smf` | **+11.0%** | +10.9% (6×) | **+0.9%** | 0.0863 | 0.0767 | 704.8 | custom-bench (custom_split) |
 | `expat` | `clang_o3_fulllto_bsym_pgo_smf` | **+10.2%** (vs a76) | +15.1% (4×) | n/a | None | 14.6266 | 312.9 | testsuite (check_unsplit) |
 | `libidn2` | `gcc_o3_lto_bsym` | **+9.0%** | +9.0% (5×) | n/a | 1.9401 | 1.8037 | 19.9 | testsuite |
-| `qpdf` | `clang_o2_thinlto_pgo_smf` | **+8.5%** | +7.9% (5×) | **+5.5%** | 0.2424 | 0.2219 | 2000.4 | custom-bench (custom_split) |
+| `qpdf` | `clang_o2_thinlto_pgo_bolt` | **+8.8%** | +8.2% (6×) | **+7.0%** | 0.2434 | 0.2222 | 710.1 | custom-bench (custom_split) |
 | `lcms2` | `gcc_o3_lto_part1` | **+7.9%** (vs a76) | +7.2% (4×) | n/a | None | 65.0236 | 470.4 | testsuite |
 | `celluloid` | `gcc_o2_lto_part1_vcheap_ipapta` | **+7.9%** (vs a76) | +1.0% (2×) | n/a | None | 0.4995 | 122.2 | testsuite |
 | `jbigkit` | `clang_o3_thinlto_pgo_smf` | **+7.7%** | +9.5% (4×) | n/a | 4.4345 | 3.9805 | 64.2 | testsuite (check_unsplit) |
