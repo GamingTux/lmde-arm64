@@ -1,9 +1,9 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:13:40 UTC
+- **Updated:** 2026-12-27 17:14:13 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:20 · W5:33 · W6:74 · W7:89 · W8:103 · W9:78 · W10:78 · W11:91 · W12:87 · W13:110 · W14:106 · W15:79 · W16:30 · W17:31 · W18:43 · W19:41 · W20:29`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:20 · W5:33 · W6:74 · W7:89 · W8:103 · W9:78 · W10:78 · W11:91 · W12:87 · W13:110 · W14:106 · W15:80 · W16:30 · W17:31 · W18:43 · W19:41 · W20:29`
 - **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:sqlite3 · W5:libbluray · W6:raptor2 · W7:dbus-python · W8:pthreadpool · W9:rsync · W10:diffutils · W11:alsa-utils · W12:libcdio-paranoia · W13:patch · W14:file · W16:tiff · W17:pango1.0 · W18:zlib · W19:openjpeg2 · W20:libcdio`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 95
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 235
@@ -199,7 +199,7 @@
 | `cinnamon-menus` | `gcc_o3_lto` | 86.1 | testsuite |
 | `cinnamon-screensaver` | `gcc_o2_lto_ipapta` | 134.8 | testsuite |
 | `cinnamon-session` | `gcc_o2_lto_ipapta` | 134.8 | testsuite |
-| `cinnamon-settings-daemon` | `gcc_o2_lto` | 259.0 | testsuite |
+| `cinnamon-settings-daemon` | `stock_a76` | 321.5 | build+size |
 | `cjs` | `stock_a76` | 646.9 | build+size |
 | `fcitx` | `stock_a76` | 715.9 | build+size |
 | `file-roller` | `gcc_o2_lto` | 266.4 | testsuite |
