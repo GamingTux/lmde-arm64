@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798371282,
-  "claimed_utc": "2026-12-27 11:34:42 UTC",
-  "package": "libpng1.6",
+  "claimed_ts": 0,
+  "claimed_utc": "",
+  "package": null,
   "worker": 11
 }
