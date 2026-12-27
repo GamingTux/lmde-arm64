@@ -1179,6 +1179,18 @@
       "ts": 1798325172,
       "ver": "2:7.4-1+deb13u2",
       "winner": "gcc_o2_pgo"
+    },
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798379825,
+      "ver": "2:7.4-1+deb13u2",
+      "winner": "stock_a76"
     }
   ],
   "cinnamon": [
