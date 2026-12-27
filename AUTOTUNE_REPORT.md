@@ -1,12 +1,12 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 14:16:05 UTC
+- **Updated:** 2026-12-27 14:16:28 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:55 · W4:15 · W5:20 · W6:69 · W7:79 · W8:94 · W9:65 · W10:70 · W11:76 · W12:74 · W13:102 · W14:95 · W15:69 · W16:17 · W17:16 · W18:27 · W19:19 · W20:23`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:xserver-xorg-input-libinput · W4:netplan.io · W5:hyphen · W6:spirv-tools · W7:zix · W8:xdg-dbus-proxy · W9:html2text · W10:libva · W11:libglib-object-introspection-perl · W12:libsixel · W13:libcairo-perl · W14:libdisplay-info · W15:yajl · W16:gsound · W17:librest · W19:libltc · W20:serd`
-- **Keep Optimized (provably beats Stock & `stock_a76`):** 105
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 167
+- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:55 · W4:15 · W5:20 · W6:69 · W7:79 · W8:94 · W9:65 · W10:70 · W11:76 · W12:74 · W13:102 · W14:95 · W15:69 · W16:17 · W17:16 · W18:27 · W19:20 · W20:23`
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:xserver-xorg-input-libinput · W4:netplan.io · W5:hyphen · W6:spirv-tools · W7:zix · W8:xdg-dbus-proxy · W9:html2text · W10:libva · W11:libglib-object-introspection-perl · W12:libsixel · W13:libcairo-perl · W14:libdisplay-info · W15:yajl · W16:gsound · W17:librest · W18:sane-airscan · W20:serd`
+- **Keep Optimized (provably beats Stock & `stock_a76`):** 104
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 168
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
@@ -92,7 +92,6 @@
 | `libimobiledevice-glue` | `gcc_o3_lto_ipapta` | **+3.6%** | - | n/a | 0.1512 | 0.1458 | 55.2 | testsuite |
 | `xxhash` | `clang_o3_thinlto` | **+3.5%** | - | n/a | 0.0539 | 0.052 | 78.2 | custom-bench |
 | `perl` | `gcc_o3_lto` | **+3.4%** | - | n/a | 0.1821 | 0.176 | 13583.3 | custom-bench |
-| `libltc` | `gcc_o2_lto_pgo` | **+3.3%** | - | n/a | 0.2098 | 0.2029 | 14.2 | testsuite (check_unsplit) |
 | `snappy` | `gcc_o2_lto` | **+3.3%** | +3.2% (3×) | n/a | 2.5518 | 2.4703 | 19.7 | testsuite |
 | `zvbi` | `gcc_o3_ipapta` | **+3.1%** | +3.1% (2×) | n/a | 2.2433 | 2.1112 | 666.0 | testsuite |
 | `libcdio-paranoia` | `gcc_o3_lto_ipapta_pgo` | **+3.1%** | +1.9% (2×) | n/a | 1.2904 | 1.2505 | 81.2 | testsuite (check_unsplit) |
@@ -124,7 +123,7 @@
 | `brotli` | `clang_o2_fulllto_pgo_smf` | **+1.3%** | +2.6% (2×) | n/a | 0.2159 | 0.2131 | 688.6 | custom-bench (custom_split) |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (167 packages — 146 measured, 21 build-verified)
+## 🧱 `stock_a76` Base System (168 packages — 147 measured, 21 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -157,6 +156,7 @@
 | `twolame` | **+1.65%** | 0.3639 | 0.3579 | 54.0 | testsuite |
 | `libbluray` | **+1.62%** | 0.8216 | 0.8083 | 196.6 | testsuite |
 | `xawtv` | **+1.61%** | 0.1548 | 0.1523 | 797.1 | testsuite |
+| `libltc` | **+1.60%** | 0.2063 | 0.203 | 9.9 | testsuite |
 | `device-tree-compiler` | **+1.57%** | 1.6218 | 1.5963 | 195.2 | testsuite |
 | `glibmm2.68` | **+1.52%** | 1.2078 | 1.1894 | 1076.9 | testsuite |
 | `popt` | **+1.47%** | 0.8157 | 0.8037 | 28.3 | testsuite |
@@ -167,7 +167,6 @@
 | `liburcu` | **+1.41%** | 0.7105 | 0.7005 | 100.6 | testsuite |
 | `evolution-ews` | **+1.40%** | 0.2005 | 0.1977 | 946.5 | testsuite |
 | `webrtc-audio-processing` | **+1.39%** | 0.3376 | 0.3329 | 627.7 | testsuite |
-| `libplist` | **+1.38%** | 0.6447 | 0.6358 | 288.3 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
