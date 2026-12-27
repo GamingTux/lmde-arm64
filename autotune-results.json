@@ -106393,29 +106393,52 @@
       }
     },
     "yyjson": {
+      "aarch64_abi_compat_syms": [],
       "bench_hash": "",
+      "candidate_history_medians": {
+        "gcc_o2_lto": {
+          "median_pct": 0.01,
+          "runs": 2
+        },
+        "gcc_o3_lto": {
+          "median_pct": 0.48,
+          "runs": 2
+        },
+        "gcc_o3_lto_ipapta": {
+          "median_pct": -0.15,
+          "runs": 2
+        },
+        "gcc_o3_lto_pgo": {
+          "median_pct": 0.56,
+          "runs": 2
+        },
+        "stock_a76": {
+          "median_pct": 0.08,
+          "runs": 1
+        }
+      },
       "candidates": {
         "0_stock": {
           "detail": "testsuite-ld-override",
           "id": "0_stock",
-          "median_s": 0.6737,
+          "median_s": 0.4826,
           "ok": true,
           "text_kb": 153.3
         },
         "clang_o2": {
-          "build_s": 8.8,
-          "error": "cd obj-aarch64-linux-gnu && make -j4 \"INSTALL=install --strip-program=true\" VERBOSE=1 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w8-3uvy9vqk/yyjson/v_clang_o2/yyjson-0.10.0+ds/obj-aarch64-linux-gnu'\nmake: *** [debian/rules:7: binary] Error 25",
+          "build_s": 5.6,
+          "error": "d obj-aarch64-linux-gnu && make -j4 \"INSTALL=install --strip-program=true\" VERBOSE=1 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w10-ymmlrk4z/yyjson/v_clang_o2/yyjson-0.10.0+ds/obj-aarch64-linux-gnu'\nmake: *** [debian/rules:7: binary] Error 25",
           "id": "clang_o2",
           "ok": false
         },
         "clang_o3": {
-          "build_s": 9.2,
-          "error": "cd obj-aarch64-linux-gnu && make -j4 \"INSTALL=install --strip-program=true\" VERBOSE=1 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w8-3uvy9vqk/yyjson/v_clang_o3/yyjson-0.10.0+ds/obj-aarch64-linux-gnu'\nmake: *** [debian/rules:7: binary] Error 25",
+          "build_s": 5.8,
+          "error": "d obj-aarch64-linux-gnu && make -j4 \"INSTALL=install --strip-program=true\" VERBOSE=1 returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w10-ymmlrk4z/yyjson/v_clang_o3/yyjson-0.10.0+ds/obj-aarch64-linux-gnu'\nmake: *** [debian/rules:7: binary] Error 25",
           "id": "clang_o3",
           "ok": false
         },
         "gcc_o2_lto": {
-          "build_s": 27.8,
+          "build_s": 18.3,
           "compiler": "gcc",
           "detail": "dh_auto_test",
           "dsp_math": false,
@@ -106423,7 +106446,7 @@
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 0.6683,
+          "median_s": 0.4864,
           "ok": true,
           "opt": "o2",
           "pgo": "none",
@@ -106431,7 +106454,7 @@
           "text_kb": 154.5
         },
         "gcc_o3_lto": {
-          "build_s": 29.1,
+          "build_s": 19.3,
           "compiler": "gcc",
           "detail": "dh_auto_test",
           "dsp_math": false,
@@ -106439,7 +106462,7 @@
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 0.6669,
+          "median_s": 0.4828,
           "ok": true,
           "opt": "o3",
           "pgo": "none",
@@ -106447,7 +106470,7 @@
           "text_kb": 167.2
         },
         "gcc_o3_lto_ipapta": {
-          "build_s": 29.2,
+          "build_s": 19.2,
           "compiler": "gcc",
           "detail": "dh_auto_test",
           "dsp_math": false,
@@ -106455,7 +106478,7 @@
           "ipa_pta": true,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 0.6719,
+          "median_s": 0.4854,
           "ok": true,
           "opt": "o3",
           "pgo": "none",
@@ -106463,7 +106486,7 @@
           "text_kb": 167.2
         },
         "gcc_o3_lto_pgo": {
-          "build_s": 29.9,
+          "build_s": 20.2,
           "compiler": "gcc",
           "detail": "pgo(15 gcda) dh_auto_test",
           "dsp_math": false,
@@ -106471,39 +106494,59 @@
           "ipa_pta": false,
           "lto": true,
           "lto_mode": "full",
-          "median_s": 0.6656,
+          "median_s": 0.483,
           "ok": true,
           "opt": "o3",
           "pgo": "check_unsplit",
           "split_mf": false,
           "text_kb": 190.0
+        },
+        "stock_a76": {
+          "build_s": 15.3,
+          "compiler": "stock",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "stock_a76",
+          "ipa_pta": false,
+          "lto": false,
+          "lto_mode": "none",
+          "median_s": 0.4822,
+          "ok": true,
+          "opt": "upstream",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 153.1
         }
       },
       "compiler_sig": "gcc14+clang22",
+      "history_median_speedup_pct": 0.44,
+      "history_runs": 2,
       "mandatory_arm64": false,
       "method": "testsuite",
-      "recommendation": "drop_use_stock",
-      "schema_version": 4,
-      "single_run_speedup_vs_stock_pct": 0.8,
+      "recommendation": "keep_stock_a76",
+      "schema_version": 5,
+      "single_run_speedup_vs_stock_pct": 0.08,
       "source": "yyjson",
       "speedup_vs_current_pct": null,
-      "speedup_vs_stock_pct": 0.8,
-      "tested_ts": 1798321204,
-      "total_build_s": 227.0,
+      "speedup_vs_stock_pct": 0.08,
+      "stock_a76_speedup_vs_stock_pct": 0.08,
+      "tested_ts": 1798380042,
+      "total_build_s": 166.0,
       "version": "0.10.0+ds-1",
       "winner": {
-        "compiler": "gcc",
+        "compiler": "stock",
         "dsp_math": false,
-        "id": "gcc_o2_lto",
+        "id": "stock_a76",
         "ipa_pta": false,
-        "lto": true,
-        "lto_mode": "full",
-        "median_s": 0.6683,
-        "opt": "o2",
+        "lto": false,
+        "lto_mode": "none",
+        "median_s": 0.4822,
+        "opt": "upstream",
         "pgo": "none",
         "split_mf": false,
-        "text_kb": 154.5
-      }
+        "text_kb": 153.1
+      },
+      "winner_source": "multi-run-median(1x)"
     },
     "zbar": {
       "aarch64_abi_compat_syms": [],
@@ -108237,7 +108280,7 @@
     }
   },
   "schema_version": 5,
-  "updated_utc": "2026-12-27 14:00:41 UTC",
+  "updated_utc": "2026-12-27 14:00:47 UTC",
   "worker_counts": {
     "01": 12,
     "02": 74,
@@ -108248,7 +108291,7 @@
     "07": 74,
     "08": 89,
     "09": 61,
-    "10": 68,
+    "10": 69,
     "11": 74,
     "12": 70,
     "13": 97,
