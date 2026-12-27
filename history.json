@@ -10355,6 +10355,28 @@
       "ts": 1798375299,
       "ver": "2.3.8-2",
       "winner": "clang_o2_fulllto_pgo_smf"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {
+        "clang_o2_thinlto_bsym": 7.98,
+        "clang_o3_fulllto_bsym": 8.14,
+        "clang_o3_thinlto_bsym": 8.26,
+        "clang_o3_thinlto_bsym_pgo_smf": 9.71,
+        "gcc_o2_lto_bsym_vcheap": 1.37,
+        "gcc_o3_lto_bsym": 8.98,
+        "gcc_o3_lto_bsym_pgo": 8.33,
+        "stock_a76": 0.65
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 8.98,
+      "ts": 1798388366,
+      "ver": "2.3.8-2",
+      "winner": "gcc_o3_lto_bsym"
     }
   ],
   "libiec61883": [
