@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 13:15:04 UTC
+- **Updated:** 2026-12-27 13:15:10 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:51 · W4:6 · W5:10 · W6:64 · W7:67 · W8:84 · W9:55 · W10:59 · W11:69 · W12:65 · W13:90 · W14:83 · W15:62 · W16:5 · W17:5 · W18:8 · W19:7 · W20:5`
-- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:vte2.91 · W4:libidn · W5:7zip · W6:raptor2 · W8:libpng1.6 · W9:libxcb · W10:diffutils · W11:libxslt · W12:lzo2 · W13:libplist · W14:libblockdev · W15:alsa-utils · W16:libsoup2.4 · W17:ngtcp2 · W18:cwidget · W19:libwebp · W20:libzstd`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:51 · W4:6 · W5:11 · W6:64 · W7:67 · W8:84 · W9:55 · W10:59 · W11:69 · W12:65 · W13:90 · W14:83 · W15:62 · W16:5 · W17:5 · W18:8 · W19:7 · W20:5`
+- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:vte2.91 · W4:libidn · W6:raptor2 · W7:freetype · W8:libpng1.6 · W9:libxcb · W10:diffutils · W11:libxslt · W12:lzo2 · W13:libplist · W14:libblockdev · W15:alsa-utils · W16:libsoup2.4 · W17:ngtcp2 · W18:cwidget · W19:libwebp · W20:libzstd`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 94
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 33
 - **Keep Mandatory Mint/LMDE ARM64:** 0
@@ -183,7 +183,6 @@
 | `libblockdev` | `gcc_o3_lto_ipapta` | +2.0% | 0.309 | 0.3028 | testsuite |
 | `libsfdo` | `gcc_o3_lto` | +2.0% | 0.3385 | 0.3318 | testsuite |
 | `libtext-iconv-perl` | `gcc_o2_lto` | +1.9% | 0.1586 | 0.1555 | testsuite |
-| `7zip` | `gcc_o2_lto` | +1.9% | 0.4423 | 0.4551 | custom-bench |
 | `malcontent` | `gcc_o2_lto` | +1.9% | 0.4741 | 0.4651 | testsuite |
 | `libjpeg-turbo` | `clang_o2` | +1.9% | 0.18 | 0.1766 | custom-bench |
 | `libbluray` | `gcc_o3_lto_ipapta` | +1.9% | 0.7816 | 0.7669 | testsuite |
@@ -333,6 +332,7 @@
 | `sane-backends` | `gcc_o2_lto` | -0.4% | 0.4971 | 0.4901 | testsuite |
 | `gnome-disk-utility` | `gcc_o3_lto_ipapta` | -0.4% | 0.3762 | 0.3776 | testsuite |
 | `libmtp` | `gcc_o2_lto` | -0.4% | 0.6963 | 0.699 | testsuite |
+| `7zip` | `gcc_o3_lto` | -0.5% | 0.454 | 0.4561 | custom-bench |
 | `pcsc-lite` | `gcc_o2_lto` | -0.5% | 0.36 | 0.3618 | testsuite |
 | `mpclib3` | `clang_o2_thinlto` | -0.5% | 4.8423 | 4.8677 | testsuite |
 | `libfile-fcntllock-perl` | `clang_o3_thinlto` | -0.5% | 6.1602 | 6.1923 | testsuite |

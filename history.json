@@ -31,6 +31,23 @@
       "ts": 1798366801,
       "ver": "25.01+dfsg-1~deb13u2",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": -2.44,
+        "gcc_o3_lto": -0.46,
+        "gcc_o3_lto_pgo": -0.77,
+        "stock_a76": -5.29
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 5,
+      "speedup_vs_stock_pct": -0.46,
+      "ts": 1798377307,
+      "ver": "25.01+dfsg-1~deb13u2",
+      "winner": "gcc_o3_lto"
     }
   ],
   "a52dec": [
@@ -3502,12 +3519,12 @@
       "csig": "gcc14+clang22",
       "method": "custom-bench",
       "pgo": "none",
-      "rec": "keep_faster",
+      "rec": "keep_stock_a76",
       "schema": 5,
       "speedup_vs_stock_pct": 6.96,
       "ts": 1798375187,
       "ver": "2.84.4-3~deb13u5",
-      "winner": "gcc_o3_lto"
+      "winner": "stock_a76"
     }
   ],
   "glibmm2.4": [
