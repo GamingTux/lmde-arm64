@@ -18959,12 +18959,12 @@
       "csig": "gcc14+clang22",
       "method": "testsuite",
       "pgo": "none",
-      "rec": "keep_stock_a76",
+      "rec": "keep_faster",
       "schema": 5,
       "speedup_vs_stock_pct": -0.09,
       "ts": 1798381127,
       "ver": "1.5.0-1",
-      "winner": "stock_a76"
+      "winner": "gcc_o2_lto"
     }
   ],
   "snappy": [
@@ -21279,6 +21279,28 @@
       "ts": 1798325827,
       "ver": "0.7.1-2",
       "winner": "gcc_o2_lto_ipapta"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -13.25,
+        "clang_o3_fulllto": -13.11,
+        "clang_o3_thinlto": -12.97,
+        "clang_o3_thinlto_pgo_smf": -14.66,
+        "gcc_o2_lto": -0.42,
+        "gcc_o3_lto": -0.14,
+        "gcc_o3_lto_ipapta": 0.61,
+        "gcc_o3_lto_ipapta_pgo": 0.52,
+        "stock_a76": -0.09
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": -0.09,
+      "ts": 1798381187,
+      "ver": "0.7.1-2",
+      "winner": "stock_a76"
     }
   ],
   "xdg-desktop-portal-xapp": [
