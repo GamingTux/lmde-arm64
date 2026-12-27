@@ -21631,6 +21631,19 @@
       "ts": 1798373727,
       "ver": "1.35+dfsg-3.1",
       "winner": "gcc_o2_lto_ipapta"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798390316,
+      "ver": "1.35+dfsg-3.1",
+      "winner": "stock_a76"
     }
   ],
   "tcp-wrappers": [
