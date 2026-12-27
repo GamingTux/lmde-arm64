@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798390063,
-  "claimed_utc": "2026-12-27 16:47:43 UTC",
-  "package": "ngtcp2",
-  "worker": 10
+  "worker": 10,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
