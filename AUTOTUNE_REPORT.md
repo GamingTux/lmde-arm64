@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:33:18 UTC
+- **Updated:** 2026-12-27 17:33:24 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:25 · W5:37 · W6:78 · W7:90 · W8:106 · W9:78 · W10:82 · W11:97 · W12:95 · W13:111 · W14:111 · W15:86 · W16:33 · W17:41 · W18:52 · W19:44 · W20:34`
-- **Currently Building (15 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:touchegg · W5:libsndfile · W7:mpclib3 · W8:libnice · W9:rsync · W10:wavpack · W12:qrencode · W13:libpng1.6 · W14:fribidi · W15:lsof · W16:logrotate · W18:rubberband`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:26 · W5:37 · W6:78 · W7:90 · W8:106 · W9:78 · W10:82 · W11:97 · W12:95 · W13:111 · W14:111 · W15:86 · W16:33 · W17:41 · W18:52 · W19:44 · W20:34`
+- **Currently Building (15 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W5:libsndfile · W6:libcap-ng · W7:mpclib3 · W8:libnice · W9:rsync · W10:wavpack · W12:qrencode · W13:libpng1.6 · W14:fribidi · W15:lsof · W16:logrotate · W18:rubberband`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 86
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 251
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -208,7 +208,7 @@
 | `pix` | `stock_a76` | 1493.0 | build+size |
 | `slick-greeter` | `stock_a76` | 251.6 | build+size |
 | `timeshift` | `stock_a76` | 713.7 | build+size |
-| `touchegg` | `gcc_o2_lto` | 166.5 | build+size |
+| `touchegg` | `stock_a76` | 210.1 | build+size |
 | `transmission` | `stock_a76` | 18665.6 | build+size |
 | `warpinator` | `stock_a76` | 9210.3 | build+size |
 | `xapp` | `stock_a76` | 156.3 | build+size |
