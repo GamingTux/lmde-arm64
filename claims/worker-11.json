@@ -1,6 +1,6 @@
 {
-  "worker": 11,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798392897,
+  "claimed_utc": "2026-12-27 17:34:57 UTC",
+  "package": "libsixel",
+  "worker": 11
 }
