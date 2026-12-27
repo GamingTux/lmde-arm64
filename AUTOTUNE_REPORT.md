@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 14:19:27 UTC
+- **Updated:** 2026-12-27 14:19:32 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:56 · W4:16 · W5:21 · W6:69 · W7:80 · W8:95 · W9:67 · W10:71 · W11:78 · W12:76 · W13:103 · W14:96 · W15:70 · W16:18 · W17:17 · W18:29 · W19:22 · W20:26`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:ethtool · W4:mesa-demos · W5:dav1d · W6:spirv-tools · W7:libva-utils · W8:lz4 · W9:libproxy · W10:pyparted · W11:libliftoff · W12:wayland-utils · W13:xxhash · W14:iputils · W15:baobab · W16:libcloudproviders · W17:libxcvt · W18:usbutils · W20:xdg-desktop-portal-wlr`
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:ethtool · W4:mesa-demos · W5:dav1d · W6:spirv-tools · W7:libva-utils · W8:lz4 · W9:libproxy · W10:pyparted · W11:libliftoff · W13:xxhash · W14:iputils · W15:baobab · W16:libcloudproviders · W17:libxcvt · W18:usbutils · W19:uchardet · W20:xdg-desktop-portal-wlr`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 108
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 183
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 184
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 55
+- **Drop → Debian Stock:** 54
 - **Legacy Stock (v4 unmeasured):** 1
 - **Failed:** 1
 
@@ -127,7 +127,7 @@
 | `brotli` | `clang_o2_fulllto_pgo_smf` | **+1.3%** | +2.6% (2×) | n/a | 0.2159 | 0.2131 | 688.6 | custom-bench (custom_split) |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (183 packages — 161 measured, 22 build-verified)
+## 🧱 `stock_a76` Base System (184 packages — 162 measured, 22 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -148,6 +148,7 @@
 | `spandsp` | **+2.75%** | 0.1781 | 0.1732 | 335.7 | testsuite |
 | `btop` | **+2.63%** | 0.2666 | 0.2596 | 815.6 | testsuite |
 | `libnvme` | **+2.53%** | 1.068 | 1.041 | 235.7 | testsuite |
+| `wayland-utils` | **+2.44%** | 0.2995 | 0.2922 | 13.2 | testsuite |
 | `logrotate` | **+2.41%** | 12.258 | 11.9622 | 45.7 | testsuite |
 | `fribidi` | **+2.41%** | 0.7954 | 0.7762 | 17.1 | testsuite |
 | `hyphen` | **+2.38%** | 0.4081 | 0.3984 | 10.3 | testsuite |
@@ -170,7 +171,6 @@
 | `popt` | **+1.47%** | 0.8157 | 0.8037 | 28.3 | testsuite |
 | `git` | **+1.44%** | 0.1042 | 0.1027 | 23240.8 | custom-bench |
 | `libogg` | **+1.44%** | 0.1803 | 0.1777 | 9.0 | testsuite |
-| `nghttp3` | **+1.43%** | 0.4766 | 0.4698 | 78.6 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
@@ -210,7 +210,6 @@
 | `webp-pixbuf-loader` | `gcc_o3_lto` | +0.3% | 0.7141 | 0.7118 | testsuite |
 | `xdotool` | `gcc_o2_lto` | +0.3% | 0.3936 | 0.3924 | testsuite |
 | `msgraph` | `gcc_o2_lto` | +0.1% | 0.3369 | 0.3364 | testsuite |
-| `wayland-utils` | `gcc_o2_lto` | +0.1% | 0.2999 | 0.2995 | testsuite |
 | `pavucontrol` | `gcc_o2_lto_ipapta` | +0.1% | 0.329 | 0.3288 | testsuite |
 | `sphinxbase` | `gcc_o2_lto` | -0.0% | 3.3669 | 3.8556 | testsuite |
 | `netplan.io` | `gcc_o2_lto` | -0.0% | 0.3236 | 0.3245 | testsuite |

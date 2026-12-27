@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798381107,
-  "claimed_utc": "2026-12-27 14:18:27 UTC",
-  "package": "wayland-utils",
-  "worker": 12
+  "worker": 12,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
