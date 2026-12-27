@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 18:27:10 UTC
+- **Updated:** 2026-12-27 18:30:07 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (19 workers):** `W1:13 · W2:77 · W3:60 · W4:44 · W5:48 · W6:85 · W7:103 · W8:109 · W9:81 · W10:106 · W11:117 · W12:99 · W13:122 · W14:124 · W15:92 · W16:42 · W17:43 · W18:61 · W19:46`
-- **Currently Building (11 active):** `W1:icu · W2:sqlite3 · W3:gtk+3.0 · W6:gst-plugins-good1.0 · W7:aom · W10:fftw3 · W11:gtk4 · W12:spirv-tools · W14:coreutils · W16:apt · W19:bash`
+- **Dynamic Pool (19 workers):** `W1:13 · W2:77 · W3:60 · W4:44 · W5:48 · W6:85 · W7:103 · W8:109 · W9:81 · W10:106 · W11:117 · W12:99 · W13:122 · W14:125 · W15:92 · W16:42 · W17:43 · W18:61 · W19:46`
+- **Currently Building (10 active):** `W1:icu · W2:sqlite3 · W3:gtk+3.0 · W6:gst-plugins-good1.0 · W7:aom · W10:fftw3 · W11:gtk4 · W12:spirv-tools · W16:apt · W19:bash`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 69
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 276
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -18,11 +18,11 @@
 
 | Package | Winner | vs Stock | Multi-Run Med | vs Current LMDE | Stock (s) | Winner (s) | `.text` (KB) | Method / PGO |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| `coreutils` | `gcc_o3_lto_bsym` | **+39.7%** | +43.0% (5×) | **-0.2%** | 0.1472 | 0.0891 | 2837.6 | custom-bench |
 | `libical3` | `clang_o3_fulllto_bsym_pgo_smf` | **+37.4%** | +38.1% (3×) | n/a | 2.91 | 1.8417 | 585.0 | testsuite (check_unsplit) |
 | `ffmpeg` | `gcc_o3_lto` | **+36.5%** | +14.0% (5×) | **+5.7%** | 1.1566 | 0.7366 | 22844.1 | custom-bench |
 | `jq` | `clang_o2_thinlto_bsym_pgo_smf` | **+32.3%** | +31.6% (5×) | **-3.1%** | 0.2983 | 0.2004 | 246.2 | custom-bench (custom_split) |
 | `icu` | `clang_o3_thinlto_cspgo_bolt` | **+31.1%** | +30.4% (5×) | **-10.9%** | 0.7118 | 0.4896 | 1418.0 | custom-bench (cspgo_split) |
+| `coreutils` | `gcc_o3_lto_bsym` | **+31.1%** | +41.4% (6×) | **-0.2%** | 0.1605 | 0.124 | 2837.6 | custom-bench |
 | `gst-plugins-base1.0` | `gcc_o2_lto_pgo` | **+28.6%** | +28.1% (4×) | n/a | 4.7709 | 3.4076 | 4008.6 | custom-bench (custom_split) |
 | `bash` | `clang_o2_thinlto_bsym_cspgo_bolt` | **+25.9%** | +25.5% (5×) | **+0.7%** | 0.3428 | 0.2539 | 1776.2 | custom-bench (cspgo_split) |
 | `sqlite3` | `clang_o3_thinlto_bsym_pgo_bolt` | **+19.2%** | +19.8% (4×) | **+0.2%** | 0.4019 | 0.3247 | 7481.8 | custom-bench (custom_split) |
