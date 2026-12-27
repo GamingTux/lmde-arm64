@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798392988,
-  "claimed_utc": "2026-12-27 17:36:28 UTC",
-  "package": "cinnamon-desktop",
-  "worker": 13
+  "worker": 13,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
