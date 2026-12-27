@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:41:47 UTC
+- **Updated:** 2026-12-27 17:41:51 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:36 · W5:41 · W6:83 · W7:91 · W8:106 · W9:79 · W10:93 · W11:106 · W12:98 · W13:115 · W14:114 · W15:87 · W16:38 · W17:42 · W18:55 · W19:45 · W20:34`
-- **Currently Building (18 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:cinnamon-screensaver · W6:snappy · W7:fstrm · W8:libnice · W9:vte2.91 · W10:libglib-perl · W11:nemo-seahorse · W12:gupnp · W13:glib-networking · W14:gssdp · W15:wayland · W16:libdrm · W17:lcms2 · W18:libmanette · W19:libsamplerate`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:36 · W5:41 · W6:83 · W7:91 · W8:106 · W9:79 · W10:93 · W11:106 · W12:98 · W13:115 · W14:114 · W15:87 · W16:38 · W17:42 · W18:56 · W19:45 · W20:34`
+- **Currently Building (18 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:cinnamon-screensaver · W5:libmaxminddb · W6:snappy · W7:fstrm · W8:libnice · W9:vte2.91 · W10:libglib-perl · W11:nemo-seahorse · W12:gupnp · W13:glib-networking · W14:gssdp · W15:wayland · W16:libdrm · W17:lcms2 · W19:libsamplerate`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 71
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 269
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -90,7 +90,7 @@
 | `libdeflate` | `clang_o3_fulllto_pgo_smf` | **+2.0%** | +1.2% (2×) | n/a | 0.2634 | 0.2619 | 79.6 | custom-bench (custom_split) |
 | `slurp` | `gcc_o2_lto` | **+1.6%** | +1.4% (2×) | n/a | 0.2122 | 0.2114 | 10.4 | testsuite |
 
-## 🧱 `stock_a76` Base System (269 packages — 79 measured, 190 build-verified)
+## 🧱 `stock_a76` Base System (269 packages — 78 measured, 191 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -122,7 +122,6 @@
 | `libxml2` | **+0.64%** | 0.251 | 0.2491 | 1333.4 | custom-bench |
 | `wavpack` | **+0.60%** | 0.1348 | 0.1328 | 237.2 | custom-bench |
 | `gnome-disk-utility` | **+0.58%** | 0.2083 | 0.2071 | 179.4 | testsuite |
-| `libmanette` | **+0.58%** | 0.3284 | 0.3265 | 33.3 | testsuite |
 | `yyjson` | **+0.55%** | 0.6602 | 0.6552 | 153.1 | testsuite |
 | `xxhash` | **+0.55%** | 0.055 | 0.0547 | 72.3 | custom-bench |
 | `uchardet` | **+0.49%** | 0.2663 | 0.265 | 25.8 | testsuite |
@@ -134,6 +133,7 @@
 | `serd` | **+0.26%** | 0.6443 | 0.6426 | 67.0 | testsuite |
 | `libfile-fcntllock-perl` | **+0.25%** | 6.2535 | 6.2377 | 1.8 | testsuite |
 | `gegl` | **+0.24%** | 14.5074 | 14.4728 | 1893.7 | testsuite |
+| `libliftoff` | **+0.24%** | 0.5823 | 0.5809 | 15.0 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
