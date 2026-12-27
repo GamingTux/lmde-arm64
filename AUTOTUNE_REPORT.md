@@ -1,17 +1,17 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 15:57:52 UTC
+- **Updated:** 2026-12-27 15:58:13 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:18 · W5:24 · W6:71 · W7:84 · W8:98 · W9:71 · W10:74 · W11:82 · W12:78 · W13:106 · W14:99 · W15:73 · W16:23 · W17:22 · W18:36 · W19:27 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:mkvtoolnix · W5:vim · W6:qpdf · W7:ghostscript · W8:rust-rav1e · W9:libunistring · W10:fftw3 · W11:gst-plugins-base1.0 · W12:x265 · W13:man-db · W15:libsdl2 · W16:appstream · W17:lxml · W18:libvpx · W19:srt · W20:imagemagick`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:18 · W5:24 · W6:71 · W7:84 · W8:99 · W9:71 · W10:74 · W11:82 · W12:78 · W13:106 · W14:99 · W15:73 · W16:23 · W17:22 · W18:36 · W19:27 · W20:27`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:mkvtoolnix · W5:vim · W6:qpdf · W7:ghostscript · W9:libunistring · W10:fftw3 · W11:gst-plugins-base1.0 · W12:x265 · W13:man-db · W14:libical3 · W15:libsdl2 · W16:appstream · W17:lxml · W18:libvpx · W19:srt · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 109
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 216
 - **Keep Mandatory Mint/LMDE ARM64:** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 27
-- **Legacy Stock (v4 unmeasured):** 365
+- **Drop → Debian Stock:** 28
+- **Legacy Stock (v4 unmeasured):** 364
 - **Failed:** 4
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
@@ -186,6 +186,7 @@
 | `gpm` | `gcc_o2_lto` | +1.1% | 0.9469 | 0.9248 | testsuite |
 | `libgudev` | `gcc_o3_lto_ipapta` | +0.7% | 0.3212 | 0.318 | testsuite |
 | `kms++` | `gcc_o2_lto` | +0.6% | 0.3286 | 0.3265 | testsuite |
+| `rust-rav1e` | `rust_fatlto_a76_pgo` | +0.6% | 4.3965 | 4.3701 | custom-bench |
 | `lilv` | `gcc_o2_lto` | +0.4% | 0.2973 | 0.297 | testsuite |
 | `tar` | `gcc_o2_lto_ipapta` | +0.3% | 63.1826 | 65.0234 | testsuite |
 | `slang2` | `gcc_o3_lto_ipapta` | +0.3% | 23.8122 | 23.7327 | testsuite |
@@ -253,7 +254,7 @@
 
 ## 📦 Debian Stock (No Automated CPU Benchmark Yet)
 
-365 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
+364 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
 
 ## ❌ Failed Packages
 
