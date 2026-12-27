@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 15:41:51 UTC
+- **Updated:** 2026-12-27 15:42:01 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:18 · W5:24 · W6:70 · W7:83 · W8:97 · W9:70 · W10:74 · W11:82 · W12:77 · W13:106 · W14:97 · W15:72 · W16:22 · W17:20 · W18:35 · W19:26 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:mkvtoolnix · W5:vim · W6:icu · W7:perl · W8:libadwaita-1 · W9:glib2.0 · W10:librsvg · W11:glibmm2.68 · W12:gimp · W13:gettext · W14:poppler · W15:evolution-data-server · W16:gst-plugins-bad1.0 · W17:git · W18:gst-plugins-good1.0 · W20:imagemagick`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:mkvtoolnix · W5:vim · W6:icu · W7:perl · W8:libadwaita-1 · W9:glib2.0 · W11:glibmm2.68 · W12:gimp · W13:gettext · W14:poppler · W15:evolution-data-server · W16:gst-plugins-bad1.0 · W17:git · W18:gst-plugins-good1.0 · W19:glibmm2.4 · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 110
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 215
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -82,6 +82,7 @@
 | `libpng1.6` | `clang_o3_pgo_smf` | **+4.9%** | +5.0% (3×) | **-0.5%** | 13.9567 | 13.2826 | 197.5 | testsuite (check_unsplit) |
 | `bubblewrap` | `gcc_o2_lto` | **+4.7%** | +6.8% (2×) | n/a | 0.2646 | 0.2679 | 32.1 | testsuite |
 | `gtk+3.0` | `clang_o2_thinlto_pgo_smf` | **+4.7%** | +4.7% (3×) | n/a | 0.3812 | 0.3624 | 4322.5 | custom-bench (custom_split) |
+| `librsvg` | `rust_fatlto_a76` | **+4.6%** | +1.7% (4×) | n/a | 4.1445 | 3.97 | 5663.0 | custom-bench |
 | `libqrtr-glib` | `clang_o3_fulllto` | **+4.6%** | +11.8% (3×) | **-0.0%** | 1.8028 | 1.8369 | 14.7 | testsuite |
 | `libevent` | `gcc_o2_lto_pgo` | **+4.4%** | +1.9% (2×) | n/a | 0.2305 | 0.2203 | 487.2 | testsuite (check_unsplit) |
 | `gnome-themes-extra` | `gcc_o3_lto` | **+4.4%** | +5.7% (2×) | n/a | 0.33 | 0.321 | 1.7 | testsuite |
@@ -120,7 +121,6 @@
 | `libepoxy` | `gcc_o2_lto` | **+2.1%** | +3.0% (2×) | n/a | 0.3719 | 0.3682 | 493.4 | testsuite |
 | `libdeflate` | `clang_o3_fulllto_pgo_smf` | **+2.0%** | +1.2% (2×) | n/a | 0.2634 | 0.2619 | 79.6 | custom-bench (custom_split) |
 | `libjpeg-turbo` | `clang_o2` | **+1.8%** | +4.2% (3×) | **+3.7%** | 0.1919 | 0.1885 | 806.7 | custom-bench |
-| `librsvg` | `clang_o2` | **+1.7%** | +1.6% (3×) | n/a | 6.2963 | 6.199 | 6646.4 | testsuite |
 | `openjpeg2` | `gcc_o2_lto` | **+1.7%** | +2.5% (2×) | n/a | 0.7453 | 0.7305 | 421.7 | custom-bench |
 | `libgee-0.8` | `gcc_o2_lto` | **+1.6%** | +1.6% (2×) | n/a | 2.8085 | 2.7493 | 489.7 | testsuite |
 | `slurp` | `gcc_o2_lto` | **+1.6%** | +1.4% (2×) | n/a | 0.2122 | 0.2114 | 10.4 | testsuite |

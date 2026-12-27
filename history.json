@@ -12058,6 +12058,22 @@
       "ts": 1798376440,
       "ver": "2.60.0+dfsg-1+deb13u1",
       "winner": "clang_o2"
+    },
+    {
+      "bhash": "977150b63cf2",
+      "cand_speedups": {
+        "rust_fatlto_a76": 4.62,
+        "stock_a76": 0.27
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 4.62,
+      "ts": 1798386121,
+      "ver": "2.60.0+dfsg-1+deb13u1",
+      "winner": "rust_fatlto_a76"
     }
   ],
   "libsamplerate": [
