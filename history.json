@@ -4728,6 +4728,19 @@
       "ts": 1798379764,
       "ver": "0.6.1-1",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798393345,
+      "ver": "0.6.1-1",
+      "winner": "gcc_o2_lto_part1_vcheap_ipapta"
     }
   ],
   "fuse3": [
