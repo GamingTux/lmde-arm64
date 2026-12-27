@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 18:08:00 UTC
+- **Updated:** 2026-12-27 18:08:29 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (19 workers):** `W1:13 · W2:77 · W3:60 · W4:42 · W5:47 · W6:85 · W7:102 · W8:108 · W9:79 · W10:106 · W11:117 · W12:99 · W13:121 · W14:123 · W15:91 · W16:42 · W17:43 · W18:60 · W19:46`
-- **Currently Building (17 active):** `W1:icu · W2:sqlite3 · W3:gtk+3.0 · W4:librist · W5:harfbuzz · W6:gst-plugins-good1.0 · W7:gawk · W8:gst-plugins-base1.0 · W9:vte2.91 · W11:gtk4 · W12:flac · W13:gzip · W14:grep · W15:7zip · W16:apt · W18:libzstd · W19:bash`
+- **Dynamic Pool (19 workers):** `W1:13 · W2:77 · W3:60 · W4:42 · W5:47 · W6:85 · W7:102 · W8:108 · W9:79 · W10:106 · W11:117 · W12:99 · W13:122 · W14:123 · W15:91 · W16:42 · W17:43 · W18:60 · W19:46`
+- **Currently Building (17 active):** `W1:icu · W2:sqlite3 · W3:gtk+3.0 · W4:librist · W5:harfbuzz · W6:gst-plugins-good1.0 · W7:gawk · W8:gst-plugins-base1.0 · W9:vte2.91 · W10:fftw3 · W11:gtk4 · W12:flac · W14:grep · W15:7zip · W16:apt · W18:libzstd · W19:bash`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 68
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 274
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -84,7 +84,7 @@
 | `lua5.4` | `gcc_o3_lto` | **+2.7%** (vs a76) | +0.4% (3×) | n/a | None | 1.1568 | 790.6 | testsuite |
 | `totem-pl-parser` | `gcc_o3_lto_bsym_ipapta` | **+2.5%** (vs a76) | +1.0% (2×) | n/a | None | 4.17 | 80.7 | testsuite |
 | `libxslt` | `clang_o2_thinlto_bsym` | **+2.5%** (vs a76) | +0.6% (3×) | n/a | None | 9.6371 | 228.0 | testsuite |
-| `gzip` | `gcc_o3_lto_part1_ipapta` | **+2.4%** | +3.1% (4×) | **+1.1%** | 0.6544 | 0.6386 | 74.3 | custom-bench |
+| `gzip` | `gcc_o3_lto_part1_ipapta` | **+2.4%** | +3.0% (5×) | **+1.2%** | 0.6563 | 0.6402 | 74.3 | custom-bench |
 | `libdeflate` | `clang_o3_thinlto_pgo_smf` | **+2.4%** | +2.4% (3×) | n/a | 0.3049 | 0.2974 | 78.5 | custom-bench (custom_split) |
 
 ## 🧱 `stock_a76` Base System (274 packages — 34 measured, 240 build-verified)
