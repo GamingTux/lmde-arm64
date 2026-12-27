@@ -1,9 +1,9 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 16:26:56 UTC
+- **Updated:** 2026-12-27 16:28:47 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:19 · W5:26 · W6:71 · W7:85 · W8:102 · W9:72 · W10:75 · W11:87 · W12:79 · W13:107 · W14:103 · W15:74 · W16:25 · W17:24 · W18:37 · W19:30 · W20:27`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:19 · W5:26 · W6:71 · W7:85 · W8:102 · W9:72 · W10:75 · W11:88 · W12:79 · W13:107 · W14:103 · W15:74 · W16:25 · W17:24 · W18:37 · W19:30 · W20:27`
 - **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:spirv-tools · W5:lua5.4 · W6:qpdf · W7:libidn · W8:zeromq3 · W9:glslang · W10:libplist · W12:gegl · W13:libzstd · W14:zbar · W15:pcre2 · W16:cairo · W17:dpkg · W18:tar · W19:findutils · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 109
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 219
@@ -128,14 +128,13 @@
 | `brotli` | `clang_o2_fulllto_pgo_smf` | **+1.3%** | +2.6% (2×) | n/a | 0.2159 | 0.2131 | 688.6 | custom-bench (custom_split) |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (219 packages — 175 measured, 44 build-verified)
+## 🧱 `stock_a76` Base System (219 packages — 174 measured, 45 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | `gdk-pixbuf` | **+31.03%** | 7.4419 | 5.133 | 284.9 | testsuite |
 | `ffmpeg` | **+15.59%** | 0.9708 | 0.8195 | 21874.6 | custom-bench |
 | `cairomm1.16` | **+7.08%** | 0.3801 | 0.3532 | 46.2 | testsuite |
-| `libblockdev` | **+4.67%** | 0.3021 | 0.288 | 347.4 | testsuite |
 | `patch` | **+4.63%** | 0.937 | 0.8936 | 99.1 | testsuite |
 | `libbsd` | **+3.86%** | 0.8036 | 0.7726 | 40.3 | testsuite |
 | `libgtop2` | **+3.79%** | 0.2029 | 0.1952 | 40.7 | testsuite |
@@ -172,6 +171,7 @@
 | `popt` | **+1.47%** | 0.8157 | 0.8037 | 28.3 | testsuite |
 | `pyparted` | **+1.46%** | 0.4784 | 0.4714 | 52.0 | testsuite |
 | `libogg` | **+1.44%** | 0.1803 | 0.1777 | 9.0 | testsuite |
+| `nghttp3` | **+1.43%** | 0.4766 | 0.4698 | 78.6 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
