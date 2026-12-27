@@ -1949,6 +1949,19 @@
       "ts": 1798323961,
       "ver": "6.6.3+lmde7",
       "winner": "gcc_o2_lto_ipapta"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798393309,
+      "ver": "6.6.3+lmde7",
+      "winner": "stock_a76"
     }
   ],
   "cinnamon-session": [
