@@ -12856,12 +12856,12 @@
       "csig": "gcc14+clang22",
       "method": "testsuite",
       "pgo": "none",
-      "rec": "keep_stock_a76",
+      "rec": "keep_faster",
       "schema": 5,
       "speedup_vs_stock_pct": 2.62,
       "ts": 1798381088,
       "ver": "2.22.0-3",
-      "winner": "stock_a76"
+      "winner": "gcc_o2_lto"
     }
   ],
   "libva-utils": [
@@ -17857,6 +17857,28 @@
       "ts": 1798325730,
       "ver": "3.13.0-1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -8.21,
+        "clang_o3_fulllto": -6.21,
+        "clang_o3_fulllto_pgo_smf": -7.13,
+        "clang_o3_thinlto": -7.63,
+        "gcc_o2_lto": -0.33,
+        "gcc_o2_lto_ipapta": -2.13,
+        "gcc_o2_lto_pgo": -0.46,
+        "gcc_o3_lto": -0.63,
+        "stock_a76": 1.46
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 1.46,
+      "ts": 1798381216,
+      "ver": "3.13.0-1",
+      "winner": "stock_a76"
     }
   ],
   "python-apt": [
