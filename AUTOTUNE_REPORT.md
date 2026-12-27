@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:34:44 UTC
+- **Updated:** 2026-12-27 17:34:51 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:26 · W5:37 · W6:78 · W7:91 · W8:106 · W9:79 · W10:85 · W11:97 · W12:95 · W13:111 · W14:113 · W15:86 · W16:35 · W17:42 · W18:52 · W19:44 · W20:34`
-- **Currently Building (15 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libvorbis · W5:libsndfile · W6:libcap-ng · W8:libnice · W11:html2text · W12:qrencode · W13:libpng1.6 · W14:farmhash · W15:lsof · W16:libva · W17:lcms2 · W18:rubberband`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:26 · W5:37 · W6:78 · W7:91 · W8:106 · W9:79 · W10:85 · W11:97 · W12:95 · W13:112 · W14:113 · W15:86 · W16:35 · W17:42 · W18:52 · W19:44 · W20:34`
+- **Currently Building (15 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libvorbis · W5:libsndfile · W6:libcap-ng · W8:libnice · W10:xcb-util-image · W11:html2text · W12:qrencode · W14:farmhash · W15:lsof · W16:libva · W17:lcms2 · W18:rubberband`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 84
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 253
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -67,7 +67,7 @@
 | `imagemagick` | `gcc_o3_lto_unroll` | **+5.8%** | - | n/a | 0.9473 | 0.8924 | 13224.9 | custom-bench |
 | `gdk-pixbuf` | `clang_o2_fulllto_bsym` | **+5.5%** | +5.5% (3×) | n/a | 0.3201 | 0.3029 | 180.0 | custom-bench |
 | `vte2.91` | `gcc_o3_lto` | **+5.4%** | +5.4% (4×) | **+5.3%** | 22.2086 | 21.0145 | 906.9 | testsuite |
-| `libpng1.6` | `clang_o3_pgo_smf` | **+4.9%** | +5.0% (3×) | **-0.5%** | 13.9567 | 13.2826 | 197.5 | testsuite (check_unsplit) |
+| `libpng1.6` | `gcc_o3_lto_unroll_ipapta_pgo` | **+5.1%** | +5.0% (4×) | n/a | 13.9725 | 13.2957 | 320.1 | testsuite (check_unsplit) |
 | `poppler` | `clang_o2_thinlto_pgo_smf` | **+4.9%** | +0.2% (4×) | n/a | 0.6121 | 0.5766 | 2442.0 | custom-bench (custom_split) |
 | `bubblewrap` | `gcc_o2_lto` | **+4.7%** | +6.8% (2×) | n/a | 0.2646 | 0.2679 | 32.1 | testsuite |
 | `gtk+3.0` | `clang_o2_thinlto_pgo_smf` | **+4.7%** | +4.7% (3×) | n/a | 0.3812 | 0.3624 | 4322.5 | custom-bench (custom_split) |
