@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 0,
-  "claimed_utc": "",
-  "package": null,
+  "claimed_ts": 1798371716,
+  "claimed_utc": "2026-12-27 11:41:56 UTC",
+  "package": "ghostscript",
   "worker": 10
 }
