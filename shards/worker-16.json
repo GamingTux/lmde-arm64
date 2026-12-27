@@ -1,0 +1,96 @@
+{
+  "clang_version": "Debian clang version 22.1.8 (1~deb13u5)",
+  "gcc_version": "gcc (Debian 14.2.0-19) 14.2.0",
+  "packages": {
+    "mozjs128": {
+      "bench_hash": "74eab7213fc8",
+      "candidates": {
+        "0_stock": {
+          "detail": "split=test runs=[0.232, 0.23, 0.229]",
+          "id": "0_stock",
+          "median_s": 0.2302,
+          "ok": true,
+          "text_kb": 12886.1
+        },
+        "clang_o2": {
+          "build_s": 453.6,
+          "compiler": "clang",
+          "detail": "bench-failed(rc=127): /usr/bin/gjs: symbol lookup error: /lib/aarch64-linux-gnu/libgjs.so.0: undefined symbol: __aarch64_ldadd4_acq_rel, version mozjs_128",
+          "dsp_math": false,
+          "id": "clang_o2",
+          "ipa_pta": false,
+          "lto": false,
+          "lto_mode": "none",
+          "median_s": null,
+          "ok": false,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 11319.6
+        },
+        "clang_o3": {
+          "build_s": 460.5,
+          "compiler": "clang",
+          "detail": "bench-failed(rc=127): /usr/bin/gjs: symbol lookup error: /lib/aarch64-linux-gnu/libgjs.so.0: undefined symbol: __aarch64_ldadd4_acq_rel, version mozjs_128",
+          "dsp_math": false,
+          "id": "clang_o3",
+          "ipa_pta": false,
+          "lto": false,
+          "lto_mode": "none",
+          "median_s": null,
+          "ok": false,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 11319.6
+        },
+        "gcc_o2_lto": {
+          "build_s": 1254.5,
+          "compiler": "gcc",
+          "detail": "bench-failed(rc=127): /usr/bin/gjs: symbol lookup error: /lib/aarch64-linux-gnu/libgjs.so.0: undefined symbol: __aarch64_ldadd4_acq_rel, version mozjs_128",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": false,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 11620.7
+        },
+        "gcc_o3_lto": {
+          "build_s": 1233.1,
+          "compiler": "gcc",
+          "detail": "bench-failed(rc=127): /usr/bin/gjs: symbol lookup error: /lib/aarch64-linux-gnu/libgjs.so.0: undefined symbol: __aarch64_ldadd4_acq_rel, version mozjs_128",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": null,
+          "ok": false,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 11620.7
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "custom-bench",
+      "recommendation": "failed",
+      "schema_version": 4,
+      "source": "mozjs128",
+      "tested_ts": 1798369816,
+      "total_build_s": 3883.0,
+      "version": "128.14.0-1~deb13u1",
+      "winner": null
+    }
+  },
+  "schema_version": 4,
+  "total_workers": 21,
+  "updated_utc": "2026-12-27 11:10:17 UTC",
+  "worker": 16
+}

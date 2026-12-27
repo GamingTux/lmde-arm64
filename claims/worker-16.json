@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798368474,
-  "claimed_utc": "2026-12-27 10:47:54 UTC",
-  "package": "mozjs128",
-  "worker": 16
+  "worker": 16,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
