@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 13:06:59 UTC
+- **Updated:** 2026-12-27 13:07:03 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:51 · W4:6 · W5:10 · W6:63 · W7:66 · W8:83 · W9:55 · W10:58 · W11:68 · W12:65 · W13:90 · W14:83 · W15:61 · W16:5 · W17:4 · W18:7 · W19:6 · W20:5`
-- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:vte2.91 · W4:libidn · W5:7zip · W6:libical3 · W7:libgdata · W8:pcre2 · W9:libxcb · W10:gupnp · W11:xz-utils · W12:libsdl2 · W13:libplist · W14:libblockdev · W15:rubberband · W17:libnvme · W18:gmp · W19:cpio · W20:libzstd`
+- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:vte2.91 · W4:libidn · W5:7zip · W6:libical3 · W7:libgdata · W8:pcre2 · W9:libxcb · W10:gupnp · W11:xz-utils · W13:libplist · W14:libblockdev · W15:rubberband · W16:libsoup2.4 · W17:libnvme · W18:gmp · W19:cpio · W20:libzstd`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 91
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 29
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 30
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 225
+- **Drop → Debian Stock:** 224
 - **Legacy Stock (v4 unmeasured):** 2
 - **Failed:** 1
 
@@ -110,7 +110,7 @@
 | `libsndfile` | `clang_o2_fulllto_pgo_smf` | **+2.3%** | +2.3% (3×) | n/a | 6.5848 | 6.4308 | 483.2 | testsuite (check_unsplit) |
 | `librsvg` | `clang_o2` | **+1.7%** | +1.6% (3×) | n/a | 6.2963 | 6.199 | 6646.4 | testsuite |
 
-## 🧱 `stock_a76` Base System (29 packages — 27 measured, 2 build-verified)
+## 🧱 `stock_a76` Base System (30 packages — 28 measured, 2 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -121,6 +121,7 @@
 | `srt` | **+2.28%** | 56.6837 | 55.3912 | 3474.4 | testsuite |
 | `git` | **+1.44%** | 0.1042 | 0.1027 | 23240.8 | custom-bench |
 | `exempi` | **+1.42%** | 0.2894 | 0.2853 | 1152.3 | testsuite |
+| `libsdl2` | **+1.32%** | 51.3639 | 50.6874 | 2238.3 | testsuite |
 | `gimp` | **+1.05%** | 12.1311 | 12.0038 | 9007.1 | testsuite |
 | `nghttp2` | **+1.00%** | 0.5016 | 0.4966 | 1275.6 | testsuite |
 | `glibmm2.4` | **+0.96%** | 0.4803 | 0.4757 | 991.8 | testsuite |
@@ -286,7 +287,6 @@
 | `dbus-python` | `gcc_o2_lto` | +0.3% | 4.6146 | 4.6013 | testsuite |
 | `libgpiod` | `gcc_o2_lto` | +0.3% | 0.1709 | 0.1704 | testsuite |
 | `zix` | `gcc_o2_lto` | +0.3% | 1.4577 | 1.4534 | testsuite |
-| `libsdl2` | `gcc_o2_lto` | +0.3% | 50.865 | 50.5903 | testsuite |
 | `logrotate` | `clang_o3_fulllto` | +0.3% | 11.9392 | 11.9072 | testsuite |
 | `libunibreak` | `gcc_o2_lto` | +0.2% | 0.1581 | 0.1577 | testsuite |
 | `speexdsp` | `gcc_o2_lto` | +0.2% | 0.2532 | 0.2526 | testsuite |
