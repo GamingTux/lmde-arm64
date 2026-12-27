@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798380568,
-  "claimed_utc": "2026-12-27 14:09:28 UTC",
-  "package": "libglib-perl",
-  "worker": 17
+  "worker": 17,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
