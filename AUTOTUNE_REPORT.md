@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 20:44:58 UTC
+- **Updated:** 2026-12-27 20:47:41 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (19 workers):** `W1:14 · W2:78 · W3:61 · W4:45 · W5:50 · W6:88 · W7:107 · W8:113 · W9:83 · W10:107 · W11:117 · W12:101 · W13:122 · W14:128 · W15:94 · W16:45 · W17:43 · W18:63 · W19:47`
-- **Currently Building (11 active):** `W1:ffmpeg · W2:gtk+3.0 · W3:mkvtoolnix · W6:git · W9:coreutils · W10:gst-plugins-bad1.0 · W11:gtk4 · W13:imagemagick · W15:fftw3 · W17:glib2.0 · W19:7zip`
+- **Dynamic Pool (19 workers):** `W1:14 · W2:78 · W3:61 · W4:45 · W5:50 · W6:88 · W7:107 · W8:113 · W9:83 · W10:107 · W11:117 · W12:101 · W13:122 · W14:128 · W15:95 · W16:45 · W17:43 · W18:63 · W19:47`
+- **Currently Building (10 active):** `W1:ffmpeg · W2:gtk+3.0 · W3:mkvtoolnix · W6:git · W9:coreutils · W10:gst-plugins-bad1.0 · W11:gtk4 · W13:imagemagick · W17:glib2.0 · W19:7zip`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 71
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 274
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -101,7 +101,6 @@
 | `glib2.0` | **+1.34%** | 0.1044 | 0.1035 | 2468.1 | custom-bench |
 | `libxml2` | **+1.12%** | 0.2377 | 0.2352 | 1333.4 | custom-bench |
 | `pcre2` | **+1.10%** | 9.8964 | 9.7872 | 1251.5 | testsuite |
-| `fftw3` | **+1.05%** | 0.2577 | 0.2568 | 3301.2 | custom-bench |
 | `gimp` | **+1.03%** | 18.2784 | 18.1973 | 9007.1 | testsuite |
 | `zlib` | **+0.92%** | 0.6927 | 0.6856 | 102.2 | custom-bench |
 | `gmp` | **+0.86%** | 6.2753 | 6.2216 | 360.1 | testsuite |
@@ -111,6 +110,7 @@
 | `yyjson` | **+0.55%** | 0.6602 | 0.6552 | 153.1 | testsuite |
 | `xz-utils` | **+0.47%** | 1.3973 | 1.517 | 204.4 | custom-bench |
 | `libjpeg-turbo` | **+0.41%** | 0.1728 | 0.1709 | 682.8 | custom-bench |
+| `fftw3` | **+0.35%** | 0.2555 | 0.257 | 3301.2 | custom-bench |
 | `babeltrace` | **+0.35%** | 2.4797 | 2.4713 | 315.2 | testsuite |
 | `7zip` | **+0.25%** | 0.2857 | 0.285 | 6126.8 | custom-bench |
 | `gegl` | **+0.24%** | 14.5074 | 14.4728 | 1893.7 | testsuite |
