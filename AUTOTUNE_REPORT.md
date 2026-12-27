@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:20:33 UTC
+- **Updated:** 2026-12-27 17:20:53 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:21 · W5:37 · W6:74 · W7:90 · W8:105 · W9:78 · W10:78 · W11:93 · W12:89 · W13:111 · W14:107 · W15:82 · W16:32 · W17:35 · W18:44 · W19:42 · W20:30`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:gzip · W6:raptor2 · W7:mpclib3 · W8:xawtv · W9:rsync · W10:diffutils · W11:flac · W12:librda · W13:libpng1.6 · W14:orc · W15:libgweather4 · W16:lzo2 · W17:libdc1394 · W18:libxslt · W19:libexif · W20:jq`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:21 · W5:37 · W6:74 · W7:90 · W8:105 · W9:78 · W10:78 · W11:93 · W12:90 · W13:111 · W14:107 · W15:82 · W16:32 · W17:35 · W18:44 · W19:42 · W20:30`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:gzip · W5:libsndfile · W6:raptor2 · W7:mpclib3 · W8:xawtv · W9:rsync · W10:diffutils · W11:flac · W13:libpng1.6 · W14:orc · W15:libgweather4 · W16:lzo2 · W17:libdc1394 · W18:libxslt · W19:libexif · W20:jq`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 92
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 240
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -111,7 +111,7 @@
 | `jbig2dec` | `gcc_o3_lto_ipapta` | **+1.6%** | +1.5% (2×) | n/a | 0.1742 | 0.1715 | 93.5 | testsuite |
 | `bzip2` | `gcc_o2_lto_ipapta` | **+1.4%** | +1.4% (2×) | n/a | 0.7235 | 0.7098 | 68.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (240 packages — 136 measured, 104 build-verified)
+## 🧱 `stock_a76` Base System (240 packages — 135 measured, 105 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -119,7 +119,6 @@
 | `libbsd` | **+3.86%** | 0.8036 | 0.7726 | 40.3 | testsuite |
 | `speexdsp` | **+3.22%** | 0.2419 | 0.2341 | 46.6 | testsuite |
 | `gst-plugins-good1.0` | **+3.02%** | 0.9502 | 0.9206 | 3754.3 | custom-bench |
-| `librda` | **+2.99%** | 0.2578 | 0.2501 | 1.6 | testsuite |
 | `wayland-utils` | **+2.44%** | 0.2995 | 0.2922 | 13.2 | testsuite |
 | `logrotate` | **+2.41%** | 12.258 | 11.9622 | 45.7 | testsuite |
 | `fribidi` | **+2.41%** | 0.7954 | 0.7762 | 17.1 | testsuite |
@@ -155,6 +154,7 @@
 | `a52dec` | **+1.03%** | 0.195 | 0.193 | 31.6 | testsuite |
 | `ethtool` | **+1.02%** | 0.1859 | 0.184 | 252.5 | testsuite |
 | `pangomm` | **+0.98%** | 0.3049 | 0.3019 | 47.9 | testsuite |
+| `celluloid` | **+0.96%** | 0.5819 | 0.5763 | 172.6 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
