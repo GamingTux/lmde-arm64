@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:00:36 UTC
+- **Updated:** 2026-12-27 17:01:13 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:20 · W5:29 · W6:71 · W7:88 · W8:103 · W9:73 · W10:77 · W11:90 · W12:81 · W13:109 · W14:105 · W15:78 · W16:29 · W17:28 · W18:41 · W19:37 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:sqlite3 · W5:packagekit · W6:qpdf · W7:libsoup2.4 · W8:pthreadpool · W9:libmbim · W10:expat · W12:libgdata · W13:slang2 · W14:babeltrace · W15:isl · W16:libxt · W17:cwidget · W18:libarchive · W19:freetype · W20:imagemagick`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:20 · W5:30 · W6:71 · W7:88 · W8:103 · W9:73 · W10:77 · W11:90 · W12:81 · W13:109 · W14:105 · W15:78 · W16:29 · W17:28 · W18:41 · W19:37 · W20:27`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:sqlite3 · W6:qpdf · W7:libsoup2.4 · W8:pthreadpool · W9:libmbim · W10:expat · W11:libwebp · W12:libgdata · W13:slang2 · W14:babeltrace · W15:isl · W16:libxt · W17:cwidget · W18:libarchive · W19:freetype · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 97
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 231
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -224,7 +224,7 @@
 | `nemo-python` | `gcc_o3_lto` | 9.0 | testsuite |
 | `nemo-seahorse` | `gcc_o2_lto` | 34.2 | testsuite |
 | `nemo-share` | `gcc_o2_lto` | 14.2 | testsuite |
-| `packagekit` | `gcc_o2_lto` | 693.7 | build+size |
+| `packagekit` | `stock_a76` | 739.4 | build+size |
 | `pix` | `stock_a76` | 1493.0 | build+size |
 | `slick-greeter` | `gcc_o2_lto` | 224.2 | testsuite |
 | `timeshift` | `gcc_o2_lto` | 597.5 | testsuite |
