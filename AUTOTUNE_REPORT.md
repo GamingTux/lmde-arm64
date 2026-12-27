@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 16:22:35 UTC
+- **Updated:** 2026-12-27 16:23:58 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:19 · W5:25 · W6:71 · W7:85 · W8:102 · W9:72 · W10:74 · W11:85 · W12:79 · W13:107 · W14:102 · W15:74 · W16:24 · W17:24 · W18:37 · W19:30 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W5:harfbuzz · W6:qpdf · W7:libidn · W8:zeromq3 · W9:glslang · W10:apt · W11:fontconfig · W12:gegl · W13:libzstd · W14:cinnamon · W15:pcre2 · W16:btrfs-progs · W17:dpkg · W18:tar · W19:findutils · W20:imagemagick`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:19 · W5:25 · W6:71 · W7:85 · W8:102 · W9:72 · W10:74 · W11:85 · W12:79 · W13:107 · W14:103 · W15:74 · W16:24 · W17:24 · W18:37 · W19:30 · W20:27`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:spirv-tools · W5:harfbuzz · W6:qpdf · W7:libidn · W8:zeromq3 · W9:glslang · W10:apt · W11:fontconfig · W12:gegl · W13:libzstd · W15:pcre2 · W16:btrfs-progs · W17:dpkg · W18:tar · W19:findutils · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 108
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 217
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -209,7 +209,7 @@
 
 | Package | Best Profile | `.text` (KB) | Method |
 | :--- | :--- | :---: | :--- |
-| `cinnamon` | `gcc_o2_lto` | 421.8 | build+size |
+| `cinnamon` | `stock_a76` | 419.9 | build+size |
 | `cinnamon-control-center` | `gcc_o2_lto` | 293.8 | testsuite |
 | `cinnamon-desktop` | `gcc_o2_lto` | 182.9 | testsuite |
 | `cinnamon-menus` | `gcc_o3_lto` | 86.1 | testsuite |

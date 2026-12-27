@@ -1488,6 +1488,19 @@
       "ts": 1798320499,
       "ver": "6.6.9+gigi",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798388638,
+      "ver": "6.6.9+gigi",
+      "winner": "stock_a76"
     }
   ],
   "cinnamon-control-center": [
