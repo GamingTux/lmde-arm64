@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 16:55:59 UTC
+- **Updated:** 2026-12-27 16:56:12 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:20 · W5:28 · W6:71 · W7:87 · W8:103 · W9:73 · W10:77 · W11:89 · W12:81 · W13:109 · W14:104 · W15:78 · W16:27 · W17:28 · W18:41 · W19:37 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:sqlite3 · W5:kbd · W6:qpdf · W7:libxml2 · W8:pthreadpool · W10:ngtcp2 · W11:hunspell · W12:libgdata · W13:slang2 · W14:libjpeg-turbo · W15:isl · W16:libgtop2 · W17:cwidget · W18:libarchive · W19:freetype · W20:imagemagick`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:20 · W5:28 · W6:71 · W7:87 · W8:103 · W9:73 · W10:77 · W11:89 · W12:81 · W13:109 · W14:104 · W15:78 · W16:28 · W17:28 · W18:41 · W19:37 · W20:27`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:sqlite3 · W5:kbd · W6:qpdf · W7:libxml2 · W8:pthreadpool · W9:libmbim · W10:ngtcp2 · W11:hunspell · W12:libgdata · W13:slang2 · W14:libjpeg-turbo · W15:isl · W17:cwidget · W18:libarchive · W19:freetype · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 99
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 229
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -118,7 +118,7 @@
 | `jbig2dec` | `gcc_o3_lto_ipapta` | **+1.6%** | +1.5% (2×) | n/a | 0.1742 | 0.1715 | 93.5 | testsuite |
 | `bzip2` | `gcc_o2_lto_ipapta` | **+1.4%** | +1.4% (2×) | n/a | 0.7235 | 0.7098 | 68.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (229 packages — 168 measured, 61 build-verified)
+## 🧱 `stock_a76` Base System (229 packages — 167 measured, 62 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -127,7 +127,6 @@
 | `cairomm1.16` | **+7.08%** | 0.3801 | 0.3532 | 46.2 | testsuite |
 | `patch` | **+4.63%** | 0.937 | 0.8936 | 99.1 | testsuite |
 | `libbsd` | **+3.86%** | 0.8036 | 0.7726 | 40.3 | testsuite |
-| `libgtop2` | **+3.79%** | 0.2029 | 0.1952 | 40.7 | testsuite |
 | `speexdsp` | **+3.22%** | 0.2419 | 0.2341 | 46.6 | testsuite |
 | `gst-plugins-good1.0` | **+3.02%** | 0.9502 | 0.9206 | 3754.3 | custom-bench |
 | `librda` | **+2.99%** | 0.2578 | 0.2501 | 1.6 | testsuite |
@@ -162,6 +161,7 @@
 | `webrtc-audio-processing` | **+1.39%** | 0.3376 | 0.3329 | 627.7 | testsuite |
 | `rtkit` | **+1.35%** | 0.3048 | 0.3007 | 29.4 | testsuite |
 | `libdisplay-info` | **+1.35%** | 0.4227 | 0.417 | 109.3 | testsuite |
+| `glib2.0` | **+1.34%** | 0.1044 | 0.1035 | 2468.1 | custom-bench |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
