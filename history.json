@@ -7068,6 +7068,28 @@
       "ts": 1798318170,
       "ver": "2.2.0-4.1~deb13u1",
       "winner": "gcc_o3_lto_ipapta"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -20.53,
+        "clang_o3_fulllto": -20.17,
+        "clang_o3_fulllto_pgo_smf": -22.28,
+        "clang_o3_thinlto": -20.24,
+        "gcc_o2_lto": -18.06,
+        "gcc_o2_lto_ipapta": -16.55,
+        "gcc_o2_lto_ipapta_pgo": -17.32,
+        "gcc_o3_lto": -19.17,
+        "stock_a76": -28.23
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 5,
+      "speedup_vs_stock_pct": -16.55,
+      "ts": 1798379895,
+      "ver": "2.2.0-4.1~deb13u1",
+      "winner": "gcc_o2_lto_ipapta"
     }
   ],
   "libcdio-paranoia": [
