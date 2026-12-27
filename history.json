@@ -10438,6 +10438,28 @@
       "ts": 1798324852,
       "ver": "1.2.2-1",
       "winner": "clang_o3_thinlto_pgo_smf"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -3.73,
+        "clang_o3_fulllto": -1.89,
+        "clang_o3_fulllto_pgo_smf": -2.74,
+        "clang_o3_thinlto": -2.7,
+        "gcc_o2_lto": -17.56,
+        "gcc_o2_lto_ipapta": -16.03,
+        "gcc_o2_lto_ipapta_pgo": -20.95,
+        "gcc_o3_lto": -20.73,
+        "stock_a76": 1.0
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 1.0,
+      "ts": 1798380505,
+      "ver": "1.2.2-1",
+      "winner": "stock_a76"
     }
   ],
   "librabbitmq": [
