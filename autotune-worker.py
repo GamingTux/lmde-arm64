@@ -4015,6 +4015,39 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
     def _pct_gap(better_c, other_c):
         return _cand_est_speedup(better_c) - _cand_est_speedup(other_c)
 
+    def _rel_gap_pct(better_c, other_c):
+        if (
+            isinstance(better_c.get("paired_speedup_pct"), (int, float))
+            and isinstance(other_c.get("paired_speedup_pct"), (int, float))
+        ):
+            return abs(float(better_c["paired_speedup_pct"]) - float(other_c["paired_speedup_pct"]))
+        bm, om = better_c.get("median_s"), other_c.get("median_s")
+        if isinstance(bm, (int, float)) and isinstance(om, (int, float)) and om > 0:
+            return abs((om - bm) / om * 100.0)
+        return 999.0
+
+    def _pick_pgo_parents(pool, label):
+        """
+        Select the Phase-5 PGO parent(s): always the best candidate, PLUS if the opposite -O level
+        (-O2 vs -O3) is within <= 3.0% on custom-bench (and build_s <= 240s), test BOTH in 2-Pass PGO!
+        Prevents -O3 winning narrowly before PGO when compact -O2 wins massively after PGO (e.g. icu!).
+        """
+        best = min(pool, key=_cand_score_key)
+        parents = [best]
+        if method == "custom-bench" and best.get("opt") in ("o2", "o3") and (best.get("build_s") or 999) <= 240:
+            alt_opt = "o2" if best["opt"] == "o3" else "o3"
+            alt_pool = [c for c in pool if c.get("opt") == alt_opt and (c.get("build_s") or 999) <= 240]
+            if alt_pool:
+                alt_best = min(alt_pool, key=_cand_score_key)
+                gap_o = _rel_gap_pct(best, alt_best)
+                if gap_o <= 3.0:
+                    parents.append(alt_best)
+                    log(f"  ⚖️ {label} O2/O3 Tie-Zone ({gap_o:.2f}% <= 3.0%): testing 2-Pass PGO on BOTH {best['id']} and {alt_best['id']}!")
+        return parents
+
+    # Maps Phase-5 candidate ID -> {"pgo_dir": ..., "pgo_use_file": ...} for exact Phase-5f BOLT profile reuse
+    pgo_profile_map = {}
+
     if method in ("custom-bench", "testsuite") and pkg not in SKIP_PGO_PKGS and not plan.get("skip_phase5_pgo", False):
         gcc_ok = [c for k, c in candidates_out.items() if k.startswith("gcc_") and c.get("ok") and isinstance(c.get("median_s"), (int, float))]
         clang_ok = [c for k, c in candidates_out.items() if k.startswith("clang_") and c.get("ok") and isinstance(c.get("median_s"), (int, float))]
@@ -4042,7 +4075,7 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
                 else:
                     shutil.rmtree(pta_res.get("vdir", ""), ignore_errors=True)
 
-        # 5b. 2-Pass GCC Split-PGO (+ -fprofile-partial-training!) — pruned if Clang already leads GCC by > 3.0%!
+        # 5b. 2-Pass GCC Split-PGO (+ -fprofile-partial-training + O2/O3 Tie-Zone!) — pruned if Clang already leads GCC by > 3.0%!
         gcc_ok = [c for k, c in candidates_out.items() if k.startswith("gcc_") and c.get("ok") and isinstance(c.get("median_s"), (int, float))]
         if gcc_ok and pgo_strategy != "rust_pgo_llvm19":
             best_gcc = min(gcc_ok, key=_cand_score_key)
@@ -4051,45 +4084,48 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
             if clang_lead > 3.0:
                 log(f"  ⚡ Pruning GCC PGO (Clang already leads GCC by +{clang_lead:.1f}%)")
             else:
-                pgo_dir = os.path.join(work_dir, "pgo_gcc")
-                os.makedirs(pgo_dir, exist_ok=True)
-                os.chmod(pgo_dir, 0o777)
-                pgo_spec = dict(best_gcc, id=f"{best_gcc['id']}_pgo", pgo=pgo_tag_2pass)
-                log(f"  🎯 Testing 2-Pass GCC PGO ({pgo_tag_2pass} + -fprofile-partial-training) on top of {best_gcc['id']}...")
-                if heartbeat_cb:
-                    heartbeat_cb()
-                gen_res = build_variant(pkg, src_dir, dict(pgo_spec, id="pgo_gcc_gen"), work_dir, pgo_dir=pgo_dir, pgo_mode="generate", aarch64_compat_syms=aarch64_compat_syms)
-                if gen_res["ok"]:
-                    if method == "custom-bench":
-                        _, g_ok, _, _ = run_custom_benchmark(pkg, gen_res["root_dir"], work_dir, repeats=1, mode="train")
-                    else:
-                        g_ok, _ = run_testsuite_timing(gen_res["src_dir"], gen_res["env"], test_cmd=testsuite_cmd, repeats=1, warmup=False)
-                    shutil.rmtree(gen_res.get("vdir", ""), ignore_errors=True)
-                    gcda_files = glob.glob(os.path.join(pgo_dir, "**", "*.gcda"), recursive=True)
-                    if g_ok and gcda_files:
-                        if heartbeat_cb:
-                            heartbeat_cb()
-                        use_res = build_variant(pkg, src_dir, pgo_spec, work_dir, pgo_dir=pgo_dir, pgo_mode="use", aarch64_compat_syms=aarch64_compat_syms)
-                        if use_res["ok"]:
-                            p_ok, p_med, p_det, p_sp, p_mad, p_w, p_r = _eval_candidate(pkg, use_res, method, work_dir, testsuite_cmd, stock_root=stock_root, stock_ld_effective=testsuite_stock_ld_ok)
-                            candidates_out[pgo_spec["id"]] = {
-                                **pgo_spec, "ok": p_ok, "build_s": use_res["build_s"], "text_kb": use_res["text_kb"],
-                                "median_s": p_med, "paired_speedup_pct": p_sp, "mad_pct": p_mad, "wins": p_w, "rounds": p_r,
-                                "detail": f"pgo({len(gcda_files)} gcda) {p_det}",
-                            }
-                            log(f"  ✨ {pgo_spec['id']}: {p_det} (text={use_res['text_kb']}KB)")
-                            _stash_root_and_clean(pgo_spec["id"], use_res, keep_src=False)
+                gcc_pgo_parents = _pick_pgo_parents(gcc_ok, "GCC")
+                for p_idx, gcc_parent in enumerate(gcc_pgo_parents):
+                    pgo_dir = os.path.join(work_dir, f"pgo_gcc_{gcc_parent['id']}")
+                    os.makedirs(pgo_dir, exist_ok=True)
+                    os.chmod(pgo_dir, 0o777)
+                    pgo_spec = dict(gcc_parent, id=f"{gcc_parent['id']}_pgo", pgo=pgo_tag_2pass)
+                    log(f"  🎯 Testing 2-Pass GCC PGO ({pgo_tag_2pass} + -fprofile-partial-training) on top of {gcc_parent['id']}...")
+                    if heartbeat_cb:
+                        heartbeat_cb()
+                    gen_res = build_variant(pkg, src_dir, dict(pgo_spec, id=f"pgo_gcc_gen_{p_idx}"), work_dir, pgo_dir=pgo_dir, pgo_mode="generate", aarch64_compat_syms=aarch64_compat_syms)
+                    if gen_res["ok"]:
+                        if method == "custom-bench":
+                            _, g_ok, _, _ = run_custom_benchmark(pkg, gen_res["root_dir"], work_dir, repeats=1, mode="train")
                         else:
-                            shutil.rmtree(use_res.get("vdir", ""), ignore_errors=True)
-                else:
-                    shutil.rmtree(gen_res.get("vdir", ""), ignore_errors=True)
+                            g_ok, _ = run_testsuite_timing(gen_res["src_dir"], gen_res["env"], test_cmd=testsuite_cmd, repeats=1, warmup=False)
+                        shutil.rmtree(gen_res.get("vdir", ""), ignore_errors=True)
+                        gcda_files = glob.glob(os.path.join(pgo_dir, "**", "*.gcda"), recursive=True)
+                        if g_ok and gcda_files:
+                            if heartbeat_cb:
+                                heartbeat_cb()
+                            use_res = build_variant(pkg, src_dir, pgo_spec, work_dir, pgo_dir=pgo_dir, pgo_mode="use", aarch64_compat_syms=aarch64_compat_syms)
+                            if use_res["ok"]:
+                                p_ok, p_med, p_det, p_sp, p_mad, p_w, p_r = _eval_candidate(pkg, use_res, method, work_dir, testsuite_cmd, stock_root=stock_root, stock_ld_effective=testsuite_stock_ld_ok)
+                                candidates_out[pgo_spec["id"]] = {
+                                    **pgo_spec, "ok": p_ok, "build_s": use_res["build_s"], "text_kb": use_res["text_kb"],
+                                    "median_s": p_med, "paired_speedup_pct": p_sp, "mad_pct": p_mad, "wins": p_w, "rounds": p_r,
+                                    "detail": f"pgo({len(gcda_files)} gcda) {p_det}",
+                                }
+                                pgo_profile_map[pgo_spec["id"]] = {"pgo_dir": pgo_dir, "pgo_use_file": None}
+                                log(f"  ✨ {pgo_spec['id']}: {p_det} (text={use_res['text_kb']}KB)")
+                                _stash_root_and_clean(pgo_spec["id"], use_res, keep_src=False)
+                            else:
+                                shutil.rmtree(use_res.get("vdir", ""), ignore_errors=True)
+                    else:
+                        shutil.rmtree(gen_res.get("vdir", ""), ignore_errors=True)
 
-        # 5c. Clang Full-LTO (-flto=full) probe (smart-pruned: Clang within 3% of leader & <= 120s & <= 1800 KB)
+        # 5c. Clang Full-LTO (-flto=full) probe (smart-pruned: Clang within 3% of leader & <= 120s & <= 3600 KB)
         clang_ok = [c for k, c in candidates_out.items() if k.startswith("clang_") and c.get("ok") and isinstance(c.get("median_s"), (int, float))]
         if clang_ok:
             best_clang = min(clang_ok, key=_cand_score_key)
             gap_c = _pct_gap(overall_best, best_clang) if overall_best else 0.0
-            if best_clang.get("lto_mode") == "thin" and gap_c <= 3.0 and (best_clang.get("build_s") or 999) <= 120 and (best_clang.get("text_kb") or 0) <= 1800:
+            if best_clang.get("lto_mode") == "thin" and gap_c <= 3.0 and (best_clang.get("build_s") or 999) <= 120 and (best_clang.get("text_kb") or 0) <= 3600:
                 flto_id = best_clang["id"].replace("_thinlto", "_fulllto")
                 flto_spec = dict(best_clang, id=flto_id, lto=True, lto_mode="full")
                 log(f"  🔬 Testing Clang Full-LTO (-flto=full) on top of {best_clang['id']}...")
@@ -4107,7 +4143,7 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
                 else:
                     shutil.rmtree(flto_res.get("vdir", ""), ignore_errors=True)
 
-        # 5d. Clang 2-Pass Split-PGO (+ Ext-TSP + fixed LTO -Wl,-mllvm,-split-machine-functions!) & 5e CS-PGO
+        # 5d. Clang 2-Pass Split-PGO (+ O2/O3 Tie-Zone + Ext-TSP + MFS!) & 5e CS-PGO on true PGO winner!
         clang_ok = [c for k, c in candidates_out.items() if k.startswith("clang_") and c.get("ok") and isinstance(c.get("median_s"), (int, float))]
         if clang_ok and shutil.which("llvm-profdata") and pgo_strategy != "rust_pgo_llvm19":
             best_clang = min(clang_ok, key=_cand_score_key)
@@ -4116,115 +4152,122 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
             if gcc_lead > 6.0:
                 log(f"  ⚡ Pruning Clang PGO (GCC already leads Clang by +{gcc_lead:.1f}%)")
             else:
-                base_clang_med = best_clang["median_s"]
-                use_smf = detect_clang_split_mf()
-                pgo_clang_dir = os.path.join(work_dir, "pgo_clang")
-                os.makedirs(pgo_clang_dir, exist_ok=True)
-                os.chmod(pgo_clang_dir, 0o777)
-                cpgo_spec = dict(
-                    best_clang,
-                    id=f"{best_clang['id']}_pgo{'_smf' if use_smf else ''}",
-                    pgo=pgo_tag_2pass,
-                    split_mf=use_smf,
-                    exttsp=use_exttsp,
-                )
-                log(f"  🎯 Testing 2-Pass Clang PGO ({pgo_tag_2pass}, smf={use_smf}, exttsp={use_exttsp}) on top of {best_clang['id']}...")
-                if heartbeat_cb:
-                    heartbeat_cb()
-                cgen_res = build_variant(pkg, src_dir, dict(cpgo_spec, id="pgo_clang_gen", split_mf=False, exttsp=False), work_dir, pgo_dir=pgo_clang_dir, pgo_mode="generate", aarch64_compat_syms=aarch64_compat_syms)
-                if cgen_res["ok"]:
-                    prof_env = {"LLVM_PROFILE_FILE": os.path.join(pgo_clang_dir, "prof_%p_%m.profraw")}
-                    if method == "custom-bench":
-                        _, c_ok, _, _ = run_custom_benchmark(pkg, cgen_res["root_dir"], work_dir, repeats=1, extra_env=prof_env, mode="train")
-                    else:
-                        c_ok, _ = run_testsuite_timing(cgen_res["src_dir"], cgen_res["env"], test_cmd=testsuite_cmd, repeats=1, extra_env=prof_env, warmup=False)
-                    shutil.rmtree(cgen_res.get("vdir", ""), ignore_errors=True)
-                    profraw_files = glob.glob(os.path.join(pgo_clang_dir, "**", "*.profraw"), recursive=True)
-                    if c_ok and profraw_files:
-                        merged_prof = os.path.join(pgo_clang_dir, "merged.profdata")
-                        m_rc, m_out = run_cmd(["llvm-profdata", "merge", "-output", merged_prof, *profraw_files], timeout=120)
-                        if m_rc == 0 and os.path.isfile(merged_prof) and os.path.getsize(merged_prof) > 0:
-                            if heartbeat_cb:
-                                heartbeat_cb()
-                            cuse_res = build_variant(pkg, src_dir, cpgo_spec, work_dir, pgo_dir=pgo_clang_dir, pgo_mode="use", pgo_use_file=merged_prof, aarch64_compat_syms=aarch64_compat_syms)
-                            if not cuse_res["ok"] and (use_smf or use_exttsp):
-                                log(f"  ⚠️ Clang PGO failed with smf/exttsp -> retrying plain Clang PGO")
-                                shutil.rmtree(cuse_res.get("vdir", ""), ignore_errors=True)
-                                cpgo_spec = dict(cpgo_spec, id=f"{best_clang['id']}_pgo", split_mf=False, exttsp=False)
-                                use_smf = False
-                                cuse_res = build_variant(pkg, src_dir, cpgo_spec, work_dir, pgo_dir=pgo_clang_dir, pgo_mode="use", pgo_use_file=merged_prof, aarch64_compat_syms=aarch64_compat_syms)
-
-                            pgo_helped_strong = False
-                            if cuse_res["ok"]:
-                                cp_ok, cp_med, cp_det, cp_sp, cp_mad, cp_w, cp_r = _eval_candidate(pkg, cuse_res, method, work_dir, testsuite_cmd, stock_root=stock_root, stock_ld_effective=testsuite_stock_ld_ok)
-                                candidates_out[cpgo_spec["id"]] = {
-                                    **cpgo_spec, "ok": cp_ok, "build_s": cuse_res["build_s"], "text_kb": cuse_res["text_kb"],
-                                    "median_s": cp_med, "paired_speedup_pct": cp_sp, "mad_pct": cp_mad, "wins": cp_w, "rounds": cp_r,
-                                    "detail": f"clang-pgo({len(profraw_files)} profraw) {cp_det}",
-                                }
-                                log(f"  ✨ {cpgo_spec['id']}: {cp_det} (text={cuse_res['text_kb']}KB)")
-                                _stash_root_and_clean(cpgo_spec["id"], cuse_res, keep_src=False)
-                                if cp_ok and isinstance(cp_med, (int, float)) and base_clang_med > 0:
-                                    pgo_gain = (base_clang_med - cp_med) / base_clang_med
-                                    # v6 pruning: CS-PGO ONLY on custom-bench when 2-pass PGO gained >= +2.5%!
-                                    if method == "custom-bench" and pgo_gain >= 0.025:
-                                        pgo_helped_strong = True
-                            else:
-                                shutil.rmtree(cuse_res.get("vdir", ""), ignore_errors=True)
-
-                            # 5e. 3-Pass Clang CS-PGO (gated to custom-bench + >= +2.5% PGO gain + <= 240s)
-                            if pgo_helped_strong and (best_clang.get("build_s") or 999) <= 240:
-                                cspgo_dir = os.path.join(work_dir, "cspgo_clang")
-                                os.makedirs(cspgo_dir, exist_ok=True)
-                                os.chmod(cspgo_dir, 0o777)
-                                cspgo_spec = dict(
-                                    best_clang,
-                                    id=f"{best_clang['id']}_cspgo{'_smf' if use_smf else ''}",
-                                    pgo=pgo_tag_cs,
-                                    split_mf=use_smf,
-                                    exttsp=cpgo_spec.get("exttsp", False),
-                                )
-                                log(f"  🚀 Testing 3-Pass Clang CS-PGO ({pgo_tag_cs}) on top of {best_clang['id']}...")
+                clang_pgo_parents = _pick_pgo_parents(clang_ok, "Clang")
+                clang_pgo_entries = []
+                have_smf = detect_clang_split_mf()
+                for p_idx, clang_parent in enumerate(clang_pgo_parents):
+                    base_clang_med = clang_parent["median_s"]
+                    use_smf_cur = have_smf
+                    pgo_clang_dir = os.path.join(work_dir, f"pgo_clang_{clang_parent['id']}")
+                    os.makedirs(pgo_clang_dir, exist_ok=True)
+                    os.chmod(pgo_clang_dir, 0o777)
+                    cpgo_spec = dict(
+                        clang_parent,
+                        id=f"{clang_parent['id']}_pgo{'_smf' if use_smf_cur else ''}",
+                        pgo=pgo_tag_2pass,
+                        split_mf=use_smf_cur,
+                        exttsp=use_exttsp,
+                    )
+                    log(f"  🎯 Testing 2-Pass Clang PGO ({pgo_tag_2pass}, smf={use_smf_cur}, exttsp={use_exttsp}) on top of {clang_parent['id']}...")
+                    if heartbeat_cb:
+                        heartbeat_cb()
+                    cgen_res = build_variant(pkg, src_dir, dict(cpgo_spec, id=f"pgo_clang_gen_{p_idx}", split_mf=False, exttsp=False), work_dir, pgo_dir=pgo_clang_dir, pgo_mode="generate", aarch64_compat_syms=aarch64_compat_syms)
+                    if cgen_res["ok"]:
+                        prof_env = {"LLVM_PROFILE_FILE": os.path.join(pgo_clang_dir, "prof_%p_%m.profraw")}
+                        if method == "custom-bench":
+                            _, c_ok, _, _ = run_custom_benchmark(pkg, cgen_res["root_dir"], work_dir, repeats=1, extra_env=prof_env, mode="train")
+                        else:
+                            c_ok, _ = run_testsuite_timing(cgen_res["src_dir"], cgen_res["env"], test_cmd=testsuite_cmd, repeats=1, extra_env=prof_env, warmup=False)
+                        shutil.rmtree(cgen_res.get("vdir", ""), ignore_errors=True)
+                        profraw_files = glob.glob(os.path.join(pgo_clang_dir, "**", "*.profraw"), recursive=True)
+                        if c_ok and profraw_files:
+                            merged_prof = os.path.join(pgo_clang_dir, "merged.profdata")
+                            m_rc, m_out = run_cmd(["llvm-profdata", "merge", "-output", merged_prof, *profraw_files], timeout=120)
+                            if m_rc == 0 and os.path.isfile(merged_prof) and os.path.getsize(merged_prof) > 0:
                                 if heartbeat_cb:
                                     heartbeat_cb()
-                                csgen_res = build_variant(
-                                    pkg, src_dir, dict(cspgo_spec, id="cspgo_clang_gen", split_mf=False, exttsp=False),
-                                    work_dir, pgo_dir=cspgo_dir, pgo_mode="cs_generate", pgo_use_file=merged_prof,
-                                    aarch64_compat_syms=aarch64_compat_syms,
-                                )
-                                if csgen_res["ok"]:
-                                    cs_env = {"LLVM_PROFILE_FILE": os.path.join(cspgo_dir, "cs_%p_%m.profraw")}
-                                    _, cs_ok, _, _ = run_custom_benchmark(pkg, csgen_res["root_dir"], work_dir, repeats=1, extra_env=cs_env, mode="train")
-                                    shutil.rmtree(csgen_res.get("vdir", ""), ignore_errors=True)
-                                    cs_raw = glob.glob(os.path.join(cspgo_dir, "**", "*.profraw"), recursive=True)
-                                    if cs_ok and cs_raw:
-                                        merged_cs = os.path.join(cspgo_dir, "merged_cs.profdata")
-                                        mc_rc, _ = run_cmd(["llvm-profdata", "merge", "-output", merged_cs, merged_prof, *cs_raw], timeout=120)
-                                        if mc_rc == 0 and os.path.isfile(merged_cs) and os.path.getsize(merged_cs) > 0:
-                                            if heartbeat_cb:
-                                                heartbeat_cb()
-                                            csuse_res = build_variant(
-                                                pkg, src_dir, cspgo_spec, work_dir,
-                                                pgo_dir=cspgo_dir, pgo_mode="use", pgo_use_file=merged_cs,
-                                                aarch64_compat_syms=aarch64_compat_syms,
-                                            )
-                                            if csuse_res["ok"]:
-                                                cu_ok, cu_med, cu_det, cu_sp, cu_mad, cu_w, cu_r = _eval_candidate(pkg, csuse_res, method, work_dir, testsuite_cmd, stock_root=stock_root, stock_ld_effective=testsuite_stock_ld_ok)
-                                                candidates_out[cspgo_spec["id"]] = {
-                                                    **cspgo_spec, "ok": cu_ok, "build_s": csuse_res["build_s"], "text_kb": csuse_res["text_kb"],
-                                                    "median_s": cu_med, "paired_speedup_pct": cu_sp, "mad_pct": cu_mad, "wins": cu_w, "rounds": cu_r,
-                                                    "detail": f"clang-cspgo({len(cs_raw)} csraw) {cu_det}",
-                                                }
-                                                log(f"  🌟 {cspgo_spec['id']}: {cu_det} (text={csuse_res['text_kb']}KB)")
-                                                _stash_root_and_clean(cspgo_spec["id"], csuse_res, keep_src=False)
-                                            else:
-                                                shutil.rmtree(csuse_res.get("vdir", ""), ignore_errors=True)
+                                cuse_res = build_variant(pkg, src_dir, cpgo_spec, work_dir, pgo_dir=pgo_clang_dir, pgo_mode="use", pgo_use_file=merged_prof, aarch64_compat_syms=aarch64_compat_syms)
+                                if not cuse_res["ok"] and (use_smf_cur or use_exttsp):
+                                    log(f"  ⚠️ Clang PGO failed with smf/exttsp -> retrying plain Clang PGO")
+                                    shutil.rmtree(cuse_res.get("vdir", ""), ignore_errors=True)
+                                    cpgo_spec = dict(cpgo_spec, id=f"{clang_parent['id']}_pgo", split_mf=False, exttsp=False)
+                                    use_smf_cur = False
+                                    cuse_res = build_variant(pkg, src_dir, cpgo_spec, work_dir, pgo_dir=pgo_clang_dir, pgo_mode="use", pgo_use_file=merged_prof, aarch64_compat_syms=aarch64_compat_syms)
+
+                                if cuse_res["ok"]:
+                                    cp_ok, cp_med, cp_det, cp_sp, cp_mad, cp_w, cp_r = _eval_candidate(pkg, cuse_res, method, work_dir, testsuite_cmd, stock_root=stock_root, stock_ld_effective=testsuite_stock_ld_ok)
+                                    candidates_out[cpgo_spec["id"]] = {
+                                        **cpgo_spec, "ok": cp_ok, "build_s": cuse_res["build_s"], "text_kb": cuse_res["text_kb"],
+                                        "median_s": cp_med, "paired_speedup_pct": cp_sp, "mad_pct": cp_mad, "wins": cp_w, "rounds": cp_r,
+                                        "detail": f"clang-pgo({len(profraw_files)} profraw) {cp_det}",
+                                    }
+                                    pgo_profile_map[cpgo_spec["id"]] = {"pgo_dir": pgo_clang_dir, "pgo_use_file": merged_prof}
+                                    log(f"  ✨ {cpgo_spec['id']}: {cp_det} (text={cuse_res['text_kb']}KB)")
+                                    _stash_root_and_clean(cpgo_spec["id"], cuse_res, keep_src=False)
+                                    if cp_ok and isinstance(cp_med, (int, float)) and base_clang_med > 0:
+                                        pgo_gain = (base_clang_med - cp_med) / base_clang_med
+                                        clang_pgo_entries.append((cpgo_spec["id"], clang_parent, cpgo_spec, pgo_gain, merged_prof, use_smf_cur))
                                 else:
-                                    shutil.rmtree(csgen_res.get("vdir", ""), ignore_errors=True)
+                                    shutil.rmtree(cuse_res.get("vdir", ""), ignore_errors=True)
+                            else:
+                                log(f"  ⚠️ llvm-profdata merge failed: {m_out[-200:]}")
+                    else:
+                        shutil.rmtree(cgen_res.get("vdir", ""), ignore_errors=True)
+
+                # 5e. 3-Pass Clang CS-PGO on the TRUE 2-Pass PGO winner (custom-bench + >= +1.5% PGO gain + <= 240s)
+                if clang_pgo_entries and method == "custom-bench":
+                    best_cpgo_id, cs_parent, cs_base_spec, cs_pgo_gain, cs_merged_prof, cs_use_smf = min(
+                        clang_pgo_entries, key=lambda item: _cand_score_key(candidates_out[item[0]])
+                    )
+                    if cs_pgo_gain >= 0.015 and (cs_parent.get("build_s") or 999) <= 240:
+                        cspgo_dir = os.path.join(work_dir, f"cspgo_clang_{cs_parent['id']}")
+                        os.makedirs(cspgo_dir, exist_ok=True)
+                        os.chmod(cspgo_dir, 0o777)
+                        cspgo_spec = dict(
+                            cs_parent,
+                            id=f"{cs_parent['id']}_cspgo{'_smf' if cs_use_smf else ''}",
+                            pgo=pgo_tag_cs,
+                            split_mf=cs_use_smf,
+                            exttsp=cs_base_spec.get("exttsp", False),
+                        )
+                        log(f"  🚀 Testing 3-Pass Clang CS-PGO ({pgo_tag_cs}, gain={cs_pgo_gain*100:.1f}%) on top of true PGO winner {cs_parent['id']}...")
+                        if heartbeat_cb:
+                            heartbeat_cb()
+                        csgen_res = build_variant(
+                            pkg, src_dir, dict(cspgo_spec, id="cspgo_clang_gen", split_mf=False, exttsp=False),
+                            work_dir, pgo_dir=cspgo_dir, pgo_mode="cs_generate", pgo_use_file=cs_merged_prof,
+                            aarch64_compat_syms=aarch64_compat_syms,
+                        )
+                        if csgen_res["ok"]:
+                            cs_env = {"LLVM_PROFILE_FILE": os.path.join(cspgo_dir, "cs_%p_%m.profraw")}
+                            _, cs_ok, _, _ = run_custom_benchmark(pkg, csgen_res["root_dir"], work_dir, repeats=1, extra_env=cs_env, mode="train")
+                            shutil.rmtree(csgen_res.get("vdir", ""), ignore_errors=True)
+                            cs_raw = glob.glob(os.path.join(cspgo_dir, "**", "*.profraw"), recursive=True)
+                            if cs_ok and cs_raw:
+                                merged_cs = os.path.join(cspgo_dir, "merged_cs.profdata")
+                                mc_rc, _ = run_cmd(["llvm-profdata", "merge", "-output", merged_cs, cs_merged_prof, *cs_raw], timeout=120)
+                                if mc_rc == 0 and os.path.isfile(merged_cs) and os.path.getsize(merged_cs) > 0:
+                                    if heartbeat_cb:
+                                        heartbeat_cb()
+                                    csuse_res = build_variant(
+                                        pkg, src_dir, cspgo_spec, work_dir,
+                                        pgo_dir=cspgo_dir, pgo_mode="use", pgo_use_file=merged_cs,
+                                        aarch64_compat_syms=aarch64_compat_syms,
+                                    )
+                                    if csuse_res["ok"]:
+                                        cu_ok, cu_med, cu_det, cu_sp, cu_mad, cu_w, cu_r = _eval_candidate(pkg, csuse_res, method, work_dir, testsuite_cmd, stock_root=stock_root, stock_ld_effective=testsuite_stock_ld_ok)
+                                        candidates_out[cspgo_spec["id"]] = {
+                                            **cspgo_spec, "ok": cu_ok, "build_s": csuse_res["build_s"], "text_kb": csuse_res["text_kb"],
+                                            "median_s": cu_med, "paired_speedup_pct": cu_sp, "mad_pct": cu_mad, "wins": cu_w, "rounds": cu_r,
+                                            "detail": f"clang-cspgo({len(cs_raw)} csraw) {cu_det}",
+                                        }
+                                        pgo_profile_map[cspgo_spec["id"]] = {"pgo_dir": cspgo_dir, "pgo_use_file": merged_cs}
+                                        log(f"  🌟 {cspgo_spec['id']}: {cu_det} (text={csuse_res['text_kb']}KB)")
+                                        _stash_root_and_clean(cspgo_spec["id"], csuse_res, keep_src=False)
+                                    else:
+                                        shutil.rmtree(csuse_res.get("vdir", ""), ignore_errors=True)
                         else:
-                            log(f"  ⚠️ llvm-profdata merge failed: {m_out[-200:]}")
-                else:
-                    shutil.rmtree(cgen_res.get("vdir", ""), ignore_errors=True)
+                            shutil.rmtree(csgen_res.get("vdir", ""), ignore_errors=True)
 
         # 5r. Rust 2-Pass PGO (rust_hybrid packages only — uses matched llvm-profdata-19!)
         if pgo_strategy == "rust_pgo_llvm19" and pkg in RUST_CARGO_ENV_SAFE_PKGS:
@@ -4293,17 +4336,16 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
             bolt_pgo_mode = None
             bolt_pgo_use = None
             if bp_pgo != "none":
-                if bparent.get("compiler") == "clang":
-                    cs_f = os.path.join(work_dir, "cspgo_clang", "merged_cs.profdata")
-                    p2_f = os.path.join(work_dir, "pgo_clang", "merged.profdata")
-                    if bp_pgo.startswith("cspgo") and os.path.isfile(cs_f):
-                        bolt_pgo_dir, bolt_pgo_mode, bolt_pgo_use = os.path.join(work_dir, "cspgo_clang"), "use", cs_f
-                    elif os.path.isfile(p2_f):
-                        bolt_pgo_dir, bolt_pgo_mode, bolt_pgo_use = os.path.join(work_dir, "pgo_clang"), "use", p2_f
+                pinfo = pgo_profile_map.get(bparent["id"])
+                if pinfo:
+                    pdir = pinfo.get("pgo_dir")
+                    pfile = pinfo.get("pgo_use_file")
+                    if bparent.get("compiler") == "clang" and pfile and os.path.isfile(pfile):
+                        bolt_pgo_dir, bolt_pgo_mode, bolt_pgo_use = pdir, "use", pfile
+                    elif bparent.get("compiler") == "gcc" and pdir and os.path.isdir(pdir):
+                        bolt_pgo_dir, bolt_pgo_mode = pdir, "use"
                     else:
                         bp_pgo = "none"
-                elif bparent.get("compiler") == "gcc" and os.path.isdir(os.path.join(work_dir, "pgo_gcc")):
-                    bolt_pgo_dir, bolt_pgo_mode = os.path.join(work_dir, "pgo_gcc"), "use"
                 else:
                     bp_pgo = "none"
             clean_parent_id = re.sub(r"_smf$", "", bparent["id"])
