@@ -349,3 +349,9 @@ libcairo-gobject-perl
 sratom
 libtext-iconv-perl
 libtext-charwidth-perl
+mozjs128
+gtk+3.0
+perl
+gst-plugins-base1.0
+vim
+mkvtoolnix

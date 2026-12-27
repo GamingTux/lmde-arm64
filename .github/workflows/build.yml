@@ -241,8 +241,8 @@ jobs:
             libncurses6 \
             fonts-dejavu-core
 
-          # Header/Libs für C-Harness PGO-Training (zlib, cairo, freetype, glib, fftw3, soxr, imagequant)
-          for p in zlib1g-dev libcairo2-dev libfreetype-dev libglib2.0-dev libsoxr-dev libimagequant-dev libfftw3-dev; do
+          # Header/Libs für C-Harness & Desktop PGO-Training (zlib, cairo, freetype, glib, fftw3, soxr, imagequant, mozjs, gtk3, gstreamer)
+          for p in zlib1g-dev libcairo2-dev libfreetype-dev libglib2.0-dev libsoxr-dev libimagequant-dev libfftw3-dev gjs xvfb xauth python3-gi-cairo gir1.2-gtk-3.0 gstreamer1.0-tools; do
             apt-get install -y --no-install-recommends "$p" || true
           done
           apt-get clean

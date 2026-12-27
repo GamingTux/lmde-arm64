@@ -1826,6 +1826,218 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None, mod
             )
             if h:
                 cmd = f'"{h}" {split}'
+    elif pkg == "mozjs128":
+        js_bin = shutil.which("cjs") or shutil.which("gjs")
+        if has_shared_lib(root_dir, "libmozjs-128.so*") and js_bin:
+            js_file = os.path.join(bench_tmp, f"mozjs_{split}.js")
+            if not os.path.exists(js_file):
+                if split == "train":
+                    js_code = (
+                        "const items = [];\n"
+                        "for (let i = 0; i < 65000; i++) {\n"
+                        "  items.push({ id: i, name: 'applet_' + (i % 500), val: (i * 37) ^ (i >> 3), tags: ['cinnamon', 'pi5', 'v' + (i % 7)] });\n"
+                        "}\n"
+                        "let s = JSON.stringify(items);\n"
+                        "let parsed = JSON.parse(s);\n"
+                        "const m = new Map();\n"
+                        "for (let i = 0; i < parsed.length; i++) {\n"
+                        "  const it = parsed[i];\n"
+                        "  m.set(it.name, (m.get(it.name) || 0) + it.val);\n"
+                        "}\n"
+                        "const buf = new Float64Array(40000);\n"
+                        "for (let r = 0; r < 12; r++) {\n"
+                        "  for (let i = 0; i < buf.length; i++) buf[i] = Math.sin(i * 0.013 + r) * 1.5 + Math.cos(i * 0.029);\n"
+                        "}\n"
+                        "let acc = 0;\n"
+                        "for (const v of m.values()) acc += v;\n"
+                        "for (let i = 0; i < buf.length; i += 97) acc += buf[i];\n"
+                        "if (!Number.isFinite(acc) || m.size !== 500) throw new Error('bad train');\n"
+                    )
+                else:
+                    js_code = (
+                        "const re = /^([a-z]+)_(\\d+)_([a-f0-9]+)$/;\n"
+                        "let matches = 0, checksum = 0;\n"
+                        "const arr = [];\n"
+                        "for (let i = 0; i < 80000; i++) {\n"
+                        "  const str = 'widget_' + (i * 17 % 9973) + '_' + ((i * 2654435761) >>> 0).toString(16);\n"
+                        "  const r = re.exec(str);\n"
+                        "  if (r) { matches++; checksum = (checksum + parseInt(r[2], 10)) | 0; }\n"
+                        "  if (i < 45000) arr.push({ k: str, n: (i * 7919) % 100000 });\n"
+                        "}\n"
+                        "arr.sort((a, b) => a.n - b.n || (a.k < b.k ? -1 : 1));\n"
+                        "const serialized = JSON.stringify(arr.slice(0, 25000));\n"
+                        "const reparsed = JSON.parse(serialized);\n"
+                        "if (matches !== 80000 || reparsed.length !== 25000 || !checksum) throw new Error('bad test');\n"
+                    )
+                with open(js_file, "w", encoding="utf-8") as jf:
+                    jf.write(js_code)
+            cmd = f'for i in 1 2; do "{js_bin}" "{js_file}"; done'
+    elif pkg == "perl":
+        b = find_bin(root_dir, "usr/bin/perl")
+        if b:
+            inc_dirs = (
+                glob.glob(os.path.join(root_dir, "usr/lib/aarch64-linux-gnu/perl-base"))
+                + glob.glob(os.path.join(root_dir, "usr/lib/aarch64-linux-gnu/perl/*"))
+                + glob.glob(os.path.join(root_dir, "usr/share/perl/*"))
+            )
+            inc_flags = " ".join(f'-I"{d}"' for d in inc_dirs if os.path.isdir(d))
+            pl_file = os.path.join(bench_tmp, f"perl_{split}.pl")
+            if not os.path.exists(pl_file):
+                if split == "train":
+                    pl_code = (
+                        "use strict; use warnings;\n"
+                        "my %cnt;\n"
+                        "for my $i (1..140000) {\n"
+                        "  my $s = sprintf('pkg_%04d: version=1.%d.%d-deb13u%d arch=arm64', $i % 2000, $i % 9, $i % 40, $i % 5);\n"
+                        "  $s =~ s/version=(\\d+)\\.(\\d+)\\.(\\d+)/v=$1_$2_$3/;\n"
+                        "  if ($s =~ /^(pkg_\\d+):.*v=(\\d+_\\d+_\\d+)/) { $cnt{$1} += length($2); }\n"
+                        "}\n"
+                        "my @sorted = sort { $cnt{$b} <=> $cnt{$a} || $a cmp $b } keys %cnt;\n"
+                        "die 'bad train' unless scalar(@sorted) == 2000 && $cnt{$sorted[0]} > 0;\n"
+                    )
+                else:
+                    pl_code = (
+                        "use strict; use warnings;\n"
+                        "my (%idx, @rows);\n"
+                        "for my $i (1..160000) {\n"
+                        "  my $line = \"item_$i|cat_\" . ($i % 350) . \"|val=\" . (($i * 131) % 9973) . \"|LMDE7_ARM64\";\n"
+                        "  $line =~ tr/a-z/A-Z/;\n"
+                        "  my @f = split /\\|/, $line;\n"
+                        "  $idx{$f[1]} += ($f[2] =~ /(\\d+)/)[0];\n"
+                        "  push @rows, $f[0] . ':' . $f[2] if $i <= 50000;\n"
+                        "}\n"
+                        "@rows = sort @rows;\n"
+                        "die 'bad test' unless scalar(keys %idx) == 350 && scalar(@rows) == 50000;\n"
+                    )
+                with open(pl_file, "w", encoding="utf-8") as pf:
+                    pf.write(pl_code)
+            cmd = f'for i in 1 2; do "{b}" {inc_flags} "{pl_file}"; done'
+    elif pkg == "gtk+3.0":
+        xvfb = shutil.which("xvfb-run")
+        has_disp = bool(os.environ.get("DISPLAY"))
+        if has_shared_lib(root_dir, "libgtk-3.so*") and (xvfb or has_disp):
+            gtk_py = os.path.join(bench_tmp, f"gtk3_{split}.py")
+            if not os.path.exists(gtk_py):
+                gtk_code = (
+                    "import sys, gi\n"
+                    "gi.require_version('Gdk', '3.0')\n"
+                    "gi.require_version('Gtk', '3.0')\n"
+                    "from gi.repository import Gdk, Gtk\n"
+                    "mode = sys.argv[1]\n"
+                    "css = Gtk.CssProvider()\n"
+                    "rules = '\\n'.join(\n"
+                    "    f'.c{i} {{ background-color: rgba({(i*7)%255},{(i*13)%255},{(i*29)%255},0.85); '\n"
+                    "    f'border: 1px solid #445544; border-radius: {2+i%8}px; padding: {2+i%6}px; margin: 2px; }}'\n"
+                    "    for i in range(220)\n"
+                    ").encode()\n"
+                    "for _ in range(18 if mode == 'train' else 24):\n"
+                    "    css.load_from_data(rules)\n"
+                    "Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)\n"
+                    "win = Gtk.OffscreenWindow()\n"
+                    "win.set_default_size(800, 600)\n"
+                    "box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)\n"
+                    "win.add(box)\n"
+                    "if mode == 'train':\n"
+                    "    lb = Gtk.ListBox()\n"
+                    "    for i in range(280):\n"
+                    "        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)\n"
+                    "        row.get_style_context().add_class(f'c{i%220}')\n"
+                    "        row.pack_start(Gtk.Label(label=f'Setting Row {i} — Raspberry Pi 5'), True, True, 0)\n"
+                    "        row.pack_end(Gtk.Switch(active=(i % 2 == 0)), False, False, 0)\n"
+                    "        lb.add(row)\n"
+                    "    box.pack_start(lb, True, True, 0)\n"
+                    "else:\n"
+                    "    grid = Gtk.Grid(row_spacing=4, column_spacing=6)\n"
+                    "    for i in range(240):\n"
+                    "        btn = Gtk.Button(label=f'Action {i}')\n"
+                    "        btn.get_style_context().add_class(f'c{i%220}')\n"
+                    "        pb = Gtk.ProgressBar(fraction=(i % 100) / 100.0)\n"
+                    "        ent = Gtk.Entry(text=f'LMDE7_Widget_{i}')\n"
+                    "        grid.attach(btn, 0, i, 1, 1); grid.attach(pb, 1, i, 1, 1); grid.attach(ent, 2, i, 1, 1)\n"
+                    "    box.pack_start(grid, True, True, 0)\n"
+                    "win.show_all()\n"
+                    "alloc = Gdk.Rectangle(); alloc.x = 0; alloc.y = 0; alloc.width = 800; alloc.height = 600\n"
+                    "for _ in range(18 if mode == 'train' else 22):\n"
+                    "    win.get_preferred_size()\n"
+                    "    win.size_allocate(alloc)\n"
+                    "    win.queue_draw()\n"
+                    "    while Gtk.events_pending(): Gtk.main_iteration_do(False)\n"
+                    "px = win.get_pixbuf()\n"
+                    "assert px is not None and px.get_width() > 0 and px.get_height() > 0\n"
+                    "win.destroy()\n"
+                )
+                with open(gtk_py, "w", encoding="utf-8") as gf:
+                    gf.write(gtk_code)
+            if xvfb:
+                cmd = f'"{xvfb}" -a --server-args="-screen 0 1024x768x24" python3 "{gtk_py}" {split}'
+            else:
+                cmd = f'python3 "{gtk_py}" {split}'
+    elif pkg == "gst-plugins-base1.0":
+        gst_bin = shutil.which("gst-launch-1.0")
+        gst_plug_dir = os.path.join(root_dir, "usr/lib/aarch64-linux-gnu/gstreamer-1.0")
+        if gst_bin and os.path.isdir(gst_plug_dir) and glob.glob(os.path.join(gst_plug_dir, "libgst*.so")):
+            env["GST_PLUGIN_PATH_1_0"] = gst_plug_dir
+            env["GST_REGISTRY"] = os.path.join(root_dir, f".gst_reg_{split}.bin")
+            if split == "train":
+                cmd = (
+                    f'"{gst_bin}" -q videotestsrc pattern=smpte num-buffers=220 ! '
+                    f'video/x-raw,format=I420,width=1280,height=720 ! videoconvertscale ! '
+                    f'video/x-raw,format=RGBA,width=640,height=360 ! videoconvertscale ! '
+                    f'video/x-raw,format=NV12,width=960,height=540 ! fakesink sync=false && '
+                    f'"{gst_bin}" -q audiotestsrc num-buffers=1800 ! audio/x-raw,rate=48000,channels=2 ! '
+                    f'audioresample quality=8 ! audio/x-raw,rate=44100 ! audioconvert ! fakesink sync=false'
+                )
+            else:
+                cmd = (
+                    f'"{gst_bin}" -q videotestsrc pattern=ball num-buffers=260 ! '
+                    f'video/x-raw,format=I420,width=1920,height=1080 ! videoconvertscale ! '
+                    f'video/x-raw,format=RGB,width=854,height=480 ! videoconvertscale ! '
+                    f'video/x-raw,format=I420,width=640,height=360 ! fakesink sync=false && '
+                    f'"{gst_bin}" -q audiotestsrc wave=ticks num-buffers=2200 ! audio/x-raw,rate=44100,channels=2 ! '
+                    f'audioresample quality=10 ! audio/x-raw,rate=96000 ! audioconvert ! fakesink sync=false'
+                )
+    elif pkg == "vim":
+        b = find_bin(root_dir, "usr/bin/vim.basic", "usr/bin/vim.nox", "usr/bin/vim.gtk3", "usr/bin/vim.tiny", "usr/bin/vim")
+        if b:
+            vtxt = os.path.join(bench_tmp, f"vim_{split}.txt")
+            if not os.path.exists(vtxt):
+                with open(vtxt, "w", encoding="utf-8") as vf:
+                    if split == "train":
+                        for i in range(45000):
+                            vf.write(f"line_{i:05d}: alpha={i%97} beta=foo_{i%500}_bar status=pending\n")
+                    else:
+                        for i in range(55000):
+                            vf.write(f"rec_{i:05d} | key_{(i*7)%997} | path=/usr/lib/aarch64-linux-gnu/lib{i%200}.so | ok\n")
+            vout = os.path.join(bench_tmp, f"vim_out_{split}.txt")
+            if split == "train":
+                cmd = (
+                    f'cp "{vtxt}" "{vout}" && "{b}" -u NONE -N -es '
+                    f'-c "%s/foo_\\(\\d\\+\\)_bar/mod_\\1/g" -c "%s/pending/done/g" -c "sort" -c "wq" "{vout}"'
+                )
+            else:
+                cmd = (
+                    f'cp "{vtxt}" "{vout}" && "{b}" -u NONE -N -es '
+                    f'-c "%s/key_\\(\\d\\+\\)/id_\\1/g" -c "g/lib1[0-9]\\.so/d" -c "sort u" -c "wq" "{vout}"'
+                )
+    elif pkg == "mkvtoolnix":
+        b_m = find_bin(root_dir, "usr/bin/mkvmerge")
+        b_e = find_bin(root_dir, "usr/bin/mkvextract")
+        if b_m and b_e and shutil.which("ffmpeg"):
+            src_mp4 = os.path.join(bench_tmp, f"mkv_in_{split}.mp4")
+            if not os.path.exists(src_mp4):
+                dur = 12 if split == "train" else 16
+                pat = "smptebars=size=640x360:rate=30" if split == "train" else "testsrc2=size=854x480:rate=30"
+                run_cmd(
+                    f'ffmpeg -y -loglevel error -f lavfi -i "{pat}:duration={dur}" '
+                    f'-f lavfi -i "sine=frequency=440:duration={dur}" -c:v libx264 -preset ultrafast -c:a aac "{src_mp4}"',
+                    timeout=45,
+                )
+            if os.path.exists(src_mp4):
+                out_mkv = os.path.join(bench_tmp, f"out_{split}.mkv")
+                cmd = (
+                    f'for i in 1 2 3 4; do "{b_m}" -q -o "{out_mkv}" "{src_mp4}" && '
+                    f'"{b_e}" "{out_mkv}" tracks 0:"{bench_tmp}/v.h264" 1:"{bench_tmp}/a.aac" >/dev/null; done'
+                )
 
     if not cmd:
         return False, False, None, "no-custom-bench"
