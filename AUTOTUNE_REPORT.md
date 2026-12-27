@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 16:15:10 UTC
+- **Updated:** 2026-12-27 16:15:57 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:18 · W5:25 · W6:71 · W7:85 · W8:99 · W9:71 · W10:74 · W11:85 · W12:79 · W13:106 · W14:101 · W15:74 · W16:23 · W17:22 · W18:37 · W19:30 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:mkvtoolnix · W5:harfbuzz · W6:qpdf · W7:zsh · W8:libidn2 · W9:libunistring · W10:apt · W11:fontconfig · W12:gegl · W13:man-db · W14:spandsp · W16:appstream · W17:lxml · W18:coreutils · W19:findutils · W20:imagemagick`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:18 · W5:25 · W6:71 · W7:85 · W8:99 · W9:71 · W10:74 · W11:85 · W12:79 · W13:107 · W14:101 · W15:74 · W16:23 · W17:22 · W18:37 · W19:30 · W20:27`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:mkvtoolnix · W5:harfbuzz · W6:qpdf · W7:zsh · W8:libidn2 · W9:libunistring · W10:apt · W11:fontconfig · W12:gegl · W14:spandsp · W15:pcre2 · W16:appstream · W17:lxml · W18:coreutils · W19:findutils · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 107
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 218
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -126,7 +126,7 @@
 | `brotli` | `clang_o2_fulllto_pgo_smf` | **+1.3%** | +2.6% (2×) | n/a | 0.2159 | 0.2131 | 688.6 | custom-bench (custom_split) |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (218 packages — 180 measured, 38 build-verified)
+## 🧱 `stock_a76` Base System (218 packages — 179 measured, 39 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -137,7 +137,6 @@
 | `patch` | **+4.63%** | 0.937 | 0.8936 | 99.1 | testsuite |
 | `libbsd` | **+3.86%** | 0.8036 | 0.7726 | 40.3 | testsuite |
 | `libgtop2` | **+3.79%** | 0.2029 | 0.1952 | 40.7 | testsuite |
-| `man-db` | **+3.22%** | 12.8758 | 12.4607 | 365.6 | testsuite |
 | `speexdsp` | **+3.22%** | 0.2419 | 0.2341 | 46.6 | testsuite |
 | `cups-filters` | **+3.05%** | 0.2625 | 0.2545 | 776.2 | testsuite |
 | `gst-plugins-good1.0` | **+3.02%** | 0.9502 | 0.9206 | 3754.3 | custom-bench |
@@ -170,6 +169,7 @@
 | `libcairo-perl` | **+1.61%** | 0.5464 | 0.5376 | 128.4 | testsuite |
 | `libltc` | **+1.60%** | 0.2063 | 0.203 | 9.9 | testsuite |
 | `device-tree-compiler` | **+1.57%** | 1.6218 | 1.5963 | 195.2 | testsuite |
+| `popt` | **+1.47%** | 0.8157 | 0.8037 | 28.3 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
