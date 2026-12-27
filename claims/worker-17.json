@@ -1,6 +1,6 @@
 {
-  "worker": 17,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798376238,
+  "claimed_utc": "2026-12-27 12:57:18 UTC",
+  "package": "libnvme",
+  "worker": 17
 }
