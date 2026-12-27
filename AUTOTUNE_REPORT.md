@@ -1,17 +1,17 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 15:43:06 UTC
+- **Updated:** 2026-12-27 15:43:18 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:18 · W5:24 · W6:70 · W7:83 · W8:98 · W9:70 · W10:74 · W11:82 · W12:77 · W13:106 · W14:97 · W15:72 · W16:22 · W17:20 · W18:35 · W19:27 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:mkvtoolnix · W5:vim · W6:icu · W7:perl · W8:rust-rav1e · W9:glib2.0 · W10:fftw3 · W11:glibmm2.68 · W12:gimp · W13:gettext · W14:poppler · W15:evolution-data-server · W16:gst-plugins-bad1.0 · W17:git · W18:gst-plugins-good1.0 · W20:imagemagick`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:18 · W5:24 · W6:70 · W7:83 · W8:98 · W9:70 · W10:74 · W11:82 · W12:77 · W13:106 · W14:97 · W15:72 · W16:23 · W17:20 · W18:35 · W19:27 · W20:27`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:mkvtoolnix · W5:vim · W6:icu · W7:perl · W8:rust-rav1e · W9:glib2.0 · W10:fftw3 · W11:glibmm2.68 · W12:gimp · W13:gettext · W14:poppler · W15:evolution-data-server · W17:git · W18:gst-plugins-good1.0 · W19:srt · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 110
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 215
 - **Keep Mandatory Mint/LMDE ARM64:** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 26
-- **Legacy Stock (v4 unmeasured):** 366
+- **Drop → Debian Stock:** 27
+- **Legacy Stock (v4 unmeasured):** 365
 - **Failed:** 4
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
@@ -200,6 +200,7 @@
 | `liblc3` | `gcc_o2_lto` | -1.0% | 0.2802 | 0.2838 | testsuite |
 | `plymouth` | `stock_a76` | -1.1% | 0.3533 | 0.357 | testsuite |
 | `libmtp` | `gcc_o2_lto` | -1.2% | 0.6851 | 0.6995 | testsuite |
+| `gst-plugins-bad1.0` | `stock_a76` | -1.6% | 1.9512 | 1.9839 | custom-bench |
 | `libcdio` | `gcc_o3_lto` | -1.9% | 0.6823 | 0.8131 | testsuite |
 | `libsigc++-2.0` | `stock_a76` | -2.0% | 0.4589 | 0.468 | testsuite |
 | `psmisc` | `stock_a76` | -6.0% | 1.6835 | 1.7842 | testsuite |
@@ -253,7 +254,7 @@
 
 ## 📦 Debian Stock (No Automated CPU Benchmark Yet)
 
-366 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
+365 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
 
 ## ❌ Failed Packages
 
