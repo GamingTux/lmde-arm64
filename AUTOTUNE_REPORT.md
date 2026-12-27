@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:48:02 UTC
+- **Updated:** 2026-12-27 17:48:08 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:59 · W4:42 · W5:46 · W6:84 · W7:97 · W8:106 · W9:79 · W10:100 · W11:114 · W12:98 · W13:120 · W14:118 · W15:89 · W16:40 · W17:42 · W18:59 · W19:45 · W20:34`
-- **Currently Building (17 active):** `W1:python3.13 · W2:ffmpeg · W4:librist · W5:yajl · W6:libdeflate · W7:libliftoff · W8:libnice · W9:vte2.91 · W10:libhtml-parser-perl · W11:nemo-filename-repairer · W12:gupnp · W13:gdisk · W14:liblocale-gettext-perl · W16:openfec · W17:lcms2 · W18:jbigkit · W19:libsamplerate`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:59 · W4:42 · W5:46 · W6:84 · W7:97 · W8:106 · W9:79 · W10:100 · W11:114 · W12:98 · W13:120 · W14:119 · W15:89 · W16:40 · W17:42 · W18:59 · W19:45 · W20:34`
+- **Currently Building (17 active):** `W1:python3.13 · W2:ffmpeg · W4:librist · W5:yajl · W6:libdeflate · W7:libliftoff · W8:libnice · W9:vte2.91 · W10:libhtml-parser-perl · W11:nemo-filename-repairer · W12:gupnp · W13:gdisk · W15:libtext-iconv-perl · W16:openfec · W17:lcms2 · W18:jbigkit · W19:libsamplerate`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 69
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 273
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -88,7 +88,7 @@
 | `libdeflate` | `clang_o3_fulllto_pgo_smf` | **+2.0%** | +1.2% (2×) | n/a | 0.2634 | 0.2619 | 79.6 | custom-bench (custom_split) |
 | `slurp` | `gcc_o2_lto` | **+1.6%** | +1.4% (2×) | n/a | 0.2122 | 0.2114 | 10.4 | testsuite |
 
-## 🧱 `stock_a76` Base System (273 packages — 49 measured, 224 build-verified)
+## 🧱 `stock_a76` Base System (273 packages — 48 measured, 225 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -124,7 +124,6 @@
 | `gdisk` | **+0.16%** | 16.4512 | 16.4251 | 419.7 | testsuite |
 | `btrfs-progs` | **+0.10%** | 0.2098 | 0.2114 | 2662.3 | custom-bench |
 | `desktop-file-utils` | **+0.10%** | 0.2893 | 0.289 | 50.0 | testsuite |
-| `liblocale-gettext-perl` | **+0.08%** | 0.2623 | 0.2621 | 5.5 | testsuite |
 | `openfec` | **+0.07%** | 3.929 | 3.9261 | 66.6 | testsuite |
 | `zbar` | **+0.04%** | 14.2261 | 14.2237 | 309.1 | testsuite |
 | `libsamplerate` | **+0.02%** | 28.2108 | 28.2049 | 16.1 | testsuite |
@@ -132,6 +131,7 @@
 | `libfido2` | **+0.01%** | 10.0882 | 10.0872 | 190.2 | testsuite |
 | `mpclib3` | **-0.01%** | 6.1257 | 6.1291 | 85.0 | testsuite |
 | `libcap-ng` | **-0.01%** | 3.3348 | 3.3367 | 40.8 | testsuite |
+| `libsdl2` | **-0.03%** | 50.5414 | 50.5546 | 1078.2 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
