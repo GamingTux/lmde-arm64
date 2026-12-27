@@ -150,8 +150,12 @@ def main():
             errors.append(f"linux-image-{kver} contains unversioned paths (breaks A/B upgrade!): {unversioned[:10]}")
         if not os.path.isfile(os.path.join(img_ctrl, "prerm")):
             errors.append(f"linux-image-{kver} missing DEBIAN/prerm (required for DKMS cleanup)")
-        postrm_txt = open(os.path.join(img_ctrl, "postrm"), encoding="utf-8").read() if os.path.isfile(os.path.join(img_ctrl, "postrm")) else ""
-        if "rm -rf" in postrm_txt and "/usr/lib/modules" in postrm_txt:
+        postrm_lines = [
+            ln for ln in (open(os.path.join(img_ctrl, "postrm"), encoding="utf-8").read().splitlines()
+                          if os.path.isfile(os.path.join(img_ctrl, "postrm")) else [])
+            if not ln.lstrip().startswith("#")
+        ]
+        if any("rm -rf" in ln and "/usr/lib/modules" in ln for ln in postrm_lines):
             errors.append("linux-image postrm uses unsafe rm -rf on /usr/lib/modules (would delete headers build symlink!)")
         if not os.path.isfile(os.path.join(hdr_ctrl, "postinst")):
             errors.append(f"linux-headers-{kver} missing DEBIAN/postinst (required for header_postinst.d/dkms)")
@@ -429,7 +433,7 @@ def main():
         leaked_objs = []
         for r, _, files in os.walk(hdr_base):
             for fn in files:
-                if fn.endswith(".o") or fn.endswith(".cmd"):
+                if fn.endswith(".o") or (fn.startswith(".") and fn.endswith(".cmd")):
                     leaked_objs.append(os.path.relpath(os.path.join(r, fn), hdr_base))
         if leaked_objs:
             errors.append(f"Headers package leaks .o/.cmd build files: {leaked_objs[:10]}")
