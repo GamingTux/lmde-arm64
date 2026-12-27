@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 12:51:54 UTC
+- **Updated:** 2026-12-27 12:52:18 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:51 · W4:5 · W5:10 · W6:62 · W7:65 · W8:82 · W9:54 · W10:57 · W11:67 · W12:65 · W13:89 · W14:82 · W15:60 · W16:3 · W17:3 · W18:4 · W19:5 · W20:4`
-- **Currently Building (19 active):** `W1:ffmpeg · W2:sane-backends · W3:vte2.91 · W4:librsvg · W5:7zip · W6:srt · W7:zsh · W8:mpfr4 · W9:gst-plugins-good1.0 · W10:groff · W11:slang2 · W12:libsdl2 · W14:librist · W15:pocketsphinx · W16:libgphoto2 · W17:svt-av1 · W18:libsamplerate · W19:libmbim · W20:zbar`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:51 · W4:5 · W5:10 · W6:62 · W7:65 · W8:82 · W9:55 · W10:57 · W11:67 · W12:65 · W13:89 · W14:82 · W15:60 · W16:3 · W17:3 · W18:4 · W19:5 · W20:4`
+- **Currently Building (19 active):** `W1:ffmpeg · W2:sane-backends · W3:vte2.91 · W4:librsvg · W5:7zip · W6:srt · W7:zsh · W8:mpfr4 · W10:groff · W11:slang2 · W12:libsdl2 · W13:glibmm2.4 · W14:librist · W15:pocketsphinx · W16:libgphoto2 · W17:svt-av1 · W18:libsamplerate · W19:libmbim · W20:zbar`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 91
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 19
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 20
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 235
+- **Drop → Debian Stock:** 234
 - **Legacy Stock (v4 unmeasured):** 2
 - **Failed:** 1
 
@@ -110,7 +110,7 @@
 | `gzip` | `clang_o2_thinlto_pgo_smf` | **+3.0%** | +3.1% (2×) | **+0.4%** | 0.6789 | 0.6583 | 67.9 | custom-bench (custom_split) |
 | `rsync` | `clang_o2_thinlto` | **+3.0%** | +3.5% (4×) | **-0.8%** | 47.4224 | 49.595 | 486.6 | testsuite |
 
-## 🧱 `stock_a76` Base System (19 packages — 18 measured, 1 build-verified)
+## 🧱 `stock_a76` Base System (20 packages — 19 measured, 1 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -124,6 +124,7 @@
 | `x265` | **+0.54%** | 0.4287 | 0.4264 | 7274.4 | custom-bench |
 | `lua5.4` | **+0.39%** | 1.2565 | 1.2516 | 657.2 | testsuite |
 | `fftw3` | **+0.26%** | 0.227 | 0.2264 | 3325.2 | custom-bench |
+| `gst-plugins-good1.0` | **+0.23%** | 26.7323 | 26.6712 | 3754.7 | testsuite |
 | `ghostscript` | **+0.08%** | 0.2485 | 0.2483 | 3984.7 | testsuite |
 | `lz4` | **+0.07%** | 0.5335 | 0.5331 | 170.3 | custom-bench |
 | `poppler` | **-0.09%** | 4.7642 | 4.7686 | 2528.6 | custom-bench |
@@ -331,7 +332,6 @@
 | `sane-backends` | `gcc_o2_lto` | -0.4% | 0.4971 | 0.4901 | testsuite |
 | `gnome-disk-utility` | `gcc_o3_lto_ipapta` | -0.4% | 0.3762 | 0.3776 | testsuite |
 | `libmtp` | `gcc_o2_lto` | -0.4% | 0.6963 | 0.699 | testsuite |
-| `gst-plugins-good1.0` | `clang_o2_thinlto_pgo_smf` | -0.5% | 24.5364 | 24.7303 | testsuite |
 | `pcsc-lite` | `gcc_o2_lto` | -0.5% | 0.36 | 0.3618 | testsuite |
 | `mpclib3` | `clang_o2_thinlto` | -0.5% | 4.8423 | 4.8677 | testsuite |
 | `libfile-fcntllock-perl` | `clang_o3_thinlto` | -0.5% | 6.1602 | 6.1923 | testsuite |
