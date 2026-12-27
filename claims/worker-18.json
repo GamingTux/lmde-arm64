@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798392352,
-  "claimed_utc": "2026-12-27 17:25:52 UTC",
-  "package": "speexdsp",
-  "worker": 18
+  "worker": 18,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
