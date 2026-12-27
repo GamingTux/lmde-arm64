@@ -21078,6 +21078,28 @@
       "ts": 1798322899,
       "ver": "1.5.0-1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -13.88,
+        "clang_o3_fulllto": -12.59,
+        "clang_o3_thinlto": -12.49,
+        "clang_o3_thinlto_pgo_smf": -12.33,
+        "gcc_o2_lto": 3.91,
+        "gcc_o2_lto_ipapta": 1.71,
+        "gcc_o2_lto_pgo": 2.2,
+        "gcc_o3_lto": 3.86,
+        "stock_a76": 1.07
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 3.91,
+      "ts": 1798381055,
+      "ver": "1.5.0-1",
+      "winner": "stock_a76"
     }
   ],
   "xserver-xorg-video-amdgpu": [
