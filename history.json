@@ -2943,7 +2943,7 @@
       "speedup_vs_stock_pct": 2.38,
       "ts": 1798367854,
       "ver": "3.0.4-3+deb13u11",
-      "winner": "gcc_o3_lto"
+      "winner": "gcc_o2_lto"
     }
   ],
   "git": [
@@ -11685,6 +11685,27 @@
       "schema": 4,
       "speedup_vs_stock_pct": 12.76,
       "ts": 1798323098,
+      "ver": "0.46.4-1+rpt1",
+      "winner": "gcc_o3_lto_ipapta"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -10.78,
+        "clang_o3_fulllto": -9.33,
+        "clang_o3_fulllto_cspgo_smf": -0.76,
+        "clang_o3_fulllto_pgo_smf": -2.84,
+        "clang_o3_thinlto": -10.04,
+        "gcc_o2_lto": -0.78,
+        "gcc_o3_lto": 4.88,
+        "gcc_o3_lto_ipapta": 13.33
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 13.33,
+      "ts": 1798369120,
       "ver": "0.46.4-1+rpt1",
       "winner": "gcc_o3_lto_ipapta"
     }
