@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 15:42:10 UTC
+- **Updated:** 2026-12-27 15:43:06 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:18 · W5:24 · W6:70 · W7:83 · W8:98 · W9:70 · W10:74 · W11:82 · W12:77 · W13:106 · W14:97 · W15:72 · W16:22 · W17:20 · W18:35 · W19:26 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:mkvtoolnix · W5:vim · W6:icu · W7:perl · W9:glib2.0 · W10:fftw3 · W11:glibmm2.68 · W12:gimp · W13:gettext · W14:poppler · W15:evolution-data-server · W16:gst-plugins-bad1.0 · W17:git · W18:gst-plugins-good1.0 · W19:glibmm2.4 · W20:imagemagick`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:18 · W5:24 · W6:70 · W7:83 · W8:98 · W9:70 · W10:74 · W11:82 · W12:77 · W13:106 · W14:97 · W15:72 · W16:22 · W17:20 · W18:35 · W19:27 · W20:27`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:mkvtoolnix · W5:vim · W6:icu · W7:perl · W8:rust-rav1e · W9:glib2.0 · W10:fftw3 · W11:glibmm2.68 · W12:gimp · W13:gettext · W14:poppler · W15:evolution-data-server · W16:gst-plugins-bad1.0 · W17:git · W18:gst-plugins-good1.0 · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 110
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 215
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -129,7 +129,7 @@
 | `brotli` | `clang_o2_fulllto_pgo_smf` | **+1.3%** | +2.6% (2×) | n/a | 0.2159 | 0.2131 | 688.6 | custom-bench (custom_split) |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (215 packages — 188 measured, 27 build-verified)
+## 🧱 `stock_a76` Base System (215 packages — 187 measured, 28 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
