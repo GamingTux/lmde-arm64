@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 14:14:33 UTC
+- **Updated:** 2026-12-27 14:14:40 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:54 · W4:14 · W5:19 · W6:69 · W7:78 · W8:93 · W9:64 · W10:69 · W11:75 · W12:74 · W13:101 · W14:94 · W15:69 · W16:16 · W17:15 · W18:26 · W19:19 · W20:22`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:libnetfilter-conntrack · W4:openh264 · W5:libdrm · W6:spirv-tools · W7:ocl-icd · W8:lilv · W9:libmd · W10:spandsp · W11:bzip2 · W12:libsixel · W13:libb2 · W14:libthai · W15:yajl · W16:libunibreak · W17:libsoxr · W18:libgxps · W20:libdeflate`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:55 · W4:14 · W5:19 · W6:69 · W7:78 · W8:93 · W9:64 · W10:69 · W11:75 · W12:74 · W13:101 · W14:94 · W15:69 · W16:16 · W17:15 · W18:26 · W19:19 · W20:22`
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W4:openh264 · W5:libdrm · W6:spirv-tools · W7:ocl-icd · W8:lilv · W9:libmd · W10:spandsp · W11:bzip2 · W12:libsixel · W13:libb2 · W14:libthai · W15:yajl · W16:libunibreak · W17:libsoxr · W18:libgxps · W19:libltc · W20:libdeflate`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 103
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 160
 - **Keep Mandatory Mint/LMDE ARM64:** 0
@@ -193,12 +193,12 @@
 | `ed` | `gcc_o3_lto_ipapta` | +1.5% | 0.5118 | 0.5039 | testsuite |
 | `libinih` | `gcc_o3_lto` | +1.5% | 0.2351 | 0.2315 | testsuite |
 | `libmanette` | `gcc_o2_lto` | +1.5% | 0.3565 | 0.3511 | testsuite |
+| `libnetfilter-conntrack` | `gcc_o2_lto` | +1.5% | 0.2441 | 0.2396 | testsuite |
 | `gsound` | `gcc_o2_lto` | +1.4% | 0.319 | 0.3144 | testsuite |
 | `gst-libav1.0` | `gcc_o2_lto` | +1.4% | 0.8057 | 0.7943 | testsuite |
 | `openh264` | `gcc_o2_lto_ipapta` | +1.3% | 0.2276 | 0.2247 | testsuite |
 | `libcairo-gobject-perl` | `gcc_o3_lto` | +1.2% | 0.1959 | 0.1936 | testsuite |
 | `pango1.0` | `gcc_o2_lto` | +1.1% | 0.4517 | 0.4524 | testsuite |
-| `libnetfilter-conntrack` | `gcc_o2_lto` | +1.1% | 0.2651 | 0.2622 | testsuite |
 | `libmspack` | `gcc_o2_lto` | +1.1% | 0.168 | 0.1665 | testsuite |
 | `gpm` | `gcc_o2_lto` | +1.1% | 0.9469 | 0.9248 | testsuite |
 | `libliftoff` | `gcc_o3_lto_ipapta` | +0.8% | 0.5781 | 0.5733 | testsuite |
