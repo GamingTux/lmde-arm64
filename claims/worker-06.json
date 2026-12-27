@@ -1,6 +1,6 @@
 {
-  "worker": 6,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798392800,
+  "claimed_utc": "2026-12-27 17:33:20 UTC",
+  "package": "libcap-ng",
+  "worker": 6
 }
