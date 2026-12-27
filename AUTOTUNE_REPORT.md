@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 11:25:26 UTC
+- **Updated:** 2026-12-27 11:25:30 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:11 · W2:72 · W3:49 · W4:3 · W5:7 · W6:60 · W7:63 · W8:80 · W9:52 · W10:53 · W11:64 · W12:63 · W13:86 · W14:78 · W15:58`
-- **Currently Building (15 active):** `W1:ffmpeg · W2:git · W3:spirv-tools · W4:glib2.0 · W5:libidn · W6:x265 · W8:slang2 · W9:nghttp2 · W10:opus · W11:pcre2 · W12:libsdl2 · W13:libxcb · W14:glibmm2.4 · W15:librist · W21:mkvtoolnix`
+- **Dynamic Pool (15 workers):** `W1:11 · W2:73 · W3:49 · W4:3 · W5:7 · W6:60 · W7:63 · W8:80 · W9:52 · W10:53 · W11:64 · W12:63 · W13:86 · W14:78 · W15:58`
+- **Currently Building (15 active):** `W1:ffmpeg · W3:spirv-tools · W4:glib2.0 · W5:libidn · W6:x265 · W7:appstream · W8:slang2 · W9:nghttp2 · W10:opus · W11:pcre2 · W12:libsdl2 · W13:libxcb · W14:glibmm2.4 · W15:librist · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 89
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -201,7 +201,6 @@
 | `librda` | `gcc_o2_lto` | +1.1% | 0.2761 | 0.2731 | testsuite |
 | `celluloid` | `gcc_o2_lto` | +1.1% | 0.5643 | 0.5582 | testsuite |
 | `popt` | `gcc_o2_lto` | +1.1% | 0.9434 | 0.9334 | testsuite |
-| `git` | `gcc_o3_lto` | +1.0% | 0.106 | 0.1049 | custom-bench |
 | `libidn` | `gcc_o3_lto_ipapta` | +1.0% | 0.6703 | 0.6634 | testsuite |
 | `a52dec` | `gcc_o2_lto` | +1.0% | 0.2068 | 0.2047 | testsuite |
 | `inotify-tools` | `gcc_o2_lto` | +1.0% | 1.5019 | 1.4875 | testsuite |
@@ -322,6 +321,7 @@
 | `sane-backends` | `gcc_o2_lto` | -0.4% | 0.4971 | 0.4901 | testsuite |
 | `gnome-disk-utility` | `gcc_o3_lto_ipapta` | -0.4% | 0.3762 | 0.3776 | testsuite |
 | `libmtp` | `gcc_o2_lto` | -0.4% | 0.6963 | 0.699 | testsuite |
+| `git` | `gcc_o3_lto_ipapta` | -0.4% | 0.0682 | 0.0685 | custom-bench |
 | `gst-plugins-good1.0` | `clang_o2_thinlto_pgo_smf` | -0.5% | 24.5364 | 24.7303 | testsuite |
 | `pcsc-lite` | `gcc_o2_lto` | -0.5% | 0.36 | 0.3618 | testsuite |
 | `mpclib3` | `clang_o2_thinlto` | -0.5% | 4.8423 | 4.8677 | testsuite |
