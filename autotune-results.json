@@ -65843,6 +65843,7 @@
     },
     "libunwind": {
       "aarch64_abi_compat_syms": [],
+      "archetype": "desktop_c_lib",
       "bench_hash": "",
       "candidates": {
         "0_current": {
@@ -65861,10 +65862,12 @@
           "text_kb": 121.5
         },
         "stock_a76": {
-          "build_s": 26.0,
+          "bsym": false,
+          "build_s": 27.7,
           "compiler": "stock",
           "detail": "build+size",
           "dsp_math": false,
+          "exttsp": false,
           "id": "stock_a76",
           "ipa_pta": false,
           "lto": false,
@@ -65872,9 +65875,14 @@
           "median_s": null,
           "ok": true,
           "opt": "upstream",
+          "part1": false,
           "pgo": "none",
+          "rust_fat": false,
           "split_mf": false,
-          "text_kb": 116.5
+          "text_kb": 116.5,
+          "unroll": false,
+          "vcheap": false,
+          "wpd": false
         }
       },
       "compiler_sig": "gcc14+clang22",
@@ -65882,28 +65890,39 @@
       "history_runs": 2,
       "mandatory_arm64": false,
       "method": "build+size",
+      "paired_mad_pct": 0.0,
+      "paired_wins": "",
       "recommendation": "keep_stock_a76",
-      "schema_version": 5,
+      "schema_version": 6,
       "single_run_speedup_vs_stock_pct": null,
       "source": "libunwind",
       "speedup_vs_current_pct": null,
+      "speedup_vs_stock_a76_pct": null,
       "speedup_vs_stock_pct": null,
       "stock_a76_speedup_vs_stock_pct": null,
-      "tested_ts": 1798378455,
-      "total_build_s": 102.9,
+      "tested_ts": 1798391243,
+      "total_build_s": 118.0,
       "version": "1.8.1-0.1",
       "winner": {
+        "bolt": false,
+        "bsym": false,
         "compiler": "stock",
         "dsp_math": false,
+        "exttsp": false,
         "id": "stock_a76",
         "ipa_pta": false,
         "lto": false,
         "lto_mode": "none",
         "median_s": null,
         "opt": "upstream",
+        "part1": false,
         "pgo": "none",
+        "rust_fat": false,
         "split_mf": false,
-        "text_kb": 116.5
+        "text_kb": 116.5,
+        "unroll": false,
+        "vcheap": false,
+        "wpd": false
       }
     },
     "liburcu": {
@@ -115987,14 +116006,14 @@
     }
   },
   "schema_version": 6,
-  "updated_utc": "2026-12-27 17:07:16 UTC",
+  "updated_utc": "2026-12-27 17:07:23 UTC",
   "worker_counts": {
     "01": 13,
     "02": 76,
     "03": 58,
     "04": 20,
     "05": 32,
-    "06": 73,
+    "06": 74,
     "07": 88,
     "08": 103,
     "09": 73,
