@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 13:33:58 UTC
+- **Updated:** 2026-12-27 13:34:04 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:52 · W4:8 · W5:11 · W6:65 · W7:69 · W8:85 · W9:57 · W10:61 · W11:69 · W12:67 · W13:92 · W14:86 · W15:63 · W16:7 · W17:7 · W18:10 · W19:9 · W20:7`
-- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:man-db · W4:lsof · W5:appstream · W6:webrtc-audio-processing · W7:alsa-lib · W8:hunspell · W9:gssdp · W10:libtasn1-6 · W11:glibmm2.68 · W12:libusb-1.0 · W13:gdk-pixbuf · W14:libtheora · W15:libxt · W16:zvbi · W18:babeltrace · W19:libunwind · W20:mpv`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:52 · W4:8 · W5:11 · W6:65 · W7:69 · W8:85 · W9:57 · W10:61 · W11:69 · W12:67 · W13:92 · W14:86 · W15:63 · W16:7 · W17:7 · W18:11 · W19:9 · W20:7`
+- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:man-db · W4:lsof · W5:appstream · W6:webrtc-audio-processing · W7:alsa-lib · W8:hunspell · W9:gssdp · W10:libtasn1-6 · W11:glibmm2.68 · W12:libusb-1.0 · W13:gdk-pixbuf · W14:libtheora · W15:libxt · W16:zvbi · W17:libfido2 · W19:libunwind · W20:mpv`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 97
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 49
 - **Keep Mandatory Mint/LMDE ARM64:** 0
@@ -34,7 +34,7 @@
 | `libva` | `gcc_o3_lto_pgo` | **+17.1%** | +9.1% (2×) | n/a | 0.2353 | 0.1951 | 155.6 | testsuite (check_unsplit) |
 | `isl` | `gcc_o3_lto_ipapta_pgo` | **+16.9%** | +10.0% (2×) | n/a | 8.4044 | 6.9853 | 2283.9 | testsuite (check_unsplit) |
 | `libzstd` | `clang_o2_fulllto_cspgo_smf` | **+16.2%** | +15.2% (3×) | **+0.5%** | 0.6524 | 0.5466 | 1624.0 | custom-bench (cspgo_split) |
-| `babeltrace` | `clang_o2_fulllto` | **+16.1%** | +15.7% (2×) | **+16.4%** | 2.1877 | 1.836 | 293.0 | testsuite |
+| `babeltrace` | `clang_o2_fulllto` | **+16.1%** | +16.1% (3×) | **+15.7%** | 2.2184 | 1.8611 | 293.0 | testsuite |
 | `libcdio` | `gcc_o3_lto_ipapta` | **+14.3%** | - | n/a | 0.8872 | 0.76 | 184.0 | testsuite |
 | `bubblewrap` | `gcc_o2_lto_ipapta` | **+14.3%** | - | n/a | 0.4522 | 0.3874 | 32.0 | testsuite |
 | `libwebp` | `clang_o3_fulllto` | **+14.1%** | +14.0% (3×) | **-0.1%** | 0.6249 | 0.5371 | 838.7 | custom-bench |
