@@ -332,6 +332,146 @@
         "text_kb": 32.0
       }
     },
+    "cairomm1.16": {
+      "aarch64_abi_compat_syms": [],
+      "bench_hash": "",
+      "candidate_history_medians": {
+        "gcc_o2_lto": {
+          "median_pct": 3.93,
+          "runs": 2
+        },
+        "gcc_o2_lto_ipapta": {
+          "median_pct": 8.18,
+          "runs": 1
+        },
+        "gcc_o3_lto": {
+          "median_pct": 3.51,
+          "runs": 2
+        },
+        "gcc_o3_lto_ipapta": {
+          "median_pct": 0.4,
+          "runs": 1
+        },
+        "stock_a76": {
+          "median_pct": 7.08,
+          "runs": 1
+        }
+      },
+      "candidates": {
+        "0_stock": {
+          "detail": "testsuite-ld-override",
+          "id": "0_stock",
+          "median_s": 0.3801,
+          "ok": true,
+          "text_kb": 52.6
+        },
+        "clang_o2": {
+          "build_s": 13.3,
+          "error": "arning_level: 1, werror: false)\ndpkg-gensymbols: error: some new symbols appeared in the symbols file: see diff output below\ndh_makeshlibs: error: failing due to earlier errors\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\n  (c++)\"typeinfo for Cairo::FontFace@Base\" 1.16.2\nmake: *** [debian/rules:8: binary] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 13.4,
+          "error": "arning_level: 1, werror: false)\ndpkg-gensymbols: error: some new symbols appeared in the symbols file: see diff output below\ndh_makeshlibs: error: failing due to earlier errors\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\n  (c++)\"typeinfo for Cairo::FontFace@Base\" 1.16.2\nmake: *** [debian/rules:8: binary] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 17.1,
+          "compiler": "gcc",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.3499,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 45.3
+        },
+        "gcc_o2_lto_ipapta": {
+          "build_s": 16.5,
+          "compiler": "gcc",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o2_lto_ipapta",
+          "ipa_pta": true,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.349,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 45.4
+        },
+        "gcc_o3_lto": {
+          "build_s": 16.8,
+          "compiler": "gcc",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.3542,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 51.3
+        },
+        "stock_a76": {
+          "build_s": 16.4,
+          "compiler": "stock",
+          "detail": "dh_auto_test",
+          "dsp_math": false,
+          "id": "stock_a76",
+          "ipa_pta": false,
+          "lto": false,
+          "lto_mode": "none",
+          "median_s": 0.3532,
+          "ok": true,
+          "opt": "upstream",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 46.2
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "history_median_speedup_pct": 3.49,
+      "history_runs": 2,
+      "mandatory_arm64": false,
+      "method": "testsuite",
+      "recommendation": "keep_stock_a76",
+      "schema_version": 5,
+      "single_run_speedup_vs_stock_pct": 7.08,
+      "source": "cairomm1.16",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": 7.08,
+      "stock_a76_speedup_vs_stock_pct": 7.08,
+      "tested_ts": 1798380827,
+      "total_build_s": 161.6,
+      "version": "1.18.0-2",
+      "winner": {
+        "compiler": "stock",
+        "dsp_math": false,
+        "id": "stock_a76",
+        "ipa_pta": false,
+        "lto": false,
+        "lto_mode": "none",
+        "median_s": 0.3532,
+        "opt": "upstream",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 46.2
+      },
+      "winner_source": "multi-run-median(1x)"
+    },
     "cinnamon-control-center": {
       "bench_hash": "",
       "candidates": {
@@ -14298,6 +14438,6 @@
   },
   "schema_version": 5,
   "total_workers": 20,
-  "updated_utc": "2026-12-27 14:11:02 UTC",
+  "updated_utc": "2026-12-27 14:13:48 UTC",
   "worker": 13
 }
