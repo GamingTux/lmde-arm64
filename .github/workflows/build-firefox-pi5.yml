@@ -222,8 +222,10 @@ jobs:
         if: ${{ inputs.reuse_pgo_run_id != '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REUSE_RUN_ID: ${{ inputs.reuse_pgo_run_id }}
         run: |
-          gh run download "${{ inputs.reuse_pgo_run_id }}" \
+          CLEAN_RUN_ID="$(echo "$REUSE_RUN_ID" | tr -d '[:space:]')"
+          gh run download "$CLEAN_RUN_ID" \
             -R "${GITHUB_REPOSITORY}" \
             -n firefox-pgo-profile \
             -D /mnt/ff-work/pgo-in
@@ -282,13 +284,17 @@ jobs:
         if: ${{ inputs.publish_release == true }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
-          TAG="${{ inputs.release_tag || 'firefox-pi5-latest' }}"
+          TAG="$(echo "${RELEASE_TAG:-firefox-pi5-latest}" | tr -d '[:space:]')"
+          [[ -n "$TAG" ]] || TAG="firefox-pi5-latest"
           DEB="$(ls -1 /mnt/ff-work/out/firefox_*+c0pi5_arm64.deb | head -n 1)"
+          NEW_DEB_NAME="$(basename "$DEB")"
           VER="$(dpkg-deb -f "$DEB" Version)"
 
           if ! gh release view "$TAG" -R "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            CREATED=0
             for attempt in 1 2 3 4 5; do
               if gh release create "$TAG" -R "${GITHUB_REPOSITORY}" \
                 --target "${GITHUB_SHA}" \
@@ -296,21 +302,20 @@ jobs:
                 --latest=false \
                 --title "Firefox Cortex-A76 PGO+ThinLTO for Pi 5 (${VER})" \
                 --notes-file /mnt/ff-work/out/verification-report.txt; then
+                CREATED=1
                 break
               fi
               sleep $((attempt * 10))
             done
+            [[ "$CREATED" -eq 1 ]] || { echo "::error::Failed to create release ${TAG}"; exit 1; }
           else
-            gh release view "$TAG" -R "${GITHUB_REPOSITORY}" --json assets --jq '.assets[].name' \
-              | grep '^firefox_.*\.deb$' | while read -r old; do
-                gh release delete-asset "$TAG" "$old" -R "${GITHUB_REPOSITORY}" -y || true
-              done
             gh release edit "$TAG" -R "${GITHUB_REPOSITORY}" \
               --title "Firefox Cortex-A76 PGO+ThinLTO for Pi 5 (${VER})" \
               --notes-file /mnt/ff-work/out/verification-report.txt \
               --latest=false || true
           fi
 
+          # Upload new assets FIRST so an upload error never leaves the release empty!
           for asset in "$DEB" /mnt/ff-work/out/SHA256SUMS.txt /mnt/ff-work/out/verification-report.txt; do
             UPLOADED=0
             for attempt in 1 2 3 4 5; do
@@ -322,3 +327,11 @@ jobs:
             done
             [[ "$UPLOADED" -eq 1 ]] || { echo "::error::Failed to upload ${asset}"; exit 1; }
           done
+
+          # Cleanly prune older firefox_*.deb assets using pure jq (no grep under pipefail!)
+          gh release view "$TAG" -R "${GITHUB_REPOSITORY}" --json assets \
+            --jq '.assets[].name | select(startswith("firefox_") and endswith(".deb"))' \
+            | while read -r old; do
+              [[ -n "$old" && "$old" != "$NEW_DEB_NAME" ]] || continue
+              gh release delete-asset "$TAG" "$old" -R "${GITHUB_REPOSITORY}" -y || true
+            done

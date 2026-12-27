@@ -162,7 +162,7 @@ jobs:
           fi
 
           if [[ -f "${WORK_DIR}/MAX_WORKERS" ]]; then
-            CAP="$(tr -dc '0-9' < "${WORK_DIR}/MAX_WORKERS")"
+            CAP="$(head -n 1 "${WORK_DIR}/MAX_WORKERS" | grep -oE '^[[:space:]]*[0-9]+' | tr -d '[:space:]' || true)"
             if [[ -n "$CAP" && "$CAP" -lt "$TOTAL_WORKERS" ]]; then
               echo "🎚️ MAX_WORKERS=${CAP} aktiv auf ${STATE_BRANCH} (Pool: ${TOTAL_WORKERS} -> ${CAP})"
               TOTAL_WORKERS="$CAP"
@@ -349,16 +349,16 @@ jobs:
       - name: Fast pre-check before installing toolchain
         run: |
           python3 - << 'PYEOF'
-          import os
+          import os, re
           only = "${{ inputs.only_packages }}".strip()
           stop_flag = os.path.exists("autotune-state/STOP_AUTOTUNE") and not only
           cap_file = "autotune-state/MAX_WORKERS"
           cap_exceeded = False
           cap_val = 999
           if os.path.isfile(cap_file) and not only:
-              cap_raw = "".join(c for c in open(cap_file).read() if c.isdigit())
-              if cap_raw:
-                  cap_val = int(cap_raw)
+              m = re.match(r"\s*(\d+)", open(cap_file).readline())
+              if m:
+                  cap_val = int(m.group(1))
                   if int("${{ inputs.worker || '1' }}") > cap_val:
                       cap_exceeded = True
           if stop_flag:
@@ -538,12 +538,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          git -C ./autotune-state fetch --depth 1 origin "${{ inputs.state_branch || 'autotune' }}" 2>/dev/null \
+            && git -C ./autotune-state reset --hard FETCH_HEAD 2>/dev/null || true
           if [[ "${{ inputs.auto_continue }}" == "false" || -f ./autotune-state/STOP_AUTOTUNE ]]; then
             echo "⏹️ Auto-Continue deaktiviert oder STOP_AUTOTUNE vorhanden."
             exit 0
           fi
           if [[ -f ./autotune-state/MAX_WORKERS ]]; then
-            CAP="$(tr -dc '0-9' < ./autotune-state/MAX_WORKERS)"
+            CAP="$(head -n 1 ./autotune-state/MAX_WORKERS | grep -oE '^[[:space:]]*[0-9]+' | tr -d '[:space:]' || true)"
             if [[ -n "$CAP" && "${{ inputs.worker || '1' }}" -gt "$CAP" ]]; then
               echo "⏸️ Worker ${{ inputs.worker }} > MAX_WORKERS (${CAP}) – kein Folgelauf (Slot bleibt frei)."
               exit 0

@@ -36,11 +36,12 @@ REPO_DIR="/repo"
 MOZ_PARALLEL_BUILD="${MOZ_PARALLEL_BUILD:-$(nproc)}"
 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-$(nproc)}"
 CARGO_PROFILE_RELEASE_DEBUG="${CARGO_PROFILE_RELEASE_DEBUG:-0}"
+RUSTC_OPT_LEVEL="${RUSTC_OPT_LEVEL:-3}"
 THINLTO_JOBS="${THINLTO_JOBS:-2}"
 PKG_VER_SUFFIX="${PKG_VER_SUFFIX:-+c0pi5}"
 PINNED_SRC_VER="${PINNED_SRC_VER:-}"
 
-export MOZ_PARALLEL_BUILD CARGO_BUILD_JOBS CARGO_PROFILE_RELEASE_DEBUG
+export MOZ_PARALLEL_BUILD CARGO_BUILD_JOBS CARGO_PROFILE_RELEASE_DEBUG RUSTC_OPT_LEVEL
 export DPKG_DEB_THREADS_MAX="${MOZ_PARALLEL_BUILD}"
 # Prevent Cargo from ignoring Firefox's internal RUSTFLAGS (Cross-LTO / bitcode)
 unset CARGO_ENCODED_RUSTFLAGS CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS RUSTFLAGS
@@ -77,7 +78,7 @@ apt-get install -y --no-install-recommends \
   build-essential devscripts dpkg-dev debhelper fakeroot \
   ca-certificates curl gnupg git zstd tar xz-utils unzip zip \
   python3 binutils sed \
-  xvfb dbus xauth libgl1-mesa-dri libglx-mesa0 libegl-mesa0 fonts-dejavu-core
+  xvfb dbus xauth libgl1 libegl1 libgles2 libgl1-mesa-dri libglx-mesa0 libegl-mesa0 libavcodec61 fonts-dejavu-core
 
 log "=== 2. Installing Firefox build-deps + matched Rust/LLVM toolchain ==="
 # Run build-dep FIRST so versioned wasm32/llvm packages installed next cleanly replace defaults
@@ -133,9 +134,9 @@ LIBCLANG_DIR="/usr/lib/llvm-${LLVM_MAJOR}/lib"
 CLANG_MAJOR="$("$CC_BIN" --version | sed -nE 's/.*clang version ([0-9]+)\..*/\1/p' | head -n1)"
 LLD_MAJOR="$("$LLD_BIN" --version | sed -nE 's/.*LLD ([0-9]+)\..*/\1/p' | head -n1)"
 
-# Symlink matching LLVM tools into /usr/local/bin (first in PATH) so neither ld.lld-19
-# nor wasm-ld-19 can ever leak in, and standard --enable-linker=lld always picks lld-${LLVM_MAJOR}!
-for tool in ld.lld wasm-ld llvm-profdata llvm-ar llvm-nm llvm-ranlib; do
+# Symlink matching LLVM tools into /usr/local/bin (first in PATH) so neither ld.lld-19,
+# wasm-ld-19, nor llvm-objdump-19 can ever leak in, and --enable-linker=lld always picks lld-${LLVM_MAJOR}!
+for tool in ld.lld wasm-ld llvm-profdata llvm-ar llvm-nm llvm-ranlib llvm-objdump llvm-readelf; do
   if [[ -x "/usr/bin/${tool}-${LLVM_MAJOR}" ]]; then
     ln -sf "/usr/bin/${tool}-${LLVM_MAJOR}" "/usr/local/bin/${tool}"
   fi
@@ -169,6 +170,15 @@ if [[ "$MODE" == "build-deb" && -f "${PGO_IN_DIR}/pgo_mode.txt" ]]; then
   log "Job 1 PGO mode='${JOB1_MODE}' -> Job 2 using PGO_SUFFIX='${PGO_SUFFIX}', LTO_OPT='${LTO_OPT}'"
 fi
 
+# CRITICAL: In Job 1 (pgo-train), --enable-lto is intentionally omitted, which makes
+# Firefox's rust.configure set RUST_LTO_ELIGIBLE=True -> Full Fat single-threaded Rust LTO (-Clto)
+# on top of PGO instrumentation! Disable Rust LTO in Job 1 only (saves 6-10 GB RAM & ~25 min;
+# Debian's patch keeps -C profile-generate intact!).
+if [[ "$MODE" == "pgo-train" ]]; then
+  export DEBIAN_RUST_LTO="-Clto=off"
+  log "Job 1 (pgo-train): set DEBIAN_RUST_LTO=-Clto=off (avoids Fat Rust LTO OOM during instrumentation)"
+fi
+
 export CC="$CC_BIN"
 export CXX="$CXX_BIN"
 export WASM_CC="$CC_BIN"
@@ -182,11 +192,14 @@ export PATH="/usr/local/bin:${PATH}"
 WASI_TARGET="wasm32-wasi"
 [[ "${CLANG_MAJOR:-0}" -ge 22 ]] && WASI_TARGET="wasm32-wasip1"
 WASM_SANDBOX_OK=0
-if echo '#include <cstring>' | "$CXX_BIN" --target="$WASI_TARGET" -x c++ - -c -o /dev/null 2>/dev/null; then
+if printf '#include <cstring>\nint main(){return 0;}\n' \
+    | "$CXX_BIN" --target="$WASI_TARGET" -x c++ - -o /tmp/wasi-probe.wasm 2>/dev/null; then
+  rm -f /tmp/wasi-probe.wasm
   WASM_SANDBOX_OK=1
-  log "WASI RLBox C++ probe OK (${WASI_TARGET})"
+  log "WASI RLBox C++ compile+link probe OK (${WASI_TARGET})"
 else
-  log "WARNING: WASI C++ probe failed (${WASI_TARGET}) -> adding --without-wasm-sandboxed-libraries"
+  rm -f /tmp/wasi-probe.wasm
+  log "WARNING: WASI C++ link probe failed (${WASI_TARGET}) -> adding --without-wasm-sandboxed-libraries"
 fi
 
 log "=== 3. Fetching Raspberry Pi OS Firefox source package ==="
@@ -256,15 +269,16 @@ new_dbg = "CONFIGURE_FLAGS += --disable-debug-symbols"
 assert old_dbg in rules, "Anchor 2 (--disable-debug-symbols) not found in debian/rules"
 rules = rules.replace(old_dbg, new_dbg, 1)
 
-# 3. Inject Cortex-A76 + RELR + 16KB (+ LLD ThinLTO tuning in build-deb) AFTER line 154 (after CC is resolved!)
+# 3. Inject Cortex-A76 + RELR + 16KB + -fno-semantic-interposition + -Bsymbolic-non-weak-functions AFTER line 154!
 old_stats = "LDFLAGS += -Wl,--stats"
 lto_ld_line = f"LDFLAGS += -Wl,--lto-O3 -Wl,-plugin-opt=mcpu=cortex-a76 -Wl,--thinlto-jobs={thin_jobs}\n" if mode == "build-deb" else ""
 pi5_block = f"""LDFLAGS += -Wl,--stats
 LDFLAGS += -Wl,-z,relro -Wl,-z,now -Wl,-z,pack-relative-relocs -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384
 ifneq (,$(findstring clang,$(CC)))
-{lto_ld_line}PI5_C_FLAGS := -O3 -mcpu=cortex-a76+crypto -mtune=cortex-a76 -mbranch-protection=none -mno-outline-atomics
+LDFLAGS += -Wl,-Bsymbolic-non-weak-functions
+{lto_ld_line}PI5_C_FLAGS := -O3 -mcpu=cortex-a76+crypto -mtune=cortex-a76 -mbranch-protection=none -mno-outline-atomics -fno-semantic-interposition
 else
-PI5_C_FLAGS := -O3 -mcpu=cortex-a76+crypto -mtune=cortex-a76 -mbranch-protection=none -mno-outline-atomics --param l1-cache-size=64 --param l1-cache-line-size=64 --param l2-cache-size=512
+PI5_C_FLAGS := -O3 -mcpu=cortex-a76+crypto -mtune=cortex-a76 -mbranch-protection=none -mno-outline-atomics -fno-semantic-interposition --param l1-cache-size=64 --param l1-cache-line-size=64 --param l2-cache-size=512
 endif
 CFLAGS += $(PI5_C_FLAGS)
 CXXFLAGS += $(PI5_C_FLAGS)"""
@@ -333,10 +347,12 @@ if [[ "$MODE" == "pgo-train" ]]; then
   log "=== 6. Staging packaged Firefox (creates omni.ja & browser/omni.ja for Jarlog!) ==="
   make -C build-browser/browser/installer stage-package
 
-  # Locate or clone official Speedometer 3.1 (prebuilt dist/ committed; zero npm required)
-  if [[ -f "${SRC_DIR}/third_party/webkit/PerformanceTests/Speedometer3/resources/main.mjs" ]]; then
-    SP3_DIR="${SRC_DIR}/third_party/webkit/PerformanceTests/Speedometer3"
-    log "Using in-tree Speedometer 3 at ${SP3_DIR}"
+  # Locate or clone official Speedometer 3.1 (verify prebuilt dist/ exists before using in-tree!)
+  IN_TREE_SP3="${SRC_DIR}/third_party/webkit/PerformanceTests/Speedometer3"
+  if [[ -f "${IN_TREE_SP3}/resources/main.mjs" \
+     && -f "${IN_TREE_SP3}/resources/todomvc/architecture-examples/react-complex/dist/index.html" ]]; then
+    SP3_DIR="$IN_TREE_SP3"
+    log "Using verified prebuilt in-tree Speedometer 3 at ${SP3_DIR}"
   else
     SP3_DIR="${WORK_DIR}/speedometer-3.1"
     rm -rf "$SP3_DIR"
@@ -344,8 +360,8 @@ if [[ "$MODE" == "pgo-train" ]]; then
     log "Cloned official Speedometer 3.1 to ${SP3_DIR}"
   fi
 
-  log "=== 7. Launching standalone Xvfb + session D-Bus & running PGO + Jarlog training ==="
-  Xvfb :99 -screen 0 1920x1080x24 -ac -nolisten tcp >/tmp/xvfb.log 2>&1 &
+  log "=== 7. Launching standalone Xvfb (+GLX) + session D-Bus & running PGO + Jarlog training ==="
+  Xvfb :99 -screen 0 1920x1080x24 +extension GLX +render -noreset -ac -nolisten tcp >/tmp/xvfb.log 2>&1 &
   XVFB_PID=$!
   DBUS_ADDR="$(dbus-daemon --session --fork --print-address)"
   trap 'kill "$XVFB_PID" 2>/dev/null || true' EXIT
@@ -362,10 +378,11 @@ if [[ "$MODE" == "pgo-train" ]]; then
   python3 "${REPO_DIR}/scripts/run-firefox-pgo-train.py" \
     --firefox "${SRC_DIR}/build-browser/dist/firefox/firefox" \
     --sp3-dir "$SP3_DIR" \
+    --src-dir "$SRC_DIR" \
     --llvm-profdata "$PROFDATA_BIN" \
     --output-dir "$PGO_TRAIN_OUT" \
     --sp3-iterations 3 \
-    --timeout 480
+    --timeout 720
 
   log "=== 8. Compressing merged.profdata & en-US.log into /work/out ==="
   zstd -T0 -15 -f "${PGO_TRAIN_OUT}/merged.profdata" -o "${OUT_DIR}/merged.profdata.zst"
