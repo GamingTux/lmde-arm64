@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 18:16:59 UTC
+- **Updated:** 2026-12-27 18:17:20 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (19 workers):** `W1:13 · W2:77 · W3:60 · W4:43 · W5:47 · W6:85 · W7:103 · W8:108 · W9:80 · W10:106 · W11:117 · W12:99 · W13:122 · W14:124 · W15:91 · W16:42 · W17:43 · W18:60 · W19:46`
-- **Currently Building (18 active):** `W1:icu · W2:sqlite3 · W3:gtk+3.0 · W4:pango1.0 · W6:gst-plugins-good1.0 · W7:aom · W8:gst-plugins-base1.0 · W9:openjpeg2 · W10:fftw3 · W11:gtk4 · W12:spirv-tools · W13:libvpx · W14:coreutils · W15:7zip · W16:apt · W17:svt-av1 · W18:libzstd · W19:bash`
+- **Dynamic Pool (19 workers):** `W1:13 · W2:77 · W3:60 · W4:44 · W5:47 · W6:85 · W7:103 · W8:108 · W9:80 · W10:106 · W11:117 · W12:99 · W13:122 · W14:124 · W15:91 · W16:42 · W17:43 · W18:60 · W19:46`
+- **Currently Building (18 active):** `W1:icu · W2:sqlite3 · W3:gtk+3.0 · W5:freetype · W6:gst-plugins-good1.0 · W7:aom · W8:gst-plugins-base1.0 · W9:openjpeg2 · W10:fftw3 · W11:gtk4 · W12:spirv-tools · W13:libvpx · W14:coreutils · W15:7zip · W16:apt · W17:svt-av1 · W18:libzstd · W19:bash`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 68
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 275
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -65,9 +65,9 @@
 | `libimagequant` | `gcc_o3_lto_part1` | **+4.9%** | +3.6% (4×) | n/a | 0.1766 | 0.1685 | 41.1 | custom-bench |
 | `qrencode` | `clang_o2_thinlto` | **+4.8%** (vs a76) | +16.0% (2×) | n/a | None | 6.5622 | 61.8 | testsuite |
 | `gtk+3.0` | `clang_o2_thinlto_pgo_smf` | **+4.7%** | +4.7% (3×) | n/a | 0.3812 | 0.3624 | 4322.5 | custom-bench (custom_split) |
-| `pango1.0` | `clang_o3_fulllto_bsym_pgo_smf` | **+4.6%** | +2.4% (3×) | n/a | 0.1869 | 0.178 | 407.8 | custom-bench (custom_split) |
 | `librsvg` | `rust_fatlto_a76` | **+4.6%** | +1.7% (4×) | n/a | 4.1445 | 3.97 | 5663.0 | custom-bench |
 | `python3.13` | `gcc_o2_lto_bsym_vcheap_bolt` | **+4.3%** | +4.3% (5×) | **+0.9%** | 0.4214 | 0.4031 | 5547.8 | custom-bench |
+| `pango1.0` | `clang_o3_thinlto_bsym_cspgo_smf` | **+4.3%** | +3.3% (4×) | n/a | 0.1255 | 0.1199 | 397.8 | custom-bench (cspgo_split) |
 | `lame` | `gcc_o3_lto_dsp` | **+4.2%** | +8.6% (4×) | **-6.1%** | 0.308 | 0.2954 | 303.1 | custom-bench |
 | `gdk-pixbuf` | `clang_o2_thinlto_bsym_pgo_smf` | **+4.0%** | +4.8% (4×) | n/a | 0.3191 | 0.3069 | 161.9 | custom-bench (custom_split) |
 | `openjpeg2` | `gcc_o3_lto_part1` | **+3.8%** | +3.5% (3×) | n/a | 0.7477 | 0.72 | 489.5 | custom-bench |
