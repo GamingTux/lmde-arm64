@@ -1,6 +1,6 @@
 {
-  "worker": 18,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798394535,
+  "claimed_utc": "2026-12-27 18:02:15 UTC",
+  "package": "libzstd",
+  "worker": 18
 }
