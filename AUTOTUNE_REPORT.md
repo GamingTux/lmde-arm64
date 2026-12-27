@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 20:26:11 UTC
+- **Updated:** 2026-12-27 20:26:51 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (19 workers):** `W1:14 · W2:78 · W3:61 · W4:45 · W5:48 · W6:88 · W7:106 · W8:112 · W9:83 · W10:107 · W11:117 · W12:100 · W13:122 · W14:127 · W15:94 · W16:45 · W17:43 · W18:62 · W19:47`
-- **Currently Building (18 active):** `W1:ffmpeg · W2:gtk+3.0 · W3:mkvtoolnix · W4:poppler · W5:gst-plugins-good1.0 · W6:git · W8:btrfs-progs · W9:coreutils · W10:gst-plugins-bad1.0 · W11:gtk4 · W12:rust-rav1e · W13:imagemagick · W14:svt-av1 · W15:fftw3 · W16:cairo · W17:glib2.0 · W18:x265 · W19:7zip`
+- **Dynamic Pool (19 workers):** `W1:14 · W2:78 · W3:61 · W4:45 · W5:49 · W6:88 · W7:106 · W8:112 · W9:83 · W10:107 · W11:117 · W12:100 · W13:122 · W14:127 · W15:94 · W16:45 · W17:43 · W18:62 · W19:47`
+- **Currently Building (18 active):** `W1:ffmpeg · W2:gtk+3.0 · W3:mkvtoolnix · W4:poppler · W6:git · W7:tiff · W8:btrfs-progs · W9:coreutils · W10:gst-plugins-bad1.0 · W11:gtk4 · W12:rust-rav1e · W13:imagemagick · W14:svt-av1 · W15:fftw3 · W16:cairo · W17:glib2.0 · W18:x265 · W19:7zip`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 70
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 276
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -96,7 +96,6 @@
 | `grep` | **+2.32%** | 0.1843 | 0.1807 | 135.6 | custom-bench |
 | `device-tree-compiler` | **+2.16%** | 2.8505 | 2.7924 | 195.2 | testsuite |
 | `lz4` | **+1.94%** | 0.5278 | 0.5196 | 170.3 | custom-bench |
-| `gst-plugins-good1.0` | **+1.83%** | 1.1882 | 1.1823 | 3754.7 | custom-bench |
 | `libdrm` | **+1.38%** | 0.7957 | 0.7951 | 215.0 | testsuite |
 | `glib2.0` | **+1.34%** | 0.1044 | 0.1035 | 2468.1 | custom-bench |
 | `libxml2` | **+1.12%** | 0.2377 | 0.2352 | 1333.4 | custom-bench |
@@ -107,6 +106,7 @@
 | `gmp` | **+0.86%** | 6.2753 | 6.2216 | 360.1 | testsuite |
 | `tiff` | **+0.76%** | 0.2226 | 0.2213 | 523.3 | custom-bench |
 | `libidn` | **+0.75%** | 0.6171 | 0.6088 | 29.1 | testsuite |
+| `gst-plugins-good1.0` | **+0.64%** | 1.1975 | 1.1927 | 3754.7 | custom-bench |
 | `wavpack` | **+0.60%** | 0.1348 | 0.1328 | 237.2 | custom-bench |
 | `yyjson` | **+0.55%** | 0.6602 | 0.6552 | 153.1 | testsuite |
 | `xz-utils` | **+0.47%** | 1.3973 | 1.517 | 204.4 | custom-bench |

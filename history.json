@@ -7406,6 +7406,31 @@
       "ts": 1798396323,
       "ver": "1.26.2-1+deb13u3",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "f9440b6cc81f",
+      "cand_speedups": {
+        "clang_o2_thinlto": -1.6,
+        "clang_o2_thinlto_pgo_smf": -1.57,
+        "clang_o3_thinlto": -1.83,
+        "clang_o3_thinlto_pgo_smf": -1.19,
+        "gcc_o2_lto": 0.57,
+        "gcc_o2_lto_pgo": 1.83,
+        "gcc_o2_lto_pgo_bolt": 1.65,
+        "gcc_o3_lto": 0.5,
+        "gcc_o3_lto_unroll": 1.0,
+        "gcc_o3_lto_unroll_pgo": 0.84,
+        "stock_a76": 0.43
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": 0.43,
+      "ts": 1798403211,
+      "ver": "1.26.2-1+deb13u3",
+      "winner": "stock_a76"
     }
   ],
   "gst-plugins-ugly1.0": [
