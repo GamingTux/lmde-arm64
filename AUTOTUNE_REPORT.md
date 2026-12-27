@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 11:15:54 UTC
+- **Updated:** 2026-12-27 11:22:20 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:11 · W2:72 · W3:49 · W4:3 · W5:7 · W6:60 · W7:62 · W8:80 · W9:52 · W10:53 · W11:63 · W12:63 · W13:86 · W14:78 · W15:57`
-- **Currently Building (15 active):** `W1:ffmpeg · W2:git · W3:spirv-tools · W4:glib2.0 · W5:libidn · W7:mpfr4 · W8:slang2 · W9:nghttp2 · W10:opus · W11:coreutils · W12:libsdl2 · W13:libxcb · W14:expat · W15:libgphoto2 · W21:mkvtoolnix`
+- **Dynamic Pool (15 workers):** `W1:11 · W2:72 · W3:49 · W4:3 · W5:7 · W6:60 · W7:62 · W8:80 · W9:52 · W10:53 · W11:64 · W12:63 · W13:86 · W14:78 · W15:57`
+- **Currently Building (15 active):** `W1:ffmpeg · W2:git · W3:spirv-tools · W4:glib2.0 · W5:libidn · W6:x265 · W7:mpfr4 · W8:slang2 · W9:nghttp2 · W10:opus · W12:libsdl2 · W13:libxcb · W14:expat · W15:libgphoto2 · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 88
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -17,7 +17,7 @@
 | Package | Winner | vs Stock | Multi-Run Med | vs Current LMDE | Stock (s) | Winner (s) | `.text` (KB) | Method / PGO |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | `libunwind` | `gcc_o3_lto` | **+76.0%** | +76.3% (2×) | **+75.9%** | 10.3538 | 2.4806 | 117.0 | testsuite |
-| `coreutils` | `clang_o3_thinlto_cspgo_smf` | **+43.2%** | +33.5% (2×) | n/a | 0.1457 | 0.0827 | 2600.3 | custom-bench (cspgo_split) |
+| `coreutils` | `clang_o3_thinlto_cspgo_smf` | **+43.1%** | +43.0% (3×) | **+5.5%** | 0.1473 | 0.0839 | 2600.3 | custom-bench (cspgo_split) |
 | `babl` | `gcc_o3_lto` | **+40.7%** | +31.3% (2×) | **+41.5%** | 2.289 | 1.357 | 459.6 | testsuite |
 | `jq` | `clang_o2_thinlto_pgo_smf` | **+31.6%** | +32.1% (2×) | **-5.6%** | 0.2799 | 0.1915 | 240.4 | custom-bench (custom_split) |
 | `icu` | `clang_o2_thinlto_cspgo_smf` | **+30.4%** | +30.4% (3×) | **-12.1%** | 0.7096 | 0.4939 | 3040.9 | custom-bench (cspgo_split) |
