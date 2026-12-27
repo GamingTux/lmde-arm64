@@ -2,6 +2,120 @@
   "clang_version": "Debian clang version 22.1.8 (1~deb13u5)",
   "gcc_version": "gcc (Debian 14.2.0-19) 14.2.0",
   "packages": {
+    "7zip": {
+      "bench_hash": "40bff7e4ac4e",
+      "candidate_history_medians": {
+        "gcc_o2_lto": {
+          "median_pct": 1.92,
+          "runs": 2
+        },
+        "gcc_o2_lto_pgo": {
+          "median_pct": 2.0,
+          "runs": 2
+        },
+        "gcc_o3_lto": {
+          "median_pct": -0.01,
+          "runs": 2
+        }
+      },
+      "candidates": {
+        "0_stock": {
+          "detail": "split=test runs=[0.43, 0.442, 0.447]",
+          "id": "0_stock",
+          "median_s": 0.4423,
+          "ok": true,
+          "text_kb": 6313.0
+        },
+        "clang_o2": {
+          "build_s": 0.5,
+          "error": "ng option '-Wmissing-attributes' [-Werror,-Wunknown-warning-option]\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: *** [debian/rules:41: override_dh_auto_build] Error 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w10-a0pwvp8g/7zip/v_clang_o2/7zip-25.01+dfsg'\nmake: *** [debian/rules:38: binary] Error 2",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 0.5,
+          "error": "ng option '-Wmissing-attributes' [-Werror,-Wunknown-warning-option]\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: *** [debian/rules:41: override_dh_auto_build] Error 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w10-a0pwvp8g/7zip/v_clang_o3/7zip-25.01+dfsg'\nmake: *** [debian/rules:38: binary] Error 2",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 351.9,
+          "compiler": "gcc",
+          "detail": "split=test runs=[0.455, 0.453, 0.462]",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.4551,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 6311.8
+        },
+        "gcc_o2_lto_pgo": {
+          "build_s": 418.9,
+          "compiler": "gcc",
+          "detail": "pgo(344 gcda) split=test runs=[0.445, 0.443, 0.452]",
+          "dsp_math": false,
+          "id": "gcc_o2_lto_pgo",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.4445,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "custom_split",
+          "split_mf": false,
+          "text_kb": 9086.4
+        },
+        "gcc_o3_lto": {
+          "build_s": 354.7,
+          "compiler": "gcc",
+          "detail": "split=test runs=[0.466, 0.461, 0.463]",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.4631,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 6311.8
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "history_median_speedup_pct": 3.12,
+      "history_runs": 2,
+      "mandatory_arm64": false,
+      "method": "custom-bench",
+      "recommendation": "drop_use_stock",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": -0.5,
+      "source": "7zip",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": 1.92,
+      "tested_ts": 1798366801,
+      "total_build_s": 1814.5,
+      "version": "25.01+dfsg-1~deb13u2",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o2_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": 0.4551,
+        "opt": "o2",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 6311.8
+      },
+      "winner_source": "multi-run-median(2x)"
+    },
     "aptitude": {
       "bench_hash": "",
       "candidates": {
@@ -6365,7 +6479,7 @@
     }
   },
   "schema_version": 4,
-  "total_workers": 10,
-  "updated_utc": "2026-12-26 23:11:14 UTC",
+  "total_workers": 15,
+  "updated_utc": "2026-12-27 10:20:01 UTC",
   "worker": 10
 }
