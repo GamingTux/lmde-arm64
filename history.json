@@ -7514,13 +7514,13 @@
       },
       "csig": "gcc14+clang22",
       "method": "testsuite",
-      "pgo": "none",
+      "pgo": "check_unsplit",
       "rec": "keep_faster",
       "schema": 5,
       "speedup_vs_stock_pct": 6.88,
       "ts": 1798380041,
       "ver": "0.2.13-3",
-      "winner": "gcc_o3_lto_ipapta"
+      "winner": "gcc_o3_lto_ipapta_pgo"
     }
   ],
   "libdbusmenu": [
@@ -14507,6 +14507,27 @@
       "ts": 1798322657,
       "ver": "1.36.0-3",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -8.21,
+        "clang_o3_fulllto": -10.12,
+        "clang_o3_thinlto": -6.82,
+        "gcc_o2_lto": 0.38,
+        "gcc_o2_lto_ipapta": -0.05,
+        "gcc_o2_lto_pgo": -0.51,
+        "gcc_o3_lto": -2.12,
+        "stock_a76": -0.11
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": -0.11,
+      "ts": 1798380241,
+      "ver": "1.36.0-3",
+      "winner": "stock_a76"
     }
   ],
   "newt": [
