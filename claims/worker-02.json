@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798396730,
-  "claimed_utc": "2026-12-27 18:38:50 UTC",
-  "package": "sqlite3",
-  "worker": 2
+  "worker": 2,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }

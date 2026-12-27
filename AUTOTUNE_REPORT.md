@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 18:38:39 UTC
+- **Updated:** 2026-12-27 18:39:14 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (19 workers):** `W1:13 · W2:77 · W3:60 · W4:44 · W5:48 · W6:86 · W7:103 · W8:109 · W9:81 · W10:106 · W11:117 · W12:99 · W13:122 · W14:125 · W15:92 · W16:43 · W17:43 · W18:61 · W19:46`
-- **Currently Building (12 active):** `W1:icu · W2:sqlite3 · W3:gtk+3.0 · W4:apt · W5:harfbuzz · W6:libzstd · W7:aom · W8:zsh · W9:qpdf · W11:gtk4 · W12:spirv-tools · W19:bash`
+- **Dynamic Pool (19 workers):** `W1:13 · W2:78 · W3:60 · W4:44 · W5:48 · W6:86 · W7:103 · W8:109 · W9:81 · W10:106 · W11:117 · W12:99 · W13:122 · W14:125 · W15:92 · W16:43 · W17:43 · W18:61 · W19:46`
+- **Currently Building (11 active):** `W1:icu · W3:gtk+3.0 · W4:apt · W5:harfbuzz · W6:libzstd · W7:aom · W8:zsh · W9:qpdf · W11:gtk4 · W12:spirv-tools · W19:bash`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 69
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 276
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -25,7 +25,7 @@
 | `coreutils` | `gcc_o3_lto_bsym` | **+31.1%** | +41.4% (6×) | **-0.2%** | 0.1605 | 0.124 | 2837.6 | custom-bench |
 | `gst-plugins-base1.0` | `gcc_o2_lto_pgo` | **+28.6%** | +28.1% (4×) | n/a | 4.7709 | 3.4076 | 4008.6 | custom-bench (custom_split) |
 | `bash` | `clang_o2_thinlto_bsym_cspgo_bolt` | **+25.9%** | +25.5% (5×) | **+0.7%** | 0.3428 | 0.2539 | 1776.2 | custom-bench (cspgo_split) |
-| `sqlite3` | `clang_o3_thinlto_bsym_pgo_bolt` | **+19.2%** | +19.8% (4×) | **+0.2%** | 0.4019 | 0.3247 | 7481.8 | custom-bench (custom_split) |
+| `sqlite3` | `clang_o2_thinlto_bsym_pgo_bolt` | **+19.0%** | +19.3% (5×) | **+0.3%** | 0.406 | 0.3289 | 7481.8 | custom-bench (custom_split) |
 | `glslang` | `clang_o3_thinlto_wpd_pgo_smf` | **+18.9%** (vs a76) | +13.9% (3×) | n/a | None | 5.4779 | 5989.7 | testsuite (check_unsplit) |
 | `dash` | `clang_o3_fulllto_bsym` | **+17.8%** | +17.9% (4×) | **+0.3%** | 0.318 | 0.2614 | 126.7 | custom-bench |
 | `vim` | `gcc_o3_lto_bsym_pgo_bolt` | **+15.5%** | +17.7% (2×) | n/a | 0.253 | 0.2137 | 16496.5 | custom-bench (custom_split) |
