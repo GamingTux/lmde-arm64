@@ -214,6 +214,8 @@ def parse_package_profiles():
 
 
 def format_profile_pill(prof, is_mint=False):
+    if prof["comp"] == "stock" or prof["winner"] == "stock_a76":
+        return "Mint ARM64 · Cortex-A76" if is_mint else "Cortex-A76 · Upstream Flags"
     comp_lbl = "Clang 22" if prof["comp"] == "clang" else "GCC 14"
     pgo = prof["pgo"]
     lto = prof["lto"]
@@ -371,6 +373,11 @@ def generate_html(repo_dir):
             pkey = prof["winner"]
             profile_table.setdefault(pkey, {"comp": prof["comp"], "pill": format_profile_pill(prof, is_mint=False)})
             gain = prof["gain"]
+        elif prof and prof["rec"] == "keep_stock_a76":
+            cat = "tuned"
+            pkey = "stock_a76"
+            profile_table.setdefault(pkey, {"comp": "gcc", "pill": "Cortex-A76 · Upstream Flags"})
+            gain = prof["gain"]
         elif prof and prof["rec"] == "keep_mandatory_mint":
             cat = "mint"
             pkey = "mint_" + prof["winner"]
@@ -378,14 +385,14 @@ def generate_html(repo_dir):
             gain = None
         elif "linuxmint" in maint or "+gigi" in ver or "+lmde" in ver or "+mint" in ver:
             cat = "mint"
-            pkey = "mint_gcc_o2_lto"
-            profile_table.setdefault(pkey, {"comp": "mint", "pill": "Mint ARM64 · GCC 14 Full-LTO"})
+            pkey = "mint_stock_a76"
+            profile_table.setdefault(pkey, {"comp": "mint", "pill": "Mint ARM64 · Cortex-A76"})
             gain = None
         else:
             unmapped += 1
             cat = "tuned"
-            pkey = "gcc_o2_lto"
-            profile_table.setdefault(pkey, {"comp": "gcc", "pill": "GCC 14 · Full-LTO"})
+            pkey = "stock_a76"
+            profile_table.setdefault(pkey, {"comp": "gcc", "pill": "Cortex-A76 · Upstream Flags"})
             gain = None
 
         cat_counts["all"] += 1

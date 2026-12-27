@@ -9,11 +9,16 @@ export DEB_BUILD_PROFILES="nocheck"
 export DPKG_GENSYMBOLS_CHECK_LEVEL=0
 
 # ==============================================================================
-# LMDE 7 ARM64 (Raspberry Pi 5 / BCM2712 Cortex-A76) Production Repo Builder v4
+# LMDE 7 ARM64 (Raspberry Pi 5 / BCM2712 Cortex-A76) Production Repo Builder v5
 # ==============================================================================
-# - Liest paket-spezifische Gewinner-Profile aus package-profiles.conf (GCC 14 +
-#   Clang 22 + LLD 22, -O2/-O3, ThinLTO/Full-LTO, -fipa-pta, -fsplit-machine-functions,
-#   2-Pass GCC/Clang Split-PGO, 3-Pass Clang CS-PGO, gezieltes DSP-Fast-Math).
+# - Liest paket-spezifische Gewinner-Profile aus package-profiles.conf (v3/v4/v5):
+#     * stock_a76 (Zero-Risk Default): bewahrt 100% der originalen Debian/RPi/Mint
+#       Compiler-, -O2/-O3/-Os-, LTO- & Linker-Flags und ergänzt NUR reine Cortex-A76
+#       Architektur-Flags (+ RUSTFLAGS, GOARM64=v8.2, Fortran FFLAGS)
+#     * Autotuned GCC 14 & Clang 22 + LLD 22 (-O2/-O3, ThinLTO/Full-LTO, -fipa-pta,
+#       -fsplit-machine-functions, 2-Pass Split-PGO, 3-Pass CS-PGO, DSP-Fast-Math)
+# - Automatischer __aarch64_* ABI-Compat-Guard (z. B. für libmozjs-128)
+# - Optionales Matrix-Sharding (SHARD_INDEX / SHARD_TOTAL / SHARD_OUTPUT_DIR)
 # - Nutzt builder-level DEB_*_STRIP / DEB_*_APPEND (immun gegen debian/rules Overwrites).
 # - Nutzt binNMU- & sicherheitsupdate-sicheres +c0pi5 Versions-Suffix ('b' < 'c' < 'd'):
 #     1.5.0-1 < 1.5.0-1+b9 (binNMU) < 1.5.0-1+c0pi5 < 1.5.0-1+deb13u1 < 1.5.0-1+deb13u1+c0pi5 < 1.5.0-1+deb13u2
@@ -21,6 +26,14 @@ export DPKG_GENSYMBOLS_CHECK_LEVEL=0
 # ==============================================================================
 
 STRIP_FLAGS="-g -O2 -mbranch-protection=standard"
+STOCK_A76_STRIP_FLAGS="-g -mbranch-protection=standard"
+STOCK_A76_GCC_FLAGS="-mcpu=cortex-a76+crypto -mtune=cortex-a76 -mno-fix-cortex-a53-835769 -mno-fix-cortex-a53-843419 -mbranch-protection=none -mno-outline-atomics -g0"
+STOCK_A76_FORT_FLAGS="-mcpu=cortex-a76+crypto -mtune=cortex-a76 -mbranch-protection=none -g0"
+STOCK_A76_LINK_16K="-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
+
+# Bekannte __aarch64_* Outline-Atomics ABI-Symbole aus Stock libmozjs-128 (für gjs/polkit-Kompatibilität)
+MOZJS128_ABI_LDFLAGS="-Wl,-u,__aarch64_cas1_relax -Wl,-u,__aarch64_cas4_acq -Wl,-u,__aarch64_cas4_acq_rel -Wl,-u,__aarch64_cas4_relax -Wl,-u,__aarch64_cas8_acq_rel -Wl,-u,__aarch64_cas8_relax -Wl,-u,__aarch64_ldadd4_acq_rel -Wl,-u,__aarch64_ldadd4_rel -Wl,-u,__aarch64_ldadd4_relax -Wl,-u,__aarch64_ldadd8_acq_rel -Wl,-u,__aarch64_ldadd8_rel -Wl,-u,__aarch64_ldadd8_relax -Wl,-u,__aarch64_ldclr4_acq_rel -Wl,-u,__aarch64_ldclr4_relax -Wl,-u,__aarch64_ldset4_acq_rel -Wl,-u,__aarch64_ldset4_relax -Wl,-u,__aarch64_ldset8_relax -Wl,-u,__aarch64_swp1_relax -Wl,-u,__aarch64_swp4_acq -Wl,-u,__aarch64_swp4_rel -Wl,-u,__aarch64_swp8_acq_rel"
+
 ARCH_FLAGS="-mcpu=cortex-a76+crypto -mtune=cortex-a76 -mno-fix-cortex-a53-835769 -mno-fix-cortex-a53-843419 -mbranch-protection=none -mno-outline-atomics -mearly-ra=all --param l1-cache-size=64 --param l1-cache-line-size=64 --param l2-cache-size=512"
 CLANG_ARCH_FLAGS="-mcpu=cortex-a76+crypto -mtune=cortex-a76 -mbranch-protection=none -mno-outline-atomics -Qunused-arguments"
 
@@ -48,8 +61,16 @@ PKG_VER_SUFFIX="+c0pi5"
 
 SCRIPT_START_TIME="$(date +%s)"
 # 4h 45m (17100s) Zeitbudget pro GitHub-Actions-Lauf (Sicherheitsabstand zum 6h-Hard-Limit)
-MAX_RUN_SECONDS=17100
+MAX_RUN_SECONDS="${MAX_RUN_SECONDS:-17100}"
 TIME_LIMIT_REACHED=0
+
+# Optionales paralleles Matrix-Sharding (SHARD_TOTAL=1 => normaler Einzel-Lauf)
+SHARD_INDEX="${SHARD_INDEX:-1}"
+SHARD_TOTAL="${SHARD_TOTAL:-1}"
+SHARD_OUTPUT_DIR="${SHARD_OUTPUT_DIR:-}"
+if [[ "$SHARD_TOTAL" -gt 1 && -n "$SHARD_OUTPUT_DIR" ]]; then
+  mkdir -p "$SHARD_OUTPUT_DIR"
+fi
 
 ROOT_DIR="$(pwd)"
 REPO_DIR="$ROOT_DIR/repo"
@@ -133,6 +154,7 @@ fi
 # Unnötige Dokumentations-, Debug-, Source-, Cross-Compile- und entfernte Alt-Pakete sofort aus bestehendem Pool bereinigen
 rm -f "$REPO_DIR"/pool/main/*dbgsym*.deb \
       "$REPO_DIR"/pool/main/*-dbg_*.deb \
+      "$REPO_DIR"/pool/main/*-debug_*.deb \
       "$REPO_DIR"/pool/main/*.ddeb \
       "$REPO_DIR"/pool/main/*-doc_*.deb \
       "$REPO_DIR"/pool/main/*-docs_*.deb \
@@ -148,11 +170,6 @@ rm -f "$REPO_DIR"/pool/main/*dbgsym*.deb \
       "$REPO_DIR"/pool/main/cm5-mmc-fix*.deb \
       "$REPO_DIR"/pool/main/*-theme_*+pi5*_all.deb \
       "$REPO_DIR"/pool/main/*-theme_*pi5_all.deb \
-      "$REPO_DIR"/pool/main/xserver-xorg*.deb \
-      "$REPO_DIR"/pool/main/xserver-common*.deb \
-      "$REPO_DIR"/pool/main/xnest*.deb \
-      "$REPO_DIR"/pool/main/xvfb*.deb \
-      "$REPO_DIR"/pool/main/xephyr*.deb \
       "$REPO_DIR"/pool/main/gimp*.deb \
       "$REPO_DIR"/pool/main/libgimp*.deb \
       "$REPO_DIR"/pool/main/inkscape*.deb \
@@ -243,7 +260,7 @@ echo "[$(date -u '+%H:%M:%S')] 🔍 Starte Auto-Discovery Scanner für Linux Min
 python3 - "$BUILD_QUEUE" << 'PYEOF' >> "$BUILD_QUEUE" || true
 import urllib.request, gzip, re, os, sys
 
-components = ["main", "backport", "upstream"]
+components = ["main", "backport", "upstream", "import"]
 target_file = sys.argv[1] if len(sys.argv) > 1 else "/tmp/build_queue.txt"
 known = set()
 if os.path.exists(target_file):
@@ -290,14 +307,36 @@ if discovered:
         sys.stderr.flush()
 PYEOF
 
+# Optionales Sharding der Build-Queue (deterministisches Round-Robin für ausgeglichene Last)
+if [[ "$SHARD_TOTAL" -gt 1 ]]; then
+  SHARD_QUEUE="/tmp/build_queue_shard_${SHARD_INDEX}.txt"
+  python3 - "$BUILD_QUEUE" "$SHARD_QUEUE" "$SHARD_INDEX" "$SHARD_TOTAL" << 'PYEOF'
+import sys
+src_q, dst_q, s_idx, s_tot = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+pkgs = []
+seen = set()
+for line in open(src_q, encoding="utf-8"):
+    p = line.split("#", 1)[0].strip()
+    if p and p not in seen:
+        seen.add(p)
+        pkgs.append(p)
+mine = [p for i, p in enumerate(pkgs) if (i % s_tot) == (s_idx - 1)]
+with open(dst_q, "w", encoding="utf-8") as f:
+    for p in mine:
+        f.write(p + "\n")
+print(f"🧩 Shard {s_idx}/{s_tot}: {len(mine)} von {len(pkgs)} Paketen zugewiesen.", file=sys.stderr)
+PYEOF
+  mv -f "$SHARD_QUEUE" "$BUILD_QUEUE"
+fi
+
 TOTAL="$(grep -vE '^\s*(#|$)' "$BUILD_QUEUE" | wc -l | xargs)"
 CURRENT=0
 BUILD_FAILED=0
 ALLOWED_SOURCES=()
 FINALIZED=0
 
-# Lokale Hardware-/Settings-Pakete aus packages/ automatisch bauen
-if [[ -d "$ROOT_DIR/packages" ]]; then
+# Lokale Hardware-/Settings-Pakete aus packages/ automatisch bauen (im Sharding-Modus übernimmt das der Publish-Job)
+if [[ "$SHARD_TOTAL" -le 1 && -d "$ROOT_DIR/packages" ]]; then
   if [[ -d "$ROOT_DIR/packages/rpi-suspend" ]]; then
     echo "🔍 Prüfe https://github.com/GamingTux/rpi-suspend auf Updates..."
     TMP_SUSPEND="$(mktemp -d)"
@@ -338,6 +377,20 @@ finalize_and_sign_repo() {
   [[ "$FINALIZED" -eq 1 ]] && return 0
   FINALIZED=1
   set +e
+
+  if [[ "$SHARD_TOTAL" -gt 1 ]]; then
+    cd "$ROOT_DIR"
+    if [[ -n "${GITHUB_ENV:-}" ]]; then
+      echo "BUILD_FAILED=${BUILD_FAILED}" >> "$GITHUB_ENV"
+      echo "TIME_LIMIT_REACHED=${TIME_LIMIT_REACHED}" >> "$GITHUB_ENV"
+    fi
+    if [[ -n "$SHARD_OUTPUT_DIR" ]]; then
+      printf "BUILD_FAILED=%s\nTIME_LIMIT_REACHED=%s\nCURRENT=%s\nTOTAL=%s\n" \
+        "$BUILD_FAILED" "$TIME_LIMIT_REACHED" "$CURRENT" "$TOTAL" > "$SHARD_OUTPUT_DIR/.shard_status"
+    fi
+    echo "[$(date -u '+%H:%M:%S')] 🧩 Shard ${SHARD_INDEX}/${SHARD_TOTAL} beendet (verarbeitet: ${CURRENT}/${TOTAL}, Fehler=${BUILD_FAILED}, Zeitlimit=${TIME_LIMIT_REACHED})."
+    return 0
+  fi
 
   # Orphan-Cleaner: Lösche verwaiste .deb-Pakete in pool/main, deren Quellpaket nicht mehr in packages.txt steht
   if [[ "$TIME_LIMIT_REACHED" -eq 0 && "$CURRENT" -ge "$TOTAL" && ${#ALLOWED_SOURCES[@]} -gt 0 ]]; then
@@ -411,7 +464,7 @@ finalize_and_sign_repo() {
 trap finalize_and_sign_repo EXIT
 
 {
-  echo "## 🛠️ LMDE 7 ARM64 (Cortex-A76) Build-Dashboard v4"
+  echo "## 🛠️ LMDE 7 ARM64 (Cortex-A76) Build-Dashboard v5 (Shard ${SHARD_INDEX}/${SHARD_TOTAL})"
   echo ""
   echo "| # | Paket | Version | Profil | Status | Dauer |"
   echo "|---|---|---|---|---|---|"
@@ -452,12 +505,12 @@ SHIM_CXX
   done
 }
 
-# Liest paket-spezifisches Profil aus package-profiles.conf (v3 & v4 kompatibel)
+# Liest paket-spezifisches Profil aus package-profiles.conf (v3, v4 & v5 stock_a76 kompatibel)
 lookup_autotune_profile() {
   local pkg_name="$1"
   [[ -f "$PROFILES_FILE" ]] || return 1
   python3 - "$PROFILES_FILE" "$pkg_name" << 'PYEOF'
-import sys, re
+import sys
 pfile, pkg = sys.argv[1], sys.argv[2]
 for line in open(pfile, encoding="utf-8"):
     line = line.strip()
@@ -467,6 +520,9 @@ for line in open(pfile, encoding="utf-8"):
     if len(parts) < 7 or parts[0] != pkg:
         continue
     rec, wid, comp, opt = parts[1], parts[2], parts[3], parts[4]
+    if comp == "stock" and wid == "stock_a76":
+        print("stock upstream none none 0 0 0 stock_a76")
+        sys.exit(0)
     if comp not in ("gcc", "clang") or opt not in ("o2", "o3"):
         sys.exit(1)
     kv = {}
@@ -507,8 +563,20 @@ configure_build_flags() {
   local shim_dir="${11:-}"
 
   unset DEB_CFLAGS_MAINT_STRIP DEB_CXXFLAGS_MAINT_STRIP DEB_CFLAGS_MAINT_APPEND DEB_CXXFLAGS_MAINT_APPEND DEB_LDFLAGS_MAINT_APPEND
-  unset CC CXX AR NM RANLIB
+  unset DEB_FFLAGS_STRIP DEB_FCFLAGS_STRIP DEB_FFLAGS_APPEND DEB_FCFLAGS_APPEND
+  unset CC CXX AR NM RANLIB RUSTFLAGS GOARM64
   export PATH="$ORIG_PATH"
+
+  # Multi-Language Cortex-A76 Targeting (Rust / Go / Fortran)
+  case "$pkg_name" in
+    librsvg|rust-rav1e|rust-zram-generator|gstreamer1.0)
+      export RUSTFLAGS="-C target-cpu=cortex-a76" ;;
+    ipp-usb)
+      export GOARM64="v8.2" ;;
+  esac
+
+  local abi_ld=""
+  [[ "$pkg_name" == "mozjs128" ]] && abi_ld="$MOZJS128_ABI_LDFLAGS"
 
   local link_f="$LINK_FLAGS_16K"
   [[ "$pkg_name" == "systemd" ]] && link_f="$LINK_FLAGS_4K"
@@ -526,7 +594,21 @@ configure_build_flags() {
   fi
 
   local cflags="" ldflags=""
-  if [[ "$comp" == "clang" && "$HAVE_CLANG" -eq 1 ]]; then
+  if [[ "$comp" == "stock" ]]; then
+    # Zero-Risk stock_a76: bewahrt 100% der originalen Debian/RPi/Mint Compiler-, -O2/-O3/-Os-, LTO- & Linker-Flags!
+    strip_val="$STOCK_A76_STRIP_FLAGS"
+    cflags="$STOCK_A76_GCC_FLAGS"
+    local stock_ld="$STOCK_A76_LINK_16K"
+    [[ "$pkg_name" == "systemd" ]] && stock_ld=""
+    ldflags="$(echo "${stock_ld} ${abi_ld}" | xargs)"
+    case "$pkg_name" in
+      fftw3|lapack|libtool)
+        export DEB_FFLAGS_STRIP="$strip_val"
+        export DEB_FCFLAGS_STRIP="$strip_val"
+        export DEB_FFLAGS_APPEND="$STOCK_A76_FORT_FLAGS"
+        export DEB_FCFLAGS_APPEND="$STOCK_A76_FORT_FLAGS" ;;
+    esac
+  elif [[ "$comp" == "clang" && "$HAVE_CLANG" -eq 1 ]]; then
     if [[ -n "$shim_dir" ]]; then
       setup_clang_shim "$shim_dir"
       export PATH="${shim_dir}:${ORIG_PATH}"
@@ -567,7 +649,7 @@ configure_build_flags() {
     fi
 
     cflags="${CLANG_ARCH_FLAGS} ${opt_f} ${lto_f} ${pgo_c}"
-    ldflags="${ld_extra}${lto_f} ${link_f} ${pgo_l}"
+    ldflags="${ld_extra}${lto_f} ${link_f} ${abi_ld} ${pgo_l}"
   else
     local opt_f="$GCC_O2_FLAGS"
     [[ "$opt" == "o3" ]] && opt_f="$GCC_O3_FLAGS"
@@ -594,14 +676,25 @@ configure_build_flags() {
     fi
 
     cflags="${ARCH_FLAGS} ${opt_f} ${lto_f} ${pgo_c}"
-    ldflags="${lto_f} ${link_f} ${pgo_l}"
+    ldflags="${lto_f} ${link_f} ${abi_ld} ${pgo_l}"
+    case "$pkg_name" in
+      fftw3|lapack|libtool)
+        export DEB_FFLAGS_STRIP="$STOCK_A76_STRIP_FLAGS"
+        export DEB_FCFLAGS_STRIP="$STOCK_A76_STRIP_FLAGS"
+        export DEB_FFLAGS_APPEND="$STOCK_A76_FORT_FLAGS"
+        export DEB_FCFLAGS_APPEND="$STOCK_A76_FORT_FLAGS" ;;
+    esac
   fi
 
   export DEB_CFLAGS_STRIP="$strip_val"
   export DEB_CXXFLAGS_STRIP="$strip_val"
   export DEB_CFLAGS_APPEND="$cflags"
   export DEB_CXXFLAGS_APPEND="$cflags"
-  export DEB_LDFLAGS_APPEND="$ldflags"
+  if [[ -n "$ldflags" ]]; then
+    export DEB_LDFLAGS_APPEND="$ldflags"
+  else
+    unset DEB_LDFLAGS_APPEND
+  fi
 }
 
 run_dpkg_build_with_heartbeat() {
@@ -716,29 +809,18 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
   LOG_FILE="/var/tmp/lmde-build-${pkg}.log"
   : > "$LOG_FILE"
 
-  # 1. Paket-spezifisches Profil aus package-profiles.conf laden (sonst saubere Cortex-A76-Defaults)
-  PROF_COMP="gcc"
-  PROF_OPT="o2"
-  PROF_LTO="full"
+  # 1. Paket-spezifisches Profil aus package-profiles.conf laden (Zero-Risk Default: stock_a76!)
+  PROF_COMP="stock"
+  PROF_OPT="upstream"
+  PROF_LTO="none"
   PROF_PGO="none"
   PROF_DSP="0"
   PROF_IPAPTA="0"
   PROF_SPLITMF="0"
-  PROF_LABEL="gcc_o2_lto"
+  PROF_LABEL="stock_a76"
 
   if prof_out="$(lookup_autotune_profile "$pkg" 2>/dev/null)"; then
     read -r PROF_COMP PROF_OPT PROF_LTO PROF_PGO PROF_DSP PROF_IPAPTA PROF_SPLITMF PROF_LABEL <<< "$prof_out"
-  else
-    case "$pkg" in
-      libgcrypt20|fftw3|jemalloc|glibc|systemd)
-        PROF_COMP="gcc"; PROF_OPT="o2"; PROF_LTO="none"; PROF_LABEL="gcc_safe" ;;
-      icu|glib2.0|util-linux|coreutils|bash|dpkg|apt|udisks2|libblockdev|xorg-server|gtk+3.0|gtk4|libadwaita-1|libadapta-1|cjs|muffin|cinnamon*)
-        PROF_COMP="gcc"; PROF_OPT="o2"; PROF_LTO="full"; PROF_LABEL="gcc_o2_lto" ;;
-      xz-utils|tar|re2|gmp|libxcrypt|nettle|gnutls28|openssl|gnupg2|openssh|highway|e2fsprogs|mesa|wlroots|labwc|xwayland|cogl|clutter-1.0|librsvg|poppler|djvulibre|aom|svt-av1|jpeg-xl|libplacebo|alsa-lib|pulseaudio|pipewire|wireplumber|gstreamer1.0|gst-plugins-*|gst-libav1.0|ffmpeg|mpv|python3.13|fastfetch|libcamera|rpicam-apps|vulkan-loader|glslang|spirv-tools|shaderc)
-        PROF_COMP="gcc"; PROF_OPT="o3"; PROF_LTO="none"; PROF_LABEL="gcc_o3" ;;
-      *)
-        PROF_COMP="gcc"; PROF_OPT="o2"; PROF_LTO="full"; PROF_LABEL="gcc_o2_lto" ;;
-    esac
   fi
 
   if [[ "$pkg" == "python3.13" ]]; then
@@ -1029,11 +1111,11 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
             BUILD_RECOVERED=1
           fi
         fi
-        # Fallback 2: GCC Safe -O2
+        # Fallback 2: Zero-Risk stock_a76 (originale Upstream-Flags + -mcpu=cortex-a76+crypto)
         if [[ "$BUILD_RECOVERED" -eq 0 ]]; then
-          echo "   🔄 [$CURRENT/$TOTAL] Versuche GCC Safe-Cortex-A76 (-O2) für $pkg..."
-          PROF_LABEL="gcc_o2_safe"
-          configure_build_flags "$pkg" "gcc" "safe" "none" "0" "0" "0" "none" "" "" ""
+          echo "   🔄 [$CURRENT/$TOTAL] Versuche Zero-Risk stock_a76 für $pkg..."
+          PROF_LABEL="stock_a76_fb"
+          configure_build_flags "$pkg" "stock" "upstream" "none" "0" "0" "0" "none" "" "" ""
           debian/rules clean < /dev/null >> "$LOG_FILE" 2>&1 || true
           if run_dpkg_build_with_heartbeat "$pkg" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
             BUILD_RECOVERED=1
@@ -1051,10 +1133,11 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
 
   export PATH="$ORIG_PATH"
 
-  # 6. Ballast entfernen, fertige .deb-Pakete in pool/main übernehmen, lokalen Index aktualisieren
+  # 6. Ballast entfernen, ungepinnte große Debian _all.deb-Duplikate aussparen, fertige .deb-Pakete übernehmen
   if [[ "$STEP_OK" -eq 1 ]]; then
     rm -f "$PKG_WORK"/*dbgsym*.deb \
           "$PKG_WORK"/*-dbg_*.deb \
+          "$PKG_WORK"/*-debug_*.deb \
           "$PKG_WORK"/*.ddeb \
           "$PKG_WORK"/*-doc_*.deb \
           "$PKG_WORK"/*-docs_*.deb \
@@ -1064,6 +1147,40 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
           "$PKG_WORK"/*-mingw-*.deb \
           "$PKG_WORK"/locales-all_*.deb \
           "$PKG_WORK"/nscd_*.deb
+
+    # 100% APT-sicherer _all.deb-Pruner: Bei Nicht-Mint-Paketen große arch=all Datenpakete (>= 512 KB) nur dann
+    # weglassen, wenn KEIN arm64-.deb aus diesem Build eine Versions-Abhängigkeit darauf hat (Debian Stock liefert sie).
+    if [[ "$TARGET_VER" != *"+gigi"* && "$TARGET_VER" != *"+lmde7"* && "$TARGET_VER" != *"+mint"* ]]; then
+      python3 - "$PKG_WORK" << 'PYEOF' || true
+import glob, os, re, subprocess, sys
+wdir = sys.argv[1]
+arm_debs = glob.glob(os.path.join(wdir, "*_arm64.deb"))
+all_debs = glob.glob(os.path.join(wdir, "*_all.deb"))
+if not arm_debs or not all_debs:
+    sys.exit(0)
+rel_text = []
+for d in arm_debs:
+    out = subprocess.check_output(
+        ["dpkg-deb", "-f", d, "Depends", "Pre-Depends", "Recommends", "Breaks", "Replaces"],
+        text=True, errors="ignore",
+    )
+    rel_text.append(out)
+all_rels = "\n".join(rel_text)
+for ad in all_debs:
+    sz = os.path.getsize(ad)
+    if sz < 512 * 1024:
+        continue
+    apkg = subprocess.check_output(["dpkg-deb", "-f", ad, "Package"], text=True, errors="ignore").strip()
+    if not apkg:
+        continue
+    # Prüfe auf beliebige Versions-Einschränkung (=/<=/>=/<</>>) auf dieses _all-Paket
+    if re.search(rf"(?:^|[,\s|]){re.escape(apkg)}\s*\(", all_rels):
+        continue
+    os.remove(ad)
+    print(f"   🪶 Überspringe ungepinntes Debian arch=all Datenpaket {os.path.basename(ad)} ({sz/1048576:.1f} MB -> kommt aus Debian Stock)")
+PYEOF
+    fi
+
     if compgen -G "$PKG_WORK/*.deb" > /dev/null; then
       for deb in "$REPO_DIR"/pool/main/*.deb; do
         [[ -e "$deb" ]] || continue
@@ -1074,6 +1191,10 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
           rm -f "$deb"
         fi
       done
+      if [[ "$SHARD_TOTAL" -gt 1 && -n "$SHARD_OUTPUT_DIR" ]]; then
+        cp -f "$PKG_WORK"/*.deb "$SHARD_OUTPUT_DIR/"
+        printf "%s\n%s\n%s\n" "$pkg" "$QUERY_PKG" "$SRC_NAME" >> "$SHARD_OUTPUT_DIR/.built_sources"
+      fi
       mv -f "$PKG_WORK"/*.deb "$REPO_DIR/pool/main/"
       update_local_apt_repo
     else

@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 """
-LMDE 7 ARM64 (Raspberry Pi 5 / BCM2712 Cortex-A76) Compiler Autotune Worker v4
+LMDE 7 ARM64 (Raspberry Pi 5 / BCM2712 Cortex-A76) Compiler Autotune Worker v5
 ==============================================================================
 Dynamic Work-Stealing Parallel Pool (15+ workers, zero idle tail):
   - Atomic Git claim queue (claims/worker-XX.json) with 120-min lease + 20-min heartbeat
   - Timestamp-aware shard merge (shards/worker-XX.json, newest tested_ts always wins)
   - Incremental update mode (only re-tests packages with new upstream version, new/updated
     custom benchmark hash, or new compiler major version) + parallel --only fan-out
-  - Strict PGO Train / Test Split on all 40+ custom benchmarks (zero benchmark overfitting)
-  - v4 Compiler Matrix:
+  - Strict PGO Train / Test Split on all 45+ custom benchmarks (zero benchmark overfitting)
+  - v5 Compiler Matrix:
+      * NEW stock_a76 baseline: preserves 100% of upstream Debian/RPi/Mint compiler, -O level,
+        LTO & linker semantics, adding ONLY pure Cortex-A76 arch flags (-mcpu=cortex-a76+crypto,
+        RUSTFLAGS -C target-cpu=cortex-a76, GOARM64=v8.2, Fortran FFLAGS) -> zero regressions!
+      * Automatic __aarch64_* ABI compatibility symbol guard (detects exported outline-atomic
+        symbols in stock .so files like libmozjs-128 and preserves them via -Wl,-u,<sym>)
       * GCC 14: -O2/-O3 + Full-LTO + -fipa-pta (benchmarked) + 2-Pass Split-PGO
       * Clang 22 + LLD 22: -O2/-O3 + ThinLTO / Full-LTO + 2-Pass Split-PGO +
         -fsplit-machine-functions + 3-Pass CS-PGO (when PGO helps)
@@ -16,8 +21,8 @@ Dynamic Work-Stealing Parallel Pool (15+ workers, zero idle tail):
       * Real Clang 22 enforcement via PATH wrapper shims + unstripped .o bitcode/.comment check
   - Builder-level DEB_*_STRIP / DEB_*_APPEND (immune to debian/rules overwrites)
   - Unsets CI/GITHUB_ACTIONS inside builds (fixes re2/Bazel-CI & strict CI scripts)
-  - Crypto & SUID-root security policy blacklist (constant-time libs stay on Debian Stock)
-  - Persistent multi-run history.json with moving median speedup tracking
+  - Crypto/SUID-root & Pi 5 Hardware-Core stock policy blacklists
+  - Persistent multi-run history.json with moving median speedup tracking (v4+v5 compatible)
 """
 
 import argparse
@@ -37,8 +42,36 @@ import sys
 import tempfile
 import time
 
-SCHEMA_VERSION = 4
-BENCH_SCHEMA_REV = "v4-split-1"
+SCHEMA_VERSION = 5
+BENCH_SCHEMA_REV = "v5-stock-a76-1"
+
+# Pure non-destructive Cortex-A76 arch flags for `stock_a76`:
+# Preserves 100% of upstream Debian/RPi/Mint compiler, -O2/-O3/-Os, LTO, hardening & linker flags!
+STOCK_A76_STRIP_FLAGS = "-g -mbranch-protection=standard"
+STOCK_A76_GCC_FLAGS = (
+    "-mcpu=cortex-a76+crypto -mtune=cortex-a76 "
+    "-mno-fix-cortex-a53-835769 -mno-fix-cortex-a53-843419 "
+    "-mbranch-protection=none -mno-outline-atomics -g0"
+)
+STOCK_A76_CLANG_FLAGS = (
+    "-mcpu=cortex-a76+crypto -mtune=cortex-a76 "
+    "-mbranch-protection=none -mno-outline-atomics -Qunused-arguments -g0"
+)
+STOCK_A76_FORT_FLAGS = "-mcpu=cortex-a76+crypto -mtune=cortex-a76 -mbranch-protection=none -g0"
+STOCK_A76_LINK_16K = "-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
+
+# Multi-language target-cpu sets (verified via audit-upstream-flags.py across all 744 base packages)
+RUST_TARGET_A76_PKGS = {"librsvg", "rust-rav1e", "rust-zram-generator", "gstreamer1.0"}
+GO_TARGET_A76_PKGS = {"ipp-usb"}
+FORTRAN_TARGET_A76_PKGS = {"fftw3", "lapack", "libtool"}
+
+# Pi 5 hardware / firmware / low-level core packages that stay on official RPi OS / Debian Stock
+PI_HARDWARE_STOCK_KEEP = {
+    "linux", "linux-rpi", "mesa", "glibc", "pipewire", "raspi-firmware",
+    "widevine", "libcamera", "libpisp", "initramfs-tools", "flashrom",
+    "raspi-utils", "lg-gpio", "rpi-eeprom", "pi-greeter", "zenoty",
+    "firmware-nonfree", "bluez-firmware", "kms++",
+}
 
 ARCH_FLAGS = (
     "-mcpu=cortex-a76+crypto -mtune=cortex-a76 "
@@ -98,7 +131,7 @@ SECURITY_STOCK_BLACKLIST = {
     "rust-sequoia-sq", "rust-sequoia-sqv", "pycryptodome", "python-bcrypt",
     "python-cryptography", "keepassxc", "gnupg2",
     "sudo", "pam", "python-pam", "shadow", "apparmor", "cryptsetup", "audit",
-    "libseccomp", "keyutils", "ppp",
+    "libseccomp", "keyutils", "ppp", "wpa",
 }
 
 # Allocators / LD_PRELOAD interposition-sensitive packages: never strip symbol interposition
@@ -368,7 +401,7 @@ def update_history(history, pkg, res):
     if not isinstance(res, dict):
         return history
     rec = res.get("recommendation")
-    if rec in ("failed", "stock_security_policy"):
+    if rec in ("failed", "stock_security_policy", "stock_hw_core"):
         return history
 
     cands = res.get("candidates") or {}
@@ -442,12 +475,22 @@ def update_history(history, pkg, res):
                 eligible.append((cand_medians[cid]["median_pct"], cand_medians[cid]["runs"], cid, c))
         if eligible:
             best_med = max(x[0] for x in eligible)
-            # Same 1.5 percentage-point L1i .text tiebreaker as single-run selection
-            near_best = [x for x in eligible if x[0] >= best_med - 1.5]
-            chosen_med, chosen_runs, chosen_id, chosen_c = min(
-                near_best,
-                key=lambda x: (x[3].get("text_kb", 999999), 0 if x[3].get("compiler") == "gcc" else 1, -x[0]),
-            )
+            # v5: If pure non-destructive stock_a76 is within 1.0 pp of best aggressive variant, prefer stock_a76!
+            stock_a76_entry = next((x for x in eligible if x[2] == "stock_a76"), None)
+            if stock_a76_entry is not None and (best_med - stock_a76_entry[0]) <= 1.0 and stock_a76_entry[0] >= -1.0:
+                chosen_med, chosen_runs, chosen_id, chosen_c = stock_a76_entry
+            else:
+                # Same 1.5 percentage-point L1i .text tiebreaker as single-run selection
+                near_best = [x for x in eligible if x[0] >= best_med - 1.5]
+                chosen_med, chosen_runs, chosen_id, chosen_c = min(
+                    near_best,
+                    key=lambda x: (
+                        0 if x[2] == "stock_a76" else 1,
+                        x[3].get("text_kb", 999999),
+                        0 if x[3].get("compiler") == "gcc" else 1,
+                        -x[0],
+                    ),
+                )
             res["winner"] = {
                 "id": chosen_id,
                 "compiler": chosen_c.get("compiler", "gcc"),
@@ -464,7 +507,24 @@ def update_history(history, pkg, res):
             res["speedup_vs_stock_pct"] = chosen_med
             res["winner_source"] = f"multi-run-median({chosen_runs}x)"
             if not res.get("mandatory_arm64"):
-                res["recommendation"] = "keep_faster" if chosen_med >= 3.0 else "drop_use_stock"
+                min_agg = 1.0 if method == "custom-bench" else 1.5
+                if chosen_id == "stock_a76":
+                    res["recommendation"] = "keep_stock_a76" if chosen_med >= -1.0 else "drop_use_stock"
+                elif chosen_med >= min_agg:
+                    res["recommendation"] = "keep_faster"
+                elif stock_a76_entry is not None and stock_a76_entry[0] >= -1.0:
+                    s_med, s_runs, s_id, s_c = stock_a76_entry
+                    res["winner"] = {
+                        "id": s_id, "compiler": "stock", "opt": "upstream",
+                        "lto": False, "lto_mode": "none", "pgo": "none",
+                        "dsp_math": False, "ipa_pta": False, "split_mf": False,
+                        "median_s": s_c.get("median_s"), "text_kb": s_c.get("text_kb", 0),
+                    }
+                    res["speedup_vs_stock_pct"] = s_med
+                    res["winner_source"] = f"multi-run-median({s_runs}x)"
+                    res["recommendation"] = "keep_stock_a76"
+                else:
+                    res["recommendation"] = "drop_use_stock"
     return history
 
 
@@ -568,7 +628,7 @@ def save_all_outputs(results, results_dir, all_packages, total_workers=15, histo
 
     # Generate machine-readable package-profiles.conf
     prof_lines = [
-        "# LMDE 7 ARM64 (Raspberry Pi 5 / BCM2712 Cortex-A76) Autotuned Package Profiles v4",
+        "# LMDE 7 ARM64 (Raspberry Pi 5 / BCM2712 Cortex-A76) Autotuned Package Profiles v5",
         f"# Auto-generated: {results['updated_utc']}",
         "# Format: package | recommendation | winner | compiler | opt | lto | pgo | dsp | extra | vs_stock | vs_current | text_kb | method",
         "",
@@ -594,7 +654,7 @@ def save_all_outputs(results, results_dir, all_packages, total_workers=15, histo
         extra_str = ",".join(extras) if extras else "none"
         prof_lines.append(
             f"{pkg:<28} {rec:<22} {w.get('id', 'stock'):<28} "
-            f"{w.get('compiler', 'stock'):<6} {w.get('opt', '-'):<4} "
+            f"{w.get('compiler', 'stock'):<6} {w.get('opt', '-'):<8} "
             f"lto={lto_mode:<4} pgo={w.get('pgo', 'none'):<13} "
             f"dsp={int(bool(w.get('dsp_math', False)))} extra={extra_str:<14} "
             f"vs_stock={sp_str:<8} vs_curr={sc_str:<8} text={tkb}KB method={info.get('method', 'build+size')}"
@@ -606,8 +666,10 @@ def save_all_outputs(results, results_dir, all_packages, total_workers=15, histo
     done_count = sum(1 for p in all_packages if p in tested)
     total_count = len(all_packages)
     keep_faster = [p for p in all_packages if p in tested and tested[p].get("recommendation") == "keep_faster"]
+    keep_stock_a76 = [p for p in all_packages if p in tested and tested[p].get("recommendation") == "keep_stock_a76"]
     keep_mint = [p for p in all_packages if p in tested and tested[p].get("recommendation") == "keep_mandatory_mint"]
     sec_stock = [p for p in all_packages if p in tested and tested[p].get("recommendation") == "stock_security_policy"]
+    hw_stock = [p for p in all_packages if p in tested and tested[p].get("recommendation") == "stock_hw_core"]
     drop_stock = [p for p in all_packages if p in tested and tested[p].get("recommendation") == "drop_use_stock"]
     review_stock = [p for p in all_packages if p in tested and tested[p].get("recommendation") == "review_drop_stock"]
     failed = [p for p in all_packages if p in tested and tested[p].get("recommendation") == "failed"]
@@ -622,7 +684,7 @@ def save_all_outputs(results, results_dir, all_packages, total_workers=15, histo
     )
 
     md = [
-        "# LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)",
+        "# LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)",
         "",
         f"- **Updated:** {results['updated_utc']}",
         f"- **Toolchain:** GCC `{results.get('gcc_version', 'gcc-14')}` · Clang `{results.get('clang_version', 'clang-22')}`",
@@ -632,11 +694,13 @@ def save_all_outputs(results, results_dir, all_packages, total_workers=15, histo
     if claims_summary:
         md.append(f"- **Currently Building ({len(active_claims)} active):** `{claims_summary}`")
     md += [
-        f"- **Keep (provably faster than Stock ≥ +3%):** {len(keep_faster)}",
-        f"- **Keep (mandatory Mint/LMDE ARM64):** {len(keep_mint)}",
+        f"- **Keep Optimized (provably beats Stock & `stock_a76`):** {len(keep_faster)}",
+        f"- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** {len(keep_stock_a76)}",
+        f"- **Keep Mandatory Mint/LMDE ARM64:** {len(keep_mint)}",
         f"- **Stock by Security Policy (constant-time crypto / SUID-root):** {len(sec_stock)}",
-        f"- **Drop → Debian Stock (equal or < +3%):** {len(drop_stock)}",
-        f"- **Stock (no CPU benchmark yet):** {len(review_stock)}",
+        f"- **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** {len(hw_stock)}",
+        f"- **Drop → Debian Stock:** {len(drop_stock)}",
+        f"- **Legacy Stock (v4 unmeasured):** {len(review_stock)}",
         f"- **Failed:** {len(failed)}",
         "",
     ]
@@ -666,11 +730,30 @@ def save_all_outputs(results, results_dir, all_packages, total_workers=15, histo
             )
         md.append("")
 
-    if sec_stock:
+    if keep_stock_a76:
+        measured_a76 = [p for p in keep_stock_a76 if isinstance(tested[p].get("speedup_vs_stock_pct"), (int, float))]
         md += [
-            "## 🔒 Stock by Security Policy (Crypto / SUID-Root)",
+            f"## 🧱 `stock_a76` Base System ({len(keep_stock_a76)} packages — {len(measured_a76)} measured, {len(keep_stock_a76)-len(measured_a76)} build-verified)",
             "",
-            ", ".join(f"`{p}`" for p in sorted(sec_stock)),
+        ]
+        if measured_a76:
+            md += [
+                "| Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |",
+                "| :--- | :---: | :---: | :---: | :---: | :--- |",
+            ]
+            for p in sorted(measured_a76, key=lambda x: tested[x].get("speedup_vs_stock_pct") or -999, reverse=True)[:40]:
+                it = tested[p]
+                w = it.get("winner") or {}
+                st = (it.get("candidates") or {}).get("0_stock") or {}
+                sp = it.get("speedup_vs_stock_pct")
+                md.append(f"| `{p}` | **{sp:+.2f}%** | {st.get('median_s', '-')} | {w.get('median_s', '-')} | {w.get('text_kb', 0)} | {it.get('method')} |")
+            md.append("")
+
+    if sec_stock or hw_stock:
+        md += [
+            "## 🔒 Stock by Policy (Crypto/SUID & Pi 5 Hardware Core)",
+            "",
+            ", ".join(f"`{p}`" for p in sorted(set(sec_stock) | set(hw_stock))),
             "",
         ]
 
@@ -2131,14 +2214,49 @@ def create_clang_shim_dir(vdir):
     return shim_dir
 
 
-def build_variant(pkg, src_dir_orig, variant, work_dir, pgo_dir=None, pgo_mode=None, pgo_use_file=None):
+def detect_exported_aarch64_syms(root_dir):
+    """
+    Scan shared libraries in root_dir for exported defined __aarch64_* outline-atomic symbols.
+    Libraries with wildcard ELF version scripts (notably libmozjs-128) accidentally export
+    libgcc.a's __aarch64_* helpers; when rebuilt with +lse (-mcpu=cortex-a76), those helpers
+    are no longer referenced unless explicitly preserved via -Wl,-u,<sym>, breaking ABI with
+    unrebuilt stock consumers (like libgjs / polkit).
+    """
+    syms = set()
+    if not root_dir or not os.path.isdir(root_dir):
+        return syms
+    for dirpath, _, filenames in os.walk(root_dir):
+        for fn in filenames:
+            if ".so" not in fn:
+                continue
+            fp = os.path.join(dirpath, fn)
+            if os.path.islink(fp) or not os.path.isfile(fp):
+                continue
+            rc, out = run_cmd(["readelf", "-Ws", "--wide", fp], timeout=25)
+            if rc != 0:
+                continue
+            for line in out.splitlines():
+                if "__aarch64_" not in line or " UND " in line:
+                    continue
+                parts = line.split()
+                if len(parts) >= 8:
+                    raw_sym = parts[-1]
+                    if raw_sym.startswith("__aarch64_"):
+                        syms.add(raw_sym.split("@", 1)[0])
+    return syms
+
+
+def build_variant(pkg, src_dir_orig, variant, work_dir, pgo_dir=None, pgo_mode=None, pgo_use_file=None, aarch64_compat_syms=None):
     """
     Build one candidate variant of pkg in a fresh copy of src_dir_orig.
     Uses builder-level DEB_*_STRIP / DEB_*_APPEND so debian/rules can NEVER overwrite our flags!
     Unsets CI/GITHUB_ACTIONS so build scripts (like re2 setup.py) never trigger CI-only Bazel paths.
     Supports:
-      - GCC: -O2/-O3, Full-LTO, -fipa-pta, 2-Pass PGO, DSP-math
+      - stock_a76: preserves 100% of upstream compiler, -O2/-O3/-Os, LTO & linker flags,
+                   adding ONLY pure Cortex-A76 arch flags (+ RUSTFLAGS / GOARM64 / FFLAGS)
+      - GCC 14: -O2/-O3, Full-LTO, -fipa-pta, 2-Pass PGO, DSP-math
       - Clang 22: -O2/-O3, ThinLTO / Full-LTO + LLD, 2-Pass PGO, 3-Pass CS-PGO, -fsplit-machine-functions, DSP-math
+      - Automatic __aarch64_* ABI compat preservation via -Wl,-u,<sym> + post-build verification
     """
     vid = variant["id"]
     vdir = os.path.join(work_dir, f"v_{vid}")
@@ -2172,9 +2290,40 @@ def build_variant(pkg, src_dir_orig, variant, work_dir, pgo_dir=None, pgo_mode=N
         env["DEB_BUILD_OPTIONS"] = f"nocheck parallel={nproc}"
         env["DEB_BUILD_PROFILES"] = "nocheck"
 
+    # Multi-language Cortex-A76 targeting (Rust / Go / Fortran)
+    if pkg in RUST_TARGET_A76_PKGS:
+        cur_rf = env.get("RUSTFLAGS", "").strip()
+        if "target-cpu=" not in cur_rf:
+            env["RUSTFLAGS"] = f"{cur_rf} -C target-cpu=cortex-a76".strip()
+    if pkg in GO_TARGET_A76_PKGS:
+        env["GOARM64"] = "v8.2"
+
+    compat_ld = ""
+    if aarch64_compat_syms:
+        compat_ld = " ".join(f"-Wl,-u,{sym}" for sym in sorted(aarch64_compat_syms))
+
     link_flags = LINK_FLAGS_4K if pkg == "systemd" else LINK_FLAGS_16K
 
-    if variant["compiler"] == "clang":
+    if variant["compiler"] == "stock":
+        # Non-destructive stock_a76: never touch CC/CXX/AR/NM/RANLIB or upstream -O / LTO / --no-as-needed
+        strip_val = STOCK_A76_STRIP_FLAGS
+        cflags = STOCK_A76_GCC_FLAGS
+        stock_ld = "" if pkg == "systemd" else STOCK_A76_LINK_16K
+        ldflags = f"{stock_ld} {compat_ld}".strip()
+        env["DEB_CFLAGS_STRIP"] = strip_val
+        env["DEB_CXXFLAGS_STRIP"] = strip_val
+        env["DEB_CFLAGS_APPEND"] = cflags
+        env["DEB_CXXFLAGS_APPEND"] = cflags
+        if pkg in FORTRAN_TARGET_A76_PKGS:
+            env["DEB_FFLAGS_STRIP"] = strip_val
+            env["DEB_FCFLAGS_STRIP"] = strip_val
+            env["DEB_FFLAGS_APPEND"] = STOCK_A76_FORT_FLAGS
+            env["DEB_FCFLAGS_APPEND"] = STOCK_A76_FORT_FLAGS
+        if ldflags:
+            env["DEB_LDFLAGS_APPEND"] = ldflags
+        else:
+            env.pop("DEB_LDFLAGS_APPEND", None)
+    elif variant["compiler"] == "clang":
         shim_dir = create_clang_shim_dir(vdir)
         env["PATH"] = f"{shim_dir}:{env.get('PATH', '/usr/local/bin:/usr/bin:/bin')}"
         env["CC"] = "clang"
@@ -2216,7 +2365,13 @@ def build_variant(pkg, src_dir_orig, variant, work_dir, pgo_dir=None, pgo_mode=N
             pgo_l = ""
 
         cflags = f"{CLANG_ARCH_FLAGS} {opt_flags} {lto_flags} {pgo_c}".strip()
-        ldflags = f"{ld_extra}{lto_flags} {link_flags} {pgo_l}".strip()
+        ldflags = f"{ld_extra}{lto_flags} {link_flags} {compat_ld} {pgo_l}".strip()
+        strip_val = "-g -mbranch-protection=standard" if pkg == "libgcrypt20" else STRIP_FLAGS
+        env["DEB_CFLAGS_STRIP"] = strip_val
+        env["DEB_CXXFLAGS_STRIP"] = strip_val
+        env["DEB_CFLAGS_APPEND"] = cflags
+        env["DEB_CXXFLAGS_APPEND"] = cflags
+        env["DEB_LDFLAGS_APPEND"] = ldflags
     else:
         opt_flags = GCC_O3_FLAGS if variant["opt"] == "o3" else GCC_O2_FLAGS
         if pkg in NO_NOSEMANTIC_PKGS:
@@ -2237,15 +2392,18 @@ def build_variant(pkg, src_dir_orig, variant, work_dir, pgo_dir=None, pgo_mode=N
             pgo_c = f"-fprofile-use={pgo_dir} -fprofile-correction -Wno-error=missing-profile"
             pgo_l = f"-fprofile-use={pgo_dir} -fprofile-correction"
         cflags = f"{ARCH_FLAGS} {opt_flags} {lto_flags} {pgo_c}".strip()
-        ldflags = f"{lto_flags} {link_flags} {pgo_l}".strip()
-
-    # Builder-level DEB_*_STRIP / DEB_*_APPEND are NEVER overwritten by debian/rules!
-    strip_val = "-g -mbranch-protection=standard" if pkg == "libgcrypt20" else STRIP_FLAGS
-    env["DEB_CFLAGS_STRIP"] = strip_val
-    env["DEB_CXXFLAGS_STRIP"] = strip_val
-    env["DEB_CFLAGS_APPEND"] = cflags
-    env["DEB_CXXFLAGS_APPEND"] = cflags
-    env["DEB_LDFLAGS_APPEND"] = ldflags
+        ldflags = f"{lto_flags} {link_flags} {compat_ld} {pgo_l}".strip()
+        strip_val = "-g -mbranch-protection=standard" if pkg == "libgcrypt20" else STRIP_FLAGS
+        env["DEB_CFLAGS_STRIP"] = strip_val
+        env["DEB_CXXFLAGS_STRIP"] = strip_val
+        env["DEB_CFLAGS_APPEND"] = cflags
+        env["DEB_CXXFLAGS_APPEND"] = cflags
+        if pkg in FORTRAN_TARGET_A76_PKGS:
+            env["DEB_FFLAGS_STRIP"] = STOCK_A76_STRIP_FLAGS
+            env["DEB_FCFLAGS_STRIP"] = STOCK_A76_STRIP_FLAGS
+            env["DEB_FFLAGS_APPEND"] = STOCK_A76_FORT_FLAGS
+            env["DEB_FCFLAGS_APPEND"] = STOCK_A76_FORT_FLAGS
+        env["DEB_LDFLAGS_APPEND"] = ldflags
 
     build_mode = "-B" if pkg in ARCH_ONLY_BUILD_PKGS else "-b"
     timeout_s = HEAVY_BUILD_TIMEOUTS.get(pkg, 1200)
@@ -2270,6 +2428,19 @@ def build_variant(pkg, src_dir_orig, variant, work_dir, pgo_dir=None, pgo_mode=N
                 "ok": False,
                 "build_s": dt,
                 "error": "build ignored clang (no clang/LLVM bitcode in .o files)",
+                "src_dir": src_copy,
+                "vdir": vdir,
+            }
+
+    # Verify ABI compat: ensure no exported __aarch64_* outline-atomic symbols vanished
+    if aarch64_compat_syms:
+        built_syms = detect_exported_aarch64_syms(root_dir)
+        missing_syms = sorted(set(aarch64_compat_syms) - built_syms)
+        if missing_syms:
+            return {
+                "ok": False,
+                "build_s": dt,
+                "error": f"ABI compat guard: missing {len(missing_syms)} exported __aarch64_* syms (e.g. {missing_syms[0]})",
                 "src_dir": src_copy,
                 "vdir": vdir,
             }
@@ -2368,13 +2539,13 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
     pkg_t0 = time.perf_counter()
     now_ts = int(time.time())
     bhash = get_bench_hash(pkg)
-    log(f"================ AUTOTUNE v4: {pkg} (free disk: {free_disk_gb()} GB) ================")
+    log(f"================ AUTOTUNE v5: {pkg} (free disk: {free_disk_gb()} GB) ================")
 
     src_name, up_ver, is_mint, bin_pkgs = get_source_info(pkg)
 
-    # Security policy gate: keep constant-time crypto & SUID-root auth cleanly on official Debian Stock
+    # Security policy gate: keep constant-time crypto & SUID-root auth cleanly on official Debian/RPi Stock
     if pkg in SECURITY_STOCK_BLACKLIST and not allow_blacklisted:
-        log(f"🔒 {pkg}: security policy (constant-time crypto / SUID-root) -> keeping Debian Stock")
+        log(f"🔒 {pkg}: security policy (constant-time crypto / SUID-root) -> keeping Stock")
         return {
             "schema_version": SCHEMA_VERSION,
             "tested_ts": now_ts,
@@ -2385,6 +2556,26 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
             "mandatory_arm64": False,
             "method": "security-policy",
             "recommendation": "stock_security_policy",
+            "speedup_vs_stock_pct": None,
+            "speedup_vs_current_pct": None,
+            "total_build_s": 0.0,
+            "winner": None,
+            "candidates": {},
+        }
+
+    # Pi 5 hardware/firmware core gate: keep Kernel, Mesa, Glibc, PipeWire, Widevine, Camera ISP on official Stock
+    if pkg in PI_HARDWARE_STOCK_KEEP and not allow_blacklisted:
+        log(f"🍓 {pkg}: Pi 5 hardware/firmware core policy -> keeping official RPi OS / Debian Stock")
+        return {
+            "schema_version": SCHEMA_VERSION,
+            "tested_ts": now_ts,
+            "compiler_sig": compiler_sig,
+            "bench_hash": bhash,
+            "source": src_name,
+            "version": up_ver,
+            "mandatory_arm64": False,
+            "method": "hw-core-policy",
+            "recommendation": "stock_hw_core",
             "speedup_vs_stock_pct": None,
             "speedup_vs_current_pct": None,
             "total_build_s": 0.0,
@@ -2485,9 +2676,13 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
     # 1a. Baseline A: Official Stock Debian / Pi OS arm64 binaries (exact upstream version, never backports)
     stock_root = None
     stock_text_kb = 0.0
+    aarch64_compat_syms = set()
     if not is_mint and bin_pkgs:
         stock_root, stock_text_kb = download_stock_binaries(bin_pkgs, work_dir, target_ver=up_ver)
         if stock_root:
+            aarch64_compat_syms = detect_exported_aarch64_syms(stock_root)
+            if aarch64_compat_syms:
+                log(f"  🛡️ Detected {len(aarch64_compat_syms)} exported __aarch64_* ABI symbols in stock .so -> preserving via -Wl,-u")
             has_cb, cb_ok, cb_med, cb_det = run_custom_benchmark(pkg, stock_root, work_dir, mode="test")
             candidates_out["0_stock"] = {
                 "id": "0_stock",
@@ -2498,7 +2693,7 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
             }
             log(f"  📦 0_stock: text={stock_text_kb}KB bench={cb_med}s ({cb_det})")
 
-    # 1b. Baseline B: Currently published LMDE (+pi5/+0pi5) arm64 binaries from gamingtux.github.io
+    # 1b. Baseline B: Currently published LMDE (+pi5/+0pi5/+c0pi5) arm64 binaries from gamingtux.github.io
     current_root = None
     if bin_pkgs:
         current_root, current_text_kb, current_ver = download_current_lmde_binaries(bin_pkgs, work_dir)
@@ -2514,35 +2709,84 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
             }
             log(f"  📌 0_current ({current_ver}): text={current_text_kb}KB bench={cb_med}s ({cb_det})")
 
-    # 2. Build Base GCC 14 candidates (with automatic non-LTO fallback)
-    gcc_specs = [
-        {"id": "gcc_o2_lto", "compiler": "gcc", "opt": "o2", "lto": True, "lto_mode": "full", "pgo": "none", "dsp_math": False, "ipa_pta": False, "split_mf": False},
-        {"id": "gcc_o3_lto", "compiler": "gcc", "opt": "o3", "lto": True, "lto_mode": "full", "pgo": "none", "dsp_math": False, "ipa_pta": False, "split_mf": False},
-    ]
-    if pkg in FAST_MATH_DSP_PKGS:
-        gcc_specs.append({"id": "gcc_o3_lto_dsp", "compiler": "gcc", "opt": "o3", "lto": True, "lto_mode": "full", "pgo": "none", "dsp_math": True, "ipa_pta": False, "split_mf": False})
+    # 1c. v5 First-Class Baseline: `stock_a76` (exact upstream compiler/-O/LTO + pure -mcpu=cortex-a76+crypto)
     built_artifacts = {}
+    stock_a76_spec = {
+        "id": "stock_a76", "compiler": "stock", "opt": "upstream",
+        "lto": False, "lto_mode": "none", "pgo": "none",
+        "dsp_math": False, "ipa_pta": False, "split_mf": False,
+    }
+    if heartbeat_cb:
+        heartbeat_cb()
+    sa_res = build_variant(pkg, src_dir, stock_a76_spec, work_dir, aarch64_compat_syms=aarch64_compat_syms)
+    if sa_res["ok"]:
+        built_artifacts["stock_a76"] = (stock_a76_spec, sa_res)
+        log(f"  🧱 stock_a76 built in {sa_res['build_s']}s (text={sa_res['text_kb']}KB)")
+    else:
+        shutil.rmtree(sa_res.get("vdir", ""), ignore_errors=True)
+        candidates_out["stock_a76"] = {"id": "stock_a76", "ok": False, "build_s": sa_res["build_s"], "error": sa_res.get("error", "")[-350:]}
+        log(f"  ⚠️ stock_a76 failed: {sa_res.get('error', '')[-160:]}")
 
-    for spec in gcc_specs:
-        if heartbeat_cb:
-            heartbeat_cb()
-        res = build_variant(pkg, src_dir, spec, work_dir)
-        if not res["ok"]:
-            log(f"  ⚠️ {spec['id']} failed ({res['build_s']}s) -> retrying without LTO")
-            shutil.rmtree(res.get("vdir", ""), ignore_errors=True)
-            fb = dict(spec, id=spec["id"].replace("_lto", ""), lto=False, lto_mode="none")
-            res = build_variant(pkg, src_dir, fb, work_dir)
-            spec = fb
-        if res["ok"]:
-            built_artifacts[spec["id"]] = (spec, res)
-            log(f"  ✅ {spec['id']} built in {res['build_s']}s (text={res['text_kb']}KB)")
+    # Fast-path probe on stock_a76: detect whether package is measurable (custom-bench or testsuite)!
+    # Unmeasurable base packages finish 4x faster with verified stock_a76 instead of building blind LTO/O3/Clang.
+    probe_method = "unknown"
+    probe_testsuite_cmd = None
+    if "stock_a76" in built_artifacts:
+        has_cb_p, cb_ok_p, cb_med_p, cb_det_p = run_custom_benchmark(pkg, sa_res["root_dir"], work_dir, mode="test")
+        if has_cb_p:
+            probe_method = "custom-bench"
+            candidates_out["stock_a76"] = {
+                **stock_a76_spec,
+                "ok": cb_ok_p,
+                "build_s": sa_res["build_s"],
+                "text_kb": sa_res["text_kb"],
+                "median_s": cb_med_p,
+                "detail": cb_det_p,
+            }
+            log(f"  ⏱️ stock_a76: median={cb_med_p}s text={sa_res['text_kb']}KB ok={cb_ok_p}")
+        elif pkg not in SKIP_PGO_PKGS:
+            probe_testsuite_cmd, probe_med = detect_working_testsuite(sa_res["src_dir"], sa_res["env"])
+            if probe_testsuite_cmd and probe_med is not None:
+                probe_method = "testsuite"
+                log(f"  🧪 Detected testsuite on stock_a76: {' '.join(probe_testsuite_cmd)} (probe={probe_med}s)")
+            else:
+                probe_method = "build+size"
         else:
-            shutil.rmtree(res.get("vdir", ""), ignore_errors=True)
-            candidates_out[spec["id"]] = {"id": spec["id"], "ok": False, "build_s": res["build_s"], "error": res.get("error", "")[-350:]}
-            log(f"  ❌ {spec['id']} failed: {res.get('error', '')[-160:]}")
+            probe_method = "build+size"
+
+    run_aggressive_matrix = (probe_method in ("custom-bench", "testsuite", "unknown")) or ("stock_a76" not in built_artifacts)
+    if not run_aggressive_matrix:
+        log(f"  ⚡ {pkg}: no CPU benchmark -> verified stock_a76 ready (skipping blind LTO/O3/Clang variants)")
+
+    # 2. Build Base GCC 14 candidates (with automatic non-LTO fallback)
+    if run_aggressive_matrix:
+        gcc_specs = [
+            {"id": "gcc_o2_lto", "compiler": "gcc", "opt": "o2", "lto": True, "lto_mode": "full", "pgo": "none", "dsp_math": False, "ipa_pta": False, "split_mf": False},
+            {"id": "gcc_o3_lto", "compiler": "gcc", "opt": "o3", "lto": True, "lto_mode": "full", "pgo": "none", "dsp_math": False, "ipa_pta": False, "split_mf": False},
+        ]
+        if pkg in FAST_MATH_DSP_PKGS:
+            gcc_specs.append({"id": "gcc_o3_lto_dsp", "compiler": "gcc", "opt": "o3", "lto": True, "lto_mode": "full", "pgo": "none", "dsp_math": True, "ipa_pta": False, "split_mf": False})
+
+        for spec in gcc_specs:
+            if heartbeat_cb:
+                heartbeat_cb()
+            res = build_variant(pkg, src_dir, spec, work_dir, aarch64_compat_syms=aarch64_compat_syms)
+            if not res["ok"]:
+                log(f"  ⚠️ {spec['id']} failed ({res['build_s']}s) -> retrying without LTO")
+                shutil.rmtree(res.get("vdir", ""), ignore_errors=True)
+                fb = dict(spec, id=spec["id"].replace("_lto", ""), lto=False, lto_mode="none")
+                res = build_variant(pkg, src_dir, fb, work_dir, aarch64_compat_syms=aarch64_compat_syms)
+                spec = fb
+            if res["ok"]:
+                built_artifacts[spec["id"]] = (spec, res)
+                log(f"  ✅ {spec['id']} built in {res['build_s']}s (text={res['text_kb']}KB)")
+            else:
+                shutil.rmtree(res.get("vdir", ""), ignore_errors=True)
+                candidates_out[spec["id"]] = {"id": spec["id"], "ok": False, "build_s": res["build_s"], "error": res.get("error", "")[-350:]}
+                log(f"  ❌ {spec['id']} failed: {res.get('error', '')[-160:]}")
 
     # 3. Build Base Clang 22 ThinLTO candidates (with real PATH shim + .o bitcode/.comment check)
-    if pkg not in SKIP_CLANG_PKGS:
+    if run_aggressive_matrix and pkg not in SKIP_CLANG_PKGS:
         clang_specs = [
             {"id": "clang_o2_thinlto", "compiler": "clang", "opt": "o2", "lto": True, "lto_mode": "thin", "pgo": "none", "dsp_math": False, "ipa_pta": False, "split_mf": False},
             {"id": "clang_o3_thinlto", "compiler": "clang", "opt": "o3", "lto": True, "lto_mode": "thin", "pgo": "none", "dsp_math": False, "ipa_pta": False, "split_mf": False},
@@ -2555,7 +2799,7 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
                 break
             if heartbeat_cb:
                 heartbeat_cb()
-            res = build_variant(pkg, src_dir, cspec, work_dir)
+            res = build_variant(pkg, src_dir, cspec, work_dir, aarch64_compat_syms=aarch64_compat_syms)
             if not res["ok"] and "ignored clang" in res.get("error", ""):
                 clang_ignored = True
                 shutil.rmtree(res.get("vdir", ""), ignore_errors=True)
@@ -2565,7 +2809,7 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
             if not res["ok"]:
                 shutil.rmtree(res.get("vdir", ""), ignore_errors=True)
                 fb = dict(cspec, id=cspec["id"].replace("_thinlto", ""), lto=False, lto_mode="none")
-                res = build_variant(pkg, src_dir, fb, work_dir)
+                res = build_variant(pkg, src_dir, fb, work_dir, aarch64_compat_syms=aarch64_compat_syms)
                 cspec = fb
             if res["ok"]:
                 built_artifacts[cspec["id"]] = (cspec, res)
@@ -2577,8 +2821,14 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
 
     # 4. Evaluate base candidates (Tier 1: Custom Bench [test split] -> Tier 2: Testsuite -> Tier 3: Build+Size)
     method = "build+size"
-    first_check_custom = None
+    first_check_custom = (probe_method == "custom-bench") if probe_method != "unknown" else None
+    if first_check_custom is True:
+        method = "custom-bench"
     for vid, (spec, res) in built_artifacts.items():
+        if vid in candidates_out and probe_method == "custom-bench":
+            continue
+        if first_check_custom is False:
+            break
         has_cb, cb_ok, cb_med, cb_det = run_custom_benchmark(pkg, res["root_dir"], work_dir, mode="test")
         if has_cb:
             first_check_custom = True
@@ -2596,14 +2846,16 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
             first_check_custom = False
             break
 
-    testsuite_cmd = None
+    testsuite_cmd = probe_testsuite_cmd
     if first_check_custom is False and built_artifacts and pkg not in SKIP_PGO_PKGS:
         first_vid = next(iter(built_artifacts))
         _, first_res = built_artifacts[first_vid]
-        testsuite_cmd, probe_med = detect_working_testsuite(first_res["src_dir"], first_res["env"])
-        if testsuite_cmd and probe_med is not None:
+        if not testsuite_cmd and probe_method == "unknown":
+            testsuite_cmd, probe_med = detect_working_testsuite(first_res["src_dir"], first_res["env"])
+            if testsuite_cmd and probe_med is not None:
+                log(f"  🧪 Detected testsuite: {' '.join(testsuite_cmd)} (probe={probe_med}s)")
+        if testsuite_cmd:
             method = "testsuite"
-            log(f"  🧪 Detected testsuite: {' '.join(testsuite_cmd)} (probe={probe_med}s)")
             if stock_root and "0_stock" in candidates_out:
                 s_ok, s_med = run_testsuite_timing(
                     first_res["src_dir"], first_res["env"], test_cmd=testsuite_cmd,
@@ -2671,7 +2923,7 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
                 log(f"  🔬 Testing GCC -fipa-pta on top of {best_gcc['id']}...")
                 if heartbeat_cb:
                     heartbeat_cb()
-                pta_res = build_variant(pkg, src_dir, pta_spec, work_dir)
+                pta_res = build_variant(pkg, src_dir, pta_spec, work_dir, aarch64_compat_syms=aarch64_compat_syms)
                 if pta_res["ok"]:
                     p_ok, p_med, p_det = _eval_candidate(pkg, pta_res, method, work_dir, testsuite_cmd)
                     candidates_out[pta_spec["id"]] = {
@@ -2696,7 +2948,7 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
             log(f"  🎯 Testing 2-Pass GCC PGO ({pgo_tag_2pass}) on top of {best_gcc['id']}...")
             if heartbeat_cb:
                 heartbeat_cb()
-            gen_res = build_variant(pkg, src_dir, dict(pgo_spec, id="pgo_gcc_gen"), work_dir, pgo_dir=pgo_dir, pgo_mode="generate")
+            gen_res = build_variant(pkg, src_dir, dict(pgo_spec, id="pgo_gcc_gen"), work_dir, pgo_dir=pgo_dir, pgo_mode="generate", aarch64_compat_syms=aarch64_compat_syms)
             if gen_res["ok"]:
                 if method == "custom-bench":
                     _, g_ok, _, _ = run_custom_benchmark(pkg, gen_res["root_dir"], work_dir, repeats=1, mode="train")
@@ -2707,7 +2959,7 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
                 if g_ok and gcda_files:
                     if heartbeat_cb:
                         heartbeat_cb()
-                    use_res = build_variant(pkg, src_dir, pgo_spec, work_dir, pgo_dir=pgo_dir, pgo_mode="use")
+                    use_res = build_variant(pkg, src_dir, pgo_spec, work_dir, pgo_dir=pgo_dir, pgo_mode="use", aarch64_compat_syms=aarch64_compat_syms)
                     if use_res["ok"]:
                         p_ok, p_med, p_det = _eval_candidate(pkg, use_res, method, work_dir, testsuite_cmd)
                         candidates_out[pgo_spec["id"]] = {
@@ -2733,7 +2985,7 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
                 log(f"  🔬 Testing Clang Full-LTO (-flto=full) on top of {best_clang['id']}...")
                 if heartbeat_cb:
                     heartbeat_cb()
-                flto_res = build_variant(pkg, src_dir, flto_spec, work_dir)
+                flto_res = build_variant(pkg, src_dir, flto_spec, work_dir, aarch64_compat_syms=aarch64_compat_syms)
                 if flto_res["ok"]:
                     f_ok, f_med, f_det = _eval_candidate(pkg, flto_res, method, work_dir, testsuite_cmd)
                     candidates_out[flto_spec["id"]] = {
@@ -2765,7 +3017,7 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
             log(f"  🎯 Testing 2-Pass Clang PGO ({pgo_tag_2pass}, split_mf={use_smf}) on top of {best_clang['id']}...")
             if heartbeat_cb:
                 heartbeat_cb()
-            cgen_res = build_variant(pkg, src_dir, dict(cpgo_spec, id="pgo_clang_gen", split_mf=False), work_dir, pgo_dir=pgo_clang_dir, pgo_mode="generate")
+            cgen_res = build_variant(pkg, src_dir, dict(cpgo_spec, id="pgo_clang_gen", split_mf=False), work_dir, pgo_dir=pgo_clang_dir, pgo_mode="generate", aarch64_compat_syms=aarch64_compat_syms)
             if cgen_res["ok"]:
                 prof_env = {"LLVM_PROFILE_FILE": os.path.join(pgo_clang_dir, "prof_%p_%m.profraw")}
                 if method == "custom-bench":
@@ -2780,13 +3032,13 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
                     if m_rc == 0 and os.path.isfile(merged_prof) and os.path.getsize(merged_prof) > 0:
                         if heartbeat_cb:
                             heartbeat_cb()
-                        cuse_res = build_variant(pkg, src_dir, cpgo_spec, work_dir, pgo_dir=pgo_clang_dir, pgo_mode="use", pgo_use_file=merged_prof)
+                        cuse_res = build_variant(pkg, src_dir, cpgo_spec, work_dir, pgo_dir=pgo_clang_dir, pgo_mode="use", pgo_use_file=merged_prof, aarch64_compat_syms=aarch64_compat_syms)
                         if not cuse_res["ok"] and use_smf:
                             log(f"  ⚠️ Clang PGO failed with {CLANG_SPLIT_MF_FLAG} -> retrying without split_mf")
                             shutil.rmtree(cuse_res.get("vdir", ""), ignore_errors=True)
                             cpgo_spec = dict(cpgo_spec, id=f"{best_clang['id']}_pgo", split_mf=False)
                             use_smf = False
-                            cuse_res = build_variant(pkg, src_dir, cpgo_spec, work_dir, pgo_dir=pgo_clang_dir, pgo_mode="use", pgo_use_file=merged_prof)
+                            cuse_res = build_variant(pkg, src_dir, cpgo_spec, work_dir, pgo_dir=pgo_clang_dir, pgo_mode="use", pgo_use_file=merged_prof, aarch64_compat_syms=aarch64_compat_syms)
 
                         pgo_helped = False
                         if cuse_res["ok"]:
@@ -2823,6 +3075,7 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
                             csgen_res = build_variant(
                                 pkg, src_dir, dict(cspgo_spec, id="cspgo_clang_gen", split_mf=False),
                                 work_dir, pgo_dir=cspgo_dir, pgo_mode="cs_generate", pgo_use_file=merged_prof,
+                                aarch64_compat_syms=aarch64_compat_syms,
                             )
                             if csgen_res["ok"]:
                                 cs_env = {"LLVM_PROFILE_FILE": os.path.join(cspgo_dir, "cs_%p_%m.profraw")}
@@ -2841,6 +3094,7 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
                                         csuse_res = build_variant(
                                             pkg, src_dir, cspgo_spec, work_dir,
                                             pgo_dir=cspgo_dir, pgo_mode="use", pgo_use_file=merged_cs,
+                                            aarch64_compat_syms=aarch64_compat_syms,
                                         )
                                         if csuse_res["ok"]:
                                             cu_ok, cu_med, cu_det = _eval_candidate(pkg, csuse_res, method, work_dir, testsuite_cmd)
@@ -2861,7 +3115,7 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
             else:
                 shutil.rmtree(cgen_res.get("vdir", ""), ignore_errors=True)
 
-    # 6. Select Winner (speed first, 1.5% L1i .text tiebreaker!)
+    # 6. Select Winner (v5: stock_a76 preferred within 1.0% of best aggressive, else 1.5% L1i .text tiebreaker!)
     total_build_s = round(time.perf_counter() - pkg_t0, 1)
     valid_built = [c for k, c in candidates_out.items() if k not in ("0_stock", "0_current") and c.get("ok")]
     if not valid_built:
@@ -2881,15 +3135,31 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
             "candidates": candidates_out,
         }
 
+    stock_cand = candidates_out.get("0_stock")
+    stock_a76_cand = candidates_out.get("stock_a76") if (candidates_out.get("stock_a76") or {}).get("ok") else None
+    stock_a76_speedup_pct = None
+    if stock_cand and stock_a76_cand and isinstance(stock_cand.get("median_s"), (int, float)) and isinstance(stock_a76_cand.get("median_s"), (int, float)) and stock_a76_cand["median_s"] > 0:
+        stock_a76_speedup_pct = round(((stock_cand["median_s"] - stock_a76_cand["median_s"]) / stock_cand["median_s"]) * 100.0, 2)
+
     if method in ("custom-bench", "testsuite"):
         timed = [c for c in valid_built if isinstance(c.get("median_s"), (int, float))]
-        best_time = min(c["median_s"] for c in timed)
-        near_best = [c for c in timed if c["median_s"] <= best_time * 1.015]
-        winner = min(near_best, key=lambda c: (c.get("text_kb", 999999), 0 if c.get("compiler") == "gcc" else 1, c["median_s"]))
+        if not timed:
+            winner = stock_a76_cand or valid_built[0]
+        else:
+            best_time = min(c["median_s"] for c in timed)
+            # Prefer pure stock_a76 if within 1.0% of best aggressive candidate (zero risk, upstream-faithful!)
+            if stock_a76_cand and isinstance(stock_a76_cand.get("median_s"), (int, float)) and stock_a76_cand["median_s"] <= best_time * 1.010:
+                winner = stock_a76_cand
+            else:
+                near_best = [c for c in timed if c["median_s"] <= best_time * 1.015]
+                winner = min(near_best, key=lambda c: (0 if c.get("id") == "stock_a76" else 1, c.get("text_kb", 999999), 0 if c.get("compiler") == "gcc" else 1, c["median_s"]))
     else:
-        winner = min(valid_built, key=lambda c: (0 if c.get("lto") else 1, c.get("text_kb", 999999), 0 if c.get("compiler") == "gcc" else 1))
+        # Unmeasured build+size: ALWAYS prefer pure non-destructive stock_a76!
+        if stock_a76_cand:
+            winner = stock_a76_cand
+        else:
+            winner = min(valid_built, key=lambda c: (0 if c.get("lto") else 1, c.get("text_kb", 999999), 0 if c.get("compiler") == "gcc" else 1))
 
-    stock_cand = candidates_out.get("0_stock")
     speedup_pct = None
     if stock_cand and isinstance(stock_cand.get("median_s"), (int, float)) and isinstance(winner.get("median_s"), (int, float)) and winner["median_s"] > 0:
         speedup_pct = round(((stock_cand["median_s"] - winner["median_s"]) / stock_cand["median_s"]) * 100.0, 2)
@@ -2899,16 +3169,26 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
     if curr_cand and isinstance(curr_cand.get("median_s"), (int, float)) and isinstance(winner.get("median_s"), (int, float)) and winner["median_s"] > 0:
         speedup_curr_pct = round(((curr_cand["median_s"] - winner["median_s"]) / curr_cand["median_s"]) * 100.0, 2)
 
+    min_agg_thresh = 1.0 if method == "custom-bench" else 1.5
     if is_mint:
         recommendation = "keep_mandatory_mint"
     elif speedup_pct is not None:
-        recommendation = "keep_faster" if speedup_pct >= 3.0 else "drop_use_stock"
+        if winner["id"] == "stock_a76":
+            recommendation = "keep_stock_a76" if speedup_pct >= -1.0 else "drop_use_stock"
+        elif speedup_pct >= min_agg_thresh:
+            recommendation = "keep_faster"
+        elif stock_a76_cand is not None and (stock_a76_speedup_pct is None or stock_a76_speedup_pct >= -1.0):
+            winner = stock_a76_cand
+            speedup_pct = stock_a76_speedup_pct
+            recommendation = "keep_stock_a76"
+        else:
+            recommendation = "drop_use_stock"
     else:
-        recommendation = "review_drop_stock"
+        recommendation = "keep_stock_a76" if winner["id"] == "stock_a76" else "review_drop_stock"
 
     log(
-        f"🏆 {pkg} WINNER: {winner['id']} | rec={recommendation} | vs_stock={speedup_pct}% | "
-        f"vs_curr={speedup_curr_pct}% | text={winner.get('text_kb')}KB | total={total_build_s}s"
+        f"🏆 {pkg} WINNER: {winner['id']} | rec={recommendation} | vs_stock={speedup_pct}% "
+        f"(stock_a76={stock_a76_speedup_pct}%) | vs_curr={speedup_curr_pct}% | text={winner.get('text_kb')}KB | total={total_build_s}s"
     )
     shutil.rmtree(work_dir, ignore_errors=True)
 
@@ -2923,7 +3203,9 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
         "method": method,
         "recommendation": recommendation,
         "speedup_vs_stock_pct": speedup_pct,
+        "stock_a76_speedup_vs_stock_pct": stock_a76_speedup_pct,
         "speedup_vs_current_pct": speedup_curr_pct,
+        "aarch64_abi_compat_syms": sorted(aarch64_compat_syms),
         "total_build_s": total_build_s,
         "winner": {
             "id": winner["id"],

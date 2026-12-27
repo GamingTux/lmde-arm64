@@ -1,4 +1,4 @@
-name: Build LMDE 7 (gigi) ARM64 Pi5 Repo (v4 Autotuned + Daily Security Watch)
+name: Build LMDE 7 (gigi) ARM64 Pi5 Repo (v5 Full Cortex-A76 + Daily Security Watch)
 
 on:
   workflow_dispatch:
@@ -13,6 +13,17 @@ on:
         required: false
         type: boolean
         default: false
+      shards:
+        description: 'Parallele ARM64-Builder (1 = normaler Delta/Cron-Lauf, 6-10 = paralleler Vollbau)'
+        required: false
+        type: choice
+        options:
+          - '1'
+          - '4'
+          - '6'
+          - '8'
+          - '10'
+        default: '1'
   schedule:
     # Täglicher leichtgewichtiger Sicherheits-Check (03:15 UTC):
     # Prüft in ~20 Sekunden auf neue trixie-security / Pi-OS / Mint-Updates.
@@ -29,6 +40,7 @@ permissions:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_dispatch' || inputs.site_only == true || (inputs.shards || '1') == '1'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 350
     container:
@@ -333,3 +345,317 @@ jobs:
             exit 1
           fi
           echo "✅ Alle Pakete wurden erfolgreich gebaut und veröffentlicht."
+
+  # ============================================================================
+  # Paralleler Matrix-Sharding-Modus (shards = 4 / 6 / 8 / 10):
+  # Baut das komplette Cortex-A76 Grundsystem (~700 Pakete) in ~1.5-2 Stunden!
+  # ============================================================================
+  plan-shards:
+    if: github.event_name == 'workflow_dispatch' && inputs.site_only != true && (inputs.shards || '1') != '1'
+    runs-on: ubuntu-24.04-arm
+    outputs:
+      matrix: ${{ steps.gen.outputs.matrix }}
+    steps:
+      - id: gen
+        run: |
+          N="${{ inputs.shards }}"
+          JSON="$(python3 -c "import json; print(json.dumps(list(range(1, int('$N') + 1))))")"
+          echo "matrix=${JSON}" >> "$GITHUB_OUTPUT"
+
+  build-shard:
+    needs: plan-shards
+    if: github.event_name == 'workflow_dispatch' && inputs.site_only != true && (inputs.shards || '1') != '1'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.plan-shards.outputs.matrix) }}
+    container:
+      image: debian:trixie
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install bootstrap tools & configure APT sources
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates curl python3 jq
+          rm -f /etc/apt/sources.list.d/debian.sources
+          cat << 'EOF' > /etc/apt/sources.list.d/lmde.list
+          deb [trusted=yes] http://archive.raspberrypi.com/debian trixie main
+          deb-src [trusted=yes] http://archive.raspberrypi.com/debian trixie main
+          deb-src [trusted=yes] http://packages.linuxmint.com gigi main upstream import backport
+          deb [arch=amd64 trusted=yes] http://packages.linuxmint.com gigi main upstream import backport
+          deb http://deb.debian.org/debian trixie main contrib non-free non-free-firmware
+          deb-src http://deb.debian.org/debian trixie main contrib non-free non-free-firmware
+          deb http://deb.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
+          deb-src http://deb.debian.org/debian-security trixie-security main contrib non-free non-free-firmware
+          deb http://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware
+          deb-src http://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware
+          deb http://deb.debian.org/debian trixie-backports main contrib non-free non-free-firmware
+          deb-src http://deb.debian.org/debian trixie-backports main contrib non-free non-free-firmware
+          EOF
+          cat << 'EOF' > /etc/apt/preferences.d/rpi-build.pref
+          Package: *
+          Pin: origin ""
+          Pin-Priority: 995
+
+          Package: *
+          Pin: origin "archive.raspberrypi.com"
+          Pin-Priority: 990
+          EOF
+          apt-get update
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch existing gh-pages repository for delta skip
+        run: |
+          if [[ "${{ inputs.force_rebuild }}" == "true" ]]; then
+            mkdir -p ./repo
+          elif git clone --depth 1 --branch gh-pages "https://github.com/${GITHUB_REPOSITORY}.git" ./repo; then
+            rm -rf ./repo/.git
+          else
+            mkdir -p ./repo
+          fi
+
+      - name: Install GCC 14, Clang 22, LLD 22, LLVM 22 & PGO build tools
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get install -y --no-install-recommends \
+            build-essential devscripts equivs apt-utils binutils \
+            clang-22 lld-22 llvm-22 libclang-rt-22-dev \
+            wget gnupg xz-utils pkgconf cmake ffmpeg \
+            libpam0g-dev libncurses6 fonts-dejavu-core
+          for p in zlib1g-dev libcairo2-dev libfreetype-dev libglib2.0-dev libsoxr-dev libimagequant-dev libfftw3-dev gjs xvfb xauth python3-gi-cairo gir1.2-gtk-3.0 gstreamer1.0-tools; do
+            apt-get install -y --no-install-recommends "$p" || true
+          done
+          apt-get clean
+          for tool in clang clang++ lld ld.lld llvm-ar llvm-nm llvm-ranlib llvm-profdata; do
+            [[ -x "/usr/bin/${tool}-22" ]] && ln -sf "/usr/bin/${tool}-22" "/usr/local/bin/${tool}"
+          done
+
+      - name: Build shard ${{ matrix.shard }} / ${{ inputs.shards }}
+        env:
+          SHARD_INDEX: ${{ matrix.shard }}
+          SHARD_TOTAL: ${{ inputs.shards }}
+          SHARD_OUTPUT_DIR: ./shard-out
+        run: |
+          chmod +x ./build-repo.sh
+          mkdir -p ./shard-out
+          ./build-repo.sh
+
+      - name: Upload built shard packages
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repo-shard-${{ matrix.shard }}
+          path: ./shard-out
+          retention-days: 1
+          if-no-files-found: ignore
+
+  publish-shards:
+    needs: build-shard
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.site_only != true && (inputs.shards || '1') != '1'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    container:
+      image: debian:trixie
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install signing & repo indexing tools
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates curl python3 jq apt-utils gnupg dpkg-dev xz-utils
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch existing gh-pages repository
+        run: |
+          if [[ "${{ inputs.force_rebuild }}" == "true" ]]; then
+            mkdir -p ./repo/pool/main ./repo/dists/gigi/main/binary-arm64
+          elif git clone --depth 1 --branch gh-pages "https://github.com/${GITHUB_REPOSITORY}.git" ./repo; then
+            rm -rf ./repo/.git
+            mkdir -p ./repo/pool/main ./repo/dists/gigi/main/binary-arm64
+          else
+            mkdir -p ./repo/pool/main ./repo/dists/gigi/main/binary-arm64
+          fi
+
+      - name: Download all shard artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: repo-shard-*
+          path: ./shards-in
+
+      - name: Merge shards, build local packages, sign APT repo & generate website
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          SUITE="gigi"
+          REPO_DIR="$(pwd)/repo"
+          ANY_FAILED=0
+          ANY_TIMEOUT=0
+
+          # 1. Status aller Shards prüfen & ersetzte Quellpakete sammeln
+          REPLACED_FILE="/tmp/replaced_sources.txt"
+          : > "$REPLACED_FILE"
+          for st in ./shards-in/repo-shard-*/.shard_status; do
+            [[ -f "$st" ]] || continue
+            echo "📊 $(basename "$(dirname "$st")"): $(tr '\n' ' ' < "$st")"
+            grep -q "^BUILD_FAILED=1$" "$st" && ANY_FAILED=1
+            grep -q "^TIME_LIMIT_REACHED=1$" "$st" && ANY_TIMEOUT=1
+          done
+          for bs in ./shards-in/repo-shard-*/.built_sources; do
+            [[ -f "$bs" ]] && cat "$bs" >> "$REPLACED_FILE"
+          done
+
+          # 2. Alte .deb-Versionen für neu gebaute Quellpakete entfernen & neue übernehmen
+          if [[ -s "$REPLACED_FILE" ]]; then
+            python3 - "$REPO_DIR/pool/main" "$REPLACED_FILE" << 'PYEOF'
+          import glob, os, subprocess, sys
+          pool, rfile = sys.argv[1], sys.argv[2]
+          replaced = {l.strip() for l in open(rfile) if l.strip()}
+          removed = 0
+          for deb in glob.glob(os.path.join(pool, "*.deb")):
+              src = subprocess.check_output(["dpkg-deb", "-f", deb, "Source"], text=True, errors="ignore").strip().split()[:1]
+              pkg = subprocess.check_output(["dpkg-deb", "-f", deb, "Package"], text=True, errors="ignore").strip()
+              sname = src[0] if src else pkg
+              if sname in replaced or pkg in replaced:
+                  os.remove(deb)
+                  removed += 1
+          print(f"🧹 {removed} veraltete .deb-Dateien für neu gebaute Shards bereinigt.")
+          PYEOF
+          fi
+
+          NEW_DEBS=0
+          for d in ./shards-in/repo-shard-*/*.deb; do
+            [[ -e "$d" ]] || continue
+            mv -f "$d" "$REPO_DIR/pool/main/"
+            NEW_DEBS=$((NEW_DEBS + 1))
+          done
+          echo "📦 ${NEW_DEBS} neu gebaute .deb-Dateien aus allen Shards übernommen."
+
+          # 3. Lokale Pi-5-Pakete aus packages/ frisch bauen (inkl. lmde-pi-settings)
+          if [[ -d "./packages" ]]; then
+            if [[ -d "./packages/rpi-suspend" ]]; then
+              TMP_S="$(mktemp -d)"
+              if git clone --depth 1 "https://github.com/GamingTux/rpi-suspend.git" "$TMP_S" >/dev/null 2>&1 && [[ -d "$TMP_S/pkg/DEBIAN" ]]; then
+                rm -rf "./packages/rpi-suspend"
+                cp -a "$TMP_S/pkg" "./packages/rpi-suspend"
+                chmod 0755 "./packages/rpi-suspend/DEBIAN/postinst" "./packages/rpi-suspend/DEBIAN/prerm" "./packages/rpi-suspend/DEBIAN/postrm" "./packages/rpi-suspend/usr/bin/rpi-suspend" 2>/dev/null || true
+              fi
+              rm -rf "$TMP_S"
+            fi
+            for pkg_dir in ./packages/*; do
+              [[ -d "$pkg_dir/DEBIAN" ]] || continue
+              pn="$(grep -i '^Package:' "$pkg_dir/DEBIAN/control" | awk '{print $2}')"
+              pv="$(grep -i '^Version:' "$pkg_dir/DEBIAN/control" | awk '{print $2}')"
+              pa="$(grep -i '^Architecture:' "$pkg_dir/DEBIAN/control" | awk '{print $2}')"
+              rm -f "$REPO_DIR/pool/main/${pn}_"*.deb
+              dpkg-deb --root-owner-group -b "$pkg_dir" "$REPO_DIR/pool/main/${pn}_${pv}_${pa}.deb" >/dev/null
+              echo "📦 Lokales Paket gebaut: ${pn} (${pv})"
+            done
+          fi
+
+          # 4. Orphan-Cleaner (nur wenn kein Shard ins Zeitlimit lief)
+          if [[ "$ANY_TIMEOUT" -eq 0 ]]; then
+            python3 - "$REPO_DIR/pool/main" ./packages.txt ./packages << 'PYEOF'
+          import glob, gzip, os, re, subprocess, sys, urllib.request
+          pool, ptxt, ldir = sys.argv[1], sys.argv[2], sys.argv[3]
+          allowed = set()
+          for l in open(ptxt):
+              p = l.split("#", 1)[0].strip()
+              if p:
+                  allowed.add(p)
+                  if p == "mint-info-gigi":
+                      allowed.add("mint-info")
+          if os.path.isdir(ldir):
+              for d in os.listdir(ldir):
+                  ctrl = os.path.join(ldir, d, "DEBIAN", "control")
+                  if os.path.isfile(ctrl):
+                      for l in open(ctrl):
+                          if l.startswith("Package:"):
+                              allowed.add(l.split(":", 1)[1].strip())
+          for comp in ("main", "backport", "upstream", "import"):
+              try:
+                  url = f"http://packages.linuxmint.com/dists/gigi/{comp}/source/Sources.gz"
+                  req = urllib.request.Request(url, headers={"User-Agent": "LMDE-ARM64-Publish/1.0"})
+                  txt = gzip.decompress(urllib.request.urlopen(req, timeout=15).read()).decode("utf-8", errors="ignore")
+                  for st in txt.split("\n\n"):
+                      pm = re.search(r"^Package:\s*(.+)$", st, re.M)
+                      am = re.search(r"^Architecture:\s*(.+)$", st, re.M)
+                      if pm and am and am.group(1).strip() != "all" and ("any" in am.group(1) or "arm64" in am.group(1)):
+                          allowed.add(pm.group(1).strip())
+              except Exception:
+                  pass
+          removed = 0
+          for deb in glob.glob(os.path.join(pool, "*.deb")):
+              src = subprocess.check_output(["dpkg-deb", "-f", deb, "Source"], text=True, errors="ignore").strip().split()[:1]
+              pkg = subprocess.check_output(["dpkg-deb", "-f", deb, "Package"], text=True, errors="ignore").strip()
+              sname = src[0] if src else pkg
+              if sname not in allowed and pkg not in allowed:
+                  os.remove(deb)
+                  removed += 1
+          print(f"🧹 Orphan-Cleaner: {removed} verwaiste Pakete entfernt.")
+          PYEOF
+          fi
+
+          # 5. APT-Index & GPG-Signatur erzeugen
+          cd "$REPO_DIR"
+          apt-ftparchive packages pool/main > "dists/${SUITE}/main/binary-arm64/Packages"
+          gzip -k -f "dists/${SUITE}/main/binary-arm64/Packages"
+          apt-ftparchive \
+            -o APT::FTPArchive::Release::Origin="LMDE-ARM64" \
+            -o APT::FTPArchive::Release::Label="LMDE-ARM64" \
+            -o APT::FTPArchive::Release::Suite="${SUITE}" \
+            -o APT::FTPArchive::Release::Codename="${SUITE}" \
+            -o APT::FTPArchive::Release::Architectures="arm64" \
+            -o APT::FTPArchive::Release::Components="main" \
+            release "dists/${SUITE}" > "dists/${SUITE}/Release"
+
+          if [[ -n "${GPG_PRIVATE_KEY:-}" ]]; then
+            export GNUPGHOME="$(mktemp -d)"
+            chmod 700 "$GNUPGHOME"
+            echo "$GPG_PRIVATE_KEY" | gpg --batch --yes --import 2>/dev/null
+            rm -f "dists/${SUITE}/InRelease" "dists/${SUITE}/Release.gpg" lmde-arm64.gpg
+            gpg --batch --yes --digest-algo SHA512 --clearsign -o "dists/${SUITE}/InRelease" "dists/${SUITE}/Release"
+            gpg --batch --yes --digest-algo SHA512 -abs -o "dists/${SUITE}/Release.gpg" "dists/${SUITE}/Release"
+            gpg --batch --yes --export > lmde-arm64.gpg
+            rm -rf "$GNUPGHOME"
+          fi
+
+          REPO_SIZE_MB="$(du -sm pool/main | awk '{print $1}')"
+          echo "🔐 APT-Repository erfolgreich gemerged & signiert (Pool-Größe: ${REPO_SIZE_MB} MB / 1000 MB Limit)."
+          cd - >/dev/null
+          if [[ -f "./generate-repo-index.py" ]]; then
+            python3 ./generate-repo-index.py ./repo || true
+          fi
+          echo "ANY_FAILED=${ANY_FAILED}" >> "$GITHUB_ENV"
+          echo "ANY_TIMEOUT=${ANY_TIMEOUT}" >> "$GITHUB_ENV"
+
+      - name: Deploy merged sharded APT repository to GitHub Pages
+        if: hashFiles('repo/dists/gigi/InRelease') != ''
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./repo
+          force_orphan: true
+
+      - name: Verify sharded build status
+        run: |
+          if [[ "${ANY_TIMEOUT:-0}" == "1" ]]; then
+            echo "⏳ Mindestens ein Shard erreichte das Zeitlimit (Partial-Deploy wurde durchgeführt — nochmal mit gleichen Shards starten für den Rest)." >&2
+            exit 1
+          fi
+          if [[ "${ANY_FAILED:-0}" == "1" ]]; then
+            echo "⚠️ Mindestens ein Paket schlug in einem Shard fehl (Partial-Deploy wurde durchgeführt)." >&2
+            exit 1
+          fi
+          echo "✅ Alle Shards erfolgreich gebaut, gemerged und veröffentlicht!"

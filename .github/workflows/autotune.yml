@@ -1,4 +1,4 @@
-name: Autotune Pi 5 Compiler Profiles (v4 Split-PGO & Incremental Pool)
+name: Autotune Pi 5 Compiler Profiles (v5 Full Cortex-A76 & Split-PGO)
 
 on:
   workflow_dispatch:
@@ -12,7 +12,7 @@ on:
         required: false
         default: '15'
       mode:
-        description: 'Modus: "incremental" (nur neue/geänderte Pakete & Benchmarks) oder "full" (alle 820 auf v4)'
+        description: 'Modus: "incremental" (nur neue/geänderte Pakete & Benchmarks) oder "full" (alle auf v5 inkl. stock_a76)'
         required: false
         type: choice
         options:
@@ -76,7 +76,7 @@ jobs:
       - name: Checkout main repository
         uses: actions/checkout@v4
 
-      - name: Dispatch dynamic work-stealing workers (v4)
+      - name: Dispatch dynamic work-stealing workers (v5)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -128,7 +128,7 @@ jobs:
               git -C "$WORK_DIR" add history.json
             fi
             git -C "$WORK_DIR" add shards/.gitkeep claims/.gitkeep
-            git -C "$WORK_DIR" commit -m "chore(autotune): start clean v4 orphan branch ${STATE_BRANCH}"
+            git -C "$WORK_DIR" commit -m "chore(autotune): start clean v5 orphan branch ${STATE_BRANCH}"
             git -C "$WORK_DIR" push --force -u origin "$STATE_BRANCH"
             BRANCH_EXISTS=1
           elif [[ "$BRANCH_EXISTS" -eq 0 ]]; then
@@ -144,7 +144,7 @@ jobs:
             git -C "$WORK_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             touch "${WORK_DIR}/shards/.gitkeep" "${WORK_DIR}/claims/.gitkeep"
             git -C "$WORK_DIR" add shards/.gitkeep claims/.gitkeep
-            git -C "$WORK_DIR" commit -m "chore(autotune): initialize clean v4 pool branch ${STATE_BRANCH}"
+            git -C "$WORK_DIR" commit -m "chore(autotune): initialize clean v5 pool branch ${STATE_BRANCH}"
             git -C "$WORK_DIR" push -u origin "$STATE_BRANCH"
           fi
 
@@ -239,7 +239,7 @@ jobs:
                   1 for p in pkgs
                   if p not in claimed_pkgs and (
                       p not in done
-                      or int(done[p].get("schema_version") or 0) < 4
+                      or int(done[p].get("schema_version") or 0) < 5
                       or (run_ts > 0 and int(done[p].get("tested_ts") or 0) < run_ts)
                   )
               )
