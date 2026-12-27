@@ -1,6 +1,6 @@
 {
-  "worker": 9,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798368544,
+  "claimed_utc": "2026-12-27 10:49:04 UTC",
+  "package": "libx11",
+  "worker": 9
 }
