@@ -90,13 +90,13 @@
       },
       "csig": "gcc14+clang22",
       "method": "testsuite",
-      "pgo": "check_unsplit",
-      "rec": "keep_faster",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
       "schema": 5,
       "speedup_vs_stock_pct": 2.77,
       "ts": 1798380590,
       "ver": "0.7.4-20",
-      "winner": "gcc_o2_lto_pgo"
+      "winner": "stock_a76"
     }
   ],
   "aalib": [
@@ -19394,6 +19394,28 @@
       "ts": 1798322421,
       "ver": "5.8.1-1",
       "winner": "clang_o3_thinlto_pgo_smf"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": 5.3,
+        "clang_o2_thinlto": 5.71,
+        "clang_o2_thinlto_pgo_smf": 4.55,
+        "clang_o3_thinlto": 5.44,
+        "gcc_o2_lto": 2.31,
+        "gcc_o3_lto": 2.86,
+        "gcc_o3_lto_ipapta": 0.88,
+        "gcc_o3_lto_pgo": 1.29,
+        "stock_a76": 0.88
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "schema": 5,
+      "speedup_vs_stock_pct": 4.55,
+      "ts": 1798380781,
+      "ver": "5.8.1-1",
+      "winner": "clang_o2_thinlto_pgo_smf"
     }
   ],
   "wayland": [
