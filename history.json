@@ -563,13 +563,13 @@
       },
       "csig": "gcc14+clang22",
       "method": "testsuite",
-      "pgo": "none",
+      "pgo": "check_unsplit",
       "rec": "keep_faster",
       "schema": 5,
       "speedup_vs_stock_pct": 28.88,
       "ts": 1798379813,
       "ver": "1:0.1.114-2",
-      "winner": "gcc_o3_lto_dsp"
+      "winner": "gcc_o3_lto_dsp_pgo"
     }
   ],
   "baobab": [
@@ -5094,6 +5094,18 @@
       "ts": 1798326314,
       "ver": "1.6.0-4",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798379849,
+      "ver": "1.6.0-4",
+      "winner": "stock_a76"
     }
   ],
   "gvfs": [
