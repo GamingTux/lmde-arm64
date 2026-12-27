@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798389722,
-  "claimed_utc": "2026-12-27 16:42:02 UTC",
-  "package": "libxml2",
-  "worker": 7
+  "worker": 7,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
