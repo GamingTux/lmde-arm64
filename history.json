@@ -3781,6 +3781,29 @@
       "ts": 1798323190,
       "ver": "2.7.2-2",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -11.83,
+        "clang_o2_fulllto_cspgo_smf": -15.89,
+        "clang_o2_fulllto_pgo_smf": -11.16,
+        "clang_o2_thinlto": -12.56,
+        "clang_o3_thinlto": -13.22,
+        "gcc_o2_lto": 1.03,
+        "gcc_o2_lto_ipapta": -1.27,
+        "gcc_o2_lto_pgo": 1.72,
+        "gcc_o3_lto": 0.42,
+        "stock_a76": -0.15
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": -0.15,
+      "ts": 1798380227,
+      "ver": "2.7.2-2",
+      "winner": "stock_a76"
     }
   ],
   "geocode-glib": [
