@@ -5180,6 +5180,26 @@
       "ts": 1798377106,
       "ver": "2:6.3.0+dfsg-3",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {
+        "gcc_o2_lto": 1.44,
+        "gcc_o2_lto_ipapta": 1.37,
+        "gcc_o2_lto_pgo": 1.44,
+        "gcc_o3_lto_part1": 1.24,
+        "gcc_o3_lto_unroll": 1.38,
+        "stock_a76": 0.86
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": 0.86,
+      "ts": 1798390529,
+      "ver": "2:6.3.0+dfsg-3",
+      "winner": "stock_a76"
     }
   ],
   "gnome-calendar": [
