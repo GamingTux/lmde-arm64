@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 14:04:58 UTC
+- **Updated:** 2026-12-27 14:05:06 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:53 · W4:13 · W5:14 · W6:69 · W7:76 · W8:89 · W9:62 · W10:69 · W11:75 · W12:71 · W13:98 · W14:92 · W15:67 · W16:13 · W17:12 · W18:23 · W19:16 · W20:15`
-- **Currently Building (9 active):** `W1:python3.13 · W2:gettext · W3:opus · W5:btop · W8:nautilus · W13:openfec · W15:xcb-util-image · W16:zenity · W17:libtimezonemap`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:53 · W4:13 · W5:14 · W6:69 · W7:76 · W8:89 · W9:62 · W10:69 · W11:75 · W12:71 · W13:98 · W14:92 · W15:67 · W16:13 · W17:13 · W18:23 · W19:16 · W20:15`
+- **Currently Building (10 active):** `W1:python3.13 · W2:gettext · W3:opus · W5:btop · W6:spirv-tools · W8:nautilus · W9:librda · W13:openfec · W15:xcb-util-image · W16:zenity`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 97
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 125
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 126
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 124
+- **Drop → Debian Stock:** 123
 - **Legacy Stock (v4 unmeasured):** 1
 - **Failed:** 1
 
@@ -116,7 +116,7 @@
 | `brotli` | `clang_o2_fulllto_pgo_smf` | **+1.3%** | +2.6% (2×) | n/a | 0.2159 | 0.2131 | 688.6 | custom-bench (custom_split) |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (125 packages — 109 measured, 16 build-verified)
+## 🧱 `stock_a76` Base System (126 packages — 110 measured, 16 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -244,7 +244,6 @@
 | `msgraph` | `gcc_o2_lto` | +0.1% | 0.3369 | 0.3364 | testsuite |
 | `wayland-utils` | `gcc_o2_lto` | +0.1% | 0.2999 | 0.2995 | testsuite |
 | `shaderc` | `gcc_o2_lto` | +0.1% | 0.1827 | 0.1825 | testsuite |
-| `libtimezonemap` | `gcc_o2_lto` | +0.1% | 0.3942 | 0.3939 | testsuite |
 | `libglib-object-introspection-perl` | `gcc_o2_lto_ipapta` | +0.1% | 1.1045 | 1.1036 | testsuite |
 | `pavucontrol` | `gcc_o2_lto_ipapta` | +0.1% | 0.329 | 0.3288 | testsuite |
 | `sphinxbase` | `gcc_o2_lto` | -0.0% | 3.3669 | 3.8556 | testsuite |
