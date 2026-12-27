@@ -1,6 +1,6 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:07:32 UTC
+- **Updated:** 2026-12-27 17:08:32 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:20 · W5:32 · W6:74 · W7:88 · W8:103 · W9:74 · W10:77 · W11:91 · W12:83 · W13:109 · W14:105 · W15:78 · W16:30 · W17:30 · W18:42 · W19:38 · W20:28`
