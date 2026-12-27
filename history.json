@@ -21879,6 +21879,19 @@
       "ts": 1798379323,
       "ver": "4.1.1-2",
       "winner": "clang_o3_fulllto"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798392909,
+      "ver": "4.1.1-2",
+      "winner": "clang_o2_thinlto"
     }
   ],
   "raptor2": [
