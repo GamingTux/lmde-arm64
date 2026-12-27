@@ -7592,6 +7592,18 @@
       "ts": 1798317298,
       "ver": "2.2.1-2+deb13u1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798379043,
+      "ver": "2.2.1-2+deb13u1",
+      "winner": "stock_a76"
     }
   ],
   "libgsf": [
