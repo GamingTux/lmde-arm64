@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:34:13 UTC
+- **Updated:** 2026-12-27 17:34:18 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:26 · W5:37 · W6:78 · W7:91 · W8:106 · W9:79 · W10:84 · W11:97 · W12:95 · W13:111 · W14:112 · W15:86 · W16:35 · W17:41 · W18:52 · W19:44 · W20:34`
-- **Currently Building (14 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libvorbis · W5:libsndfile · W6:libcap-ng · W8:libnice · W10:exif · W12:qrencode · W13:libpng1.6 · W14:libogg · W15:lsof · W17:a52dec · W18:rubberband`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:26 · W5:37 · W6:78 · W7:91 · W8:106 · W9:79 · W10:84 · W11:97 · W12:95 · W13:111 · W14:112 · W15:86 · W16:35 · W17:42 · W18:52 · W19:44 · W20:34`
+- **Currently Building (14 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libvorbis · W5:libsndfile · W6:libcap-ng · W8:libnice · W10:exif · W12:qrencode · W13:libpng1.6 · W14:libogg · W15:lsof · W16:libva · W18:rubberband`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 84
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 253
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -103,7 +103,7 @@
 | `jbig2dec` | `gcc_o3_lto_ipapta` | **+1.6%** | +1.5% (2×) | n/a | 0.1742 | 0.1715 | 93.5 | testsuite |
 | `bzip2` | `gcc_o2_lto_ipapta` | **+1.4%** | +1.4% (2×) | n/a | 0.7235 | 0.7098 | 68.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (253 packages — 110 measured, 143 build-verified)
+## 🧱 `stock_a76` Base System (253 packages — 109 measured, 144 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -131,7 +131,6 @@
 | `pcre2` | **+1.10%** | 9.8964 | 9.7872 | 1251.5 | testsuite |
 | `xserver-xorg-input-libinput` | **+1.07%** | 0.1866 | 0.1846 | 39.1 | testsuite |
 | `gimp` | **+1.03%** | 18.2784 | 18.1973 | 9007.1 | testsuite |
-| `a52dec` | **+1.03%** | 0.195 | 0.193 | 31.6 | testsuite |
 | `ethtool` | **+1.02%** | 0.1859 | 0.184 | 252.5 | testsuite |
 | `zlib` | **+0.92%** | 0.6927 | 0.6856 | 102.2 | custom-bench |
 | `json-glib` | **+0.91%** | 0.8312 | 0.8236 | 89.6 | testsuite |
@@ -147,6 +146,7 @@
 | `libidn` | **+0.75%** | 0.6171 | 0.6088 | 29.1 | testsuite |
 | `x264` | **+0.71%** | 0.1974 | 0.1954 | 1151.7 | custom-bench |
 | `libxml-parser-perl` | **+0.66%** | 0.7606 | 0.7556 | 46.4 | testsuite |
+| `libxml2` | **+0.64%** | 0.251 | 0.2491 | 1333.4 | custom-bench |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
