@@ -3070,6 +3070,28 @@
       "ts": 1798319841,
       "ver": "1.5.0+ds-2",
       "winner": "clang_o3_thinlto_pgo_smf"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": 9.2,
+        "clang_o2_thinlto": 9.24,
+        "clang_o2_thinlto_pgo_smf": 9.38,
+        "clang_o3_thinlto": 9.2,
+        "gcc_o2_lto": 9.48,
+        "gcc_o2_lto_ipapta": 9.8,
+        "gcc_o2_lto_ipapta_pgo": 9.89,
+        "gcc_o3_lto": 7.57,
+        "stock_a76": -108.92
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "schema": 5,
+      "speedup_vs_stock_pct": 9.38,
+      "ts": 1798379710,
+      "ver": "1.5.0+ds-2",
+      "winner": "clang_o2_thinlto_pgo_smf"
     }
   ],
   "flashrom": [
