@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798381344,
-  "claimed_utc": "2026-12-27 14:22:24 UTC",
-  "package": "webp-pixbuf-loader",
-  "worker": 7
+  "worker": 7,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
