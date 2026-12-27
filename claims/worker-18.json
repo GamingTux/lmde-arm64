@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798391777,
-  "claimed_utc": "2026-12-27 17:16:17 UTC",
-  "package": "libxslt",
-  "worker": 18
+  "worker": 18,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
