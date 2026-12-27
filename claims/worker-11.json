@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798379117,
-  "claimed_utc": "2026-12-27 13:45:17 UTC",
-  "package": "protobuf-c",
-  "worker": 11
+  "worker": 11,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
