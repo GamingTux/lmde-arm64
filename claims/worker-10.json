@@ -1,6 +1,6 @@
 {
-  "worker": 10,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798376305,
+  "claimed_utc": "2026-12-27 12:58:25 UTC",
+  "package": "gupnp",
+  "worker": 10
 }
