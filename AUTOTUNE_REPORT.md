@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:47:03 UTC
+- **Updated:** 2026-12-27 17:47:08 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:41 · W5:45 · W6:84 · W7:95 · W8:106 · W9:79 · W10:100 · W11:111 · W12:98 · W13:120 · W14:116 · W15:88 · W16:40 · W17:42 · W18:59 · W19:45 · W20:34`
-- **Currently Building (18 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:pyparted · W5:iputils · W7:libinih · W8:libnice · W9:vte2.91 · W10:libhtml-parser-perl · W11:xxhash · W12:gupnp · W13:gdisk · W14:webp-pixbuf-loader · W15:serd · W16:openfec · W17:lcms2 · W18:jbigkit · W19:libsamplerate`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:42 · W5:45 · W6:84 · W7:95 · W8:106 · W9:79 · W10:100 · W11:111 · W12:98 · W13:120 · W14:116 · W15:88 · W16:40 · W17:42 · W18:59 · W19:45 · W20:34`
+- **Currently Building (18 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W5:iputils · W6:libdeflate · W7:libinih · W8:libnice · W9:vte2.91 · W10:libhtml-parser-perl · W11:xxhash · W12:gupnp · W13:gdisk · W14:webp-pixbuf-loader · W15:serd · W16:openfec · W17:lcms2 · W18:jbigkit · W19:libsamplerate`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 69
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 273
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -88,7 +88,7 @@
 | `libdeflate` | `clang_o3_fulllto_pgo_smf` | **+2.0%** | +1.2% (2×) | n/a | 0.2634 | 0.2619 | 79.6 | custom-bench (custom_split) |
 | `slurp` | `gcc_o2_lto` | **+1.6%** | +1.4% (2×) | n/a | 0.2122 | 0.2114 | 10.4 | testsuite |
 
-## 🧱 `stock_a76` Base System (273 packages — 57 measured, 216 build-verified)
+## 🧱 `stock_a76` Base System (273 packages — 56 measured, 217 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -100,7 +100,6 @@
 | `lz4` | **+1.94%** | 0.5278 | 0.5196 | 170.3 | custom-bench |
 | `fftw3` | **+1.75%** | 0.2628 | 0.2585 | 3301.2 | custom-bench |
 | `libavtp` | **+1.63%** | 0.3198 | 0.3146 | 4.5 | testsuite |
-| `pyparted` | **+1.46%** | 0.4784 | 0.4714 | 52.0 | testsuite |
 | `libdrm` | **+1.38%** | 0.7957 | 0.7951 | 215.0 | testsuite |
 | `glib2.0` | **+1.34%** | 0.1044 | 0.1035 | 2468.1 | custom-bench |
 | `pcre2` | **+1.10%** | 9.8964 | 9.7872 | 1251.5 | testsuite |
@@ -132,6 +131,7 @@
 | `liblocale-gettext-perl` | **+0.08%** | 0.2623 | 0.2621 | 5.5 | testsuite |
 | `openfec` | **+0.07%** | 3.929 | 3.9261 | 66.6 | testsuite |
 | `zbar` | **+0.04%** | 14.2261 | 14.2237 | 309.1 | testsuite |
+| `libsamplerate` | **+0.02%** | 28.2108 | 28.2049 | 16.1 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
