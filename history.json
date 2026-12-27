@@ -4995,6 +4995,19 @@
       "ts": 1798372871,
       "ver": "15.1.0+1.4.309.0-1",
       "winner": "clang_o2_thinlto_pgo_smf"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798389158,
+      "ver": "15.1.0+1.4.309.0-1",
+      "winner": "clang_o3_thinlto_wpd_pgo_smf"
     }
   ],
   "gmp": [
