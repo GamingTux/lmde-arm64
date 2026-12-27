@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 14:18:37 UTC
+- **Updated:** 2026-12-27 14:18:41 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:56 · W4:16 · W5:21 · W6:69 · W7:80 · W8:95 · W9:66 · W10:71 · W11:77 · W12:76 · W13:103 · W14:96 · W15:70 · W16:18 · W17:17 · W18:28 · W19:21 · W20:25`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:ethtool · W4:mesa-demos · W5:dav1d · W6:spirv-tools · W7:libva-utils · W8:lz4 · W9:libmanette · W10:pyparted · W11:pcsc-lite · W12:wayland-utils · W13:seatd · W14:iputils · W15:baobab · W16:libcloudproviders · W18:libdecor-0 · W19:ed · W20:slurp`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:56 · W4:16 · W5:21 · W6:69 · W7:80 · W8:95 · W9:66 · W10:71 · W11:78 · W12:76 · W13:103 · W14:96 · W15:70 · W16:18 · W17:17 · W18:28 · W19:21 · W20:25`
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:ethtool · W4:mesa-demos · W5:dav1d · W6:spirv-tools · W7:libva-utils · W8:lz4 · W9:libmanette · W10:pyparted · W12:wayland-utils · W13:seatd · W14:iputils · W15:baobab · W16:libcloudproviders · W17:libxcvt · W18:libdecor-0 · W19:ed · W20:slurp`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 107
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 180
 - **Keep Mandatory Mint/LMDE ARM64:** 0
@@ -192,6 +192,7 @@
 | `libmanette` | `gcc_o2_lto` | +1.5% | 0.3565 | 0.3511 | testsuite |
 | `libnetfilter-conntrack` | `gcc_o2_lto` | +1.5% | 0.2441 | 0.2396 | testsuite |
 | `gst-libav1.0` | `gcc_o2_lto` | +1.4% | 0.8057 | 0.7943 | testsuite |
+| `pcsc-lite` | `gcc_o3_lto_ipapta` | +1.3% | 0.3131 | 0.3053 | testsuite |
 | `libcairo-gobject-perl` | `gcc_o3_lto` | +1.2% | 0.1959 | 0.1936 | testsuite |
 | `pango1.0` | `gcc_o2_lto` | +1.1% | 0.4517 | 0.4524 | testsuite |
 | `libmspack` | `gcc_o2_lto` | +1.1% | 0.168 | 0.1665 | testsuite |
@@ -220,7 +221,6 @@
 | `sratom` | `gcc_o2_lto` | -0.3% | 0.1998 | 0.2004 | testsuite |
 | `mesa-demos` | `gcc_o2_lto` | -0.3% | 0.1916 | 0.1922 | testsuite |
 | `7zip` | `gcc_o3_lto` | -0.5% | 0.454 | 0.4561 | custom-bench |
-| `pcsc-lite` | `gcc_o2_lto` | -0.5% | 0.36 | 0.3618 | testsuite |
 | `usbutils` | `gcc_o2_lto` | -0.5% | 0.1855 | 0.1865 | testsuite |
 | `raqm` | `gcc_o2_lto` | -0.6% | 1.7006 | 1.7104 | testsuite |
 | `libproxy` | `gcc_o2_lto` | -0.6% | 0.2663 | 0.2679 | testsuite |
