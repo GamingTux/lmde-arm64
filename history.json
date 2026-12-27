@@ -5302,6 +5302,32 @@
       "ts": 1798395341,
       "ver": "1:5.2.1-2",
       "winner": "gcc_o3_lto_bsym"
+    },
+    {
+      "bhash": "b580f5011129",
+      "cand_speedups": {
+        "clang_o2_thinlto_bsym": 6.61,
+        "clang_o2_thinlto_bsym_cspgo_smf": 19.48,
+        "clang_o2_thinlto_bsym_pgo_bolt": 19.7,
+        "clang_o2_thinlto_bsym_pgo_smf": 19.58,
+        "clang_o3_thinlto_bsym": 6.2,
+        "clang_o3_thinlto_bsym_pgo_smf": 20.66,
+        "gcc_o2_lto_bsym_vcheap": 11.63,
+        "gcc_o2_lto_bsym_vcheap_pgo": 10.22,
+        "gcc_o3_lto_bsym": 11.97,
+        "gcc_o3_lto_bsym_ipapta": 11.64,
+        "gcc_o3_lto_bsym_pgo": 9.76,
+        "stock_a76": 1.59
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 19.7,
+      "ts": 1798403039,
+      "ver": "1:5.2.1-2",
+      "winner": "clang_o2_thinlto_bsym_pgo_bolt"
     }
   ],
   "gcr": [
