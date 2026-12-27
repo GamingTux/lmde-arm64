@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798404063,
-  "claimed_utc": "2026-12-27 20:41:03 UTC",
-  "package": "coreutils",
-  "worker": 9
+  "worker": 9,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
