@@ -4337,6 +4337,29 @@
       "ts": 1798322518,
       "ver": "1.20.7-11",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -60.82,
+        "clang_o3_fulllto": -56.17,
+        "clang_o3_fulllto_cspgo_smf": -57.21,
+        "clang_o3_fulllto_pgo_smf": -54.68,
+        "clang_o3_thinlto": -58.4,
+        "gcc_o2_lto": 2.33,
+        "gcc_o2_lto_ipapta": 0.91,
+        "gcc_o2_lto_pgo": 2.5,
+        "gcc_o3_lto": 1.1,
+        "stock_a76": -3.07
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 5,
+      "speedup_vs_stock_pct": 2.33,
+      "ts": 1798379587,
+      "ver": "1.20.7-11",
+      "winner": "gcc_o2_lto"
     }
   ],
   "graphene": [

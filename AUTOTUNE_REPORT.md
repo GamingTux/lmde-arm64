@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 13:53:03 UTC
+- **Updated:** 2026-12-27 13:53:07 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:53 · W4:10 · W5:12 · W6:67 · W7:73 · W8:88 · W9:60 · W10:66 · W11:73 · W12:70 · W13:95 · W14:89 · W15:65 · W16:10 · W17:9 · W18:18 · W19:12 · W20:11`
-- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:opus · W4:openjpeg2 · W5:brotli · W6:ntfs-3g · W7:x264 · W9:libgweather4 · W10:flac · W11:babl · W12:sphinxbase · W13:shared-mime-info · W14:file · W15:libnma · W16:libcap-ng · W17:vulkan-loader · W18:fstrm · W19:gpm · W20:libsigc++-2.0`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:74 · W3:53 · W4:10 · W5:12 · W6:67 · W7:73 · W8:88 · W9:60 · W10:66 · W11:73 · W12:70 · W13:95 · W14:89 · W15:65 · W16:10 · W17:9 · W18:18 · W19:13 · W20:11`
+- **Currently Building (19 active):** `W1:python3.13 · W2:gettext · W3:opus · W4:openjpeg2 · W5:brotli · W6:ntfs-3g · W7:x264 · W8:libcdio-paranoia · W9:libgweather4 · W10:flac · W11:babl · W12:sphinxbase · W13:shared-mime-info · W14:file · W15:libnma · W16:libcap-ng · W17:vulkan-loader · W18:fstrm · W20:libsigc++-2.0`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 99
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 93
 - **Keep Mandatory Mint/LMDE ARM64:** 0
@@ -181,7 +181,6 @@
 | `libb2` | `gcc_o2_lto_ipapta` | +2.2% | 0.2262 | 0.2211 | testsuite |
 | `iputils` | `gcc_o3_lto_ipapta` | +2.2% | 0.7333 | 0.7168 | testsuite |
 | `twolame` | `gcc_o2_lto` | +2.2% | 0.406 | 0.3971 | testsuite |
-| `gpm` | `gcc_o3_lto` | +2.1% | 0.8963 | 0.877 | testsuite |
 | `kmod` | `gcc_o2_ipapta` | +2.1% | 1.8529 | 1.813 | testsuite |
 | `libbsd` | `gcc_o2` | +2.1% | 1.351 | 1.3219 | testsuite |
 | `pyparted` | `gcc_o2_lto` | +2.1% | 0.3201 | 0.3135 | testsuite |
@@ -225,6 +224,7 @@
 | `libnetfilter-conntrack` | `gcc_o2_lto` | +1.1% | 0.2651 | 0.2622 | testsuite |
 | `librda` | `gcc_o2_lto` | +1.1% | 0.2761 | 0.2731 | testsuite |
 | `celluloid` | `gcc_o2_lto` | +1.1% | 0.5643 | 0.5582 | testsuite |
+| `gpm` | `gcc_o2_lto` | +1.1% | 0.9469 | 0.9248 | testsuite |
 | `a52dec` | `gcc_o2_lto` | +1.0% | 0.2068 | 0.2047 | testsuite |
 | `inotify-tools` | `gcc_o2_lto` | +1.0% | 1.5019 | 1.4875 | testsuite |
 | `libpwquality` | `gcc_o2_lto` | +0.9% | 0.3037 | 0.3009 | testsuite |
