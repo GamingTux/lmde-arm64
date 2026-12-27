@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798391569,
-  "claimed_utc": "2026-12-27 17:12:49 UTC",
-  "package": "diffutils",
-  "worker": 10
+  "worker": 10,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
