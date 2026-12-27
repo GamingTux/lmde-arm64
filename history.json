@@ -6745,6 +6745,19 @@
       "ts": 1798378668,
       "ver": "1.7.2+really1.7.2-10",
       "winner": "gcc_o3_lto_pgo"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798390835,
+      "ver": "1.7.2+really1.7.2-10",
+      "winner": "gcc_o2_lto_part1"
     }
   ],
   "hyphen": [
