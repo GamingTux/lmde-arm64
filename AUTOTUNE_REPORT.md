@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 18:32:04 UTC
+- **Updated:** 2026-12-27 18:33:48 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (19 workers):** `W1:13 · W2:77 · W3:60 · W4:44 · W5:48 · W6:86 · W7:103 · W8:109 · W9:81 · W10:106 · W11:117 · W12:99 · W13:122 · W14:125 · W15:92 · W16:42 · W17:43 · W18:61 · W19:46`
-- **Currently Building (9 active):** `W1:icu · W2:sqlite3 · W3:gtk+3.0 · W7:aom · W10:fftw3 · W11:gtk4 · W12:spirv-tools · W16:apt · W19:bash`
+- **Dynamic Pool (19 workers):** `W1:13 · W2:77 · W3:60 · W4:44 · W5:48 · W6:86 · W7:103 · W8:109 · W9:81 · W10:106 · W11:117 · W12:99 · W13:122 · W14:125 · W15:92 · W16:43 · W17:43 · W18:61 · W19:46`
+- **Currently Building (8 active):** `W1:icu · W2:sqlite3 · W3:gtk+3.0 · W7:aom · W10:fftw3 · W11:gtk4 · W12:spirv-tools · W19:bash`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 69
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 276
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -44,7 +44,7 @@
 | `freetype` | `clang_o2_thinlto_bsym_pgo_smf` | **+11.0%** | +10.9% (6×) | **+0.9%** | 0.0863 | 0.0767 | 704.8 | custom-bench (custom_split) |
 | `expat` | `clang_o3_fulllto_bsym_pgo_smf` | **+10.2%** (vs a76) | +15.1% (4×) | n/a | None | 14.6266 | 312.9 | testsuite (check_unsplit) |
 | `zsh` | `gcc_o3_lto_bsym` | **+10.1%** | +10.2% (4×) | **-0.1%** | 0.1699 | 0.1528 | 3559.4 | custom-bench |
-| `apt` | `clang_o3_thinlto_wpd_pgo_smf` | **+10.0%** | - | n/a | 0.2678 | 0.2327 | 2656.1 | custom-bench (custom_split) |
+| `apt` | `clang_o2_thinlto_wpd_pgo_smf` | **+9.3%** | +9.6% (2×) | n/a | 0.2498 | 0.228 | 2636.9 | custom-bench (custom_split) |
 | `libidn2` | `gcc_o3_lto_bsym` | **+9.0%** | +9.0% (5×) | n/a | 1.9401 | 1.8037 | 19.9 | testsuite |
 | `harfbuzz` | `clang_o3_thinlto_wpd` | **+8.9%** | +8.2% (6×) | **-0.4%** | 0.1784 | 0.1655 | 2126.2 | custom-bench |
 | `qpdf` | `clang_o2_thinlto_pgo_smf` | **+8.5%** | +7.9% (5×) | **+5.5%** | 0.2424 | 0.2219 | 2000.4 | custom-bench (custom_split) |
