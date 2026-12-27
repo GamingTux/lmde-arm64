@@ -6918,6 +6918,27 @@
       "ts": 1798324383,
       "ver": "1.2.2+20180113-1.2",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2": -16.76,
+        "clang_o2_pgo_smf": -20.81,
+        "clang_o3": -17.47,
+        "gcc_o2_lto": 0.95,
+        "gcc_o2_lto_ipapta": -0.83,
+        "gcc_o2_lto_pgo": -2.09,
+        "gcc_o3_lto": 0.89,
+        "stock_a76": 0.12
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 0.12,
+      "ts": 1798380814,
+      "ver": "1.2.2+20180113-1.2",
+      "winner": "stock_a76"
     }
   ],
   "libarchive": [
