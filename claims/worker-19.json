@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798381251,
-  "claimed_utc": "2026-12-27 14:20:51 UTC",
-  "package": "metacity",
-  "worker": 19
+  "worker": 19,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
