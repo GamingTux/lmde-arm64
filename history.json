@@ -4882,6 +4882,19 @@
       "ts": 1798319477,
       "ver": "48.1+mint1+gigi",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798387072,
+      "ver": "48.1+mint1+gigi",
+      "winner": "stock_a76"
     }
   ],
   "gnome-disk-utility": [
