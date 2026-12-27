@@ -18737,6 +18737,27 @@
       "ts": 1798325752,
       "ver": "1.24.0-2~bpo13+1~rpt1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_fulllto": -0.39,
+        "clang_o2_thinlto": -0.35,
+        "clang_o2_thinlto_pgo_smf": -0.38,
+        "clang_o3_thinlto": -0.42,
+        "gcc_o2_lto": -0.01,
+        "gcc_o3_lto": 0.04,
+        "gcc_o3_lto_ipapta": 0.0,
+        "stock_a76": -0.01
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": -0.01,
+      "ts": 1798380297,
+      "ver": "1.24.0-2~bpo13+1~rpt1",
+      "winner": "stock_a76"
     }
   ],
   "wayland-utils": [
