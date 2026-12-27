@@ -102,7 +102,10 @@ CPP_MIXED_PKGS = {
 }
 
 # Top 7 I-cache monsters eligible for instrumented llvm-bolt-22 post-link optimization
-BOLT_ELIGIBLE_PKGS = {"mozjs128", "sqlite3", "bash", "vim", "icu", "python3.13", "perl"}
+BOLT_ELIGIBLE_PKGS = {
+    "mozjs128", "sqlite3", "bash", "vim", "icu", "python3.13", "perl",
+    "apt", "harfbuzz", "libzstd", "zsh", "qpdf",
+}
 
 # Explicit domain archetype overrides (grounded in code structure & Cortex-A76 bottlenecks)
 INTERPRETER_PARSER_PKGS = {
@@ -442,7 +445,7 @@ def main():
         "",
         f"- **Generated:** {plan_json['generated_utc']}",
         f"- **Total Measurable Packages:** **{len(pkgs_lpt)}** (LPT-sorted; incl. newly added desktop targets: {', '.join(f'`{x}`' for x in added_new) or 'all already queued'})",
-        f"- **BOLT-22 Post-Link Targets (Top 7 I-Cache Monsters):** {', '.join(f'`{x}`' for x in plan_json['bolt_targets'])}",
+        f"- **BOLT-22 Post-Link Targets (Top 12 I-Cache Monsters):** {', '.join(f'`{x}`' for x in plan_json['bolt_targets'])}",
         f"- **Global v6 Baseline Upgrades:** Zero-risk `stock_a76` now ships RELR (`-Wl,-z,pack-relative-relocs`), `-Wl,-O1`, and exact BCM2712 cache params (`--param l1-cache-size=64 --param l1-cache-line-size=64 --param l2-cache-size=512`); `ld.lld` + `--icf=safe` on ALL Clang builds, fixed `-Wl,-mllvm,-split-machine-functions` + Ext-TSP on Clang PGO, `-fprofile-partial-training` on GCC PGO, Interleaved A/B/C Shootout.",
         "",
         "## Archetype Breakdown",

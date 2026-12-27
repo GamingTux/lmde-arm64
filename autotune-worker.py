@@ -3157,6 +3157,11 @@ BOLT_TARGET_ELFS = {
     "mozjs128": ["usr/lib/aarch64-linux-gnu/libmozjs-128.so*"],
     "python3.13": ["usr/bin/python3.13"],
     "perl": ["usr/bin/perl", "usr/bin/perl5.*"],
+    "apt": ["usr/lib/aarch64-linux-gnu/libapt-pkg.so.*"],
+    "harfbuzz": ["usr/lib/aarch64-linux-gnu/libharfbuzz.so.*"],
+    "libzstd": ["usr/bin/zstd"],
+    "zsh": ["usr/bin/zsh", "bin/zsh"],
+    "qpdf": ["usr/lib/aarch64-linux-gnu/libqpdf.so.*"],
 }
 
 
