@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798393736,
-  "claimed_utc": "2026-12-27 17:48:56 UTC",
-  "package": "sane-airscan",
-  "worker": 10
+  "worker": 10,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
