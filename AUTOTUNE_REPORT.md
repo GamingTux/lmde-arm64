@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:47:13 UTC
+- **Updated:** 2026-12-27 17:47:21 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:42 · W5:45 · W6:84 · W7:96 · W8:106 · W9:79 · W10:100 · W11:111 · W12:98 · W13:120 · W14:116 · W15:88 · W16:40 · W17:42 · W18:59 · W19:45 · W20:34`
-- **Currently Building (18 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:librist · W5:iputils · W6:libdeflate · W8:libnice · W9:vte2.91 · W10:libhtml-parser-perl · W11:xxhash · W12:gupnp · W13:gdisk · W14:webp-pixbuf-loader · W15:serd · W16:openfec · W17:lcms2 · W18:jbigkit · W19:libsamplerate`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:42 · W5:45 · W6:84 · W7:96 · W8:106 · W9:79 · W10:100 · W11:112 · W12:98 · W13:120 · W14:116 · W15:88 · W16:40 · W17:42 · W18:59 · W19:45 · W20:34`
+- **Currently Building (18 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:librist · W5:iputils · W6:libdeflate · W7:xviewer-plugins · W8:libnice · W9:vte2.91 · W10:libhtml-parser-perl · W12:gupnp · W13:gdisk · W14:webp-pixbuf-loader · W15:serd · W16:openfec · W17:lcms2 · W18:jbigkit · W19:libsamplerate`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 69
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 273
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 272
 - **Keep Mandatory Mint/LMDE ARM64:** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 13
+- **Drop → Debian Stock:** 14
 - **Legacy Stock (v4 unmeasured):** 362
 - **Failed:** 4
 
@@ -88,7 +88,7 @@
 | `libdeflate` | `clang_o3_fulllto_pgo_smf` | **+2.0%** | +1.2% (2×) | n/a | 0.2634 | 0.2619 | 79.6 | custom-bench (custom_split) |
 | `slurp` | `gcc_o2_lto` | **+1.6%** | +1.4% (2×) | n/a | 0.2122 | 0.2114 | 10.4 | testsuite |
 
-## 🧱 `stock_a76` Base System (273 packages — 55 measured, 218 build-verified)
+## 🧱 `stock_a76` Base System (272 packages — 54 measured, 218 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -114,7 +114,6 @@
 | `libxml2` | **+0.64%** | 0.251 | 0.2491 | 1333.4 | custom-bench |
 | `wavpack` | **+0.60%** | 0.1348 | 0.1328 | 237.2 | custom-bench |
 | `yyjson` | **+0.55%** | 0.6602 | 0.6552 | 153.1 | testsuite |
-| `xxhash` | **+0.55%** | 0.055 | 0.0547 | 72.3 | custom-bench |
 | `webp-pixbuf-loader` | **+0.49%** | 0.7522 | 0.7485 | 6.3 | testsuite |
 | `libcairo-gobject-perl` | **+0.47%** | 0.1899 | 0.189 | 1.6 | testsuite |
 | `x265` | **+0.46%** | 0.523 | 0.5191 | 7274.4 | custom-bench |
@@ -132,12 +131,14 @@
 | `openfec` | **+0.07%** | 3.929 | 3.9261 | 66.6 | testsuite |
 | `zbar` | **+0.04%** | 14.2261 | 14.2237 | 309.1 | testsuite |
 | `libsamplerate` | **+0.02%** | 28.2108 | 28.2049 | 16.1 | testsuite |
+| `fontconfig` | **+0.01%** | 2.104 | 2.1045 | 180.8 | custom-bench |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
 | Package | Best Built Variant | vs Stock | Stock (s) | Best Built (s) | Method |
 | :--- | :--- | :---: | :---: | :---: | :--- |
 | `svt-av1` | `clang_o3_thinlto_pgo_smf` | +4.2% | 0.1995 | 0.1958 | custom-bench |
+| `xxhash` | `gcc_o3_lto_unroll` | +1.9% | 0.1812 | 0.178 | custom-bench |
 | `libtext-iconv-perl` | `gcc_o2_lto` | +1.4% | 0.1585 | 0.1571 | testsuite |
 | `kms++` | `gcc_o2_lto` | +0.6% | 0.3286 | 0.3265 | testsuite |
 | `rust-rav1e` | `rust_fatlto_a76_pgo` | +0.6% | 4.3965 | 4.3701 | custom-bench |
