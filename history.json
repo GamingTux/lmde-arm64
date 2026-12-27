@@ -3488,6 +3488,19 @@
       "ts": 1798375495,
       "ver": "2.9.0-1~deb13u1",
       "winner": "clang_o2_thinlto"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798391566,
+      "ver": "2.9.0-1~deb13u1",
+      "winner": "clang_o3_fulllto_bsym_pgo_smf"
     }
   ],
   "faad2": [
