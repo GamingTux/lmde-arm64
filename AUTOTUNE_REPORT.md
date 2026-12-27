@@ -1,18 +1,18 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:47:43 UTC
+- **Updated:** 2026-12-27 17:47:48 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:42 · W5:46 · W6:84 · W7:97 · W8:106 · W9:79 · W10:100 · W11:113 · W12:98 · W13:120 · W14:117 · W15:88 · W16:40 · W17:42 · W18:59 · W19:45 · W20:34`
-- **Currently Building (18 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:librist · W5:yajl · W6:libdeflate · W7:libliftoff · W8:libnice · W9:vte2.91 · W10:libhtml-parser-perl · W12:gupnp · W13:gdisk · W14:libxcvt · W15:serd · W16:openfec · W17:lcms2 · W18:jbigkit · W19:libsamplerate`
-- **Keep Optimized (provably beats Stock & `stock_a76`):** 69
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:59 · W4:42 · W5:46 · W6:84 · W7:97 · W8:106 · W9:79 · W10:100 · W11:113 · W12:98 · W13:120 · W14:117 · W15:88 · W16:40 · W17:42 · W18:59 · W19:45 · W20:34`
+- **Currently Building (18 active):** `W1:python3.13 · W2:ffmpeg · W4:librist · W5:yajl · W6:libdeflate · W7:libliftoff · W8:libnice · W9:vte2.91 · W10:libhtml-parser-perl · W11:libavtp · W12:gupnp · W13:gdisk · W14:libxcvt · W15:serd · W16:openfec · W17:lcms2 · W18:jbigkit · W19:libsamplerate`
+- **Keep Optimized (provably beats Stock & `stock_a76`):** 70
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 272
 - **Keep Mandatory Mint/LMDE ARM64:** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
 - **Drop → Debian Stock:** 14
 - **Legacy Stock (v4 unmeasured):** 362
-- **Failed:** 4
+- **Failed:** 3
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
 
@@ -58,6 +58,7 @@
 | `libvpx` | `clang_o3_thinlto_pgo_smf` | **+7.0%** | +8.5% (5×) | **-0.4%** | 0.9459 | 0.8787 | 2334.2 | custom-bench (custom_split) |
 | `mkvtoolnix` | `clang_o2_thinlto_pgo_smf` | **+6.9%** | - | n/a | 0.2047 | 0.1902 | 8561.8 | custom-bench (custom_split) |
 | `imagemagick` | `gcc_o3_lto_unroll` | **+5.8%** | - | n/a | 0.9473 | 0.8924 | 13224.9 | custom-bench |
+| `mozjs128` | `gcc_o2_lto_bolt` | **+5.6%** | - | n/a | 0.2331 | 0.2207 | 1318.2 | custom-bench |
 | `gdk-pixbuf` | `clang_o2_fulllto_bsym` | **+5.5%** | +5.5% (3×) | n/a | 0.3201 | 0.3029 | 180.0 | custom-bench |
 | `vte2.91` | `gcc_o3_lto` | **+5.4%** | +5.4% (4×) | **+5.3%** | 22.2086 | 21.0145 | 906.9 | testsuite |
 | `libpng1.6` | `gcc_o3_lto_unroll_ipapta_pgo` | **+5.1%** | +5.0% (4×) | n/a | 13.9725 | 13.2957 | 320.1 | testsuite (check_unsplit) |
@@ -206,5 +207,4 @@
 
 - `grep`: 0_current: bench-failed(rc=1): 
 - `libcaca`: 0_stock: no-custom-bench
-- `mozjs128`: 0_stock: split=test runs=[0.232, 0.23, 0.229]
 - `vulkan-tools`: 0_stock: no-custom-bench
