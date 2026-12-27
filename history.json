@@ -812,6 +812,26 @@
       "ts": 1798316860,
       "ver": "1.18.4-1+rpt1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": -0.55,
+        "clang_o3_fulllto": -0.32,
+        "clang_o3_thinlto": -0.37,
+        "gcc_o2_lto": 0.09,
+        "gcc_o3_lto": 0.41,
+        "gcc_o3_lto_ipapta": 0.14,
+        "stock_a76": 0.14
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 5,
+      "speedup_vs_stock_pct": 0.14,
+      "ts": 1798378157,
+      "ver": "1.18.4-1+rpt1",
+      "winner": "stock_a76"
     }
   ],
   "cairomm": [
@@ -11680,12 +11700,12 @@
       "csig": "gcc14+clang22",
       "method": "testsuite",
       "pgo": "none",
-      "rec": "keep_stock_a76",
+      "rec": "keep_faster",
       "schema": 5,
       "speedup_vs_stock_pct": 0.07,
       "ts": 1798377572,
       "ver": "2.10-3",
-      "winner": "stock_a76"
+      "winner": "clang_o2_thinlto"
     }
   ],
   "make-dfsg": [
