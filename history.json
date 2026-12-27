@@ -14529,6 +14529,19 @@
       "ts": 1798376589,
       "ver": "1.2.2-2+deb13u1",
       "winner": "clang_o2_fulllto_pgo_smf"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798392893,
+      "ver": "1.2.2-2+deb13u1",
+      "winner": "stock_a76"
     }
   ],
   "libsoup2.4": [
