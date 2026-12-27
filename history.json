@@ -10610,6 +10610,19 @@
       "ts": 1798379429,
       "ver": "0.20.8-1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798392687,
+      "ver": "0.20.8-1",
+      "winner": "stock_a76"
     }
   ],
   "libglib-object-introspection-perl": [
