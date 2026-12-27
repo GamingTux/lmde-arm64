@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 11:26:28 UTC
+- **Updated:** 2026-12-27 11:27:32 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:11 · W2:73 · W3:49 · W4:4 · W5:7 · W6:60 · W7:63 · W8:80 · W9:52 · W10:54 · W11:64 · W12:63 · W13:86 · W14:78 · W15:58`
-- **Currently Building (15 active):** `W1:ffmpeg · W2:jpeg-xl · W3:spirv-tools · W5:libidn · W6:x265 · W7:appstream · W8:slang2 · W9:nghttp2 · W10:libgdata · W11:pcre2 · W12:libsdl2 · W13:libxcb · W14:glibmm2.4 · W15:librist · W21:mkvtoolnix`
+- **Dynamic Pool (15 workers):** `W1:11 · W2:73 · W3:49 · W4:4 · W5:7 · W6:60 · W7:63 · W8:80 · W9:52 · W10:54 · W11:64 · W12:63 · W13:87 · W14:78 · W15:58`
+- **Currently Building (17 active):** `W1:ffmpeg · W2:jpeg-xl · W3:spirv-tools · W4:glslang · W5:libidn · W6:x265 · W7:appstream · W8:slang2 · W9:nghttp2 · W10:libgdata · W11:pcre2 · W12:libsdl2 · W14:glibmm2.4 · W15:librist · W16:mozjs128 · W18:lxml · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 88
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -171,7 +171,6 @@
 | `totem-pl-parser` | `gcc_o2_lto` | +1.5% | 4.419 | 4.3534 | testsuite |
 | `gdk-pixbuf` | `clang_o3_thinlto` | +1.5% | 5.1621 | 5.0863 | testsuite |
 | `x264` | `gcc_o2_lto` | +1.5% | 0.2651 | 0.2612 | custom-bench |
-| `libxcb` | `gcc_o2_lto` | +1.5% | 0.5214 | 0.5138 | testsuite |
 | `file` | `gcc_o2_lto_ipapta` | +1.4% | 1.062 | 1.0467 | testsuite |
 | `gsound` | `gcc_o2_lto` | +1.4% | 0.319 | 0.3144 | testsuite |
 | `libmnl` | `gcc_o2_lto` | +1.4% | 0.232 | 0.2287 | testsuite |
@@ -220,6 +219,7 @@
 | `libthai` | `gcc_o2_lto` | +0.8% | 0.1675 | 0.1662 | testsuite |
 | `libavtp` | `gcc_o2_lto_ipapta` | +0.8% | 0.2085 | 0.2069 | testsuite |
 | `man-db` | `gcc_o2` | +0.8% | 7.9493 | 7.9105 | testsuite |
+| `libxcb` | `gcc_o2_lto` | +0.8% | 0.5707 | 0.5704 | testsuite |
 | `libpipeline` | `gcc_o2_lto` | +0.7% | 0.3495 | 0.3469 | testsuite |
 | `grep` | `gcc_o2_lto` | +0.7% | 0.0545 | 0.0541 | custom-bench |
 | `tiff` | `clang_o2_fulllto` | +0.7% | 0.209 | 0.2075 | custom-bench |
