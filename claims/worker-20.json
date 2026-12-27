@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798368921,
-  "claimed_utc": "2026-12-27 10:55:21 UTC",
-  "package": "vim",
-  "worker": 20
+  "worker": 20,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
