@@ -1,17 +1,17 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 16:22:28 UTC
+- **Updated:** 2026-12-27 16:22:35 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:18 · W5:25 · W6:71 · W7:85 · W8:102 · W9:72 · W10:74 · W11:85 · W12:79 · W13:107 · W14:102 · W15:74 · W16:24 · W17:24 · W18:37 · W19:30 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:mkvtoolnix · W5:harfbuzz · W6:qpdf · W7:libidn · W8:zeromq3 · W9:glslang · W10:apt · W11:fontconfig · W12:gegl · W13:libzstd · W15:pcre2 · W16:btrfs-progs · W17:dpkg · W18:tar · W19:findutils · W20:imagemagick`
-- **Keep Optimized (provably beats Stock & `stock_a76`):** 107
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:19 · W5:25 · W6:71 · W7:85 · W8:102 · W9:72 · W10:74 · W11:85 · W12:79 · W13:107 · W14:102 · W15:74 · W16:24 · W17:24 · W18:37 · W19:30 · W20:27`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W5:harfbuzz · W6:qpdf · W7:libidn · W8:zeromq3 · W9:glslang · W10:apt · W11:fontconfig · W12:gegl · W13:libzstd · W14:cinnamon · W15:pcre2 · W16:btrfs-progs · W17:dpkg · W18:tar · W19:findutils · W20:imagemagick`
+- **Keep Optimized (provably beats Stock & `stock_a76`):** 108
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 217
 - **Keep Mandatory Mint/LMDE ARM64:** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
 - **Drop → Debian Stock:** 28
-- **Legacy Stock (v4 unmeasured):** 365
+- **Legacy Stock (v4 unmeasured):** 364
 - **Failed:** 4
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
@@ -69,6 +69,7 @@
 | `groff` | `gcc_o3_lto_pgo` | **+7.1%** | +5.6% (2×) | n/a | 2.7204 | 2.5281 | 1891.4 | testsuite (check_unsplit) |
 | `libvpx` | `clang_o3_thinlto_pgo_smf` | **+7.0%** | +8.5% (5×) | **-0.4%** | 0.9459 | 0.8787 | 2334.2 | custom-bench (custom_split) |
 | `libva` | `gcc_o2_lto` | **+7.0%** | +2.6% (3×) | n/a | 0.3096 | 0.3062 | 128.9 | testsuite |
+| `mkvtoolnix` | `clang_o2_thinlto_pgo_smf` | **+6.9%** | - | n/a | 0.2047 | 0.1902 | 8561.8 | custom-bench (custom_split) |
 | `pthreadpool` | `clang_o2_thinlto_pgo_smf` | **+6.8%** | +4.9% (3×) | **+10.2%** | 1.7575 | 1.6387 | 49.3 | testsuite (check_unsplit) |
 | `spirv-tools` | `gcc_o3_lto` | **+6.7%** | +7.9% (4×) | **+1.6%** | 0.1123 | 0.1095 | 6187.5 | custom-bench |
 | `opus` | `gcc_o3_lto_dsp_ipapta` | **+6.6%** | +6.0% (4×) | **+10.4%** | 35.7099 | 32.6202 | 490.1 | testsuite |
@@ -252,7 +253,7 @@
 
 ## 📦 Debian Stock (No Automated CPU Benchmark Yet)
 
-365 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
+364 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
 
 ## ❌ Failed Packages
 
