@@ -109383,6 +109383,7 @@
     },
     "yelp": {
       "aarch64_abi_compat_syms": [],
+      "archetype": "desktop_c_lib",
       "bench_hash": "",
       "candidates": {
         "0_stock": {
@@ -109393,10 +109394,12 @@
           "text_kb": 167.6
         },
         "stock_a76": {
-          "build_s": 17.2,
+          "bsym": false,
+          "build_s": 16.4,
           "compiler": "stock",
           "detail": "build+size",
           "dsp_math": false,
+          "exttsp": false,
           "id": "stock_a76",
           "ipa_pta": false,
           "lto": false,
@@ -109404,36 +109407,52 @@
           "median_s": null,
           "ok": true,
           "opt": "upstream",
+          "part1": false,
           "pgo": "none",
+          "rust_fat": false,
           "split_mf": false,
-          "text_kb": 163.0
+          "text_kb": 163.0,
+          "unroll": false,
+          "vcheap": false,
+          "wpd": false
         }
       },
       "compiler_sig": "gcc14+clang22",
       "mandatory_arm64": false,
       "method": "build+size",
+      "paired_mad_pct": 0.0,
+      "paired_wins": "",
       "recommendation": "keep_stock_a76",
-      "schema_version": 5,
+      "schema_version": 6,
       "single_run_speedup_vs_stock_pct": null,
       "source": "yelp",
       "speedup_vs_current_pct": null,
+      "speedup_vs_stock_a76_pct": null,
       "speedup_vs_stock_pct": null,
       "stock_a76_speedup_vs_stock_pct": null,
-      "tested_ts": 1798378957,
-      "total_build_s": 33.2,
+      "tested_ts": 1798392370,
+      "total_build_s": 32.1,
       "version": "42.2-4+deb13u1",
       "winner": {
+        "bolt": false,
+        "bsym": false,
         "compiler": "stock",
         "dsp_math": false,
+        "exttsp": false,
         "id": "stock_a76",
         "ipa_pta": false,
         "lto": false,
         "lto_mode": "none",
         "median_s": null,
         "opt": "upstream",
+        "part1": false,
         "pgo": "none",
+        "rust_fat": false,
         "split_mf": false,
-        "text_kb": 163.0
+        "text_kb": 163.0,
+        "unroll": false,
+        "vcheap": false,
+        "wpd": false
       }
     },
     "yyjson": {
@@ -111488,12 +111507,12 @@
     }
   },
   "schema_version": 6,
-  "updated_utc": "2026-12-27 17:26:14 UTC",
+  "updated_utc": "2026-12-27 17:26:19 UTC",
   "worker_counts": {
     "01": 13,
     "02": 76,
     "03": 58,
-    "04": 23,
+    "04": 24,
     "05": 37,
     "06": 75,
     "07": 90,
