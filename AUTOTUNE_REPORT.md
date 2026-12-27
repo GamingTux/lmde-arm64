@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 13:46:17 UTC
+- **Updated:** 2026-12-27 13:46:33 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:53 · W4:9 · W5:12 · W6:66 · W7:72 · W8:87 · W9:58 · W10:64 · W11:72 · W12:69 · W13:94 · W14:88 · W15:64 · W16:9 · W17:8 · W18:14 · W19:11 · W20:10`
-- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:opus · W4:libxml2 · W5:brotli · W6:pthreadpool · W7:lame · W8:gtk-layer-shell · W10:pango1.0 · W11:protobuf-c · W12:libmtp · W13:clutter-gst-3.0 · W14:libgtop2 · W15:pulseaudio · W16:evolution-ews · W17:mpclib3 · W18:jq · W19:qrencode · W20:popt`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:53 · W4:9 · W5:12 · W6:66 · W7:72 · W8:87 · W9:58 · W10:65 · W11:72 · W12:69 · W13:94 · W14:88 · W15:64 · W16:9 · W17:8 · W18:14 · W19:11 · W20:10`
+- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:opus · W4:libxml2 · W5:brotli · W6:pthreadpool · W7:lame · W8:gtk-layer-shell · W9:mate-menus · W11:protobuf-c · W12:libmtp · W13:clutter-gst-3.0 · W14:libgtop2 · W15:pulseaudio · W16:evolution-ews · W17:mpclib3 · W18:jq · W19:qrencode · W20:popt`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 99
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 79
 - **Keep Mandatory Mint/LMDE ARM64:** 0
@@ -178,7 +178,6 @@
 | `libva-utils` | `gcc_o2_lto_ipapta_pgo` | +2.5% | 0.2041 | 0.199 | testsuite |
 | `python3.13` | `gcc_o2_lto` | +2.5% | 0.0659 | 0.0643 | custom-bench |
 | `libsigc++-2.0` | `gcc_o2_lto_pgo` | +2.4% | 0.4873 | 0.4754 | testsuite |
-| `pango1.0` | `gcc_o2_lto` | +2.4% | 0.693 | 0.6763 | testsuite |
 | `libb2` | `gcc_o2_lto_ipapta` | +2.2% | 0.2262 | 0.2211 | testsuite |
 | `iputils` | `gcc_o3_lto_ipapta` | +2.2% | 0.7333 | 0.7168 | testsuite |
 | `twolame` | `gcc_o2_lto` | +2.2% | 0.406 | 0.3971 | testsuite |
@@ -224,6 +223,7 @@
 | `openh264` | `gcc_o2_lto_ipapta` | +1.3% | 0.2276 | 0.2247 | testsuite |
 | `jansson` | `gcc_o2_lto` | +1.3% | 1.0139 | 1.0011 | testsuite |
 | `libcairo-gobject-perl` | `gcc_o3_lto` | +1.2% | 0.1959 | 0.1936 | testsuite |
+| `pango1.0` | `gcc_o2_lto` | +1.1% | 0.4517 | 0.4524 | testsuite |
 | `plymouth` | `gcc_o3_lto` | +1.1% | 0.3144 | 0.3109 | testsuite |
 | `libgee-0.8` | `gcc_o2_lto` | +1.1% | 3.0971 | 3.063 | testsuite |
 | `libnetfilter-conntrack` | `gcc_o2_lto` | +1.1% | 0.2651 | 0.2622 | testsuite |
