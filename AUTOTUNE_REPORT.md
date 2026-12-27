@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 18:09:01 UTC
+- **Updated:** 2026-12-27 18:09:30 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (19 workers):** `W1:13 · W2:77 · W3:60 · W4:42 · W5:47 · W6:85 · W7:102 · W8:108 · W9:79 · W10:106 · W11:117 · W12:99 · W13:122 · W14:123 · W15:91 · W16:42 · W17:43 · W18:60 · W19:46`
-- **Currently Building (18 active):** `W1:icu · W2:sqlite3 · W3:gtk+3.0 · W4:librist · W5:harfbuzz · W6:gst-plugins-good1.0 · W7:gawk · W8:gst-plugins-base1.0 · W9:vte2.91 · W10:fftw3 · W11:gtk4 · W13:libvpx · W14:grep · W15:7zip · W16:apt · W17:svt-av1 · W18:libzstd · W19:bash`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:77 · W3:60 · W4:43 · W5:47 · W6:85 · W7:102 · W8:108 · W9:79 · W10:106 · W11:117 · W12:99 · W13:122 · W14:123 · W15:91 · W16:42 · W17:43 · W18:60 · W19:46 · W20:34`
+- **Currently Building (18 active):** `W1:icu · W2:sqlite3 · W3:gtk+3.0 · W5:harfbuzz · W6:gst-plugins-good1.0 · W7:gawk · W8:gst-plugins-base1.0 · W9:vte2.91 · W10:fftw3 · W11:gtk4 · W12:spirv-tools · W13:libvpx · W14:grep · W15:7zip · W16:apt · W17:svt-av1 · W18:libzstd · W19:bash`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 68
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 274
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -87,7 +87,7 @@
 | `gzip` | `gcc_o3_lto_part1_ipapta` | **+2.4%** | +3.0% (5×) | **+1.2%** | 0.6563 | 0.6402 | 74.3 | custom-bench |
 | `libdeflate` | `clang_o3_thinlto_pgo_smf` | **+2.4%** | +2.4% (3×) | n/a | 0.3049 | 0.2974 | 78.5 | custom-bench (custom_split) |
 
-## 🧱 `stock_a76` Base System (274 packages — 34 measured, 240 build-verified)
+## 🧱 `stock_a76` Base System (274 packages — 33 measured, 241 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -119,7 +119,6 @@
 | `mpclib3` | **-0.01%** | 6.1257 | 6.1291 | 85.0 | testsuite |
 | `libcap-ng` | **-0.01%** | 3.3348 | 3.3367 | 40.8 | testsuite |
 | `libsdl2` | **-0.03%** | 50.5414 | 50.5546 | 1078.2 | testsuite |
-| `librist` | **-0.10%** | 36.9598 | 36.9986 | 138.6 | testsuite |
 | `gtk-layer-shell` | **-0.13%** | 5.8202 | 5.827 | 94.3 | testsuite |
 | `libarchive` | **-0.20%** | 0.6033 | 0.6045 | 585.2 | custom-bench |
 | `libjpeg-turbo` | **-0.54%** | 0.1651 | 0.165 | 682.8 | custom-bench |
