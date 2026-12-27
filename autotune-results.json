@@ -4864,139 +4864,79 @@
     },
     "btop": {
       "aarch64_abi_compat_syms": [],
+      "archetype": "cpp_heavyweight",
       "bench_hash": "",
-      "candidate_history_medians": {
-        "gcc_o2_lto": {
-          "median_pct": 1.54,
-          "runs": 2
-        },
-        "gcc_o2_lto_ipapta": {
-          "median_pct": 0.89,
-          "runs": 2
-        },
-        "gcc_o3_lto": {
-          "median_pct": 0.98,
-          "runs": 2
-        },
-        "stock_a76": {
-          "median_pct": 2.63,
-          "runs": 1
-        }
-      },
       "candidates": {
         "0_stock": {
-          "detail": "testsuite-ld-override",
+          "detail": "no-custom-bench",
           "id": "0_stock",
-          "median_s": 0.2666,
+          "median_s": null,
           "ok": true,
           "text_kb": 841.7
         },
-        "clang_o2": {
-          "build_s": 3.5,
-          "error": "PILE_STRING, 0>' is not a constant expression\ndh_auto_build: error: make -j4 \"INSTALL=install --strip-program=true\" returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w5-cbzysq2z/btop/v_clang_o2/btop-1.3.2'\nmake: *** [debian/rules:9: binary] Error 25",
-          "id": "clang_o2",
-          "ok": false
-        },
-        "clang_o3": {
-          "build_s": 3.5,
-          "error": "PILE_STRING, 0>' is not a constant expression\ndh_auto_build: error: make -j4 \"INSTALL=install --strip-program=true\" returned exit code 2\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake[1]: Leaving directory '/tmp/lmde-autotune-v4-w5-cbzysq2z/btop/v_clang_o3/btop-1.3.2'\nmake: *** [debian/rules:9: binary] Error 25",
-          "id": "clang_o3",
-          "ok": false
-        },
-        "gcc_o2_lto": {
-          "build_s": 28.9,
-          "compiler": "gcc",
-          "detail": "dh_auto_test",
-          "dsp_math": false,
-          "id": "gcc_o2_lto",
-          "ipa_pta": false,
-          "lto": true,
-          "lto_mode": "full",
-          "median_s": 0.2583,
-          "ok": true,
-          "opt": "o2",
-          "pgo": "none",
-          "split_mf": false,
-          "text_kb": 809.2
-        },
-        "gcc_o2_lto_ipapta": {
-          "build_s": 28.5,
-          "compiler": "gcc",
-          "detail": "dh_auto_test",
-          "dsp_math": false,
-          "id": "gcc_o2_lto_ipapta",
-          "ipa_pta": true,
-          "lto": true,
-          "lto_mode": "full",
-          "median_s": 0.2618,
-          "ok": true,
-          "opt": "o2",
-          "pgo": "none",
-          "split_mf": false,
-          "text_kb": 809.2
-        },
-        "gcc_o3_lto": {
-          "build_s": 28.8,
-          "compiler": "gcc",
-          "detail": "dh_auto_test",
-          "dsp_math": false,
-          "id": "gcc_o3_lto",
-          "ipa_pta": false,
-          "lto": true,
-          "lto_mode": "full",
-          "median_s": 0.2602,
-          "ok": true,
-          "opt": "o3",
-          "pgo": "none",
-          "split_mf": false,
-          "text_kb": 809.2
-        },
         "stock_a76": {
-          "build_s": 17.7,
+          "bsym": false,
+          "build_s": 28.5,
           "compiler": "stock",
-          "detail": "dh_auto_test",
+          "detail": "build+size",
           "dsp_math": false,
+          "exttsp": false,
           "id": "stock_a76",
           "ipa_pta": false,
           "lto": false,
           "lto_mode": "none",
-          "median_s": 0.2596,
+          "median_s": null,
           "ok": true,
           "opt": "upstream",
+          "part1": false,
           "pgo": "none",
+          "rust_fat": false,
           "split_mf": false,
-          "text_kb": 815.6
+          "text_kb": 815.6,
+          "unroll": false,
+          "vcheap": false,
+          "wpd": false
         }
       },
       "compiler_sig": "gcc14+clang22",
       "history_median_speedup_pct": 1.3,
       "history_runs": 2,
       "mandatory_arm64": false,
-      "method": "testsuite",
+      "method": "build+size",
+      "paired_mad_pct": 0.0,
+      "paired_wins": "",
       "recommendation": "keep_stock_a76",
-      "schema_version": 5,
-      "single_run_speedup_vs_stock_pct": 2.63,
+      "schema_version": 6,
+      "single_run_speedup_vs_stock_pct": null,
       "source": "btop",
       "speedup_vs_current_pct": null,
-      "speedup_vs_stock_pct": 2.63,
-      "stock_a76_speedup_vs_stock_pct": 2.63,
-      "tested_ts": 1798380424,
-      "total_build_s": 176.1,
+      "speedup_vs_stock_a76_pct": null,
+      "speedup_vs_stock_pct": null,
+      "stock_a76_speedup_vs_stock_pct": null,
+      "tested_ts": 1798391727,
+      "total_build_s": 37.8,
       "version": "1.3.2-0.1",
       "winner": {
+        "bolt": false,
+        "bsym": false,
         "compiler": "stock",
         "dsp_math": false,
+        "exttsp": false,
         "id": "stock_a76",
         "ipa_pta": false,
         "lto": false,
         "lto_mode": "none",
-        "median_s": 0.2596,
+        "median_s": null,
         "opt": "upstream",
+        "part1": false,
         "pgo": "none",
+        "rust_fat": false,
         "split_mf": false,
-        "text_kb": 815.6
-      },
-      "winner_source": "multi-run-median(1x)"
+        "text_kb": 815.6,
+        "unroll": false,
+        "vcheap": false,
+        "wpd": false
+      }
     },
     "btrfs-progs": {
       "aarch64_abi_compat_syms": [],
@@ -115018,7 +114958,7 @@
     }
   },
   "schema_version": 6,
-  "updated_utc": "2026-12-27 17:14:46 UTC",
+  "updated_utc": "2026-12-27 17:15:28 UTC",
   "worker_counts": {
     "01": 13,
     "02": 76,
@@ -115034,7 +114974,7 @@
     "12": 87,
     "13": 110,
     "14": 106,
-    "15": 81,
+    "15": 82,
     "16": 30,
     "17": 31,
     "18": 43,

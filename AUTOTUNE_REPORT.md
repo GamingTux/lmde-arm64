@@ -1,9 +1,9 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:14:46 UTC
+- **Updated:** 2026-12-27 17:15:28 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:20 · W5:33 · W6:74 · W7:89 · W8:103 · W9:78 · W10:78 · W11:91 · W12:87 · W13:110 · W14:106 · W15:81 · W16:30 · W17:31 · W18:43 · W19:41 · W20:29`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:20 · W5:33 · W6:74 · W7:89 · W8:103 · W9:78 · W10:78 · W11:91 · W12:87 · W13:110 · W14:106 · W15:82 · W16:30 · W17:31 · W18:43 · W19:41 · W20:29`
 - **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:sqlite3 · W5:libbluray · W6:raptor2 · W7:dbus-python · W8:pthreadpool · W9:rsync · W10:diffutils · W11:alsa-utils · W12:libcdio-paranoia · W13:patch · W14:file · W16:tiff · W17:pango1.0 · W18:zlib · W19:openjpeg2 · W20:libcdio`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 95
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 235
@@ -114,7 +114,7 @@
 | `jbig2dec` | `gcc_o3_lto_ipapta` | **+1.6%** | +1.5% (2×) | n/a | 0.1742 | 0.1715 | 93.5 | testsuite |
 | `bzip2` | `gcc_o2_lto_ipapta` | **+1.4%** | +1.4% (2×) | n/a | 0.7235 | 0.7098 | 68.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (235 packages — 152 measured, 83 build-verified)
+## 🧱 `stock_a76` Base System (235 packages — 151 measured, 84 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -125,7 +125,6 @@
 | `speexdsp` | **+3.22%** | 0.2419 | 0.2341 | 46.6 | testsuite |
 | `gst-plugins-good1.0` | **+3.02%** | 0.9502 | 0.9206 | 3754.3 | custom-bench |
 | `librda` | **+2.99%** | 0.2578 | 0.2501 | 1.6 | testsuite |
-| `btop` | **+2.63%** | 0.2666 | 0.2596 | 815.6 | testsuite |
 | `wayland-utils` | **+2.44%** | 0.2995 | 0.2922 | 13.2 | testsuite |
 | `logrotate` | **+2.41%** | 12.258 | 11.9622 | 45.7 | testsuite |
 | `fribidi` | **+2.41%** | 0.7954 | 0.7762 | 17.1 | testsuite |
@@ -158,6 +157,7 @@
 | `xserver-xorg-input-libinput` | **+1.07%** | 0.1866 | 0.1846 | 39.1 | testsuite |
 | `libgweather4` | **+1.06%** | 6.0638 | 5.9994 | 76.3 | testsuite |
 | `jansson` | **+1.04%** | 1.0472 | 1.0363 | 34.7 | testsuite |
+| `speex` | **+1.04%** | 0.2872 | 0.2842 | 77.0 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
