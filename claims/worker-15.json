@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798380637,
-  "claimed_utc": "2026-12-27 14:10:37 UTC",
-  "package": "shaderc",
-  "worker": 15
+  "worker": 15,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
