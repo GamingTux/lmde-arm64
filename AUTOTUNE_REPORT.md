@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 11:32:47 UTC
+- **Updated:** 2026-12-27 11:34:28 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:12 · W2:73 · W3:50 · W4:4 · W5:8 · W6:60 · W7:63 · W8:81 · W9:53 · W10:54 · W11:64 · W12:63 · W13:87 · W14:79 · W15:58`
-- **Currently Building (18 active):** `W2:jpeg-xl · W3:findutils · W4:glslang · W5:libnice · W6:x265 · W7:appstream · W8:gupnp · W9:svt-av1 · W10:libgdata · W11:pcre2 · W12:libsdl2 · W13:isl · W14:freetype · W15:librist · W16:mozjs128 · W17:librsvg · W18:lxml · W21:mkvtoolnix`
+- **Dynamic Pool (15 workers):** `W1:12 · W2:73 · W3:50 · W4:4 · W5:8 · W6:61 · W7:63 · W8:81 · W9:53 · W10:54 · W11:64 · W12:63 · W13:87 · W14:79 · W15:58`
+- **Currently Building (18 active):** `W1:sqlite3 · W2:jpeg-xl · W3:findutils · W4:glslang · W5:libnice · W7:appstream · W8:gupnp · W9:svt-av1 · W10:libgdata · W11:pcre2 · W12:libsdl2 · W13:isl · W14:freetype · W15:librist · W16:mozjs128 · W17:librsvg · W18:lxml · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 88
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -85,6 +85,7 @@
 | `mate-panel` | `gcc_o3_lto_ipapta` | **+4.0%** | +3.7% (2×) | n/a | 1.5334 | 1.4541 | 630.1 | testsuite |
 | `exempi` | `gcc_o2_lto_ipapta_pgo` | **+4.0%** | +4.0% (3×) | **+4.6%** | 0.2886 | 0.2772 | 1153.2 | testsuite (check_unsplit) |
 | `libgphoto2` | `gcc_o2_lto_ipapta` | **+4.0%** | +3.3% (2×) | n/a | 0.5062 | 0.4862 | 895.5 | testsuite |
+| `x265` | `gcc_o2_lto_ipapta` | **+3.9%** | +3.9% (2×) | n/a | 0.5229 | 0.4998 | 7619.9 | custom-bench |
 | `brotli` | `clang_o3_thinlto` | **+3.9%** | - | n/a | 0.213 | 0.2046 | 756.6 | custom-bench |
 | `xdg-desktop-portal-gtk` | `gcc_o2_lto` | **+3.9%** | - | n/a | 0.3166 | 0.3042 | 108.6 | testsuite |
 | `libvorbis` | `clang_o2_fulllto_cspgo_smf` | **+3.8%** | - | n/a | 2.4448 | 2.3521 | 156.9 | testsuite (cspgo_unsplit) |
@@ -94,7 +95,6 @@
 | `libimobiledevice-glue` | `gcc_o3_lto_ipapta` | **+3.6%** | - | n/a | 0.1512 | 0.1458 | 55.2 | testsuite |
 | `xxhash` | `clang_o3_thinlto` | **+3.5%** | - | n/a | 0.0539 | 0.052 | 78.2 | custom-bench |
 | `spandsp` | `gcc_o2_lto_ipapta` | **+3.5%** | - | n/a | 0.1949 | 0.1881 | 362.8 | testsuite |
-| `x265` | `gcc_o2_lto_ipapta` | **+3.5%** | - | n/a | 0.5365 | 0.518 | 7619.9 | custom-bench |
 | `libdeflate` | `clang_o3_fulllto_pgo_smf` | **+3.4%** | - | n/a | 0.306 | 0.2956 | 79.6 | custom-bench (custom_split) |
 | `pthreadpool` | `clang_o3_fulllto` | **+3.4%** | +4.2% (2×) | **+8.4%** | 1.7269 | 1.6685 | 48.2 | testsuite |
 | `device-tree-compiler` | `gcc_o2_lto_ipapta` | **+3.4%** | - | n/a | 2.9234 | 2.8256 | 172.1 | testsuite |
