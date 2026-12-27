@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 0,
-  "claimed_utc": "",
+  "worker": 11,
   "package": null,
-  "worker": 11
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
