@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 13:37:49 UTC
+- **Updated:** 2026-12-27 13:37:55 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:52 · W4:8 · W5:11 · W6:65 · W7:70 · W8:86 · W9:58 · W10:62 · W11:69 · W12:68 · W13:92 · W14:87 · W15:64 · W16:8 · W17:7 · W18:11 · W19:10 · W20:8`
-- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:man-db · W4:lsof · W5:appstream · W6:webrtc-audio-processing · W7:libgsf · W9:logrotate · W10:patch · W11:glibmm2.68 · W12:liburcu · W13:gdk-pixbuf · W14:cups-filters · W15:pulseaudio · W16:libpaper · W17:libfido2 · W18:libarchive · W19:libjpeg-turbo · W20:libevent`
+- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:52 · W4:8 · W5:11 · W6:65 · W7:70 · W8:86 · W9:58 · W10:62 · W11:70 · W12:68 · W13:92 · W14:87 · W15:64 · W16:8 · W17:7 · W18:11 · W19:10 · W20:8`
+- **Currently Building (19 active):** `W1:python3.13 · W2:sane-backends · W3:man-db · W4:lsof · W5:appstream · W6:webrtc-audio-processing · W7:libgsf · W8:dbus-python · W9:logrotate · W10:patch · W12:liburcu · W13:gdk-pixbuf · W14:cups-filters · W15:pulseaudio · W16:libpaper · W17:libfido2 · W18:libarchive · W19:libjpeg-turbo · W20:libevent`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 97
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 57
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 58
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 192
+- **Drop → Debian Stock:** 191
 - **Legacy Stock (v4 unmeasured):** 1
 - **Failed:** 1
 
@@ -116,7 +116,7 @@
 | `librsvg` | `clang_o2` | **+1.7%** | +1.6% (3×) | n/a | 6.2963 | 6.199 | 6646.4 | testsuite |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (57 packages — 53 measured, 4 build-verified)
+## 🧱 `stock_a76` Base System (58 packages — 54 measured, 4 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -132,6 +132,7 @@
 | `libidn` | **+1.91%** | 0.4139 | 0.406 | 29.1 | testsuite |
 | `libnl3` | **+1.84%** | 0.158 | 0.1551 | 481.4 | testsuite |
 | `libtasn1-6` | **+1.82%** | 0.7074 | 0.6945 | 58.1 | testsuite |
+| `glibmm2.68` | **+1.52%** | 1.2078 | 1.1894 | 1076.9 | testsuite |
 | `git` | **+1.44%** | 0.1042 | 0.1027 | 23240.8 | custom-bench |
 | `exempi` | **+1.42%** | 0.2894 | 0.2853 | 1152.3 | testsuite |
 | `libplist` | **+1.38%** | 0.6447 | 0.6358 | 288.3 | testsuite |
@@ -159,7 +160,6 @@
 | `tiff` | **+0.06%** | 0.172 | 0.1719 | 523.3 | custom-bench |
 | `ngtcp2` | **+0.03%** | 0.677 | 0.6768 | 410.1 | testsuite |
 | `libsamplerate` | **+0.02%** | 28.2108 | 28.2049 | 16.1 | testsuite |
-| `alsa-utils` | **+0.02%** | 7.6582 | 7.6568 | 400.7 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
@@ -218,7 +218,6 @@
 | `gsound` | `gcc_o2_lto` | +1.4% | 0.319 | 0.3144 | testsuite |
 | `libmnl` | `gcc_o2_lto` | +1.4% | 0.232 | 0.2287 | testsuite |
 | `gst-libav1.0` | `gcc_o2_lto` | +1.4% | 0.8057 | 0.7943 | testsuite |
-| `glibmm2.68` | `gcc_o2_lto` | +1.4% | 0.7099 | 0.7 | testsuite |
 | `jbig2dec` | `gcc_o2_lto` | +1.4% | 0.1723 | 0.1699 | testsuite |
 | `openjpeg2` | `gcc_o2_lto` | +1.4% | 0.9076 | 0.8951 | custom-bench |
 | `libogg` | `gcc_o2_lto_pgo` | +1.4% | 0.1824 | 0.1799 | testsuite |
