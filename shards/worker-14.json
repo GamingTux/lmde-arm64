@@ -14994,6 +14994,82 @@
         "text_kb": 166.5
       }
     },
+    "twolame": {
+      "aarch64_abi_compat_syms": [],
+      "archetype": "dsp_codec_compress",
+      "bench_hash": "",
+      "candidates": {
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 59.3
+        },
+        "stock_a76": {
+          "bsym": false,
+          "build_s": 10.8,
+          "compiler": "stock",
+          "detail": "build+size",
+          "dsp_math": false,
+          "exttsp": false,
+          "id": "stock_a76",
+          "ipa_pta": false,
+          "lto": false,
+          "lto_mode": "none",
+          "median_s": null,
+          "ok": true,
+          "opt": "upstream",
+          "part1": false,
+          "pgo": "none",
+          "rust_fat": false,
+          "split_mf": false,
+          "text_kb": 54.0,
+          "unroll": false,
+          "vcheap": false,
+          "wpd": false
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "history_median_speedup_pct": 1.65,
+      "history_runs": 3,
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "paired_mad_pct": 0.0,
+      "paired_wins": "",
+      "recommendation": "keep_stock_a76",
+      "schema_version": 6,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "twolame",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_a76_pct": null,
+      "speedup_vs_stock_pct": null,
+      "stock_a76_speedup_vs_stock_pct": null,
+      "tested_ts": 1798392767,
+      "total_build_s": 26.8,
+      "version": "0.4.0-2",
+      "winner": {
+        "bolt": false,
+        "bsym": false,
+        "compiler": "stock",
+        "dsp_math": false,
+        "exttsp": false,
+        "id": "stock_a76",
+        "ipa_pta": false,
+        "lto": false,
+        "lto_mode": "none",
+        "median_s": null,
+        "opt": "upstream",
+        "part1": false,
+        "pgo": "none",
+        "rust_fat": false,
+        "split_mf": false,
+        "text_kb": 54.0,
+        "unroll": false,
+        "vcheap": false,
+        "wpd": false
+      }
+    },
     "untex": {
       "bench_hash": "",
       "candidates": {
@@ -16196,6 +16272,6 @@
   },
   "schema_version": 6,
   "total_workers": 20,
-  "updated_utc": "2026-12-27 17:30:34 UTC",
+  "updated_utc": "2026-12-27 17:32:47 UTC",
   "worker": 14
 }

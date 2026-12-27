@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:32:43 UTC
+- **Updated:** 2026-12-27 17:32:47 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:25 · W5:37 · W6:77 · W7:90 · W8:106 · W9:78 · W10:82 · W11:97 · W12:95 · W13:111 · W14:110 · W15:86 · W16:33 · W17:41 · W18:52 · W19:44 · W20:34`
-- **Currently Building (14 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W5:libsndfile · W7:mpclib3 · W8:libnice · W9:rsync · W10:wavpack · W12:qrencode · W13:libpng1.6 · W14:twolame · W15:lsof · W16:logrotate · W18:rubberband`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:25 · W5:37 · W6:77 · W7:90 · W8:106 · W9:78 · W10:82 · W11:97 · W12:95 · W13:111 · W14:111 · W15:86 · W16:33 · W17:41 · W18:52 · W19:44 · W20:34`
+- **Currently Building (14 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W5:libsndfile · W6:speex · W7:mpclib3 · W8:libnice · W9:rsync · W10:wavpack · W12:qrencode · W13:libpng1.6 · W15:lsof · W16:logrotate · W18:rubberband`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 86
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 251
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -105,7 +105,7 @@
 | `jbig2dec` | `gcc_o3_lto_ipapta` | **+1.6%** | +1.5% (2×) | n/a | 0.1742 | 0.1715 | 93.5 | testsuite |
 | `bzip2` | `gcc_o2_lto_ipapta` | **+1.4%** | +1.4% (2×) | n/a | 0.7235 | 0.7098 | 68.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (251 packages — 113 measured, 138 build-verified)
+## 🧱 `stock_a76` Base System (251 packages — 112 measured, 139 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -123,7 +123,6 @@
 | `fftw3` | **+1.75%** | 0.2628 | 0.2585 | 3301.2 | custom-bench |
 | `wtmpdb` | **+1.70%** | 0.3643 | 0.3581 | 19.6 | testsuite |
 | `libglib-object-introspection-perl` | **+1.66%** | 1.1268 | 1.1081 | 46.5 | testsuite |
-| `twolame` | **+1.65%** | 0.3639 | 0.3579 | 54.0 | testsuite |
 | `libavtp` | **+1.63%** | 0.3198 | 0.3146 | 4.5 | testsuite |
 | `usbutils` | **+1.61%** | 0.3106 | 0.3056 | 60.5 | testsuite |
 | `libcairo-perl` | **+1.61%** | 0.5464 | 0.5376 | 128.4 | testsuite |
@@ -149,6 +148,7 @@
 | `ed` | **+0.86%** | 0.5574 | 0.5526 | 31.5 | testsuite |
 | `ocl-icd` | **+0.82%** | 0.5886 | 0.5838 | 37.4 | testsuite |
 | `gsound` | **+0.79%** | 0.3272 | 0.3246 | 7.4 | testsuite |
+| `tiff` | **+0.76%** | 0.2226 | 0.2213 | 523.3 | custom-bench |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
