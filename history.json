@@ -1112,13 +1112,13 @@
       },
       "csig": "gcc14+clang22",
       "method": "testsuite",
-      "pgo": "none",
+      "pgo": "check_unsplit",
       "rec": "keep_faster",
       "schema": 5,
       "speedup_vs_stock_pct": 3.91,
       "ts": 1798381284,
       "ver": "1.14.5-2",
-      "winner": "gcc_o2_lto"
+      "winner": "gcc_o2_lto_pgo"
     }
   ],
   "cairomm1.16": [
@@ -5529,6 +5529,24 @@
       "ts": 1798367244,
       "ver": "1:3.24.49-3+rpt9",
       "winner": "clang_o2_thinlto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2_thinlto": 5.89,
+        "clang_o3_thinlto": 5.53,
+        "gcc_o2_lto": 5.1,
+        "gcc_o3_lto": 5.82,
+        "stock_a76": -0.31
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 5,
+      "speedup_vs_stock_pct": 5.1,
+      "ts": 1798382368,
+      "ver": "1:3.24.49-3+rpt9",
+      "winner": "gcc_o2_lto"
     }
   ],
   "gtk-layer-shell": [
