@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 10:49:02 UTC
+- **Updated:** 2026-12-27 10:49:06 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:11 · W2:71 · W3:48 · W4:3 · W5:6 · W6:58 · W7:62 · W8:78 · W9:51 · W10:52 · W11:62 · W12:61 · W13:85 · W14:76 · W15:56`
-- **Currently Building (17 active):** `W1:ffmpeg · W2:python3.13 · W3:qpdf · W4:glib2.0 · W5:lxml · W6:sane-backends · W7:harfbuzz · W8:rsync · W10:evolution-data-server · W11:dpkg · W12:pixman · W13:nano · W14:man-db · W15:lua5.4 · W16:mozjs128 · W20:vim · W21:mkvtoolnix`
+- **Dynamic Pool (15 workers):** `W1:11 · W2:72 · W3:48 · W4:3 · W5:6 · W6:58 · W7:62 · W8:78 · W9:51 · W10:52 · W11:62 · W12:61 · W13:85 · W14:76 · W15:56`
+- **Currently Building (17 active):** `W1:ffmpeg · W3:qpdf · W4:glib2.0 · W5:lxml · W6:sane-backends · W7:harfbuzz · W8:rsync · W9:libx11 · W10:evolution-data-server · W11:dpkg · W12:pixman · W13:nano · W14:man-db · W15:lua5.4 · W16:mozjs128 · W20:vim · W21:mkvtoolnix`
 - **Keep (provably faster than Stock ≥ +3%):** 89
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
@@ -118,10 +118,10 @@
 | `chromaprint` | `gcc_o2_lto` | +2.7% | 0.3175 | 0.3088 | testsuite |
 | `libxslt` | `clang_o2_fulllto` | +2.7% | 16.5815 | 16.1302 | testsuite |
 | `libgphoto2` | `gcc_o2_lto` | +2.6% | 0.4697 | 0.4576 | testsuite |
-| `python3.13` | `gcc_o2_lto` | +2.5% | 0.0989 | 0.0964 | custom-bench |
 | `libexif` | `gcc_o2_lto` | +2.5% | 0.5507 | 0.5368 | testsuite |
 | `mpg123` | `clang_o3_fulllto_pgo_smf` | +2.5% | 0.3639 | 0.3548 | testsuite |
 | `libva-utils` | `gcc_o2_lto_ipapta_pgo` | +2.5% | 0.2041 | 0.199 | testsuite |
+| `python3.13` | `gcc_o2_lto` | +2.5% | 0.0659 | 0.0643 | custom-bench |
 | `libgsf` | `gcc_o3_lto_ipapta_pgo` | +2.5% | 0.4111 | 0.4009 | testsuite |
 | `liburcu` | `gcc_o2_lto` | +2.5% | 0.6981 | 0.6808 | testsuite |
 | `libsigc++-2.0` | `gcc_o2_lto_pgo` | +2.4% | 0.4873 | 0.4754 | testsuite |
