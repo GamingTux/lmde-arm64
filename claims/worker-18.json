@@ -1,6 +1,6 @@
 {
-  "worker": 18,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798370841,
+  "claimed_utc": "2026-12-27 11:27:21 UTC",
+  "package": "lxml",
+  "worker": 18
 }
