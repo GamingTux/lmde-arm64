@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 16:36:53 UTC
+- **Updated:** 2026-12-27 16:37:48 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:19 · W5:26 · W6:71 · W7:85 · W8:102 · W9:72 · W10:76 · W11:88 · W12:80 · W13:108 · W14:103 · W15:74 · W16:26 · W17:25 · W18:37 · W19:31 · W20:27`
-- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:spirv-tools · W5:lua5.4 · W6:qpdf · W7:libidn · W8:zeromq3 · W9:libnvme · W10:xz-utils · W11:opus · W12:groff · W13:mpfr4 · W14:zbar · W15:pcre2 · W17:cups-filters · W18:tar · W19:gawk · W20:imagemagick`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:19 · W5:26 · W6:71 · W7:85 · W8:102 · W9:72 · W10:76 · W11:88 · W12:80 · W13:108 · W14:103 · W15:74 · W16:26 · W17:26 · W18:37 · W19:31 · W20:27`
+- **Currently Building (19 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:spirv-tools · W5:lua5.4 · W6:qpdf · W7:libidn · W8:zeromq3 · W9:libnvme · W10:xz-utils · W11:opus · W12:groff · W13:mpfr4 · W14:zbar · W15:pcre2 · W16:gmp · W18:tar · W19:gawk · W20:imagemagick`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 108
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 220
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -127,7 +127,7 @@
 | `brotli` | `clang_o2_fulllto_pgo_smf` | **+1.3%** | +2.6% (2×) | n/a | 0.2159 | 0.2131 | 688.6 | custom-bench (custom_split) |
 | `grep` | `gcc_o2_lto` | **+1.0%** | +1.3% (3×) | **+1.7%** | 0.0533 | 0.0526 | 119.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (220 packages — 171 measured, 49 build-verified)
+## 🧱 `stock_a76` Base System (220 packages — 170 measured, 50 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -138,7 +138,6 @@
 | `libbsd` | **+3.86%** | 0.8036 | 0.7726 | 40.3 | testsuite |
 | `libgtop2` | **+3.79%** | 0.2029 | 0.1952 | 40.7 | testsuite |
 | `speexdsp` | **+3.22%** | 0.2419 | 0.2341 | 46.6 | testsuite |
-| `cups-filters` | **+3.05%** | 0.2625 | 0.2545 | 776.2 | testsuite |
 | `gst-plugins-good1.0` | **+3.02%** | 0.9502 | 0.9206 | 3754.3 | custom-bench |
 | `librda` | **+2.99%** | 0.2578 | 0.2501 | 1.6 | testsuite |
 | `btop` | **+2.63%** | 0.2666 | 0.2596 | 815.6 | testsuite |
@@ -171,6 +170,7 @@
 | `libogg` | **+1.44%** | 0.1803 | 0.1777 | 9.0 | testsuite |
 | `nghttp3` | **+1.43%** | 0.4766 | 0.4698 | 78.6 | testsuite |
 | `liburcu` | **+1.41%** | 0.7105 | 0.7005 | 100.6 | testsuite |
+| `evolution-ews` | **+1.40%** | 0.2005 | 0.1977 | 946.5 | testsuite |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
