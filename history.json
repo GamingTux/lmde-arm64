@@ -15592,6 +15592,22 @@
       "ts": 1798386121,
       "ver": "2.60.0+dfsg-1+deb13u1",
       "winner": "rust_fatlto_a76"
+    },
+    {
+      "bhash": "977150b63cf2",
+      "cand_speedups": {
+        "rust_fatlto_a76": 2.05,
+        "stock_a76": 0.06
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 2.05,
+      "ts": 1798402456,
+      "ver": "2.60.0+dfsg-1+deb13u1",
+      "winner": "rust_fatlto_a76"
     }
   ],
   "libsamplerate": [

@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798402395,
-  "claimed_utc": "2026-12-27 20:13:15 UTC",
-  "package": "librsvg",
-  "worker": 10
+  "worker": 10,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
