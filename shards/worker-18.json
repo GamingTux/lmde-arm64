@@ -1,0 +1,107 @@
+{
+  "clang_version": "Debian clang version 22.1.8 (1~deb13u5)",
+  "gcc_version": "gcc (Debian 14.2.0-19) 14.2.0",
+  "packages": {
+    "perl": {
+      "bench_hash": "597f4d6fc7d6",
+      "candidates": {
+        "0_stock": {
+          "detail": "split=test runs=[0.184, 0.182, 0.182]",
+          "id": "0_stock",
+          "median_s": 0.1821,
+          "ok": true,
+          "text_kb": 13222.0
+        },
+        "clang_o2": {
+          "build_s": 132.6,
+          "error": "Socket.so debian/perl-base/usr/lib/aarch64-linux-gnu/perl-base/auto/attributes/attributes.so debian/perl-base/usr/lib/aarch64-linux-gnu/perl-base/auto/re/re.so returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:86: binary] Error 25",
+          "id": "clang_o2",
+          "ok": false
+        },
+        "clang_o3": {
+          "build_s": 132.8,
+          "error": "Socket.so debian/perl-base/usr/lib/aarch64-linux-gnu/perl-base/auto/attributes/attributes.so debian/perl-base/usr/lib/aarch64-linux-gnu/perl-base/auto/re/re.so returned exit code 1\ndh_dwz: error: Aborting due to earlier error\ndpkg-buildpackage: error: debian/rules binary subprocess returned exit status 2\nmake: *** [debian/rules:86: binary] Error 25",
+          "id": "clang_o3",
+          "ok": false
+        },
+        "gcc_o2_lto": {
+          "build_s": 289.9,
+          "compiler": "gcc",
+          "detail": "split=test runs=[0.177, 0.178, 0.177]",
+          "dsp_math": false,
+          "id": "gcc_o2_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.1771,
+          "ok": true,
+          "opt": "o2",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 13583.3
+        },
+        "gcc_o3_lto": {
+          "build_s": 290.7,
+          "compiler": "gcc",
+          "detail": "split=test runs=[0.178, 0.176, 0.176]",
+          "dsp_math": false,
+          "id": "gcc_o3_lto",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.176,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "none",
+          "split_mf": false,
+          "text_kb": 13583.3
+        },
+        "gcc_o3_lto_pgo": {
+          "build_s": 318.1,
+          "compiler": "gcc",
+          "detail": "pgo(216 gcda) split=test runs=[0.185, 0.183, 0.183]",
+          "dsp_math": false,
+          "id": "gcc_o3_lto_pgo",
+          "ipa_pta": false,
+          "lto": true,
+          "lto_mode": "full",
+          "median_s": 0.1835,
+          "ok": true,
+          "opt": "o3",
+          "pgo": "custom_split",
+          "split_mf": false,
+          "text_kb": 16827.8
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "custom-bench",
+      "recommendation": "keep_faster",
+      "schema_version": 4,
+      "single_run_speedup_vs_stock_pct": 3.35,
+      "source": "perl",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_pct": 3.35,
+      "tested_ts": 1798367879,
+      "total_build_s": 1971.2,
+      "version": "5.40.1-6+deb13u1",
+      "winner": {
+        "compiler": "gcc",
+        "dsp_math": false,
+        "id": "gcc_o3_lto",
+        "ipa_pta": false,
+        "lto": true,
+        "lto_mode": "full",
+        "median_s": 0.176,
+        "opt": "o3",
+        "pgo": "none",
+        "split_mf": false,
+        "text_kb": 13583.3
+      }
+    }
+  },
+  "schema_version": 4,
+  "total_workers": 21,
+  "updated_utc": "2026-12-27 10:37:59 UTC",
+  "worker": 18
+}
