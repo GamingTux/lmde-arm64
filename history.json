@@ -9800,6 +9800,25 @@
       "ts": 1798326414,
       "ver": "2.18.0-1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "gcc_o2_lto": 3.34,
+        "gcc_o3_lto": 4.23,
+        "gcc_o3_lto_dsp": 2.84,
+        "gcc_o3_lto_ipapta": 3.95,
+        "gcc_o3_lto_pgo": 3.34,
+        "stock_a76": 0.11
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 5,
+      "speedup_vs_stock_pct": 4.23,
+      "ts": 1798381255,
+      "ver": "2.18.0-1",
+      "winner": "gcc_o3_lto_ipapta"
     }
   ],
   "libimobiledevice": [
