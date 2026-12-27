@@ -1,6 +1,6 @@
 {
-  "worker": 7,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798392960,
+  "claimed_utc": "2026-12-27 17:36:00 UTC",
+  "package": "ocl-icd",
+  "worker": 7
 }
