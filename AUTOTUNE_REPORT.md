@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 12:31:31 UTC
+- **Updated:** 2026-12-27 12:31:42 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:51 · W4:5 · W5:9 · W6:62 · W7:64 · W8:81 · W9:54 · W10:55 · W11:66 · W12:64 · W13:87 · W14:82 · W15:59 · W16:2 · W17:2 · W18:3 · W19:4 · W20:3`
-- **Currently Building (19 active):** `W1:ffmpeg · W2:qpdf · W3:vte2.91 · W4:librsvg · W5:glib2.0 · W6:srt · W7:lxml · W8:git · W9:gst-plugins-good1.0 · W10:fftw3 · W11:libunistring · W12:libidn2 · W13:evolution-data-server · W15:exempi · W16:lua5.4 · W17:mate-panel · W18:coreutils · W19:libnice · W20:expat`
-- **Keep Optimized (provably beats Stock & `stock_a76`):** 92
+- **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:51 · W4:5 · W5:9 · W6:62 · W7:64 · W8:81 · W9:54 · W10:55 · W11:66 · W12:64 · W13:88 · W14:82 · W15:59 · W16:2 · W17:2 · W18:3 · W19:4 · W20:3`
+- **Currently Building (19 active):** `W1:ffmpeg · W2:qpdf · W3:vte2.91 · W4:librsvg · W5:glib2.0 · W6:srt · W7:lxml · W8:git · W9:gst-plugins-good1.0 · W10:fftw3 · W11:libunistring · W12:libidn2 · W14:nghttp2 · W15:exempi · W16:lua5.4 · W17:mate-panel · W18:coreutils · W19:libnice · W20:expat`
+- **Keep Optimized (provably beats Stock & `stock_a76`):** 93
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 10
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 243
+- **Drop → Debian Stock:** 242
 - **Legacy Stock (v4 unmeasured):** 2
 - **Failed:** 1
 
@@ -66,6 +66,7 @@
 | `harfbuzz` | `clang_o3_thinlto` | **+7.6%** | +8.2% (4×) | **+7.0%** | 9.9472 | 9.7868 | 2126.2 | testsuite |
 | `gnome-themes-extra` | `gcc_o3_lto_ipapta_pgo` | **+7.5%** | - | n/a | 0.3437 | 0.3181 | 1.7 | testsuite (check_unsplit) |
 | `lcms2` | `gcc_o3_lto` | **+7.2%** | +7.2% (4×) | **+9.4%** | 72.0797 | 64.9675 | 470.3 | testsuite |
+| `evolution-data-server` | `clang_o2_thinlto_cspgo_smf` | **+7.0%** | +0.8% (4×) | n/a | 2.4905 | 2.3159 | 4414.1 | testsuite (cspgo_unsplit) |
 | `libxml2` | `clang_o2_pgo_smf` | **+7.0%** | +6.8% (2×) | **-2.0%** | 0.1538 | 0.1431 | 1061.2 | custom-bench (custom_split) |
 | `orc` | `gcc_o3_lto_ipapta` | **+6.6%** | +4.8% (2×) | n/a | 0.507 | 0.4735 | 793.3 | testsuite |
 | `gettext` | `gcc_o3_lto` | **+5.9%** | +5.9% (2×) | n/a | 51.7775 | 50.4887 | 1372.6 | testsuite |
@@ -222,7 +223,6 @@
 | `inotify-tools` | `gcc_o2_lto` | +1.0% | 1.5019 | 1.4875 | testsuite |
 | `libpwquality` | `gcc_o2_lto` | +0.9% | 0.3037 | 0.3009 | testsuite |
 | `libao` | `gcc_o3_lto` | +0.9% | 0.1766 | 0.175 | testsuite |
-| `evolution-data-server` | `gcc_o2_lto` | +0.9% | 2.4651 | 2.4447 | testsuite |
 | `nghttp3` | `gcc_o2_lto_ipapta` | +0.9% | 0.5479 | 0.5432 | testsuite |
 | `libliftoff` | `gcc_o3_lto_ipapta` | +0.8% | 0.5781 | 0.5733 | testsuite |
 | `pangomm2.48` | `gcc_o2_lto` | +0.8% | 0.3637 | 0.3607 | testsuite |
