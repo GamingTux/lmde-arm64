@@ -1,6 +1,6 @@
 {
-  "worker": 18,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798390373,
+  "claimed_utc": "2026-12-27 16:52:53 UTC",
+  "package": "mate-menus",
+  "worker": 18
 }
