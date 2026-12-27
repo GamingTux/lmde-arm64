@@ -23740,6 +23740,23 @@
       "ts": 1798376677,
       "ver": "5.9-8",
       "winner": "gcc_o3_lto"
+    },
+    {
+      "bhash": "39c3db3a74da",
+      "cand_speedups": {
+        "gcc_o2_lto_bsym_vcheap": 4.71,
+        "gcc_o3_lto_bsym": 10.13,
+        "stock_a76": 3.53
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 10.13,
+      "ts": 1798388248,
+      "ver": "5.9-8",
+      "winner": "gcc_o3_lto_bsym"
     }
   ],
   "zvbi": [
