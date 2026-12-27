@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798392606,
-  "claimed_utc": "2026-12-27 17:30:06 UTC",
-  "package": "logrotate",
-  "worker": 16
+  "worker": 16,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }

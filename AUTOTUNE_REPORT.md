@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:33:24 UTC
+- **Updated:** 2026-12-27 17:33:30 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:26 · W5:37 · W6:78 · W7:90 · W8:106 · W9:78 · W10:82 · W11:97 · W12:95 · W13:111 · W14:111 · W15:86 · W16:33 · W17:41 · W18:52 · W19:44 · W20:34`
-- **Currently Building (15 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W5:libsndfile · W6:libcap-ng · W7:mpclib3 · W8:libnice · W9:rsync · W10:wavpack · W12:qrencode · W13:libpng1.6 · W14:fribidi · W15:lsof · W16:logrotate · W18:rubberband`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:26 · W5:37 · W6:78 · W7:90 · W8:106 · W9:78 · W10:82 · W11:97 · W12:95 · W13:111 · W14:111 · W15:86 · W16:34 · W17:41 · W18:52 · W19:44 · W20:34`
+- **Currently Building (15 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libvorbis · W5:libsndfile · W6:libcap-ng · W7:mpclib3 · W8:libnice · W9:rsync · W10:wavpack · W12:qrencode · W13:libpng1.6 · W14:fribidi · W15:lsof · W18:rubberband`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 86
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 251
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -105,14 +105,13 @@
 | `jbig2dec` | `gcc_o3_lto_ipapta` | **+1.6%** | +1.5% (2×) | n/a | 0.1742 | 0.1715 | 93.5 | testsuite |
 | `bzip2` | `gcc_o2_lto_ipapta` | **+1.4%** | +1.4% (2×) | n/a | 0.7235 | 0.7098 | 68.1 | custom-bench |
 
-## 🧱 `stock_a76` Base System (251 packages — 111 measured, 140 build-verified)
+## 🧱 `stock_a76` Base System (251 packages — 110 measured, 141 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | `ffmpeg` | **+15.59%** | 0.9708 | 0.8195 | 21874.6 | custom-bench |
 | `gst-plugins-good1.0` | **+3.02%** | 0.9502 | 0.9206 | 3754.3 | custom-bench |
 | `wayland-utils` | **+2.44%** | 0.2995 | 0.2922 | 13.2 | testsuite |
-| `logrotate` | **+2.41%** | 12.258 | 11.9622 | 45.7 | testsuite |
 | `fribidi` | **+2.41%** | 0.7954 | 0.7762 | 17.1 | testsuite |
 | `hyphen` | **+2.38%** | 0.4081 | 0.3984 | 10.3 | testsuite |
 | `fstrm` | **+2.21%** | 3.3957 | 3.3205 | 61.0 | testsuite |
@@ -149,6 +148,7 @@
 | `gsound` | **+0.79%** | 0.3272 | 0.3246 | 7.4 | testsuite |
 | `tiff` | **+0.76%** | 0.2226 | 0.2213 | 523.3 | custom-bench |
 | `libidn` | **+0.75%** | 0.6171 | 0.6088 | 29.1 | testsuite |
+| `x264` | **+0.71%** | 0.1974 | 0.1954 | 1151.7 | custom-bench |
 
 ## 🧹 Dropped → Debian Stock (Equal or < +3%)
 
