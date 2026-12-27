@@ -1,16 +1,16 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 12:47:24 UTC
+- **Updated:** 2026-12-27 12:50:42 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:12 · W2:73 · W3:51 · W4:5 · W5:10 · W6:62 · W7:65 · W8:82 · W9:54 · W10:57 · W11:67 · W12:65 · W13:88 · W14:82 · W15:60 · W16:3 · W17:3 · W18:4 · W19:5 · W20:4`
-- **Currently Building (19 active):** `W1:ffmpeg · W2:sane-backends · W3:vte2.91 · W4:librsvg · W5:7zip · W6:srt · W7:zsh · W8:mpfr4 · W9:gst-plugins-good1.0 · W11:slang2 · W12:libsdl2 · W13:libvpx · W14:nghttp2 · W15:pocketsphinx · W16:libgphoto2 · W17:svt-av1 · W18:libsamplerate · W19:libmbim · W20:zbar`
+- **Currently Building (19 active):** `W1:ffmpeg · W2:sane-backends · W3:vte2.91 · W4:librsvg · W5:7zip · W6:srt · W7:zsh · W8:mpfr4 · W9:gst-plugins-good1.0 · W10:groff · W11:slang2 · W12:libsdl2 · W13:libvpx · W15:pocketsphinx · W16:libgphoto2 · W17:svt-av1 · W18:libsamplerate · W19:libmbim · W20:zbar`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 91
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 18
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 19
 - **Keep Mandatory Mint/LMDE ARM64:** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 236
+- **Drop → Debian Stock:** 235
 - **Legacy Stock (v4 unmeasured):** 2
 - **Failed:** 1
 
@@ -110,7 +110,7 @@
 | `gzip` | `clang_o2_thinlto_pgo_smf` | **+3.0%** | +3.1% (2×) | **+0.4%** | 0.6789 | 0.6583 | 67.9 | custom-bench (custom_split) |
 | `rsync` | `clang_o2_thinlto` | **+3.0%** | +3.5% (4×) | **-0.8%** | 47.4224 | 49.595 | 486.6 | testsuite |
 
-## 🧱 `stock_a76` Base System (18 packages — 17 measured, 1 build-verified)
+## 🧱 `stock_a76` Base System (19 packages — 18 measured, 1 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -119,6 +119,7 @@
 | `git` | **+1.44%** | 0.1042 | 0.1027 | 23240.8 | custom-bench |
 | `exempi` | **+1.42%** | 0.2894 | 0.2853 | 1152.3 | testsuite |
 | `gimp` | **+1.05%** | 12.1311 | 12.0038 | 9007.1 | testsuite |
+| `nghttp2` | **+1.00%** | 0.5016 | 0.4966 | 1275.6 | testsuite |
 | `libx11` | **+0.92%** | 0.4543 | 0.4501 | 538.4 | testsuite |
 | `x265` | **+0.54%** | 0.4287 | 0.4264 | 7274.4 | custom-bench |
 | `lua5.4` | **+0.39%** | 1.2565 | 1.2516 | 657.2 | testsuite |
@@ -140,7 +141,6 @@
 | `libidn` | `gcc_o3_lto_ipapta` | +2.9% | 0.6878 | 0.6545 | testsuite |
 | `ngtcp2` | `gcc_o3_lto_ipapta` | +2.9% | 0.6969 | 0.6767 | testsuite |
 | `libdrm` | `gcc_o3_lto_ipapta` | +2.9% | 0.7916 | 0.769 | testsuite |
-| `nghttp2` | `gcc_o2_lto` | +2.8% | 0.5743 | 0.553 | testsuite |
 | `slurp` | `gcc_o2_lto` | +2.8% | 0.3082 | 0.2995 | testsuite |
 | `libimagequant` | `gcc_o2_lto` | +2.8% | 0.1624 | 0.1579 | custom-bench |
 | `chromaprint` | `gcc_o2_lto` | +2.7% | 0.3175 | 0.3088 | testsuite |
