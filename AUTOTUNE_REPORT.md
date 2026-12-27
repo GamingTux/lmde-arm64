@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-27 17:40:45 UTC
+- **Updated:** 2026-12-27 17:40:50 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **397 / 397** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:35 · W5:40 · W6:82 · W7:91 · W8:106 · W9:79 · W10:91 · W11:104 · W12:98 · W13:115 · W14:114 · W15:86 · W16:38 · W17:42 · W18:53 · W19:45 · W20:34`
-- **Currently Building (18 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libxshmfence · W6:rtkit · W7:fstrm · W8:libnice · W9:vte2.91 · W10:bzip2 · W11:wtmpdb · W12:gupnp · W13:glib-networking · W14:gssdp · W15:lsof · W16:libdrm · W17:lcms2 · W18:libglib-object-introspection-perl · W19:libsamplerate`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:76 · W3:58 · W4:35 · W5:40 · W6:82 · W7:91 · W8:106 · W9:79 · W10:92 · W11:104 · W12:98 · W13:115 · W14:114 · W15:86 · W16:38 · W17:42 · W18:53 · W19:45 · W20:34`
+- **Currently Building (18 active):** `W1:python3.13 · W2:ffmpeg · W3:mozjs128 · W4:libxshmfence · W5:ossp-uuid · W6:rtkit · W7:fstrm · W8:libnice · W9:vte2.91 · W11:wtmpdb · W12:gupnp · W13:glib-networking · W14:gssdp · W15:lsof · W16:libdrm · W17:lcms2 · W18:libglib-object-introspection-perl · W19:libsamplerate`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 74
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 266
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -81,6 +81,7 @@
 | `libxmlb` | `gcc_o2_lto_bsym_vcheap_ipapta` | **+3.2%** (vs a76) | -0.1% (2×) | n/a | None | 0.569 | 104.8 | testsuite |
 | `libxcvt` | `gcc_o2_lto_ipapta` | **+3.2%** | +1.6% (2×) | n/a | 0.2984 | 0.2889 | 3.9 | testsuite |
 | `libunistring` | `gcc_o3_lto_bsym` | **+3.1%** (vs a76) | +1.4% (3×) | n/a | None | 11.6283 | 310.4 | testsuite |
+| `bzip2` | `clang_o3_thinlto` | **+3.1%** | +1.9% (3×) | n/a | 0.5788 | 0.5626 | 78.3 | custom-bench |
 | `xdg-desktop-portal-gtk` | `gcc_o2_lto` | **+2.8%** | +2.8% (2×) | n/a | 0.1963 | 0.1931 | 108.6 | testsuite |
 | `lua5.4` | `gcc_o3_lto` | **+2.7%** (vs a76) | +0.4% (3×) | n/a | None | 1.1568 | 790.6 | testsuite |
 | `totem-pl-parser` | `gcc_o3_lto_bsym_ipapta` | **+2.5%** (vs a76) | +1.0% (2×) | n/a | None | 4.17 | 80.7 | testsuite |
@@ -91,7 +92,6 @@
 | `ossp-uuid` | `gcc_o2_lto_ipapta` | **+2.4%** | +2.5% (2×) | n/a | 1.3528 | 1.3457 | 21.2 | testsuite |
 | `libdeflate` | `clang_o3_fulllto_pgo_smf` | **+2.0%** | +1.2% (2×) | n/a | 0.2634 | 0.2619 | 79.6 | custom-bench (custom_split) |
 | `slurp` | `gcc_o2_lto` | **+1.6%** | +1.4% (2×) | n/a | 0.2122 | 0.2114 | 10.4 | testsuite |
-| `bzip2` | `gcc_o2_lto_ipapta` | **+1.4%** | +1.4% (2×) | n/a | 0.7235 | 0.7098 | 68.1 | custom-bench |
 
 ## 🧱 `stock_a76` Base System (266 packages — 84 measured, 182 build-verified)
 
