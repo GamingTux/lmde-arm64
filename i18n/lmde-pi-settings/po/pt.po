@@ -532,3 +532,51 @@ msgid "Without confirmation, your Pi will automatically reboot to the previous s
 msgid_plural "Without confirmation, your Pi will automatically reboot to the previous safe config.txt in %(sec)d seconds."
 msgstr[0] "Sem confirmação, o seu Pi irá reiniciar automaticamente para o config.txt seguro anterior em %(sec)d segundo."
 msgstr[1] "Sem confirmação, o seu Pi irá reiniciar automaticamente para o config.txt seguro anterior em %(sec)d segundos."
+
+msgid "%(count)d packages (+c0pi5)"
+msgstr "%(count)d pacotes (+c0pi5)"
+
+msgid "CPU / GPU Clock & Voltage"
+msgstr "Frequência CPU / GPU e tensão"
+
+msgid "CPU Clock (arm_freq)"
+msgstr "Frequência da CPU (arm_freq)"
+
+msgid "Configures the 4 native Pi 5 Device Tree fan stages with adjustable hysteresis."
+msgstr "Configura os 4 níveis nativos da ventoinha do Pi 5 (Device Tree) com histerese ajustável."
+
+msgid "Custom"
+msgstr "Personalizado"
+
+msgid "Fan Speed (%)"
+msgstr "Velocidade da ventoinha (%)"
+
+msgid "Hysteresis (prevents rapid fan cycling)"
+msgstr "Histerese (evita oscilações rápidas da ventoinha)"
+
+msgid "Only sets v3d_freq (leaves core/isp/hevc untouched). Current board clock: %(mhz)d MHz."
+msgstr "Define apenas v3d_freq (mantém core/isp/hevc intocados). Frequência atual da placa: %(mhz)d MHz."
+
+msgid "Only sets v3d_freq (leaves core/isp/hevc untouched). Live V3D clock: %(mhz)d MHz."
+msgstr "Define apenas v3d_freq (mantém core/isp/hevc intocados). Frequência V3D ativa: %(mhz)d MHz."
+
+msgid "Only sets v3d_freq (never legacy gpu_freq). Leave off to preserve firmware default (960–1150 MHz)."
+msgstr "Define apenas v3d_freq (nunca o antigo gpu_freq). Deixe desligado para manter o padrão do firmware (960–1150 MHz)."
+
+msgid "Override 3D GPU Clock (v3d_freq)"
+msgstr "Substituir frequência da GPU 3D (v3d_freq)"
+
+msgid "Preserves DVFS and native V3D GPU clocks (never writes legacy over_voltage or gpu_freq). Tested safely with Pi 5 tryboot automatic rollback."
+msgstr "Preserva o DVFS e as frequências nativas da GPU V3D (nunca escreve over_voltage nem gpu_freq). Testado em segurança com reversão automática Pi 5 tryboot."
+
+msgid "Stage"
+msgstr "Nível"
+
+msgid "Stage %(num)d"
+msgstr "Nível %(num)d"
+
+msgid "Temperature (°C)"
+msgstr "Temperatura (°C)"
+
+msgid "Voltage Offset (over_voltage_delta)"
+msgstr "Desvio de tensão (over_voltage_delta)"

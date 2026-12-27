@@ -91,6 +91,33 @@ def get_throttled_flags():
     return None
 
 
+def get_v3d_clock_info():
+    """One-shot unprivileged VideoCore VII V3D clock query via vcgencmd."""
+    info = {"configured_mhz": None, "live_mhz": None}
+    vc = shutil.which("vcgencmd") or "/usr/bin/vcgencmd"
+    if not os.path.isfile(vc):
+        return info
+    try:
+        out = subprocess.check_output([vc, "get_config", "v3d_freq"], text=True, timeout=3)
+        m = re.search(r"v3d_freq\s*=\s*(\d+)", out)
+        if m:
+            val = int(m.group(1))
+            if val > 0:
+                info["configured_mhz"] = val
+    except Exception:
+        pass
+    try:
+        out = subprocess.check_output([vc, "measure_clock", "v3d"], text=True, timeout=3)
+        m = re.search(r"=\s*(\d+)", out)
+        if m:
+            hz = int(m.group(1))
+            if hz > 0:
+                info["live_mhz"] = int(round(hz / 1_000_000.0))
+    except Exception:
+        pass
+    return info
+
+
 def _find_hwmon_by_name(target_name):
     for name_path in sorted(glob.glob("/sys/class/hwmon/hwmon*/name")):
         if _read_text(name_path) == target_name:
@@ -257,7 +284,14 @@ def parse_boot_config(path=None):
     target = path or (TRYBOOT_TXT if is_in_tryboot() and os.path.isfile(TRYBOOT_TXT) else CONFIG_TXT)
     cfg = {
         "oc_preset": "stock",
+        "custom_arm_freq": 2400,
+        "custom_ov_mv": 0,
+        "custom_v3d_enabled": False,
+        "custom_v3d_freq": 1150,
         "fan_preset": "standard",
+        "custom_fan_temps": [50, 60, 68, 75],
+        "custom_fan_speeds": [30, 50, 75, 100],
+        "custom_fan_hyst": 5,
         "pcie_gen3": False,
         "i2c": False,
         "spi": False,
@@ -275,7 +309,10 @@ def parse_boot_config(path=None):
 
     arm_freq = 0
     ov_delta = 0
-    fan_t0 = 0
+    v3d_freq = 0
+    fan_temps_mc = [None, None, None, None]
+    fan_speeds_pwm = [None, None, None, None]
+    fan_hysts_mc = [None, None, None, None]
     pwr_off = False
     act_off = False
 
@@ -293,6 +330,11 @@ def parse_boot_config(path=None):
                 ov_delta = int(line.split("=", 1)[1].strip())
             except ValueError:
                 pass
+        elif line.startswith("v3d_freq="):
+            try:
+                v3d_freq = int(line.split("=", 1)[1].strip())
+            except ValueError:
+                pass
         elif line == "usb_max_current_enable=1":
             cfg["usb_max_current"] = True
         elif line.startswith("dtparam="):
@@ -308,29 +350,68 @@ def parse_boot_config(path=None):
                     cfg["i2s"] = True
                 elif tok in ("uart0=on", "uart0"):
                     cfg["uart0"] = True
-                elif tok.startswith("fan_temp0="):
-                    try:
-                        fan_t0 = int(tok.split("=", 1)[1])
-                    except ValueError:
-                        pass
                 elif tok == "pwr_led_activelow=off":
                     pwr_off = True
                 elif tok == "act_led_activelow=off":
                     act_off = True
+                else:
+                    m_ft = re.fullmatch(r"fan_temp([0-3])=(\d+)", tok)
+                    if m_ft:
+                        fan_temps_mc[int(m_ft.group(1))] = int(m_ft.group(2))
+                        continue
+                    m_fs = re.fullmatch(r"fan_temp([0-3])_speed=(\d+)", tok)
+                    if m_fs:
+                        fan_speeds_pwm[int(m_fs.group(1))] = int(m_fs.group(2))
+                        continue
+                    m_fh = re.fullmatch(r"fan_temp([0-3])_hyst=(\d+)", tok)
+                    if m_fh:
+                        fan_hysts_mc[int(m_fh.group(1))] = int(m_fh.group(2))
 
-    if arm_freq >= 2750:
-        cfg["oc_preset"] = "perf"
-    elif arm_freq >= 2550:
-        cfg["oc_preset"] = "mild"
-    elif ov_delta <= -15000 and arm_freq <= 2400:
-        cfg["oc_preset"] = "undervolt"
-    else:
+    # Populate custom OC fields from parsed values
+    if 1800 <= arm_freq <= 3000:
+        cfg["custom_arm_freq"] = arm_freq
+    elif arm_freq > 0:
+        cfg["custom_arm_freq"] = max(1800, min(3000, arm_freq))
+    cfg["custom_ov_mv"] = max(-50, min(50, int(round(ov_delta / 1000.0))))
+    if v3d_freq > 0:
+        cfg["custom_v3d_enabled"] = True
+        cfg["custom_v3d_freq"] = max(800, min(1300, v3d_freq))
+
+    # Match exact OC preset or fall back to "custom"
+    if v3d_freq > 0:
+        cfg["oc_preset"] = "custom"
+    elif arm_freq in (0, 2400) and ov_delta == 0:
         cfg["oc_preset"] = "stock"
+    elif arm_freq in (0, 2400) and ov_delta == -20000:
+        cfg["oc_preset"] = "undervolt"
+    elif arm_freq == 2600 and ov_delta == 15000:
+        cfg["oc_preset"] = "mild"
+    elif arm_freq == 2800 and ov_delta == 30000:
+        cfg["oc_preset"] = "perf"
+    else:
+        cfg["oc_preset"] = "custom"
 
-    if fan_t0 >= 53000:
-        cfg["fan_preset"] = "quiet"
-    elif 35000 <= fan_t0 <= 46000:
-        cfg["fan_preset"] = "cool"
+    # Match fan preset or populate custom 4-stage curve
+    if any(t is not None for t in fan_temps_mc):
+        default_t = [50000, 60000, 67500, 75000]
+        default_s = [75, 125, 175, 250]
+        eff_t = [fan_temps_mc[i] if fan_temps_mc[i] is not None else default_t[i] for i in range(4)]
+        eff_s = [fan_speeds_pwm[i] if fan_speeds_pwm[i] is not None else default_s[i] for i in range(4)]
+        eff_h = next((h for h in fan_hysts_mc if h is not None), 5000)
+
+        cfg["custom_fan_temps"] = [max(30, min(80, int(round(t / 1000.0)))) for t in eff_t]
+        cfg["custom_fan_speeds"] = [max(0, min(100, int(round(s * 100.0 / 255.0)))) for s in eff_s]
+        cfg["custom_fan_speeds"][3] = max(60, cfg["custom_fan_speeds"][3])
+        cfg["custom_fan_hyst"] = max(2, min(10, int(round(eff_h / 1000.0))))
+
+        if eff_t == [55000, 65000, 72000, 78000] and eff_s == [75, 125, 175, 250] and eff_h == 5000:
+            cfg["fan_preset"] = "quiet"
+        elif eff_t == [42000, 52000, 60000, 68000] and eff_s == [95, 150, 200, 255] and eff_h == 5000:
+            cfg["fan_preset"] = "cool"
+        elif eff_t == [50000, 60000, 67500, 75000] and eff_s == [75, 125, 175, 250] and eff_h == 5000:
+            cfg["fan_preset"] = "standard"
+        else:
+            cfg["fan_preset"] = "custom"
     else:
         cfg["fan_preset"] = "standard"
 
@@ -572,8 +653,14 @@ class PowerProfilesClient:
             return False, str(exc)
 
 
-def build_system_report(sensors, storage, eeprom, throttled, psu_ma, lmde_pkgs, power_profile):
+def build_system_report(sensors, storage, eeprom, throttled, psu_ma, lmde_pkgs, power_profile, v3d_info=None):
     rel, preempt = get_kernel_info()
+    v3d_str = ""
+    if isinstance(v3d_info, dict):
+        if v3d_info.get("configured_mhz"):
+            v3d_str = f"{v3d_info['configured_mhz']} MHz (config)"
+        elif v3d_info.get("live_mhz"):
+            v3d_str = f"{v3d_info['live_mhz']} MHz (live)"
     lines = [
         "=== LMDE 7 ARM64 Raspberry Pi System Report ===",
         f"Model:          {get_board_model()}",
@@ -583,6 +670,7 @@ def build_system_report(sensors, storage, eeprom, throttled, psu_ma, lmde_pkgs, 
         f"Throttled:      0x{throttled:x}" if throttled is not None else "Throttled:      n/a",
         f"SoC Temp:       {sensors['soc_temp_c']:.1f} C" if sensors["soc_temp_c"] is not None else "SoC Temp:       n/a",
         f"CPU Clock:      {sensors['cpu_freq_ghz']:.2f} GHz ({sensors['governor']})" if sensors["cpu_freq_ghz"] is not None else "CPU Clock:      n/a",
+        *( [f"V3D GPU Clock:  {v3d_str}"] if v3d_str else [] ),
         f"PWM Fan:        {sensors['fan_rpm']} RPM" if sensors["fan_rpm"] is not None else ("PWM Fan:        passive/none"),
         f"NVMe Temp/Link: {sensors['nvme_temp_c']:.1f} C / {sensors['nvme_link_speed']}" if sensors["nvme_temp_c"] is not None else f"NVMe Link:      {sensors['nvme_link_speed'] or 'none'}",
         f"RP1 Temp:       {sensors['rp1_temp_c']:.1f} C" if sensors["rp1_temp_c"] is not None else "RP1 Temp:       n/a",

@@ -532,3 +532,51 @@ msgid "Without confirmation, your Pi will automatically reboot to the previous s
 msgid_plural "Without confirmation, your Pi will automatically reboot to the previous safe config.txt in %(sec)d seconds."
 msgstr[0] "Zonder bevestiging herstart je Pi automatisch terug naar de vorige veilige config.txt over %(sec)d seconde."
 msgstr[1] "Zonder bevestiging herstart je Pi automatisch terug naar de vorige veilige config.txt over %(sec)d seconden."
+
+msgid "%(count)d packages (+c0pi5)"
+msgstr "%(count)d pakketten (+c0pi5)"
+
+msgid "CPU / GPU Clock & Voltage"
+msgstr "CPU-/GPU-klok & spanning"
+
+msgid "CPU Clock (arm_freq)"
+msgstr "CPU-klok (arm_freq)"
+
+msgid "Configures the 4 native Pi 5 Device Tree fan stages with adjustable hysteresis."
+msgstr "Configureert de 4 native Pi 5 Device Tree-ventilatorstappen met instelbare hysterese."
+
+msgid "Custom"
+msgstr "Aangepast"
+
+msgid "Fan Speed (%)"
+msgstr "Ventilatorsnelheid (%)"
+
+msgid "Hysteresis (prevents rapid fan cycling)"
+msgstr "Hysterese (voorkomt snel schakelen van de ventilator)"
+
+msgid "Only sets v3d_freq (leaves core/isp/hevc untouched). Current board clock: %(mhz)d MHz."
+msgstr "Stelt alleen v3d_freq in (laat core/isp/hevc ongemoeid). Huidige bordklok: %(mhz)d MHz."
+
+msgid "Only sets v3d_freq (leaves core/isp/hevc untouched). Live V3D clock: %(mhz)d MHz."
+msgstr "Stelt alleen v3d_freq in (laat core/isp/hevc ongemoeid). Actieve V3D-klok: %(mhz)d MHz."
+
+msgid "Only sets v3d_freq (never legacy gpu_freq). Leave off to preserve firmware default (960–1150 MHz)."
+msgstr "Stelt alleen v3d_freq in (nooit het oude gpu_freq). Laat uit voor de firmware-standaard (960–1150 MHz)."
+
+msgid "Override 3D GPU Clock (v3d_freq)"
+msgstr "3D-GPU-klok overschrijven (v3d_freq)"
+
+msgid "Preserves DVFS and native V3D GPU clocks (never writes legacy over_voltage or gpu_freq). Tested safely with Pi 5 tryboot automatic rollback."
+msgstr "Behoudt DVFS en native V3D-GPU-klokken (schrijft nooit verouderde over_voltage of gpu_freq). Veilig getest met automatische Pi 5 tryboot-rollback."
+
+msgid "Stage"
+msgstr "Stap"
+
+msgid "Stage %(num)d"
+msgstr "Stap %(num)d"
+
+msgid "Temperature (°C)"
+msgstr "Temperatuur (°C)"
+
+msgid "Voltage Offset (over_voltage_delta)"
+msgstr "Spannings-offset (over_voltage_delta)"

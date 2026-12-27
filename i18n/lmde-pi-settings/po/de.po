@@ -533,3 +533,51 @@ msgid "Without confirmation, your Pi will automatically reboot to the previous s
 msgid_plural "Without confirmation, your Pi will automatically reboot to the previous safe config.txt in %(sec)d seconds."
 msgstr[0] "Ohne Bestätigung startet dein Pi in %(sec)d Sekunde automatisch zurück in die bewährte config.txt."
 msgstr[1] "Ohne Bestätigung startet dein Pi in %(sec)d Sekunden automatisch zurück in die bewährte config.txt."
+
+msgid "%(count)d packages (+c0pi5)"
+msgstr "%(count)d Pakete (+c0pi5)"
+
+msgid "CPU / GPU Clock & Voltage"
+msgstr "CPU-/GPU-Takt & Spannung"
+
+msgid "CPU Clock (arm_freq)"
+msgstr "CPU-Takt (arm_freq)"
+
+msgid "Configures the 4 native Pi 5 Device Tree fan stages with adjustable hysteresis."
+msgstr "Konfiguriert die 4 nativen Pi-5-Device-Tree-Lüfterstufen mit einstellbarer Hysterese."
+
+msgid "Custom"
+msgstr "Benutzerdefiniert"
+
+msgid "Fan Speed (%)"
+msgstr "Lüfterdrehzahl (%)"
+
+msgid "Hysteresis (prevents rapid fan cycling)"
+msgstr "Hysterese (verhindert ständiges Hoch-/Runterregeln)"
+
+msgid "Only sets v3d_freq (leaves core/isp/hevc untouched). Current board clock: %(mhz)d MHz."
+msgstr "Setzt nur v3d_freq (lässt core/isp/hevc unangetastet). Aktueller Board-Takt: %(mhz)d MHz."
+
+msgid "Only sets v3d_freq (leaves core/isp/hevc untouched). Live V3D clock: %(mhz)d MHz."
+msgstr "Setzt nur v3d_freq (lässt core/isp/hevc unangetastet). Live-V3D-Takt: %(mhz)d MHz."
+
+msgid "Only sets v3d_freq (never legacy gpu_freq). Leave off to preserve firmware default (960–1150 MHz)."
+msgstr "Setzt nur v3d_freq (nie das alte gpu_freq). Aus lassen für den Firmware-Standard (960–1150 MHz)."
+
+msgid "Override 3D GPU Clock (v3d_freq)"
+msgstr "3D-GPU-Takt überschreiben (v3d_freq)"
+
+msgid "Preserves DVFS and native V3D GPU clocks (never writes legacy over_voltage or gpu_freq). Tested safely with Pi 5 tryboot automatic rollback."
+msgstr "Erhält DVFS und native V3D-GPU-Taktraten (schreibt niemals veraltetes over_voltage oder gpu_freq). Sicher getestet mit automatischem Pi-5-tryboot-Rollback."
+
+msgid "Stage"
+msgstr "Stufe"
+
+msgid "Stage %(num)d"
+msgstr "Stufe %(num)d"
+
+msgid "Temperature (°C)"
+msgstr "Temperatur (°C)"
+
+msgid "Voltage Offset (over_voltage_delta)"
+msgstr "Spannungs-Offset (over_voltage_delta)"

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Main native Linux Mint 7 (GTK3 + XApp) application for lmde-pi-settings."""
 
+import copy
 import os
 import shutil
 import subprocess
@@ -27,6 +28,7 @@ from backend import (
     get_storage_info,
     get_throttled_flags,
     get_usb_max_current_active,
+    get_v3d_clock_info,
     has_pcie_bus,
     has_pwm_fan,
     is_in_tryboot,
@@ -49,7 +51,14 @@ from widgets import (
 
 BOOT_KEYS = (
     "oc_preset",
+    "custom_arm_freq",
+    "custom_ov_mv",
+    "custom_v3d_enabled",
+    "custom_v3d_freq",
     "fan_preset",
+    "custom_fan_temps",
+    "custom_fan_speeds",
+    "custom_fan_hyst",
     "pcie_gen3",
     "i2c",
     "spi",
@@ -58,6 +67,19 @@ BOOT_KEYS = (
     "leds_off",
     "usb_max_current",
 )
+
+OC_PRESET_DEFAULTS = {
+    "stock": (2400, 0),
+    "undervolt": (2400, -20),
+    "mild": (2600, 15),
+    "perf": (2800, 30),
+}
+
+FAN_PRESET_DEFAULTS = {
+    "quiet": ([55, 65, 72, 78], [29, 49, 69, 98], 5),
+    "standard": ([50, 60, 68, 75], [29, 49, 69, 98], 5),
+    "cool": ([42, 52, 60, 68], [37, 59, 78, 100], 5),
+}
 
 
 class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
@@ -79,12 +101,17 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         self.psu_ma = get_psu_max_current_ma()
         self.usb_5a_active = get_usb_max_current_active()
         self.throttled = get_throttled_flags()
+        self.v3d_info = get_v3d_clock_info()
         self.eeprom = get_eeprom_info()
         self.lmde_pkgs = get_lmde_pkg_count()
         self.fan_hw = has_pwm_fan()
         self.pcie_hw = has_pcie_bus()
         self.boot_saved = parse_boot_config()
-        self.boot_pending = {k: self.boot_saved[k] for k in BOOT_KEYS}
+        if not self.boot_saved["custom_v3d_enabled"]:
+            det_v3d = self.v3d_info.get("configured_mhz")
+            if det_v3d and 800 <= det_v3d <= 1300:
+                self.boot_saved["custom_v3d_freq"] = det_v3d
+        self.boot_pending = self._clone_boot_dict(self.boot_saved)
         self.suspend_cfg = parse_suspend_config()
         self.zram_mib = get_configured_zram_mib()
         self.beta_enabled = is_rpi_beta_repo_enabled()
@@ -281,7 +308,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         sec.add_row(make_settings_row(_("Kernel Preemption"), control=preempt_lbl)[0])
 
         pkgs_lbl = Gtk.Label(
-            label=_("%(count)d packages (+0pi5)") % {"count": self.lmde_pkgs},
+            label=_("%(count)d packages (+c0pi5)") % {"count": self.lmde_pkgs},
             xalign=1.0,
         )
         pkgs_lbl.get_style_context().add_class("lmde-mono")
@@ -359,9 +386,9 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         )
         page.pack_start(sec_prof, False, False, 0)
 
-        # 2. CPU Clock & Undervolt / Overclock (Pi 5 tryboot protected)
+        # 2. CPU / 3D GPU Clock & Voltage (Pi 5 tryboot protected)
         sec_oc = SettingsSection(
-            _("CPU Clock & Voltage"),
+            _("CPU / GPU Clock & Voltage"),
             badge_text=_("Safe tryboot verification"),
             badge_style="lmde-pill-warn",
         )
@@ -390,6 +417,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
                 ("undervolt", _("Undervolt (−20 mV)")),
                 ("mild", _("Mild OC (2.6 GHz)")),
                 ("perf", _("Max OC (2.8 GHz)")),
+                ("custom", _("Custom")),
             ],
             self._on_oc_selected,
         )
@@ -398,7 +426,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         oc_t = Gtk.Label(label=_("Clock & Voltage Preset (arm_freq + over_voltage_delta)"), xalign=0.0)
         oc_s = Gtk.Label(
             label=_(
-                "Preserves DVFS and V3D GPU clocks (never uses legacy over_voltage or gpu_freq). "
+                "Preserves DVFS and native V3D GPU clocks (never writes legacy over_voltage or gpu_freq). "
                 "Tested safely with Pi 5 tryboot automatic rollback."
             ),
             xalign=0.0,
@@ -408,6 +436,82 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         oc_row_box.pack_start(oc_t, False, False, 0)
         oc_row_box.pack_start(oc_s, False, False, 0)
         oc_row_box.pack_start(oc_box, False, False, 2)
+
+        # Collapsible Custom OC & V3D GPU panel
+        self.oc_custom_rev = Gtk.Revealer()
+        self.oc_custom_rev.set_transition_type(Gtk.RevealerTransitionType.SLIDE_DOWN)
+        self.oc_custom_rev.set_transition_duration(180)
+        oc_cust = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        oc_cust.set_margin_top(6)
+        oc_cust.pack_start(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), False, False, 0)
+
+        oc_grid = Gtk.Grid(column_spacing=12, row_spacing=8)
+        lbl_arm = Gtk.Label(label=_("CPU Clock (arm_freq)"), xalign=0.0)
+        lbl_arm.set_hexpand(True)
+        self.spin_arm_freq = Gtk.SpinButton.new_with_range(1800, 3000, 50)
+        self.spin_arm_freq.set_numeric(True)
+        self.spin_arm_freq.connect("value-changed", self._on_custom_oc_changed)
+        arm_unit = Gtk.Label(label="MHz", xalign=0.0)
+        arm_unit.get_style_context().add_class("dim-label")
+        oc_grid.attach(lbl_arm, 0, 0, 1, 1)
+        oc_grid.attach(self.spin_arm_freq, 1, 0, 1, 1)
+        oc_grid.attach(arm_unit, 2, 0, 1, 1)
+
+        lbl_ov = Gtk.Label(label=_("Voltage Offset (over_voltage_delta)"), xalign=0.0)
+        lbl_ov.set_hexpand(True)
+        self.spin_ov_mv = Gtk.SpinButton.new_with_range(-50, 50, 5)
+        self.spin_ov_mv.set_numeric(True)
+        self.spin_ov_mv.connect("value-changed", self._on_custom_oc_changed)
+        ov_unit = Gtk.Label(label="mV", xalign=0.0)
+        ov_unit.get_style_context().add_class("dim-label")
+        oc_grid.attach(lbl_ov, 0, 1, 1, 1)
+        oc_grid.attach(self.spin_ov_mv, 1, 1, 1, 1)
+        oc_grid.attach(ov_unit, 2, 1, 1, 1)
+
+        v3d_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        v3d_box.set_hexpand(True)
+        v3d_top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        lbl_v3d = Gtk.Label(label=_("Override 3D GPU Clock (v3d_freq)"), xalign=0.0)
+        self.sw_v3d_custom = Gtk.Switch()
+        self.sw_v3d_custom.set_valign(Gtk.Align.CENTER)
+        self.sw_v3d_custom.connect("notify::active", self._on_custom_oc_changed)
+        v3d_top.pack_start(lbl_v3d, True, True, 0)
+        v3d_top.pack_end(self.sw_v3d_custom, False, False, 0)
+        if self.v3d_info.get("configured_mhz"):
+            v3d_hint_txt = _(
+                "Only sets v3d_freq (leaves core/isp/hevc untouched). Current board clock: %(mhz)d MHz."
+            ) % {"mhz": self.v3d_info["configured_mhz"]}
+        elif self.v3d_info.get("live_mhz"):
+            v3d_hint_txt = _(
+                "Only sets v3d_freq (leaves core/isp/hevc untouched). Live V3D clock: %(mhz)d MHz."
+            ) % {"mhz": self.v3d_info["live_mhz"]}
+        else:
+            v3d_hint_txt = _(
+                "Only sets v3d_freq (never legacy gpu_freq). Leave off to preserve firmware default (960–1150 MHz)."
+            )
+        lbl_v3d_hint = Gtk.Label(label=v3d_hint_txt, xalign=0.0)
+        lbl_v3d_hint.get_style_context().add_class("dim-label")
+        lbl_v3d_hint.set_line_wrap(True)
+        v3d_box.pack_start(v3d_top, False, False, 0)
+        v3d_box.pack_start(lbl_v3d_hint, False, False, 0)
+
+        self.spin_v3d_freq = Gtk.SpinButton.new_with_range(800, 1300, 25)
+        self.spin_v3d_freq.set_numeric(True)
+        self.spin_v3d_freq.set_valign(Gtk.Align.START)
+        self.spin_v3d_freq.connect("value-changed", self._on_custom_oc_changed)
+        v3d_unit = Gtk.Label(label="MHz", xalign=0.0)
+        v3d_unit.set_valign(Gtk.Align.START)
+        v3d_unit.set_margin_top(6)
+        v3d_unit.get_style_context().add_class("dim-label")
+
+        oc_grid.attach(v3d_box, 0, 2, 1, 1)
+        oc_grid.attach(self.spin_v3d_freq, 1, 2, 1, 1)
+        oc_grid.attach(v3d_unit, 2, 2, 1, 1)
+
+        oc_cust.pack_start(oc_grid, False, False, 0)
+        self.oc_custom_rev.add(oc_cust)
+        oc_row_box.pack_start(self.oc_custom_rev, False, False, 0)
+
         sec_oc.add_row(oc_row_box)
         page.pack_start(sec_oc, False, False, 0)
 
@@ -426,12 +530,17 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
             sec_fan.add_row(passive_lbl)
             self.fan_btns = {}
             self._set_fan_btn = lambda _k: None
+            self.fan_custom_rev = None
+            self.fan_temp_spins = []
+            self.fan_speed_spins = []
+            self.spin_fan_hyst = None
         else:
             fan_box, self.fan_btns, self._set_fan_btn = make_linked_buttons(
                 [
                     ("quiet", _("Quiet (55–78 °C)")),
                     ("standard", _("Standard (50–75 °C)")),
                     ("cool", _("Cool (42–68 °C)")),
+                    ("custom", _("Custom")),
                 ],
                 self._on_fan_selected,
             )
@@ -441,7 +550,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
             f_vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
             f_t = Gtk.Label(label=_("Active Cooler Profile (dtparam=fan_temp0..3)"), xalign=0.0)
             f_s = Gtk.Label(
-                label=_("Configures the 4 native Pi 5 Device Tree fan stages with 5 °C hysteresis."),
+                label=_("Configures the 4 native Pi 5 Device Tree fan stages with adjustable hysteresis."),
                 xalign=0.0,
             )
             f_s.get_style_context().add_class("dim-label")
@@ -457,6 +566,59 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
 
             fan_row.pack_start(top_f, False, False, 0)
             fan_row.pack_start(fan_box, False, False, 2)
+
+            # Collapsible 4-Stage Custom Fan Curve Editor
+            self.fan_custom_rev = Gtk.Revealer()
+            self.fan_custom_rev.set_transition_type(Gtk.RevealerTransitionType.SLIDE_DOWN)
+            self.fan_custom_rev.set_transition_duration(180)
+            fan_cust = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            fan_cust.set_margin_top(6)
+            fan_cust.pack_start(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), False, False, 0)
+
+            fgrid = Gtk.Grid(column_spacing=12, row_spacing=6)
+            h_stage = Gtk.Label(label=_("Stage"), xalign=0.0)
+            h_temp = Gtk.Label(label=_("Temperature (°C)"), xalign=0.0)
+            h_spd = Gtk.Label(label=_("Fan Speed (%)"), xalign=0.0)
+            for hdr_lbl in (h_stage, h_temp, h_spd):
+                hdr_lbl.get_style_context().add_class("dim-label")
+            fgrid.attach(h_stage, 0, 0, 1, 1)
+            fgrid.attach(h_temp, 1, 0, 1, 1)
+            fgrid.attach(h_spd, 2, 0, 1, 1)
+
+            self.fan_temp_spins = []
+            self.fan_speed_spins = []
+            for idx in range(4):
+                st_lbl = Gtk.Label(label=_("Stage %(num)d") % {"num": idx + 1}, xalign=0.0)
+                st_lbl.set_hexpand(True)
+                sp_t = Gtk.SpinButton.new_with_range(30, 80, 1)
+                sp_t.set_numeric(True)
+                sp_t.connect("value-changed", self._on_custom_fan_changed, idx)
+                sp_s = Gtk.SpinButton.new_with_range(60 if idx == 3 else 0, 100, 5)
+                sp_s.set_numeric(True)
+                sp_s.connect("value-changed", self._on_custom_fan_changed, idx)
+                self.fan_temp_spins.append(sp_t)
+                self.fan_speed_spins.append(sp_s)
+                fgrid.attach(st_lbl, 0, idx + 1, 1, 1)
+                fgrid.attach(sp_t, 1, idx + 1, 1, 1)
+                fgrid.attach(sp_s, 2, idx + 1, 1, 1)
+
+            hyst_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            hyst_lbl = Gtk.Label(label=_("Hysteresis (prevents rapid fan cycling)"), xalign=0.0)
+            hyst_lbl.get_style_context().add_class("dim-label")
+            self.spin_fan_hyst = Gtk.SpinButton.new_with_range(2, 10, 1)
+            self.spin_fan_hyst.set_numeric(True)
+            self.spin_fan_hyst.connect("value-changed", self._on_custom_fan_changed, -1)
+            hyst_unit = Gtk.Label(label="°C", xalign=0.0)
+            hyst_unit.get_style_context().add_class("dim-label")
+            hyst_row.pack_start(hyst_lbl, True, True, 0)
+            hyst_row.pack_end(hyst_unit, False, False, 0)
+            hyst_row.pack_end(self.spin_fan_hyst, False, False, 0)
+
+            fan_cust.pack_start(fgrid, False, False, 0)
+            fan_cust.pack_start(hyst_row, False, False, 2)
+            self.fan_custom_rev.add(fan_cust)
+            fan_row.pack_start(self.fan_custom_rev, False, False, 0)
+
             sec_fan.add_row(fan_row)
 
         page.pack_start(sec_fan, False, False, 0)
@@ -794,20 +956,16 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
     # ------------------------------------------------------------------
     # State Synchronization & Adaptive Zero-Waste Sensor Polling
     # ------------------------------------------------------------------
+    @staticmethod
+    def _clone_boot_dict(src):
+        return {k: copy.deepcopy(src[k]) for k in BOOT_KEYS}
+
     def _sync_controls_from_state(self):
         self._syncing_ui = True
         try:
             self._set_power_btn(self.power_client.active_profile)
             self._set_oc_btn(self.boot_pending["oc_preset"])
             self._set_fan_btn(self.boot_pending["fan_preset"])
-            if self.sw_pcie3 is not None:
-                self.sw_pcie3.set_active(bool(self.boot_pending["pcie_gen3"]))
-            self.sw_i2c.set_active(bool(self.boot_pending["i2c"]))
-            self.sw_spi.set_active(bool(self.boot_pending["spi"]))
-            self.sw_i2s.set_active(bool(self.boot_pending["i2s"]))
-            self.sw_uart0.set_active(bool(self.boot_pending["uart0"]))
-            self.sw_leds_off.set_active(bool(self.boot_pending["leds_off"]))
-            self.sw_usb5a.set_active(bool(self.boot_pending["usb_max_current"]))
 
             # 3A PSU OC lock
             psu_weak = (0 < self.psu_ma < 5000) and not (
@@ -819,6 +977,37 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
                 self.oc_psu_warn.hide()
             self.oc_btns["mild"].set_sensitive(not psu_weak)
             self.oc_btns["perf"].set_sensitive(not psu_weak)
+
+            # Custom OC & V3D GPU controls
+            is_cust_oc = self.boot_pending["oc_preset"] == "custom"
+            self.oc_custom_rev.set_reveal_child(is_cust_oc)
+            arm_max = 2400 if psu_weak else 3000
+            self.spin_arm_freq.set_range(1800, arm_max)
+            self.spin_arm_freq.set_value(min(int(self.boot_pending["custom_arm_freq"]), arm_max))
+            self.spin_ov_mv.set_value(int(self.boot_pending["custom_ov_mv"]))
+            v3d_on = bool(self.boot_pending["custom_v3d_enabled"]) and not psu_weak
+            self.sw_v3d_custom.set_sensitive(not psu_weak)
+            self.sw_v3d_custom.set_active(v3d_on)
+            self.spin_v3d_freq.set_value(int(self.boot_pending["custom_v3d_freq"]))
+            self.spin_v3d_freq.set_sensitive(v3d_on and not psu_weak)
+
+            # Custom 4-stage PWM fan controls
+            if self.fan_custom_rev is not None:
+                is_cust_fan = self.boot_pending["fan_preset"] == "custom"
+                self.fan_custom_rev.set_reveal_child(is_cust_fan)
+                for idx in range(4):
+                    self.fan_temp_spins[idx].set_value(int(self.boot_pending["custom_fan_temps"][idx]))
+                    self.fan_speed_spins[idx].set_value(int(self.boot_pending["custom_fan_speeds"][idx]))
+                self.spin_fan_hyst.set_value(int(self.boot_pending["custom_fan_hyst"]))
+
+            if self.sw_pcie3 is not None:
+                self.sw_pcie3.set_active(bool(self.boot_pending["pcie_gen3"]))
+            self.sw_i2c.set_active(bool(self.boot_pending["i2c"]))
+            self.sw_spi.set_active(bool(self.boot_pending["spi"]))
+            self.sw_i2s.set_active(bool(self.boot_pending["i2s"]))
+            self.sw_uart0.set_active(bool(self.boot_pending["uart0"]))
+            self.sw_leds_off.set_active(bool(self.boot_pending["leds_off"]))
+            self.sw_usb5a.set_active(bool(self.boot_pending["usb_max_current"]))
 
             # Standby controls
             self.sw_wake_input.set_active(
@@ -1042,11 +1231,20 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
     # Boot Config Pending State & tryboot InfoBar
     # ------------------------------------------------------------------
     def _boot_diff_info(self):
-        changed = [k for k in BOOT_KEYS if self.boot_pending[k] != self.boot_saved[k]]
+        oc_custom_keys = ("custom_arm_freq", "custom_ov_mv", "custom_v3d_enabled", "custom_v3d_freq")
+        fan_custom_keys = ("custom_fan_temps", "custom_fan_speeds", "custom_fan_hyst")
+        changed = []
+        for k in BOOT_KEYS:
+            if k in oc_custom_keys and self.boot_pending["oc_preset"] != "custom":
+                continue
+            if k in fan_custom_keys and self.boot_pending["fan_preset"] != "custom":
+                continue
+            if self.boot_pending[k] != self.boot_saved[k]:
+                changed.append(k)
         risky_changed = any(
-            k in ("oc_preset", "pcie_gen3", "usb_max_current")
-            and self.boot_pending[k] != self.boot_saved[k]
-            and (self.boot_pending[k] not in (False, "stock"))
+            (k == "oc_preset" and self.boot_pending["oc_preset"] != "stock")
+            or (k in oc_custom_keys and self.boot_pending["oc_preset"] == "custom")
+            or (k in ("pcie_gen3", "usb_max_current") and bool(self.boot_pending[k]))
             for k in changed
         )
         return changed, risky_changed
@@ -1082,7 +1280,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
 
     def _on_reboot_bar_response(self, _bar, response_id):
         if response_id == Gtk.ResponseType.CANCEL:
-            self.boot_pending = {k: self.boot_saved[k] for k in BOOT_KEYS}
+            self.boot_pending = self._clone_boot_dict(self.boot_saved)
             self._sync_controls_from_state()
             self._update_reboot_bar()
             self._show_toast(_("Pending boot changes reverted."), Gtk.MessageType.INFO)
@@ -1129,8 +1327,9 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
                 if res.get("ok"):
                     if not payload["reboot_now"]:
                         self.boot_saved = parse_boot_config()
-                        self.boot_pending = {k: self.boot_saved[k] for k in BOOT_KEYS}
+                        self.boot_pending = self._clone_boot_dict(self.boot_saved)
                         self.btn_restore_bak.set_sensitive(self.boot_saved.get("has_backup", False))
+                        self._sync_controls_from_state()
                         self._update_reboot_bar()
                         self._show_toast(_("Saved to /boot/firmware/config.txt. Restart to apply."), Gtk.MessageType.INFO)
                 elif not res.get("cancelled"):
@@ -1150,6 +1349,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
             self.psu_ma,
             self.lmde_pkgs,
             self.power_client.active_profile,
+            v3d_info=self.v3d_info,
         )
         cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
         cb.set_text(report, -1)
@@ -1175,13 +1375,95 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
             self._show_toast(err or _("Failed to switch power profile."), Gtk.MessageType.ERROR)
 
     def _on_oc_selected(self, preset):
-        self._set_boot_key("oc_preset", preset)
+        if self._syncing_ui:
+            return
+        prev = self.boot_pending["oc_preset"]
+        if preset == "custom" and prev in OC_PRESET_DEFAULTS and self.boot_saved["oc_preset"] != "custom":
+            arm_def, ov_def = OC_PRESET_DEFAULTS[prev]
+            self.boot_pending["custom_arm_freq"] = arm_def
+            self.boot_pending["custom_ov_mv"] = ov_def
+        self.boot_pending["oc_preset"] = preset
+        self._sync_controls_from_state()
+        self._update_reboot_bar()
+
+    def _on_custom_oc_changed(self, *_args):
+        if self._syncing_ui:
+            return
+        self.boot_pending["oc_preset"] = "custom"
+        self.boot_pending["custom_arm_freq"] = int(self.spin_arm_freq.get_value())
+        self.boot_pending["custom_ov_mv"] = int(self.spin_ov_mv.get_value())
+        v3d_on = bool(self.sw_v3d_custom.get_active())
+        self.boot_pending["custom_v3d_enabled"] = v3d_on
+        self.boot_pending["custom_v3d_freq"] = int(self.spin_v3d_freq.get_value())
+        self.spin_v3d_freq.set_sensitive(v3d_on and self.sw_v3d_custom.get_sensitive())
+        self._update_reboot_bar()
 
     def _on_fan_selected(self, preset):
-        self._set_boot_key("fan_preset", preset)
+        if self._syncing_ui:
+            return
+        prev = self.boot_pending["fan_preset"]
+        if preset == "custom" and prev in FAN_PRESET_DEFAULTS and self.boot_saved["fan_preset"] != "custom":
+            t_def, s_def, h_def = FAN_PRESET_DEFAULTS[prev]
+            self.boot_pending["custom_fan_temps"] = list(t_def)
+            self.boot_pending["custom_fan_speeds"] = list(s_def)
+            self.boot_pending["custom_fan_hyst"] = h_def
+        self.boot_pending["fan_preset"] = preset
+        self._sync_controls_from_state()
+        self._update_reboot_bar()
+
+    def _on_custom_fan_changed(self, _widget, changed_idx):
+        if self._syncing_ui:
+            return
+        temps = [int(sp.get_value()) for sp in self.fan_temp_spins]
+        speeds = [int(sp.get_value()) for sp in self.fan_speed_spins]
+        hyst = int(self.spin_fan_hyst.get_value())
+
+        # Keep temperatures strictly ascending (>= 2 C step) within 30..80 C
+        if 0 <= changed_idx < 4:
+            for i in range(changed_idx + 1, 4):
+                if temps[i] < temps[i - 1] + 2:
+                    temps[i] = min(80, temps[i - 1] + 2)
+            for i in range(changed_idx - 1, -1, -1):
+                if temps[i] > temps[i + 1] - 2:
+                    temps[i] = max(30, temps[i + 1] - 2)
+            # Final forward/backward clamp so all 4 stages always stay strictly ordered
+            for i in range(1, 4):
+                if temps[i] < temps[i - 1] + 2:
+                    temps[i] = min(80, temps[i - 1] + 2)
+            for i in range(2, -1, -1):
+                if temps[i] > temps[i + 1] - 2:
+                    temps[i] = max(30, temps[i + 1] - 2)
+
+            # Keep speeds non-decreasing with Stage 4 thermal safety floor >= 60%
+            speeds[3] = max(60, speeds[3])
+            for i in range(changed_idx + 1, 4):
+                if speeds[i] < speeds[i - 1]:
+                    speeds[i] = speeds[i - 1]
+            for i in range(changed_idx - 1, -1, -1):
+                if speeds[i] > speeds[i + 1]:
+                    speeds[i] = speeds[i + 1]
+
+        self._syncing_ui = True
+        try:
+            for i in range(4):
+                self.fan_temp_spins[i].set_value(temps[i])
+                self.fan_speed_spins[i].set_value(speeds[i])
+        finally:
+            self._syncing_ui = False
+
+        self.boot_pending["fan_preset"] = "custom"
+        self.boot_pending["custom_fan_temps"] = temps
+        self.boot_pending["custom_fan_speeds"] = speeds
+        self.boot_pending["custom_fan_hyst"] = hyst
+        self._update_reboot_bar()
 
     def _on_test_fan_live(self, _btn):
         preset = self.boot_pending["fan_preset"]
+        payload = {"action": "test_fan_live", "fan_preset": preset}
+        if preset == "custom":
+            payload["custom_fan_temps"] = list(self.boot_pending["custom_fan_temps"])
+            payload["custom_fan_speeds"] = list(self.boot_pending["custom_fan_speeds"])
+            payload["custom_fan_hyst"] = int(self.boot_pending["custom_fan_hyst"])
 
         def done(res):
             if res.get("ok"):
@@ -1193,7 +1475,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
             elif not res.get("cancelled"):
                 self._show_toast(res.get("error") or _("Failed to update live fan trip points."), Gtk.MessageType.ERROR)
 
-        self._run_helper_async({"action": "test_fan_live", "fan_preset": preset}, done)
+        self._run_helper_async(payload, done)
 
     def _on_suspend_changed(self, *_args):
         if self._syncing_ui:
@@ -1378,7 +1660,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         def done(res):
             if res.get("ok"):
                 self.boot_saved = parse_boot_config()
-                self.boot_pending = {k: self.boot_saved[k] for k in BOOT_KEYS}
+                self.boot_pending = self._clone_boot_dict(self.boot_saved)
                 self._sync_controls_from_state()
                 self._update_reboot_bar()
                 self._show_toast(_("Backup restored. Restart to apply."), Gtk.MessageType.INFO)

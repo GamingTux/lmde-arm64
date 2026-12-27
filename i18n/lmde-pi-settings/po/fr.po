@@ -532,3 +532,51 @@ msgid "Without confirmation, your Pi will automatically reboot to the previous s
 msgid_plural "Without confirmation, your Pi will automatically reboot to the previous safe config.txt in %(sec)d seconds."
 msgstr[0] "Sans confirmation, votre Pi redémarrera automatiquement vers l’ancien config.txt sûr dans %(sec)d seconde."
 msgstr[1] "Sans confirmation, votre Pi redémarrera automatiquement vers l’ancien config.txt sûr dans %(sec)d secondes."
+
+msgid "%(count)d packages (+c0pi5)"
+msgstr "%(count)d paquets (+c0pi5)"
+
+msgid "CPU / GPU Clock & Voltage"
+msgstr "Fréquence CPU / GPU et tension"
+
+msgid "CPU Clock (arm_freq)"
+msgstr "Fréquence CPU (arm_freq)"
+
+msgid "Configures the 4 native Pi 5 Device Tree fan stages with adjustable hysteresis."
+msgstr "Configure les 4 paliers natifs du ventilateur Pi 5 (Device Tree) avec hystérésis réglable."
+
+msgid "Custom"
+msgstr "Personnalisé"
+
+msgid "Fan Speed (%)"
+msgstr "Vitesse du ventilateur (%)"
+
+msgid "Hysteresis (prevents rapid fan cycling)"
+msgstr "Hystérésis (évite les variations rapides du ventilateur)"
+
+msgid "Only sets v3d_freq (leaves core/isp/hevc untouched). Current board clock: %(mhz)d MHz."
+msgstr "Modifie uniquement v3d_freq (laisse core/isp/hevc intacts). Fréquence actuelle : %(mhz)d MHz."
+
+msgid "Only sets v3d_freq (leaves core/isp/hevc untouched). Live V3D clock: %(mhz)d MHz."
+msgstr "Modifie uniquement v3d_freq (laisse core/isp/hevc intacts). Fréquence V3D active : %(mhz)d MHz."
+
+msgid "Only sets v3d_freq (never legacy gpu_freq). Leave off to preserve firmware default (960–1150 MHz)."
+msgstr "Modifie uniquement v3d_freq (jamais l’ancien gpu_freq). Laisser désactivé pour le défaut micrologiciel (960–1150 MHz)."
+
+msgid "Override 3D GPU Clock (v3d_freq)"
+msgstr "Remplacer la fréquence GPU 3D (v3d_freq)"
+
+msgid "Preserves DVFS and native V3D GPU clocks (never writes legacy over_voltage or gpu_freq). Tested safely with Pi 5 tryboot automatic rollback."
+msgstr "Préserve DVFS et les fréquences GPU V3D natives (n’écrit jamais over_voltage ni gpu_freq). Testé en toute sécurité avec retour arrière automatique Pi 5 tryboot."
+
+msgid "Stage"
+msgstr "Palier"
+
+msgid "Stage %(num)d"
+msgstr "Palier %(num)d"
+
+msgid "Temperature (°C)"
+msgstr "Température (°C)"
+
+msgid "Voltage Offset (over_voltage_delta)"
+msgstr "Décalage de tension (over_voltage_delta)"

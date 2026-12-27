@@ -274,12 +274,75 @@ def strip_managed_block(text):
     return "\n".join(out) + ("\n" if out else "")
 
 
+def validate_custom_oc(params):
+    try:
+        arm_freq = int(params.get("custom_arm_freq", 2400))
+        ov_mv = int(params.get("custom_ov_mv", 0))
+    except (TypeError, ValueError):
+        fail("Invalid custom CPU clock or voltage value")
+    if not (1800 <= arm_freq <= 3000):
+        fail(f"arm_freq out of safe range (1800..3000 MHz): {arm_freq}")
+    if not (-50 <= ov_mv <= 50):
+        fail(f"over_voltage_delta out of safe range (-50..+50 mV): {ov_mv}")
+
+    v3d_enabled = bool(params.get("custom_v3d_enabled", False))
+    v3d_freq = 1150
+    if v3d_enabled:
+        try:
+            v3d_freq = int(params.get("custom_v3d_freq", 1150))
+        except (TypeError, ValueError):
+            fail("Invalid custom v3d_freq value")
+        if not (800 <= v3d_freq <= 1300):
+            fail(f"v3d_freq out of safe range (800..1300 MHz): {v3d_freq}")
+    return arm_freq, ov_mv, v3d_enabled, v3d_freq
+
+
+def validate_custom_fan(params):
+    raw_t = params.get("custom_fan_temps")
+    raw_s = params.get("custom_fan_speeds")
+    if not isinstance(raw_t, list) or len(raw_t) != 4:
+        fail("custom_fan_temps must be a list of 4 temperatures (C)")
+    if not isinstance(raw_s, list) or len(raw_s) != 4:
+        fail("custom_fan_speeds must be a list of 4 speeds (%)")
+    try:
+        temps = [int(x) for x in raw_t]
+        speeds = [int(x) for x in raw_s]
+        hyst = int(params.get("custom_fan_hyst", 5))
+    except (TypeError, ValueError):
+        fail("Invalid custom fan curve numbers")
+
+    if not (2 <= hyst <= 10):
+        fail(f"Fan hysteresis out of safe range (2..10 C): {hyst}")
+    for idx, t in enumerate(temps):
+        if not (30 <= t <= 80):
+            fail(f"Fan stage {idx + 1} temperature out of safe range (30..80 C): {t}")
+        if idx > 0 and t < temps[idx - 1] + 2:
+            fail(f"Fan temperatures must strictly increase by at least 2 C: {temps}")
+    for idx, s in enumerate(speeds):
+        if not (0 <= s <= 100):
+            fail(f"Fan stage {idx + 1} speed out of range (0..100 %): {s}")
+        if idx > 0 and s < speeds[idx - 1]:
+            fail(f"Fan speeds must be non-decreasing: {speeds}")
+    if speeds[3] < 60:
+        fail(f"Stage 4 fan speed must be at least 60% for thermal safety (got {speeds[3]}%)")
+
+    temps_mc = [t * 1000 for t in temps]
+    hyst_mc = hyst * 1000
+    dt_lines = []
+    for idx in range(4):
+        pwm = max(0, min(255, int(round(speeds[idx] * 255.0 / 100.0))))
+        dt_lines.append(
+            f"dtparam=fan_temp{idx}={temps_mc[idx]},fan_temp{idx}_hyst={hyst_mc},fan_temp{idx}_speed={pwm}"
+        )
+    return temps, speeds, hyst, temps_mc, hyst_mc, dt_lines
+
+
 def render_managed_block(params, base_cleaned=""):
     oc = params.get("oc_preset", "stock")
     fan = params.get("fan_preset", "standard")
-    if oc not in OC_PRESETS:
+    if oc not in OC_PRESETS and oc != "custom":
         fail(f"Invalid oc_preset: {oc}")
-    if fan not in FAN_PRESETS:
+    if fan not in FAN_PRESETS and fan != "custom":
         fail(f"Invalid fan_preset: {fan}")
 
     pcie_gen3 = bool(params.get("pcie_gen3", False))
@@ -292,25 +355,60 @@ def render_managed_block(params, base_cleaned=""):
 
     # Server-side PSU safety guard against overclocking on weak 3A PSUs
     psu_ma = get_psu_max_current_ma()
-    if oc in ("mild", "perf") and psu_ma > 0 and psu_ma < 5000 and not usb_max_current:
+    psu_weak = (0 < psu_ma < 5000) and not usb_max_current
+    if oc in ("mild", "perf") and psu_weak:
         fail(f"Overclocking blocked: PSU reports {psu_ma} mA (< 5000 mA)")
+
+    has_manual_arm = any(
+        line.split("#", 1)[0].strip().startswith("arm_freq=")
+        for line in base_cleaned.splitlines()
+    )
+    has_manual_ov = any(
+        line.split("#", 1)[0].strip().startswith("over_voltage_delta=")
+        for line in base_cleaned.splitlines()
+    )
+    has_manual_fan = any(
+        "fan_temp0=" in line.split("#", 1)[0]
+        for line in base_cleaned.splitlines()
+    )
 
     managed = []
     if oc == "stock":
         # If pre-existing manual config outside our block sets arm_freq/over_voltage_delta,
         # explicitly restore stock defaults in our trailing [all] block without altering user lines.
-        has_manual_oc = any(
-            line.split("#", 1)[0].strip().startswith(("arm_freq=", "over_voltage_delta="))
-            for line in base_cleaned.splitlines()
-        )
-        if has_manual_oc:
+        if has_manual_arm or has_manual_ov:
             managed.extend(["arm_freq=2400", "over_voltage_delta=0"])
+    elif oc == "custom":
+        arm_freq, ov_mv, v3d_enabled, v3d_freq = validate_custom_oc(params)
+        if psu_weak and (arm_freq > 2400 or v3d_enabled):
+            fail(f"Custom CPU/GPU overclocking blocked: PSU reports {psu_ma} mA (< 5000 mA)")
+        if arm_freq != 2400 or has_manual_arm:
+            managed.append(f"arm_freq={arm_freq}")
+        if ov_mv != 0 or has_manual_ov:
+            managed.append(f"over_voltage_delta={ov_mv * 1000}")
+        if v3d_enabled:
+            # Pi 5 specific: NEVER write legacy gpu_freq= (would underclock/alter core/isp/hevc)
+            managed.append(f"v3d_freq={v3d_freq}")
     else:
         managed.extend(OC_PRESETS[oc])
+
     if pcie_gen3:
         managed.append("dtparam=pciex1")
         managed.append("dtparam=pciex1_gen=3")
-    managed.extend(FAN_PRESETS[fan]["dt"])
+
+    if fan == "custom":
+        _t, _s, _h, _tmc, _hmc, custom_fan_dt = validate_custom_fan(params)
+        managed.extend(custom_fan_dt)
+    elif fan == "standard" and has_manual_fan:
+        # Explicitly restore official Pi 5 base-DT defaults if user had a manual curve outside our block
+        managed.extend([
+            "dtparam=fan_temp0=50000,fan_temp0_hyst=5000,fan_temp0_speed=75",
+            "dtparam=fan_temp1=60000,fan_temp1_hyst=5000,fan_temp1_speed=125",
+            "dtparam=fan_temp2=67500,fan_temp2_hyst=5000,fan_temp2_speed=175",
+            "dtparam=fan_temp3=75000,fan_temp3_hyst=5000,fan_temp3_speed=250",
+        ])
+    else:
+        managed.extend(FAN_PRESETS[fan]["dt"])
     if i2c:
         managed.append("dtparam=i2c_arm=on")
     if spi:
@@ -447,9 +545,13 @@ def action_restore_boot_backup(_req):
 
 def action_test_fan_live(req):
     preset = req.get("fan_preset", "standard")
-    if preset not in FAN_PRESETS:
+    hyst_mc = 5000
+    if preset == "custom":
+        _t, _s, _h, temps, hyst_mc, _dt = validate_custom_fan(req)
+    elif preset in FAN_PRESETS:
+        temps = FAN_PRESETS[preset]["temps_mc"]
+    else:
         fail(f"Invalid fan_preset: {preset}")
-    temps = FAN_PRESETS[preset]["temps_mc"]
 
     # Locate cpu-thermal zone dynamically and ONLY touch 'active' trip points
     # (NEVER touch 'critical' or 'passive' trip points!)
@@ -488,7 +590,7 @@ def action_test_fan_live(req):
                 fp.write(str(int(temp_mc)))
             if os.path.isfile(tp_hyst):
                 with open(tp_hyst, "w", encoding="utf-8") as fp:
-                    fp.write("5000")
+                    fp.write(str(int(hyst_mc)))
             updated += 1
         except OSError as exc:
             fail(f"Failed writing {tp_temp}: {exc}")
