@@ -1572,6 +1572,19 @@
       "ts": 1798379949,
       "ver": "0.28-2",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798392762,
+      "ver": "0.28-2",
+      "winner": "gcc_o2_lto_part1_vcheap_ipapta"
     }
   ],
   "chromaprint": [
