@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v5 Full Cortex-A76 + Split-PGO)
 
-- **Updated:** 2026-12-27 14:39:30 UTC
+- **Updated:** 2026-12-27 14:41:52 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **348 / 348** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:13 · W2:75 · W3:58 · W4:18 · W5:24 · W6:70 · W7:83 · W8:97 · W9:70 · W10:74 · W11:81 · W12:77 · W13:106 · W14:97 · W15:72 · W16:22 · W17:19 · W18:31 · W19:24 · W20:27`
-- **Currently Building (5 active):** `W12:perl · W14:mkvtoolnix · W15:vim · W17:gst-plugins-base1.0 · W20:mozjs128`
+- **Dynamic Pool (20 workers):** `W1:13 · W2:75 · W3:58 · W4:18 · W5:24 · W6:70 · W7:83 · W8:97 · W9:70 · W10:74 · W11:81 · W12:77 · W13:106 · W14:97 · W15:72 · W16:22 · W17:20 · W18:31 · W19:24 · W20:27`
+- **Currently Building (4 active):** `W12:perl · W14:mkvtoolnix · W15:vim · W20:mozjs128`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 111
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 215
 - **Keep Mandatory Mint/LMDE ARM64:** 0
@@ -23,7 +23,7 @@
 | `icu` | `clang_o2_thinlto_cspgo_smf` | **+30.3%** | +30.3% (4×) | **-13.0%** | 0.7125 | 0.498 | 3040.9 | custom-bench (cspgo_split) |
 | `babl` | `gcc_o3_lto_dsp_pgo` | **+29.9%** | +28.9% (3×) | **+24.2%** | 2.511 | 1.7598 | 626.5 | testsuite (check_unsplit) |
 | `gawk` | `clang_o3_thinlto_pgo_smf` | **+29.7%** | +29.6% (3×) | **-1.4%** | 0.3742 | 0.2627 | 540.6 | custom-bench (custom_split) |
-| `gst-plugins-base1.0` | `gcc_o3_lto` | **+27.7%** | - | n/a | 4.755 | 3.4399 | 3742.8 | custom-bench |
+| `gst-plugins-base1.0` | `gcc_o2_lto_ipapta_pgo` | **+28.8%** | +28.2% (2×) | n/a | 4.7462 | 3.3782 | 4004.0 | custom-bench (custom_split) |
 | `jq` | `clang_o2_fulllto_pgo_smf` | **+27.6%** | +31.6% (3×) | **-4.1%** | 0.1979 | 0.1433 | 225.5 | custom-bench (custom_split) |
 | `bash` | `clang_o3_fulllto_pgo_smf` | **+24.8%** | +25.1% (4×) | **-1.4%** | 0.4772 | 0.3589 | 2462.2 | custom-bench (custom_split) |
 | `vim` | `clang_o2_thinlto_pgo_smf` | **+19.8%** | - | n/a | 0.25 | 0.2004 | 12859.6 | custom-bench (custom_split) |
