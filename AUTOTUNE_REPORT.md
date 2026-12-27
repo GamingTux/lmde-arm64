@@ -1,14 +1,14 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v4 Split-PGO & Incremental)
 
-- **Updated:** 2026-12-27 11:22:25 UTC
+- **Updated:** 2026-12-27 11:25:13 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **347 / 347** packages tested (100.0%)
-- **Dynamic Pool (15 workers):** `W1:11 · W2:72 · W3:49 · W4:3 · W5:7 · W6:60 · W7:62 · W8:80 · W9:52 · W10:53 · W11:64 · W12:63 · W13:86 · W14:78 · W15:57`
-- **Currently Building (15 active):** `W1:ffmpeg · W2:git · W3:spirv-tools · W4:glib2.0 · W5:libidn · W6:x265 · W7:mpfr4 · W8:slang2 · W9:nghttp2 · W10:opus · W11:pcre2 · W12:libsdl2 · W13:libxcb · W15:libgphoto2 · W21:mkvtoolnix`
-- **Keep (provably faster than Stock ≥ +3%):** 88
+- **Dynamic Pool (15 workers):** `W1:11 · W2:72 · W3:49 · W4:3 · W5:7 · W6:60 · W7:62 · W8:80 · W9:52 · W10:53 · W11:64 · W12:63 · W13:86 · W14:78 · W15:58`
+- **Currently Building (15 active):** `W1:ffmpeg · W2:git · W3:spirv-tools · W4:glib2.0 · W5:libidn · W6:x265 · W7:mpfr4 · W8:slang2 · W9:nghttp2 · W10:opus · W11:pcre2 · W12:libsdl2 · W13:libxcb · W14:glibmm2.4 · W21:mkvtoolnix`
+- **Keep (provably faster than Stock ≥ +3%):** 89
 - **Keep (mandatory Mint/LMDE ARM64):** 0
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
-- **Drop → Debian Stock (equal or < +3%):** 257
+- **Drop → Debian Stock (equal or < +3%):** 256
 - **Stock (no CPU benchmark yet):** 2
 - **Failed:** 0
 
@@ -85,6 +85,7 @@
 | `libass` | `gcc_o2_lto_ipapta` | **+4.0%** | +2.5% (2×) | n/a | 0.2101 | 0.2016 | 149.7 | testsuite |
 | `mate-panel` | `gcc_o3_lto_ipapta` | **+4.0%** | +3.7% (2×) | n/a | 1.5334 | 1.4541 | 630.1 | testsuite |
 | `exempi` | `gcc_o2_lto_ipapta_pgo` | **+4.0%** | +4.0% (3×) | **+4.6%** | 0.2886 | 0.2772 | 1153.2 | testsuite (check_unsplit) |
+| `libgphoto2` | `gcc_o2_lto_ipapta` | **+4.0%** | +3.3% (2×) | n/a | 0.5062 | 0.4862 | 895.5 | testsuite |
 | `brotli` | `clang_o3_thinlto` | **+3.9%** | - | n/a | 0.213 | 0.2046 | 756.6 | custom-bench |
 | `xdg-desktop-portal-gtk` | `gcc_o2_lto` | **+3.9%** | - | n/a | 0.3166 | 0.3042 | 108.6 | testsuite |
 | `libvorbis` | `clang_o2_fulllto_cspgo_smf` | **+3.8%** | - | n/a | 2.4448 | 2.3521 | 156.9 | testsuite (cspgo_unsplit) |
@@ -117,7 +118,6 @@
 | `chromaprint` | `gcc_o2_lto` | +2.7% | 0.3175 | 0.3088 | testsuite |
 | `rsync` | `clang_o3_fulllto` | +2.7% | 52.0149 | 50.5924 | testsuite |
 | `libxslt` | `clang_o2_fulllto` | +2.7% | 16.5815 | 16.1302 | testsuite |
-| `libgphoto2` | `gcc_o2_lto` | +2.6% | 0.4697 | 0.4576 | testsuite |
 | `libexif` | `gcc_o2_lto` | +2.5% | 0.5507 | 0.5368 | testsuite |
 | `mpg123` | `clang_o3_fulllto_pgo_smf` | +2.5% | 0.3639 | 0.3548 | testsuite |
 | `libva-utils` | `gcc_o2_lto_ipapta_pgo` | +2.5% | 0.2041 | 0.199 | testsuite |

@@ -6350,6 +6350,26 @@
       "ts": 1798313442,
       "ver": "2.5.31-4",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "cand_speedups": {
+        "clang_o2": 0.18,
+        "clang_o3": 0.26,
+        "clang_o3_pgo_smf": -1.48,
+        "gcc_o2_lto": 3.08,
+        "gcc_o2_lto_ipapta": 3.95,
+        "gcc_o2_lto_ipapta_pgo": 2.92,
+        "gcc_o3_lto": 0.26
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 4,
+      "speedup_vs_stock_pct": 3.95,
+      "ts": 1798370713,
+      "ver": "2.5.31-4",
+      "winner": "gcc_o2_lto_ipapta"
     }
   ],
   "libgpiod": [
@@ -9983,7 +10003,7 @@
       "speedup_vs_stock_pct": 1.85,
       "ts": 1798369900,
       "ver": "5.4.7-1",
-      "winner": "gcc_o3_lto_ipapta"
+      "winner": "gcc_o2_lto"
     }
   ],
   "luajit": [
