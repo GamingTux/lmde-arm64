@@ -17,4 +17,5 @@
 /etc/modules-load.d/bbr.conf
 /etc/modules-load.d/i2c-dev.conf
 /etc/chromium.d/99-lmde-flags
+/etc/firefox/lmde-pi5.js
 /etc/skel/.config/chromium-flags.conf
