@@ -1300,7 +1300,7 @@ def generate_html(repo_dir):
         </details>
         <details class="faq">
           <summary><span data-i18n="faq3_q">Does LMDE 7 ARM64 use X11 or Wayland?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></summary>
-          <div class="faq-body" data-i18n="faq3_a">Cinnamon X11 (vc4 KMS modesetting) is the default for full compatibility with Cinnamon applets, screen recording, Timeshift, GParted, and Synaptic. Cinnamon Wayland is pre-installed and selectable directly on the Slick Greeter login screen.</div>
+          <div class="faq-body" data-i18n="faq3_a">Cinnamon X11 (vc4 KMS modesetting) is the default for full compatibility with Cinnamon applets, screen recording, GParted, Synaptic, and MintSources. Cinnamon Wayland is pre-installed and selectable directly on the Slick Greeter login screen.</div>
         </details>
         <details class="faq">
           <summary><span data-i18n="faq4_q">How safe are the custom Pi 5 Kernel and BOLT-22 Mesa packages?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></summary>
@@ -1401,7 +1401,7 @@ def generate_html(repo_dir):
         faq2_q: "Does this repository delay official Debian security updates?",
         faq2_a: "No — zero delay. Equal-700 APT pinning (mintUpdate-compatible) and +c0pi5 versioning (+b* < +c0pi5 < +deb13u*) ensure official trixie-security updates always win immediately via apt or mintupdate. All 38 crypto/TLS/SSH/SUID packages remain untouched Debian Stock, and a daily 03:15 UTC CI watch automatically rebuilds updates.",
         faq3_q: "Does LMDE 7 ARM64 use X11 or Wayland?",
-        faq3_a: "Cinnamon X11 (vc4 KMS modesetting) is the default for full compatibility with Cinnamon applets, screen recording, Timeshift, GParted, and Synaptic. Cinnamon Wayland is pre-installed and selectable directly on the Slick Greeter login screen.",
+        faq3_a: "Cinnamon X11 (vc4 KMS modesetting) is the default for full compatibility with Cinnamon applets, screen recording, GParted, Synaptic, and MintSources. Cinnamon Wayland is pre-installed and selectable directly on the Slick Greeter login screen.",
         faq4_q: "How safe are the custom Pi 5 Kernel and BOLT-22 Mesa packages?",
         faq4_a: "Both build directly from official archive.raspberrypi.com (+rpt) sources without unsafe flags (-ffast-math is never used). The custom kernel boots from an isolated os_prefix=lmde-pi5/ slot while keeping the stock RPi OS kernel untouched for instant fallback via lmde-kernel-ctl or tryboot — and Equal-700 +c0pi5 versioning ensures newer official +rpt updates always win automatically until our weekly CI rebuilds them.",
         faq5_q: "How do I upgrade an older LMDE ARM64 (+pi5 / +pi5r2) installation?",
@@ -1457,7 +1457,7 @@ def generate_html(repo_dir):
         faq2_q: "Verzögert dieses Repo offizielle Debian-Sicherheitsupdates?",
         faq2_a: "Nein — null Verzögerung. Durch mintUpdate-kompatibles Equal-700-Pinning und +c0pi5-Versionierung (+b* < +c0pi5 < +deb13u*) gewinnt jedes offizielle trixie-security-Update sofort via apt oder mintupdate. Alle 38 Krypto-/TLS-/SSH-/SUID-Pakete bleiben ohnehin 100 % unangetastet auf Debian Stock, und ein täglicher CI-Watch (03:15 UTC) baut geänderte Pakete automatisch nach.",
         faq3_q: "Nutzt LMDE 7 ARM64 X11 oder Wayland?",
-        faq3_a: "Standardmäßig startet Cinnamon unter X11 (vc4 KMS modesetting) für volle Kompatibilität mit allen Applets, Screen-Recording, Timeshift, GParted und Synaptic. Cinnamon Wayland ist vorinstalliert und lässt sich direkt im Anmeldebildschirm (Slick Greeter) auswählen.",
+        faq3_a: "Standardmäßig startet Cinnamon unter X11 (vc4 KMS modesetting) für volle Kompatibilität mit allen Applets, Screen-Recording, GParted, Synaptic und MintSources. Cinnamon Wayland ist vorinstalliert und lässt sich direkt im Anmeldebildschirm (Slick Greeter) auswählen.",
         faq4_q: "Wie sicher sind der eigene Pi-5-Kernel und BOLT-22 Mesa?",
         faq4_a: "Beide bauen direkt auf den offiziellen archive.raspberrypi.com (+rpt)-Quellen ohne unsichere Flags (-ffast-math kommt nie zum Einsatz). Der eigene Kernel startet isoliert aus os_prefix=lmde-pi5/, während der Stock-RPi-Kernel für sofortigen Rückfall per lmde-kernel-ctl oder tryboot unangetastet bleibt — und dank Equal-700 +c0pi5 gewinnen neuere offizielle +rpt-Updates automatisch, bis unsere wöchentliche CI sie nachbaut.",
         faq5_q: "Wie aktualisiere ich eine ältere LMDE-ARM64-Installation (+pi5 / +pi5r2)?",

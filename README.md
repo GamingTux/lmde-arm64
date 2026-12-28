@@ -99,14 +99,13 @@ sudo ./setup-pi-lmde.sh
 
 ### 🍃 Complete Linux Mint Software & Utilities Suite
 All signature Linux Mint applications and administrative tools are pre-installed and ready to use:
-* **Timeshift:** Pre-installed for scheduled RSYNC system backups and rollbacks.
 * **Software Manager (`mintinstall`):** Graphic software catalog with integrated **Flatpak / Flathub** support.
 * **Update Manager (`mintupdate`):** Automatic security patches, package upgrades, and system notification applet.
 * **Desktop Essentials:** Nemo file manager, MintSources (software repository manager), MintWelcome, MintStick (USB formatter & image flasher), MintReport (system reports & diagnostic tool), MintBackup, MintLocale (language manager), Warpinator (LAN file transfer), Gufw firewall, Bulky (batch file renamer), Sticky Notes, Folder Color Switcher, and Thingy (document organizer).
 * **Multimedia & Internet:** Firefox with official `rpi-firefox-mods` and Widevine DRM streaming support, Celluloid media player, Hypnotix IPTV streamer, Pix image viewer, and Drawing.
 
 ### 🖥️ Standard Cinnamon X11 + Optional Wayland
-* **Default X11 Session:** Uses LightDM with `slick-greeter` and the `vc4` KMS modesetting driver for full compatibility with Cinnamon applets, screen recording, administrative GUI tools (Timeshift, Synaptic, GParted), and `touchegg` multi-touch gestures.
+* **Default X11 Session:** Uses LightDM with `slick-greeter` and the `vc4` KMS modesetting driver for full compatibility with Cinnamon applets, screen recording, administrative GUI tools (Synaptic, GParted, MintSources), and `touchegg` multi-touch gestures.
 * **Optional Wayland Session:** Cinnamon Wayland (`cinnamon-wayland`) remains available directly from the login screen session selector for users who want to test Wayland.
 * **Flicker-Free Boot:** `plymouth-quit --retain-splash` provides a smooth transition from the official `mint-logo` boot splash to the login screen.
 
@@ -239,7 +238,7 @@ Yes. The Broadcom BCM2712 SoC features hardware HEVC/H.265 video decoding, while
 
 ## 🏷️ Search Keywords & Tags
 
-`raspberry-pi-5` • `raspberry-pi-500` • `linux-mint-raspberry-pi` • `linux-mint-arm64` • `lmde-7` • `lmde-arm64` • `aarch64` • `cinnamon-desktop` • `x11` • `wayland` • `bcm2712` • `cortex-a76` • `compute-module-5` • `cm5` • `argon-one-up` • `rpi5-desktop` • `btrfs` • `timeshift` • `zstd` • `zram` • `videocore-vii` • `debian-13-trixie` • `rpi-suspend` • `rpi-power-profiles`
+`raspberry-pi-5` • `raspberry-pi-500` • `linux-mint-raspberry-pi` • `linux-mint-arm64` • `lmde-7` • `lmde-arm64` • `aarch64` • `cinnamon-desktop` • `x11` • `wayland` • `bcm2712` • `cortex-a76` • `compute-module-5` • `cm5` • `argon-one-up` • `rpi5-desktop` • `btrfs` • `zstd` • `zram` • `videocore-vii` • `debian-13-trixie` • `rpi-suspend` • `rpi-power-profiles`
 
 ---
 

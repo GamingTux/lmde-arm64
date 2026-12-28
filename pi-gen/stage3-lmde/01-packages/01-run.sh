@@ -55,7 +55,7 @@ greeter-session=slick-greeter
 user-session=cinnamon
 EOF
 
-# Allow administrative GUI apps (Timeshift, Synaptic, GParted, MintSources) via XWayland
+# Allow administrative GUI apps (Synaptic, GParted, MintSources) via XWayland
 cat << 'EOF' > "${ROOTFS_DIR}/etc/xdg/autostart/xwayland-root-xhost.desktop"
 [Desktop Entry]
 Type=Application

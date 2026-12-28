@@ -104,7 +104,6 @@ apt-get install -y \
   mintreport \
   mintbackup \
   mintlocale \
-  timeshift \
   synaptic \
   fonts-ubuntu \
   fonts-cantarell \
