@@ -74,7 +74,7 @@ mkdir -p \
   "${IMG_META_DIR}/etc/udev/rules.d" \
   "${IMG_META_DIR}/etc/sysctl.d" \
   "${IMG_META_DIR}/usr/sbin" \
-  "${IMG_META_DIR}/usr/lib/systemd/system" \
+  "${IMG_META_DIR}/usr/lib/tmpfiles.d" \
   "${HDR_META_DIR}/DEBIAN"
 
 # ==============================================================================
@@ -468,6 +468,16 @@ if [ -f "${FW}/cmdline.txt" ]; then
 			*) SLOT_CMD="${SLOT_CMD} audit=0" ;;
 		esac
 	fi
+	# Universal ARM64-16K THP boot policy: preserves numa=fake=8 16K SDRAM interleaving,
+	# keeps V3D GPU superpages active, disables 32MB PMD THP (reclaims ~395 MB min_free_kbytes!)
+	case " $SLOT_CMD " in
+		*" thp_anon="*) ;;
+		*) SLOT_CMD="${SLOT_CMD} thp_anon=64K,2M:madvise;32M:never" ;;
+	esac
+	case " $SLOT_CMD " in
+		*" thp_shmem="*) ;;
+		*) SLOT_CMD="${SLOT_CMD} thp_shmem=64K,2M:within_size" ;;
+	esac
 	printf '%s\n' "$SLOT_CMD" > "${DST}/cmdline.txt.tmp"
 	sync -f "${DST}/cmdline.txt.tmp" 2>/dev/null || sync
 	mv -f "${DST}/cmdline.txt.tmp" "${DST}/cmdline.txt"
@@ -606,6 +616,8 @@ out = []
 has_kpti = False
 has_nokaslr = False
 has_audit = False
+has_thp_anon = False
+has_thp_shmem = False
 for t in tokens:
     if t == "panic=10":
         continue
@@ -617,12 +629,20 @@ for t in tokens:
         has_nokaslr = True
     if t.startswith("audit="):
         has_audit = True
+    if t.startswith("thp_anon="):
+        has_thp_anon = True
+    if t.startswith("thp_shmem="):
+        has_thp_shmem = True
     out.append(t)
 
 if kpti_off == "1" and not has_kpti and not has_nokaslr:
     out.append("kpti=off")
 if audit_off == "1" and not has_audit:
     out.append("audit=0")
+if not has_thp_anon:
+    out.append("thp_anon=64K,2M:madvise;32M:never")
+if not has_thp_shmem:
+    out.append("thp_shmem=64K,2M:within_size")
 if add_panic == "1":
     out.append("panic=10")
 
@@ -868,66 +888,16 @@ esac
 EOF
 chmod 0755 "${IMG_META_DIR}/usr/sbin/lmde-kernel-ctl"
 
-# 3e. RAM-Adaptive mTHP (2048kB contpte) + V3D-Safe shmem + Anti-32MB-Bloat Runtime Tuning
-#     (No-op on stock kernels where /sys/kernel/mm/transparent_hugepage does not exist!)
-cat << 'EOF' > "${IMG_META_DIR}/usr/sbin/lmde-pi5-mthp-tune"
-#!/bin/sh
-# RAM-adaptive ARM64-16K mTHP (2048kB contpte = 128x TLB reach) & zero-bloat khugepaged policy.
-# Runs early in boot (also works headless on CM5). Complete no-op on stock non-THP kernels.
-set -eu
-
-THP="/sys/kernel/mm/transparent_hugepage"
-[ -d "$THP" ] || exit 0
-
-w() { [ -w "$1" ] && printf '%s\n' "$2" > "$1" 2>/dev/null || true; }
-
-# Never use "always" on 32MB PMD THP (numa=fake=8 fragmentation/compaction risk)
-# Never use "deny" on shmem_enabled (would disable V3D GPU gemfs superpages!)
-w "$THP/enabled"       "madvise"
-w "$THP/defrag"        "defer+madvise"
-w "$THP/shmem_enabled" "advise"
-
-# CRITICAL on 16K pages: prevents khugepaged from zero-filling sparse 32MB PMD VMAs!
-w "$THP/khugepaged/max_ptes_none"        "0"
-w "$THP/khugepaged/scan_sleep_millisecs" "10000"
-
-# Reset all mTHP orders cleanly before applying the 3-step ARM64-16K ladder
-for d in "$THP"/hugepages-*kB; do
-	[ -d "$d" ] || continue
-	w "$d/enabled"       "never"
-	w "$d/shmem_enabled" "never"
-done
-
-# Anonymous mTHP strictly opt-in (madvise) on ALL RAM sizes:
-# Large anon folios defeat numa=fake=8 16K SDRAM-bank interleaving on BCM2712
-# (measured: always -> STREAM -8%, Geekbench 7 SC -6% / MC -11%).
-# Apps requesting MADV_HUGEPAGE still get 64K/2M contpte; V3D shmem superpages stay on.
-w "$THP/hugepages-64kB/enabled"    "madvise"
-w "$THP/hugepages-2048kB/enabled"  "madvise"
-w "$THP/hugepages-32768kB/enabled" "madvise"
-
-# Global shmem (/dev/shm, memfd for Firefox/X11/PipeWire): within_size = zero EOF bloat
-w "$THP/hugepages-64kB/shmem_enabled"   "within_size"
-w "$THP/hugepages-2048kB/shmem_enabled" "within_size"
+# 3e. Declarative systemd-tmpfiles drop-in for THP defrag & khugepaged tuning
+#     (Per-size mTHP & 32M:never are set natively at boot via slot cmdline thp_anon=/thp_shmem=;
+#     'w-' is a clean no-op on stock kernels where /sys/kernel/mm/transparent_hugepage does not exist.)
+cat << 'EOF' > "${IMG_META_DIR}/usr/lib/tmpfiles.d/lmde-pi5-thp.conf"
+# LMDE Pi 5 Kernel THP defrag & zero-bloat khugepaged tuning (no-op on stock non-THP kernels)
+w- /sys/kernel/mm/transparent_hugepage/defrag - - - - defer+madvise
+w- /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none - - - - 0
+w- /sys/kernel/mm/transparent_hugepage/khugepaged/scan_sleep_millisecs - - - - 10000
 EOF
-chmod 0755 "${IMG_META_DIR}/usr/sbin/lmde-pi5-mthp-tune"
-
-cat << 'EOF' > "${IMG_META_DIR}/usr/lib/systemd/system/lmde-pi5-mthp.service"
-[Unit]
-Description=LMDE Pi 5 RAM-adaptive 16K mTHP (2MB contpte) & V3D-safe THP policy
-ConditionPathExists=/sys/kernel/mm/transparent_hugepage
-After=local-fs.target
-Before=display-manager.service
-
-[Service]
-Type=oneshot
-ExecStart=/usr/sbin/lmde-pi5-mthp-tune
-RemainAfterExit=yes
-
-[Install]
-WantedBy=multi-user.target
-EOF
-chmod 0644 "${IMG_META_DIR}/usr/lib/systemd/system/lmde-pi5-mthp.service"
+chmod 0644 "${IMG_META_DIR}/usr/lib/tmpfiles.d/lmde-pi5-thp.conf"
 
 # 3f. Writeback-Throttling udev drop-in (91 > 90 -> runs strictly AFTER scheduler choice!
 #     Zero effect & zero warnings on stock kernels via TEST=="queue/wbt_lat_usec".)
@@ -947,19 +917,21 @@ vm.compaction_proactiveness = 10
 EOF
 chmod 0644 "${IMG_META_DIR}/etc/sysctl.d/99-lmde-pi5-kernel.conf"
 
-# Metapackage postinst: enables mTHP service & ensures the pinned kernel is staged even if
-# linux-image-<kver> was configured before linux-image-lmde-pi5 on initial install!
+# Metapackage postinst: cleans up legacy mthp service if upgrading, applies tmpfiles drop-in,
+# and ensures the pinned kernel is staged even if linux-image-<kver> was configured first!
 cat << EOF > "${IMG_META_DIR}/DEBIAN/postinst"
 #!/bin/sh
 set -e
 if [ "\$1" != "configure" ]; then
     exit 0
 fi
-if command -v systemctl >/dev/null 2>&1 && ! ischroot 2>/dev/null; then
-    systemctl daemon-reload 2>/dev/null || true
-    systemctl enable lmde-pi5-mthp.service 2>/dev/null || true
-    if [ -d /sys/kernel/mm/transparent_hugepage ]; then
-        /usr/sbin/lmde-pi5-mthp-tune || true
+if ! ischroot 2>/dev/null; then
+    rm -f /etc/systemd/system/multi-user.target.wants/lmde-pi5-mthp.service 2>/dev/null || true
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl daemon-reload 2>/dev/null || true
+    fi
+    if command -v systemd-tmpfiles >/dev/null 2>&1; then
+        systemd-tmpfiles --create /usr/lib/tmpfiles.d/lmde-pi5-thp.conf 2>/dev/null || true
     fi
 fi
 if [ -f "/boot/vmlinuz-${KVER}" ] && [ -x /etc/kernel/postinst.d/zz-lmde-pi5-kernel ]; then
@@ -982,7 +954,7 @@ Homepage: https://github.com/GamingTux/lmde-arm64
 Description: Universal Max-Performance Linux kernel for Raspberry Pi 5 (metapackage & boot tools)
  Tracks the latest co-existing LMDE Pi 5 optimized kernel image (${IMG_PKG}) and
  ships the isolated os_prefix=lmde-pi5/ staging hooks, zero-brick lmde-kernel-ctl
- tryboot CLI, and RAM-adaptive 16K mTHP/WBT runtime tuning.
+ tryboot CLI, and native boot-time THP/WBT tuning.
 EOF
 
 cat << EOF > "${HDR_META_DIR}/DEBIAN/control"

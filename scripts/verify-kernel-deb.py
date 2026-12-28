@@ -441,21 +441,29 @@ def main():
         if not (os.path.islink(build_lnk) and os.readlink(build_lnk) == f"/usr/src/linux-headers-{kver}"):
             errors.append(f"Headers package missing/wrong /usr/lib/modules/{kver}/build symlink!")
 
-        # 7. Boot-Safety Hooks & RAM-Adaptive mTHP/WBT Files Present in Metapackage
+        # 7. Boot-Safety Hooks & Native THP/WBT Config Files Present in Metapackage
         for hook in (
             "etc/kernel/postinst.d/zz-lmde-pi5-kernel",
             "etc/kernel/postrm.d/zz-lmde-pi5-kernel",
             "usr/sbin/lmde-kernel-ctl",
-            "usr/sbin/lmde-pi5-mthp-tune",
         ):
             hp = os.path.join(meta_root, hook)
             if not (os.path.isfile(hp) and os.access(hp, os.X_OK)):
                 errors.append(f"Missing or non-executable tool in linux-image-lmde-pi5: /{hook}")
+        for cmd_hook in (
+            "etc/kernel/postinst.d/zz-lmde-pi5-kernel",
+            "usr/sbin/lmde-kernel-ctl",
+        ):
+            hp = os.path.join(meta_root, cmd_hook)
+            if os.path.isfile(hp):
+                txt = open(hp, "r", encoding="utf-8", errors="ignore").read()
+                if "thp_anon=64K,2M:madvise;32M:never" not in txt or "thp_shmem=64K,2M:within_size" not in txt:
+                    errors.append(f"Missing native thp_anon/thp_shmem boot policy in /{cmd_hook}")
         initramfs_hook = os.path.join(meta_root, "etc/initramfs/post-update.d/zz-lmde-pi5-kernel")
         if not os.path.islink(initramfs_hook):
             errors.append("Missing /etc/initramfs/post-update.d/zz-lmde-pi5-kernel symlink in linux-image-lmde-pi5")
         for cfg_f in (
-            "usr/lib/systemd/system/lmde-pi5-mthp.service",
+            "usr/lib/tmpfiles.d/lmde-pi5-thp.conf",
             "etc/udev/rules.d/91-lmde-pi5-kernel.rules",
             "etc/sysctl.d/99-lmde-pi5-kernel.conf",
         ):
