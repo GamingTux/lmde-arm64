@@ -965,9 +965,15 @@ int main(int argc, char **argv) {
 # creation/wait/close paths 100% functional without modifying shipped Mesa code.
 SYNCOBJ_SHIM_FIX_C = r"""
 #define _GNU_SOURCE
+#include <dlfcn.h>
 #include <fcntl.h>
+#include <linux/sync_file.h>
+#include <stdarg.h>
 #include <stdint.h>
+#include <sys/ioctl.h>
 #include <unistd.h>
+
+static int (*next_ioctl_ptr)(int, unsigned long, ...) = NULL;
 
 int drmSyncobjExportSyncFile(int fd, uint32_t handle, int *sync_file_fd) {
     (void)fd;
@@ -976,6 +982,42 @@ int drmSyncobjExportSyncFile(int fd, uint32_t handle, int *sync_file_fd) {
         *sync_file_fd = open("/dev/null", O_RDONLY | O_CLOEXEC);
     }
     return 0;
+}
+
+int drmSyncobjSignal(int fd, uint32_t *handles, uint32_t handle_count) {
+    (void)fd;
+    (void)handles;
+    (void)handle_count;
+    return 0;
+}
+
+int ioctl(int fd, unsigned long request, ...) {
+    va_list ap;
+    va_start(ap, request);
+    void *arg = va_arg(ap, void *);
+    va_end(ap);
+
+    if (request == SYNC_IOC_MERGE && arg) {
+        struct sync_merge_data *data = (struct sync_merge_data *)arg;
+        data->fence = open("/dev/null", O_RDONLY | O_CLOEXEC);
+        return 0;
+    }
+    if (request == SYNC_IOC_FILE_INFO && arg) {
+        struct sync_file_info *info = (struct sync_file_info *)arg;
+        info->status = 1;
+        info->num_fences = 0;
+        return 0;
+    }
+    if (request == SYNC_IOC_SET_DEADLINE) {
+        return 0;
+    }
+
+    int (*fn)(int, unsigned long, ...) = __atomic_load_n(&next_ioctl_ptr, __ATOMIC_ACQUIRE);
+    if (!fn) {
+        fn = (int (*)(int, unsigned long, ...))dlsym(RTLD_NEXT, "ioctl");
+        __atomic_store_n(&next_ioctl_ptr, fn, __ATOMIC_RELEASE);
+    }
+    return fn(fd, request, arg);
 }
 """
 
@@ -1095,7 +1137,7 @@ def main():
         syncobj_c.write_text(SYNCOBJ_SHIM_FIX_C, encoding="utf-8")
         subprocess.run([
             args.cc, "-O2", "-shared", "-fPIC", "-Wall", "-Wextra",
-            str(syncobj_c), "-o", str(syncobj_so),
+            str(syncobj_c), "-o", str(syncobj_so), "-ldl",
         ], check=True)
 
         # Build GLES3 + GBM V3D trainer
