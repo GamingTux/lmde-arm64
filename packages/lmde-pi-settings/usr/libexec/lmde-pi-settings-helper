@@ -15,6 +15,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 
 BOOT_DIR = "/boot/firmware"
 CONFIG_TXT = os.path.join(BOOT_DIR, "config.txt")
@@ -749,9 +750,12 @@ def action_apply_zram(req):
                 timeout=5,
             ).strip()
             if used in ("", "0B"):
-                # Restart dev-zram0.swap cleanly so systemd preserves Priority=100 and rpi-swap bindings
+                # Stop -> reset-failed -> settle -> start avoids systemd BindsTo EBUSY / start-limit-hit
+                subprocess.run(["/usr/bin/systemctl", "stop", "dev-zram0.swap"], check=False, timeout=15)
+                subprocess.run(["/usr/bin/systemctl", "reset-failed", "dev-zram0.swap"], check=False, timeout=10)
+                time.sleep(0.5)
                 res = subprocess.run(
-                    ["/usr/bin/systemctl", "restart", "dev-zram0.swap"],
+                    ["/usr/bin/systemctl", "start", "dev-zram0.swap"],
                     check=False,
                     timeout=15,
                 )

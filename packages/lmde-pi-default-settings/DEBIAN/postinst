@@ -131,11 +131,15 @@ if ! ischroot 2>/dev/null; then
             systemctl --user try-restart pipewire.service >/dev/null 2>&1 || true
     done
 
-    # 7. Reload ZRAM cleanly via dev-zram0.swap (preserves Priority=100 & rpi-swap bindings if unused)
-    if systemctl is-active --quiet dev-zram0.swap 2>/dev/null; then
+    # 7. Reload ZRAM cleanly ONLY if zstd is not yet active and swap is unused
+    # (uses stop + reset-failed + settle + start to avoid systemd BindsTo EBUSY / start-limit-hit)
+    if systemctl is-active --quiet dev-zram0.swap 2>/dev/null && ! grep -q '\[zstd\]' /sys/block/zram0/comp_algorithm 2>/dev/null; then
         cur_used="$(swapon --noheadings --show=USED /dev/zram0 2>/dev/null | xargs || true)"
         if [ "$cur_used" = "0B" ] || [ -z "$cur_used" ]; then
-            systemctl restart dev-zram0.swap >/dev/null 2>&1 || true
+            systemctl stop dev-zram0.swap >/dev/null 2>&1 || true
+            systemctl reset-failed dev-zram0.swap >/dev/null 2>&1 || true
+            sleep 0.5
+            systemctl start dev-zram0.swap >/dev/null 2>&1 || true
         fi
     fi
 
