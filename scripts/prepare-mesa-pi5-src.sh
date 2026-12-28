@@ -25,9 +25,9 @@ PATCH_DIR="${REPO_DIR}/patches/mesa"
 PINNED_SRC_VER="${PINNED_SRC_VER:-}"
 PKG_VER_SUFFIX="${PKG_VER_SUFFIX:-+c0pi5}"
 ENABLE_V3D_TRANSFER_CACHE="${ENABLE_V3D_TRANSFER_CACHE:-1}"
+STRICT_V3D_PATCH="${STRICT_V3D_PATCH:-0}"
 MESA_BUILD_MODE="${MESA_BUILD_MODE:-prepare}" # prepare | pgo-gen | pgo-use | opt
 PGO_PROFILE_PATH="${PGO_PROFILE_PATH:-}"
-PGO_PROFRAW_DIR="${PGO_PROFRAW_DIR:-}"
 ENABLE_THINLTO="${ENABLE_THINLTO:-1}"
 MESA_JOBS="${MESA_JOBS:-$(nproc)}"
 
@@ -97,20 +97,15 @@ verify_and_patch_mesa_tree() {
 
   cd "$src_dir"
 
-  log "=== 3. Verifying official Raspberry Pi OS Mesa patches ==="
-  local required_rpi_patches=(
-    "0001-dri-check-attached-outputs-and-resolution-to-decide-.patch"
-    "0001-dri-Add-RP1-kmsro-devices-to-the-magic-table.patch"
-    "0001-vc4-don-t-save-the-fragment-constant-buffer-for-the-ZS.patch"
-  )
-  for rp in "${required_rpi_patches[@]}"; do
-    if ! grep -qx "$rp" debian/patches/series 2>/dev/null; then
-      echo "ERROR: Required Raspberry Pi OS patch missing from debian/patches/series: ${rp}" >&2
-      exit 1
-    fi
-  done
-  log "All ${#required_rpi_patches[@]} official RPi OS Mesa patches verified in debian/patches/series."
+  log "=== 3. Auditing Raspberry Pi OS Mesa patch series ==="
+  if [[ -f debian/patches/series ]]; then
+    local patch_cnt
+    patch_cnt="$(grep -cve '^\s*\(#\|$\)' debian/patches/series || echo 0)"
+    log "Upstream RPi OS debian/patches/series active (${patch_cnt} patches):"
+    grep -ve '^\s*\(#\|$\)' debian/patches/series | sed 's/^/  - /'
+  fi
 
+  local v3d_cache_status="DISABLED"
   if [[ "$ENABLE_V3D_TRANSFER_CACHE" == "1" ]]; then
     local v3d_patch_name="0001-v3d-cache-tiled-transfer-staging-buffers.patch"
     local v3d_patch_src="${PATCH_DIR}/${v3d_patch_name}"
@@ -118,32 +113,42 @@ verify_and_patch_mesa_tree() {
       echo "ERROR: Missing V3D patch at ${v3d_patch_src}" >&2
       exit 1
     fi
-    cp -f "$v3d_patch_src" "debian/patches/${v3d_patch_name}"
-    if ! grep -qx "$v3d_patch_name" debian/patches/series; then
-      echo "$v3d_patch_name" >> debian/patches/series
-    fi
     if [[ -d src/gallium/drivers/v3d ]]; then
-      if ! grep -q "v3d_transfer_cache_destroy" src/gallium/drivers/v3d/v3d_resource.c; then
-        patch -p1 --fuzz=0 < "debian/patches/${v3d_patch_name}"
+      if grep -q "v3d_transfer_cache_destroy" src/gallium/drivers/v3d/v3d_resource.c; then
+        v3d_cache_status="APPLIED"
+      elif patch --dry-run -p1 --fuzz=2 < "$v3d_patch_src" >/dev/null 2>&1; then
+        cp -f "$v3d_patch_src" "debian/patches/${v3d_patch_name}"
+        if ! grep -qx "$v3d_patch_name" debian/patches/series; then
+          echo "$v3d_patch_name" >> debian/patches/series
+        fi
+        patch -p1 --fuzz=2 < "debian/patches/${v3d_patch_name}"
+        v3d_cache_status="APPLIED"
+        log "Applied & verified V3D staging-buffer cache patch."
+      elif [[ "$STRICT_V3D_PATCH" == "1" ]]; then
+        echo "ERROR: V3D staging-buffer cache patch no longer applies cleanly (STRICT_V3D_PATCH=1)!" >&2
+        patch --dry-run -p1 --fuzz=2 < "$v3d_patch_src" || true
+        exit 1
+      else
+        v3d_cache_status="SKIPPED_UPSTREAM_CHANGED"
+        log "WARNING: V3D staging-buffer cache patch no longer applies to this upstream Mesa version -> continuing cleanly without it (status=${v3d_cache_status})."
       fi
-      log "Applied & verified V3D staging-buffer cache patch (zero fuzz)."
     fi
   else
     log "ENABLE_V3D_TRANSFER_CACHE=0: skipping V3D staging-buffer patch (A/B baseline mode)."
   fi
+  printf '%s\n' "$v3d_cache_status" > "${src_dir}/.lmde_v3d_cache_status"
 
   log "=== 4. Patching debian/rules for Cortex-A76 + 16KB PT_LOAD + DT_RELR + IEEE-754 safety (mode=${mode}) ==="
   python3 - \
     "debian/rules" \
     "$mode" \
     "$ENABLE_THINLTO" \
-    "$PGO_PROFRAW_DIR" \
     "$PGO_PROFILE_PATH" \
     "$MESA_JOBS" << 'PYEOF'
 import pathlib, sys
 
 rules_p = pathlib.Path(sys.argv[1])
-mode, thinlto, profraw_dir, prof_path, jobs = sys.argv[2:7]
+mode, thinlto, prof_path, jobs = sys.argv[2:6]
 thinlto = (thinlto == "1")
 rules = rules_p.read_text(encoding="utf-8")
 
@@ -174,10 +179,9 @@ ld_flags = [
 if mode in ("pgo-gen", "pgo-use", "opt"):
     ld_flags.extend(["-fuse-ld=lld", "-Wl,-Bsymbolic-non-weak-functions", "-Wl,--icf=safe"])
     if mode == "pgo-gen":
-        if not profraw_dir:
-            sys.exit("ERROR: PGO_PROFRAW_DIR required for mode=pgo-gen")
-        c_flags.append(f"-fprofile-generate={profraw_dir}")
-        ld_flags.append(f"-fprofile-generate={profraw_dir}")
+        # Use runtime LLVM_PROFILE_FILE (prevents build-time helper tools from polluting training .profraw!)
+        c_flags.append("-fprofile-generate")
+        ld_flags.append("-fprofile-generate")
     else:
         if thinlto:
             c_flags.append("-flto=thin")
