@@ -324,18 +324,20 @@ def stage_static_assets(repo_dir):
     # 1. Favicon
     (repo_path / "favicon.svg").write_text(FAVICON_SVG, encoding="utf-8", newline="\n")
 
-    # 2. Desktop screenshot
-    src_shot = ROOT_DIR / "assets" / "screenshot.jpg"
-    shot_w, shot_h = 1024, 576
+    # 2. Desktop screenshots (3-slide showcase)
+    shot_w, shot_h = 1280, 800
     has_shot = False
-    if src_shot.is_file():
-        dst_dir = repo_path / "assets"
-        dst_dir.mkdir(parents=True, exist_ok=True)
-        dst_shot = dst_dir / "screenshot.jpg"
-        if (not dst_shot.exists()) or dst_shot.stat().st_size != src_shot.stat().st_size:
-            shutil.copy2(src_shot, dst_shot)
-        shot_w, shot_h = read_jpeg_dimensions(dst_shot)
-        has_shot = True
+    dst_dir = repo_path / "assets"
+    for fname in ("screenshot.jpg", "screenshot-settings.jpg", "screenshot-apps.jpg"):
+        src_shot = ROOT_DIR / "assets" / fname
+        if src_shot.is_file():
+            dst_dir.mkdir(parents=True, exist_ok=True)
+            dst_shot = dst_dir / fname
+            if (not dst_shot.exists()) or dst_shot.stat().st_size != src_shot.stat().st_size:
+                shutil.copy2(src_shot, dst_shot)
+            if fname == "screenshot.jpg":
+                shot_w, shot_h = read_jpeg_dimensions(dst_shot)
+                has_shot = True
 
     # 3. robots.txt & sitemap.xml
     (repo_path / "robots.txt").write_text(
@@ -653,8 +655,8 @@ def generate_html(repo_dir):
       letter-spacing: .07em; text-transform: uppercase; color: var(--mint-text); margin-bottom: 8px;
     }}
     .eyebrow::before {{ content: ""; width: 14px; height: 2px; background: var(--mint-text); border-radius: 2px; }}
-    h1 {{ font-size: clamp(2.05rem, 4.3vw, 3.2rem); font-weight: 760; line-height: 1.12; letter-spacing: -.028em; max-width: 24ch; margin: 0 auto; }}
-    h1 .accent {{ color: var(--mint-text); }}
+    h1 {{ font-size: clamp(2.05rem, 4.3vw, 3.2rem); font-weight: 760; line-height: 1.12; letter-spacing: -.028em; max-width: 28ch; margin: 0 auto; }}
+    h1 .accent {{ display: block; color: var(--mint-text); font-size: clamp(1.25rem, 2.3vw, 1.85rem); font-weight: 650; line-height: 1.28; letter-spacing: -.015em; margin-top: 8px; }}
     h2 {{ font-size: clamp(1.45rem, 2.5vw, 1.95rem); font-weight: 700; line-height: 1.22; letter-spacing: -.02em; }}
     h3 {{ font-size: 1.02rem; font-weight: 650; line-height: 1.35; }}
     .lead {{ color: var(--text-sec); font-size: 1rem; max-width: 66ch; margin: 14px auto 0; }}
@@ -685,10 +687,27 @@ def generate_html(repo_dir):
     }}
     .showcase-wrap {{ max-width: 1040px; margin: 34px auto 0; }}
     .showcase-frame {{
-      padding: 8px; border-radius: 14px; background: linear-gradient(180deg, var(--elevated), var(--surface));
+      position: relative; padding: 8px; border-radius: 14px; background: linear-gradient(180deg, var(--elevated), var(--surface));
       border: 1px solid var(--border-strong); box-shadow: var(--shadow-desk), inset 0 1px 0 rgba(255,255,255,.08);
       cursor: zoom-in;
     }}
+    .carousel-nav {{
+      position: absolute; top: 50%; transform: translateY(-50%); z-index: 3;
+      width: 38px; height: 38px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22);
+      background: rgba(15,19,16,.72); color: #f2f5f2; backdrop-filter: blur(6px);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
+    }}
+    .carousel-nav:hover {{ background: rgba(15,19,16,.92); border-color: var(--mint-fill); color: var(--mint-fill); }}
+    .carousel-prev {{ left: 18px; }}
+    .carousel-next {{ right: 18px; }}
+    .shot-tabs {{ margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }}
+    .shot-tab {{
+      padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-sec); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 140ms ease;
+    }}
+    .shot-tab:hover {{ border-color: var(--mint-text); color: var(--text); }}
+    .shot-tab[data-active="true"] {{ background: var(--mint-soft); color: var(--mint-text); border-color: var(--mint-border); }}
     .showcase-frame img {{ display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid rgba(0,0,0,.35); }}
     .shot-caption {{ margin-top: 10px; font-size: 12px; color: var(--text-muted); }}
 
@@ -942,12 +961,12 @@ def generate_html(repo_dir):
         </div>
 
         <h1>
-          <span data-i18n="hero_h1_a">Linux Mint Cinnamon,</span>
-          <span class="accent" data-i18n="hero_h1_b">engineered for Raspberry Pi 5.</span>
+          <span data-i18n="hero_h1_a">Linux Mint Debian Edition</span>
+          <span class="accent" data-i18n="hero_h1_b">possibly the best full desktop Linux for Raspberry Pi 5.</span>
         </h1>
 
         <p class="lead" data-i18n="hero_sub">
-          Authentic LMDE 7 on Raspberry Pi 5, CM5 &amp; Pi 500 — powered by a custom LLVM ThinLTO Pi 5 kernel, CS-PGO Firefox, BOLT-22 Mesa VideoCore VII, curated Cortex-A76 optimizations, pre-compressed Btrfs zstd:15, and zero-delay Debian security updates.
+          Authentic LMDE 7 (Cinnamon) for Raspberry Pi 5, CM5 &amp; Pi 500 — tuned end-to-end for Cortex-A76 with a custom Pi 5 kernel, BOLT-22 Mesa, CS-PGO Firefox, fast Btrfs zstd, and zero-delay Debian security updates.
         </p>
 
         <div class="cta-row">
@@ -998,9 +1017,16 @@ def generate_html(repo_dir):
 
         {f'''<div class="showcase-wrap">
           <div class="showcase-frame" onclick="openLightbox()" title="Click to enlarge">
-            <img src="assets/screenshot.jpg" width="{shot_w}" height="{shot_h}" decoding="async" fetchpriority="high" alt="LMDE 7 Cinnamon 6.6 desktop running natively on Raspberry Pi 5">
+            <button type="button" class="carousel-nav carousel-prev" onclick="event.stopPropagation();stepShot(-1)" aria-label="Previous screenshot">&#8249;</button>
+            <img id="shotImg" src="assets/screenshot.jpg" width="{shot_w}" height="{shot_h}" decoding="async" fetchpriority="high" alt="LMDE 7 Cinnamon 6.6 desktop running natively on Raspberry Pi 5">
+            <button type="button" class="carousel-nav carousel-next" onclick="event.stopPropagation();stepShot(1)" aria-label="Next screenshot">&#8250;</button>
           </div>
-          <p class="shot-caption mono" data-i18n="shot_caption">Live capture on Raspberry Pi 5 (Rev 1.1) · Cinnamon 6.6.9 · Mint-Y Dark · Kernel 6.18.65-lmde-pi5 · Mesa V3D 7.1 BOLT-22 · Btrfs zstd (Click to zoom)</p>
+          <div class="shot-tabs" role="tablist" aria-label="Screenshots">
+            <button type="button" class="shot-tab" data-shot="0" data-active="true" onclick="setShot(0)" data-i18n="shot_tab_1">1. Cinnamon Desktop</button>
+            <button type="button" class="shot-tab" data-shot="1" data-active="false" onclick="setShot(1)" data-i18n="shot_tab_2">2. Pi 5 Settings</button>
+            <button type="button" class="shot-tab" data-shot="2" data-active="false" onclick="setShot(2)" data-i18n="shot_tab_3">3. Apps &amp; Browsing</button>
+          </div>
+          <p id="shotCaption" class="shot-caption mono">Live capture on CM5 Laptop · Cinnamon 6.6.9 · Kernel 6.18.65-lmde-pi5 · Btrfs · 1.14 GiB RAM (Click to zoom)</p>
         </div>''' if has_shot else ''}
       </div>
     </section>
@@ -1348,7 +1374,7 @@ def generate_html(repo_dir):
     </div>
   </footer>
 
-  {f'<div id="lightbox" class="lightbox" onclick="closeLightbox()"><img src="assets/screenshot.jpg" width="{shot_w}" height="{shot_h}" alt="LMDE 7 Cinnamon 6.6 desktop full view"></div>' if has_shot else ''}
+  {f'<div id="lightbox" class="lightbox" onclick="closeLightbox()"><img id="lightboxImg" src="assets/screenshot.jpg" width="{shot_w}" height="{shot_h}" alt="LMDE 7 Cinnamon 6.6 desktop full view"></div>' if has_shot else ''}
 
   <script id="repo-data" type="application/json">{payload_json}</script>
   <script>
@@ -1376,14 +1402,17 @@ def generate_html(repo_dir):
     const I18N = {{
       en: {{
         nav_arch: "Performance", nav_bench: "Benchmarks", nav_settings: "Pi Settings", nav_install: "Install", nav_pkgs: "APT Catalog",
-        hero_h1_a: "Linux Mint Cinnamon,", hero_h1_b: "engineered for Raspberry Pi 5.",
-        hero_sub: "Authentic LMDE 7 on Raspberry Pi 5, CM5 & Pi 500 — powered by a custom LLVM ThinLTO Pi 5 kernel, CS-PGO Firefox, BOLT-22 Mesa VideoCore VII, curated Cortex-A76 optimizations, pre-compressed Btrfs zstd:15, and zero-delay Debian security updates.",
+        hero_h1_a: "Linux Mint Debian Edition", hero_h1_b: "possibly the best full desktop Linux for Raspberry Pi 5.",
+        hero_sub: "Authentic LMDE 7 (Cinnamon) for Raspberry Pi 5, CM5 & Pi 500 — tuned end-to-end for Cortex-A76 with a custom Pi 5 kernel, BOLT-22 Mesa, CS-PGO Firefox, fast Btrfs zstd, and zero-delay Debian security updates.",
         cta_download: "Download Pi 5 Image (.img.xz)", cta_bench: "Measured Gains", rel_notes: "Release Notes",
         kpi1_n: "+24.5%", kpi1_t: "Gaming & 3D Graphics", kpi1_s: "BOLT-22 Mesa Draw Calls · Shaders +23.6% · glmark2 +16.6%",
         kpi2_n: "+59.2%", kpi2_t: "Faster Web Browsing", kpi2_s: "CS-PGO Firefox 9.43 vs. 5.92 · +27.9% vs. RPi Chromium",
         kpi3_n: "+29.9%", kpi3_t: "Storage Read · −41% Space", kpi3_s: "Btrfs zstd vs. ext4 · 141.6 vs. 109.0 MB/s (24k files)",
         kpi4_n: "+74.8%", kpi4_t: "Desktop Snappiness", kpi4_s: "Kernel IPC · Syscalls +45.2% · Cortex-A76 Package Pool",
-        shot_caption: "Live capture on Raspberry Pi 5 (Rev 1.1) · Cinnamon 6.6.9 · Mint-Y Dark · Kernel 6.18.65-lmde-pi5 · Mesa V3D 7.1 BOLT-22 · Btrfs zstd (Click to zoom)",
+        shot_tab_1: "1. Cinnamon Desktop", shot_tab_2: "2. Pi 5 Settings", shot_tab_3: "3. Apps & Browsing",
+        shot_cap_1: "Live capture on CM5 Laptop · Cinnamon 6.6.9 · Kernel 6.18.65-lmde-pi5 · Btrfs · 1.14 GiB RAM (Click to zoom)",
+        shot_cap_2: "Native lmde-pi-settings inside Cinnamon · Live sensors, throttled=0x0, Btrfs zstd:1 & 627 +c0pi5 packages (Click to zoom)",
+        shot_cap_3: "Everyday multitasking: CS-PGO Firefox, Linux Mint Software Manager (Flathub) & htop (Click to zoom)",
         sup_full: "Full Support", sup_no: "Unsupported",
         sigill_short: "ARMv8.2-A (Cortex-A76 + Crypto + FP16 + DotProd) required — older boards crash with SIGILL.",
         eyebrow_arch: "Performance You Actually Feel", h2_arch: "Faster Gaming, Browsing, Storage & Everyday Snappiness.",
@@ -1433,14 +1462,17 @@ def generate_html(repo_dir):
       }},
       de: {{
         nav_arch: "Performance", nav_bench: "Benchmarks", nav_settings: "Pi-Einstellungen", nav_install: "Installation", nav_pkgs: "APT-Katalog",
-        hero_h1_a: "Linux Mint Cinnamon,", hero_h1_b: "maßgeschneidert für Raspberry Pi 5.",
-        hero_sub: "Authentisches LMDE 7 auf Raspberry Pi 5, CM5 & Pi 500 — mit eigenem LLVM-ThinLTO-Pi-5-Kernel, CS-PGO-Firefox, BOLT-22-Mesa VideoCore VII, kuratierten Cortex-A76-Optimierungen, vorkomprimiertem Btrfs zstd:15 und verzögerungsfreien Debian-Sicherheitsupdates.",
+        hero_h1_a: "Linux Mint Debian Edition", hero_h1_b: "das vielleicht beste vollwertige Desktop-Linux für den Raspberry Pi 5.",
+        hero_sub: "Authentisches LMDE 7 (Cinnamon) für Raspberry Pi 5, CM5 & Pi 500 — von Grund auf auf Cortex-A76 abgestimmt: eigener Pi-5-Kernel, BOLT-22-Mesa, CS-PGO-Firefox, schnelles Btrfs-zstd und verzögerungsfreie Debian-Sicherheitsupdates.",
         cta_download: "Pi-5-Image herunterladen (.img.xz)", cta_bench: "Gemessene Gewinne", rel_notes: "Release-Hinweise",
         kpi1_n: "+24,5 %", kpi1_t: "Gaming & 3D-Grafik", kpi1_s: "BOLT-22 Mesa Draw-Calls · Shader +23,6 % · glmark2 +16,6 %",
         kpi2_n: "+59,2 %", kpi2_t: "Schnelleres Browsing", kpi2_s: "CS-PGO Firefox 9,43 vs. 5,92 · +27,9 % vor RPi-Chromium",
         kpi3_n: "+29,9 %", kpi3_t: "Lesedurchsatz · −41 % Platz", kpi3_s: "Btrfs zstd vs. ext4 · 141,6 vs. 109,0 MB/s (24k Dateien)",
         kpi4_n: "+74,8 %", kpi4_t: "Desktop-Snappiness", kpi4_s: "Kernel-IPC · Syscalls +45,2 % · Cortex-A76-Paketpool",
-        shot_caption: "Live-Aufnahme auf Raspberry Pi 5 (Rev 1.1) · Cinnamon 6.6.9 · Mint-Y Dark · Kernel 6.18.65-lmde-pi5 · Mesa V3D 7.1 BOLT-22 · Btrfs zstd (Klick zum Vergrößern)",
+        shot_tab_1: "1. Cinnamon-Desktop", shot_tab_2: "2. Pi-5-Einstellungen", shot_tab_3: "3. Apps & Browsing",
+        shot_cap_1: "Live-Aufnahme auf CM5-Laptop · Cinnamon 6.6.9 · Kernel 6.18.65-lmde-pi5 · Btrfs · 1,14 GiB RAM (Klick zum Vergrößern)",
+        shot_cap_2: "Natives lmde-pi-settings in Cinnamon · Live-Sensoren, throttled=0x0, Btrfs zstd:1 & 627 +c0pi5-Pakete (Klick zum Vergrößern)",
+        shot_cap_3: "Alltags-Multitasking: CS-PGO-Firefox, Linux-Mint-Anwendungsverwaltung (Flathub) & htop (Klick zum Vergrößern)",
         sup_full: "Voll unterstützt", sup_no: "Nicht unterstützt",
         sigill_short: "ARMv8.2-A (Cortex-A76 + Crypto + FP16 + DotProd) erforderlich — ältere Pis stürzen mit SIGILL ab.",
         eyebrow_arch: "Spürbare Performance im Alltag", h2_arch: "Schnelleres Gaming, Browsing, Storage & flüssigerer Alltag.",
@@ -1520,7 +1552,34 @@ def generate_html(repo_dir):
       syncThemeIcon();
     }};
 
-    window.openLightbox = function() {{ const lb = document.getElementById('lightbox'); if (lb) lb.classList.add('open'); }};
+    const SHOTS = [
+      {{ src: 'assets/screenshot.jpg', capKey: 'shot_cap_1' }},
+      {{ src: 'assets/screenshot-settings.jpg', capKey: 'shot_cap_2' }},
+      {{ src: 'assets/screenshot-apps.jpg', capKey: 'shot_cap_3' }}
+    ];
+    state.shotIdx = 0;
+
+    function renderShot() {{
+      const img = document.getElementById('shotImg');
+      const cap = document.getElementById('shotCaption');
+      const lbImg = document.getElementById('lightboxImg');
+      const cur = SHOTS[state.shotIdx] || SHOTS[0];
+      if (img) {{
+        img.loading = state.shotIdx === 0 ? 'eager' : 'lazy';
+        img.src = cur.src;
+      }}
+      if (lbImg) lbImg.src = cur.src;
+      if (cap && I18N[state.lang] && I18N[state.lang][cur.capKey]) {{
+        cap.textContent = I18N[state.lang][cur.capKey];
+      }}
+      document.querySelectorAll('[data-shot]').forEach(b => b.dataset.active = Number(b.dataset.shot) === state.shotIdx ? 'true' : 'false');
+    }}
+    window.setShot = function(idx) {{
+      state.shotIdx = ((idx % SHOTS.length) + SHOTS.length) % SHOTS.length;
+      renderShot();
+    }};
+    window.stepShot = function(delta) {{ window.setShot(state.shotIdx + delta); }};
+    window.openLightbox = function() {{ renderShot(); const lb = document.getElementById('lightbox'); if (lb) lb.classList.add('open'); }};
     window.closeLightbox = function() {{ const lb = document.getElementById('lightbox'); if (lb) lb.classList.remove('open'); }};
 
     function getInstallSnippets() {{
@@ -1746,6 +1805,7 @@ def generate_html(repo_dir):
       }});
       document.getElementById('pkgSearch').placeholder = dict.search_ph;
       renderReleaseUI();
+      renderShot();
       renderBenchmarks();
       renderPackages(false);
     }};
@@ -1753,6 +1813,10 @@ def generate_html(repo_dir):
     document.addEventListener('keydown', e => {{
       const inp = document.getElementById('pkgSearch');
       const tag = (document.activeElement && document.activeElement.tagName) || '';
+      const lb = document.getElementById('lightbox');
+      const lbOpen = lb && lb.classList.contains('open');
+      if (lbOpen && e.key === 'ArrowLeft') {{ e.preventDefault(); stepShot(-1); return; }}
+      if (lbOpen && e.key === 'ArrowRight') {{ e.preventDefault(); stepShot(1); return; }}
       if (e.key === '/' && tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {{
         e.preventDefault(); inp.focus();
       }} else if (e.key === 'Escape') {{

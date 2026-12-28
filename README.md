@@ -20,7 +20,7 @@
   <img src="assets/screenshot.jpg" alt="LMDE 7 (Linux Mint Debian Edition) Cinnamon Desktop running on Raspberry Pi 5 with Fastfetch and Mint-Y theme" width="900">
 </p>
 <p align="center">
-  <em>LMDE 7 Cinnamon 6.6 running on Raspberry Pi 5 / CM5 (BCM2712 Cortex-A76 @ 2.40 GHz) with Fastfetch and the official Linux Mint menu.</em>
+  <em>LMDE 7 Cinnamon 6.6 running on Raspberry Pi Compute Module 5 (BCM2712 Cortex-A76 @ 2.80 GHz, Kernel 6.18.65-lmde-pi5, Btrfs) with Fastfetch and the official Linux Mint menu.</em>
 </p>
 
 ---
