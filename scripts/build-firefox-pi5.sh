@@ -948,7 +948,7 @@ PYGATE
       rm -rf "$BOLT_WORK"
       # Patch build-browser link configs to swap --emit-relocs/--no-relax for SMF + Ext-TSP + DT_RELR!
       python3 - "$SMF_OK" "$EXTTSP_OK" << 'PYFALLBACK'
-import pathlib, sys
+import os, pathlib, sys
 smf_ok = (sys.argv[1] == "1")
 exttsp_ok = (sys.argv[2] == "1")
 repl = ["-Wl,-z,pack-relative-relocs"]
@@ -963,10 +963,13 @@ for mk in list(pathlib.Path("build-browser").glob("config/autoconf.mk")) + \
           list(pathlib.Path("build-browser/toolkit/library/build").glob("*.mk")) + \
           list(pathlib.Path("build-browser/toolkit/library/build").glob("Makefile")):
     if not mk.is_file(): continue
+    st = mk.stat()
     txt = mk.read_text(encoding="utf-8", errors="ignore")
     if "--emit-relocs" in txt:
         txt2 = txt.replace("-Wl,--emit-relocs -Wl,--no-relax", repl_str).replace("-Wl,--emit-relocs", repl_str).replace("-Wl,--no-relax", "")
         mk.write_text(txt2, encoding="utf-8")
+        # Preserve original mtime so Firefox's config/rules.mk:150 doesn't abort with "Build configuration changed"!
+        os.utime(mk, (st.st_atime_ns / 1e9, st.st_mtime_ns / 1e9))
         patched += 1
         print(f"Fallback-patched {mk} -> {repl_str}")
 if patched == 0:

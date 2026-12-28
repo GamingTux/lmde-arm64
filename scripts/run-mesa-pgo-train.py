@@ -1347,7 +1347,7 @@ def main():
             [args.llvm_profdata, "merge", f"-j={os.cpu_count() or 4}", "-o", str(cs_only), *profraws],
             check=True,
         )
-        cs_show = subprocess.check_output([args.llvm_profdata, "show", "--cs", str(cs_only)], text=True)
+        cs_show = subprocess.check_output([args.llvm_profdata, "show", "--showcs", str(cs_only)], text=True)
         print("[MESA-CSPGO] CS-PGO raw summary:\n" + cs_show.strip(), flush=True)
         m_cs = re.search(r"Total functions:\s+(\d+)", cs_show)
         if not m_cs or int(m_cs.group(1)) < 500:
