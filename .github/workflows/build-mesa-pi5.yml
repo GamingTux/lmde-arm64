@@ -296,8 +296,10 @@ jobs:
           for asset in /tmp/mesa-release/*.deb /tmp/mesa-release/SHA256SUMS.txt /tmp/mesa-release/verification-report.txt /tmp/mesa-release/src_ver.txt /tmp/mesa-release/deb_ver.txt /tmp/mesa-release/v3d_cache_status.txt; do
             [[ -f "$asset" ]] || continue
             bn="$(basename "$asset")"
-            bn_gh="$(printf '%s' "$bn" | sed -E 's/[^A-Za-z0-9._-]+/./g')"
-            NEW_FILES+=("$bn" "$bn_gh")
+            bn_gh_tilde="${bn//\~/.}"
+            bn_gh_plus="$(printf '%s' "$bn" | sed -E 's/[^A-Za-z0-9._-]+/./g')"
+            bn_gh_keep_plus="$(printf '%s' "$bn" | sed -E 's/[^A-Za-z0-9._+-]+/./g')"
+            NEW_FILES+=("$bn" "$bn_gh_tilde" "$bn_gh_plus" "$bn_gh_keep_plus")
             UPLOADED=0
             for attempt in 1 2 3 4 5; do
               if gh release upload "$TAG" "$asset" -R "${GITHUB_REPOSITORY}" --clobber; then
