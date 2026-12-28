@@ -8,6 +8,9 @@ RELEASE_NOTES_FILE="${STAGE_WORK_DIR}/release_notes.txt"
 
 on_chroot <<- EOF
 	update-initramfs -k all -c
+	if [ -x /usr/sbin/lmde-kernel-ctl ]; then
+		lmde-kernel-ctl commit --force
+	fi
 	if hash hardlink 2>/dev/null; then
 		hardlink -t /usr/share/doc
 	fi
@@ -18,6 +21,24 @@ on_chroot <<- EOF
 	install -m 755 -o systemd-timesync -g systemd-timesync -d /var/lib/systemd/timesync
 	install -m 644 -o systemd-timesync -g systemd-timesync /dev/null /var/lib/systemd/timesync/clock
 EOF
+
+# Hard boot-safety & optimization assertions for the exported Pi 5 Btrfs image
+if [ -x "${ROOTFS_DIR}/usr/sbin/lmde-kernel-ctl" ]; then
+	grep -q 'os_prefix=lmde-pi5/' "${ROOTFS_DIR}/boot/firmware/config.txt"
+	test -s "${ROOTFS_DIR}/boot/firmware/lmde-pi5/kernel_2712.img"
+	test -s "${ROOTFS_DIR}/boot/firmware/lmde-pi5/initramfs_2712"
+	grep -q 'PARTUUID=' "${ROOTFS_DIR}/boot/firmware/lmde-pi5/cmdline.txt"
+	! grep -q 'ROOTDEV' "${ROOTFS_DIR}/boot/firmware/lmde-pi5/cmdline.txt"
+	grep -q 'kpti=off' "${ROOTFS_DIR}/boot/firmware/lmde-pi5/cmdline.txt"
+	grep -q 'thp_anon=' "${ROOTFS_DIR}/boot/firmware/lmde-pi5/cmdline.txt"
+	echo "✅ Verified custom LMDE Pi 5 kernel active in /boot/firmware/lmde-pi5/ (os_prefix=lmde-pi5/, PARTUUID, Btrfs initramfs, kpti=off, mTHP)."
+fi
+if dpkg-query --root="${ROOTFS_DIR}" -W -f='${Version}\n' firefox 2>/dev/null | grep -q '+c0pi5'; then
+	echo "✅ Verified Cortex-A76 CS-PGO Firefox installed: $(dpkg-query --root="${ROOTFS_DIR}" -W -f='${Version}\n' firefox)"
+else
+	echo "❌ ERROR: Expected Cortex-A76 Firefox (+c0pi5), got: $(dpkg-query --root="${ROOTFS_DIR}" -W -f='${Version}\n' firefox 2>/dev/null || echo missing)" >&2
+	exit 1
+fi
 
 if [ -f "${ROOTFS_DIR}/etc/initramfs-tools/update-initramfs.conf" ]; then
 	sed -i 's/^update_initramfs=.*/update_initramfs=yes/' "${ROOTFS_DIR}/etc/initramfs-tools/update-initramfs.conf"

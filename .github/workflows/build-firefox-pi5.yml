@@ -358,7 +358,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
-      actions: read
+      actions: write
     steps:
       - name: Download verified Firefox .deb Artifact
         uses: actions/download-artifact@v4
@@ -421,3 +421,8 @@ jobs:
               [[ -n "$old" && "$old" != "$NEW_DEB_NAME" && "$old" != "$NEW_DEB_NAME_GH" ]] || continue
               gh release delete-asset "$TAG" "$old" -R "${GITHUB_REPOSITORY}" -y || true
             done
+
+          # Auto-sync new firefox-pi5-latest release into gh-pages APT repo (~45s)
+          if [[ "$TAG" == "firefox-pi5-latest" ]]; then
+            gh workflow run build.yml -R "${GITHUB_REPOSITORY}" --ref main -f sync_releases_only=true || true
+          fi

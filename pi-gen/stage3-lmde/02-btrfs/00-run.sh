@@ -69,9 +69,11 @@ else
 fi
 sed -i -E "s/compress=zstd:[0-9]+/compress=zstd:${ZSTD_LVL}/g" /etc/fstab 2>/dev/null || true
 mount /boot/firmware 2>/dev/null || true
-if [ -f /boot/firmware/cmdline.txt ]; then
-	sed -i -E "s/compress=zstd:[0-9]+/compress=zstd:${ZSTD_LVL}/g" /boot/firmware/cmdline.txt 2>/dev/null || true
-fi
+for cmdf in /boot/firmware/cmdline.txt /boot/firmware/lmde-pi5/cmdline.txt; do
+	if [ -f "$cmdf" ]; then
+		sed -i -E "s/compress=zstd:[0-9]+/compress=zstd:${ZSTD_LVL}/g" "$cmdf" 2>/dev/null || true
+	fi
+done
 mount -o "remount,compress=zstd:${ZSTD_LVL}" / 2>/dev/null || true
 
 systemctl disable btrfs-root-resize.service || true

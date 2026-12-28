@@ -27,6 +27,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write
   actions: read
 
 jobs:
@@ -225,3 +226,8 @@ jobs:
               [[ "$KEEP" -eq 1 ]] && continue
               gh release delete-asset "$TAG" "$old" -R "${GITHUB_REPOSITORY}" -y || true
             done
+
+          # Auto-sync new kernel-pi5-latest release into gh-pages APT repo (~45s)
+          if [[ "$TAG" == "kernel-pi5-latest" ]]; then
+            gh workflow run build.yml -R "${GITHUB_REPOSITORY}" --ref main -f sync_releases_only=true || true
+          fi

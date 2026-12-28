@@ -428,21 +428,32 @@ finalize_and_sign_repo() {
   fi
 
   # Orphan-Cleaner: Lösche verwaiste .deb-Pakete in pool/main, deren Quellpaket nicht mehr in packages.txt steht
+  # (Kuratiert gesyncte GitHub-Release-Pakete: firefox & linux-lmde-pi5 Kernel immer behalten!)
   if [[ "$TIME_LIMIT_REACHED" -eq 0 && "$CURRENT" -ge "$TOTAL" && ${#ALLOWED_SOURCES[@]} -gt 0 ]]; then
     declare -A ALLOWED_MAP=()
     for s in "${ALLOWED_SOURCES[@]}"; do
       ALLOWED_MAP["$s"]=1
     done
+    ALLOWED_MAP["firefox"]=1
+    ALLOWED_MAP["linux-lmde-pi5"]=1
     for deb in "$REPO_DIR"/pool/main/*.deb; do
       [[ -e "$deb" ]] || continue
       deb_src="$(dpkg-deb -f "$deb" Source 2>/dev/null | awk '{print $1}' || true)"
       deb_pkg="$(dpkg-deb -f "$deb" Package 2>/dev/null || true)"
       [[ -z "$deb_src" ]] && deb_src="$deb_pkg"
+      if [[ "$deb_pkg" == *"lmde-pi5"* && ( "$deb_pkg" == linux-image-* || "$deb_pkg" == linux-headers-* ) ]]; then
+        continue
+      fi
       if [[ -z "${ALLOWED_MAP[$deb_src]:-}" && -z "${ALLOWED_MAP[$deb_pkg]:-}" ]]; then
         echo "🧹 Orphan-Cleaner: Entferne verwaistes Paket $(basename "$deb") (Quellpaket: $deb_src nicht mehr in packages.txt)"
         rm -f "$deb"
       fi
     done
+  fi
+
+  # Curated GitHub Release Sync (firefox-pi5-latest + kernel-pi5-latest) vor der finalen APT-Signatur
+  if [[ -x "$ROOT_DIR/scripts/sync-release-debs.sh" ]]; then
+    bash "$ROOT_DIR/scripts/sync-release-debs.sh" "$REPO_DIR/pool/main" || true
   fi
 
   cd "$REPO_DIR"

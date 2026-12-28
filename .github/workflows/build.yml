@@ -13,6 +13,11 @@ on:
         required: false
         type: boolean
         default: false
+      sync_releases_only:
+        description: 'Nur fertige GitHub-Releases (firefox-pi5-latest + kernel-pi5-latest) ins APT-Repo syncen, neu signieren & deployen (~45s)'
+        required: false
+        type: boolean
+        default: false
       shards:
         description: 'Parallele ARM64-Builder (1 = normaler Delta/Cron-Lauf, 6-10 = paralleler Vollbau)'
         required: false
@@ -50,7 +55,7 @@ permissions:
 
 jobs:
   build:
-    if: (github.event_name != 'workflow_dispatch' || inputs.site_only == true || (inputs.shards || '1') == '1') && (inputs.reuse_shards_run_id || '') == ''
+    if: (github.event_name != 'workflow_dispatch' || inputs.site_only == true || inputs.sync_releases_only == true || (inputs.shards || '1') == '1') && (inputs.reuse_shards_run_id || '') == ''
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 350
     container:
@@ -85,7 +90,7 @@ jobs:
           done
 
       - name: Configure Raspberry Pi, LMDE 7 (gigi) & Debian Trixie APT sources
-        if: github.event_name != 'workflow_dispatch' || inputs.site_only != true
+        if: github.event_name != 'workflow_dispatch' || (inputs.site_only != true && inputs.sync_releases_only != true)
         run: |
           rm -f /etc/apt/sources.list.d/debian.sources
           cat << 'EOF' > /etc/apt/sources.list.d/lmde.list
@@ -125,13 +130,13 @@ jobs:
 
       - name: Fetch existing gh-pages repository for delta & security check
         run: |
-          if [[ "${{ inputs.force_rebuild }}" == "true" && "${{ inputs.site_only }}" != "true" ]]; then
+          if [[ "${{ inputs.force_rebuild }}" == "true" && "${{ inputs.site_only }}" != "true" && "${{ inputs.sync_releases_only }}" != "true" ]]; then
             echo "🔄 Force-Rebuild aktiv: Starte sauberen Neuaufbau ohne bisherigen Paket-Pool..."
             mkdir -p ./repo
           elif git clone --depth 1 --branch gh-pages "https://github.com/${GITHUB_REPOSITORY}.git" ./repo; then
             rm -rf ./repo/.git
-          elif [[ "${{ inputs.site_only }}" == "true" ]]; then
-            echo "❌ site_only=true benötigt einen bestehenden gh-pages Branch!" >&2
+          elif [[ "${{ inputs.site_only }}" == "true" || "${{ inputs.sync_releases_only }}" == "true" ]]; then
+            echo "❌ site_only/sync_releases_only benötigt einen bestehenden gh-pages Branch!" >&2
             exit 1
           else
             mkdir -p ./repo
@@ -139,6 +144,13 @@ jobs:
 
       - name: Fast security & delta pre-check (skip toolchain install if 0 updates on daily cron)
         run: |
+          if [[ "${{ inputs.sync_releases_only }}" == "true" ]]; then
+            echo "📦 sync_releases_only=true: Überspringe Paket-Build — synce firefox-pi5-latest & kernel-pi5-latest, signiere APT-Repo & deploye."
+            echo "NEED_BUILD=0" >> "$GITHUB_ENV"
+            echo "SYNC_RELEASES=1" >> "$GITHUB_ENV"
+            echo "DEPLOY_SITE=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
           if [[ "${{ inputs.site_only }}" == "true" ]]; then
             echo "🌐 site_only=true: Überspringe Toolchain & Paket-Build — generiere nur Website & deploye nach gh-pages."
             echo "NEED_BUILD=0" >> "$GITHUB_ENV"
@@ -295,12 +307,54 @@ jobs:
           llvm-bolt-22 --version 2>/dev/null | head -n 1 || true
           llvm-profdata-19 --version 2>/dev/null | head -n 1 || true
 
+      - name: Sync curated GitHub Releases (Firefox + Pi 5 Kernel) & re-sign APT repo
+        if: env.SYNC_RELEASES == '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get install -y --no-install-recommends apt-utils gnupg dpkg-dev xz-utils
+          SUITE="gigi"
+          REPO_DIR="$(pwd)/repo"
+          mkdir -p "$REPO_DIR/pool/main" "$REPO_DIR/dists/${SUITE}/main/binary-arm64"
+          chmod +x ./scripts/sync-release-debs.sh
+          ./scripts/sync-release-debs.sh "$REPO_DIR/pool/main"
+
+          cd "$REPO_DIR"
+          apt-ftparchive packages pool/main > "dists/${SUITE}/main/binary-arm64/Packages"
+          gzip -k -f "dists/${SUITE}/main/binary-arm64/Packages"
+          apt-ftparchive \
+            -o APT::FTPArchive::Release::Origin="LMDE-ARM64" \
+            -o APT::FTPArchive::Release::Label="LMDE-ARM64" \
+            -o APT::FTPArchive::Release::Suite="${SUITE}" \
+            -o APT::FTPArchive::Release::Codename="${SUITE}" \
+            -o APT::FTPArchive::Release::Architectures="arm64" \
+            -o APT::FTPArchive::Release::Components="main" \
+            release "dists/${SUITE}" > "dists/${SUITE}/Release"
+
+          if [[ -n "${GPG_PRIVATE_KEY:-}" ]]; then
+            export GNUPGHOME="$(mktemp -d)"
+            chmod 700 "$GNUPGHOME"
+            echo "$GPG_PRIVATE_KEY" | gpg --batch --yes --import 2>/dev/null
+            rm -f "dists/${SUITE}/InRelease" "dists/${SUITE}/Release.gpg" lmde-arm64.gpg
+            gpg --batch --yes --digest-algo SHA512 --clearsign -o "dists/${SUITE}/InRelease" "dists/${SUITE}/Release"
+            gpg --batch --yes --digest-algo SHA512 -abs -o "dists/${SUITE}/Release.gpg" "dists/${SUITE}/Release"
+            gpg --batch --yes --export > lmde-arm64.gpg
+            rm -rf "$GNUPGHOME"
+          fi
+          REPO_SIZE_MB="$(du -sm pool/main | awk '{print $1}')"
+          echo "🔐 APT-Repository mit Firefox & Pi 5 Kernel neu signiert (Pool-Größe: ${REPO_SIZE_MB} MB / 1000 MB Limit)."
+          grep -E "^(Package|Version): " "dists/${SUITE}/main/binary-arm64/Packages" | grep -A1 -E "^Package: (firefox|linux-image-.*lmde-pi5|linux-headers-.*lmde-pi5)$" || true
+
       - name: Build and sign packages
         if: env.NEED_BUILD == '1'
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
         run: |
-          chmod +x ./build-repo.sh
+          chmod +x ./build-repo.sh ./scripts/sync-release-debs.sh
           ./build-repo.sh
 
       - name: Ensure repository web catalog index.html exists
@@ -378,7 +432,7 @@ jobs:
   # Baut das komplette Cortex-A76 Grundsystem (~700 Pakete) in ~1.5-2 Stunden!
   # ============================================================================
   plan-shards:
-    if: github.event_name == 'workflow_dispatch' && inputs.site_only != true && (inputs.shards || '1') != '1' && (inputs.reuse_shards_run_id || '') == ''
+    if: github.event_name == 'workflow_dispatch' && inputs.site_only != true && inputs.sync_releases_only != true && (inputs.shards || '1') != '1' && (inputs.reuse_shards_run_id || '') == ''
     runs-on: ubuntu-24.04-arm
     outputs:
       matrix: ${{ steps.gen.outputs.matrix }}
@@ -391,7 +445,7 @@ jobs:
 
   build-shard:
     needs: plan-shards
-    if: github.event_name == 'workflow_dispatch' && inputs.site_only != true && (inputs.shards || '1') != '1' && (inputs.reuse_shards_run_id || '') == ''
+    if: github.event_name == 'workflow_dispatch' && inputs.site_only != true && inputs.sync_releases_only != true && (inputs.shards || '1') != '1' && (inputs.reuse_shards_run_id || '') == ''
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 340
     strategy:
@@ -498,7 +552,7 @@ jobs:
 
   publish-shards:
     needs: build-shard
-    if: always() && !cancelled() && github.event_name == 'workflow_dispatch' && inputs.site_only != true && ((inputs.shards || '1') != '1' || (inputs.reuse_shards_run_id || '') != '')
+    if: always() && !cancelled() && github.event_name == 'workflow_dispatch' && inputs.site_only != true && inputs.sync_releases_only != true && ((inputs.shards || '1') != '1' || (inputs.reuse_shards_run_id || '') != '')
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     container:
@@ -557,6 +611,7 @@ jobs:
 
       - name: Merge shards, build local packages, sign APT repo & generate website
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
         run: |
           set -euo pipefail
@@ -706,12 +761,12 @@ jobs:
             done
           fi
 
-          # 4. Orphan-Cleaner (nur wenn kein Shard ins Zeitlimit lief)
+          # 4. Orphan-Cleaner (nur wenn kein Shard ins Zeitlimit lief; behält kuratierte Release-Pakete firefox & linux-lmde-pi5!)
           if [[ "$ANY_TIMEOUT" -eq 0 ]]; then
             python3 - "$REPO_DIR/pool/main" ./packages.txt ./packages << 'PYEOF'
           import glob, gzip, os, re, subprocess, sys, urllib.request
           pool, ptxt, ldir = sys.argv[1], sys.argv[2], sys.argv[3]
-          allowed = set()
+          allowed = {"firefox", "linux-lmde-pi5"}
           for l in open(ptxt):
               p = l.split("#", 1)[0].strip()
               if p:
@@ -742,11 +797,19 @@ jobs:
               src = subprocess.check_output(["dpkg-deb", "-f", deb, "Source"], text=True, errors="ignore").strip().split()[:1]
               pkg = subprocess.check_output(["dpkg-deb", "-f", deb, "Package"], text=True, errors="ignore").strip()
               sname = src[0] if src else pkg
+              if "lmde-pi5" in pkg and (pkg.startswith("linux-image-") or pkg.startswith("linux-headers-")):
+                  continue
               if sname not in allowed and pkg not in allowed:
                   os.remove(deb)
                   removed += 1
           print(f"🧹 Orphan-Cleaner: {removed} verwaiste Pakete entfernt.")
           PYEOF
+          fi
+
+          # 4b. Curated GitHub Release Sync (firefox-pi5-latest + kernel-pi5-latest)
+          if [[ -f "./scripts/sync-release-debs.sh" ]]; then
+            chmod +x ./scripts/sync-release-debs.sh
+            ./scripts/sync-release-debs.sh "$REPO_DIR/pool/main"
           fi
 
           # 5. APT-Index & GPG-Signatur erzeugen

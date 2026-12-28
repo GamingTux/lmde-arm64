@@ -123,6 +123,8 @@ apt-get install -y \
   xdg-desktop-portal-gtk \
   firefox \
   rpi-firefox-mods \
+  linux-image-lmde-pi5 \
+  linux-headers-lmde-pi5 \
   ffmpegthumbnailer \
   fastfetch \
   plymouth \
