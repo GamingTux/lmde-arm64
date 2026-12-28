@@ -115,7 +115,7 @@ jobs:
           cat << 'EOF' > /etc/apt/preferences.d/lmde-bootstrap.pref
           Package: libcvc* gir1.2-cvc* libcinnamon* gir1.2-cinnamon* gir1.2-cmenu* cinnamon-desktop-data cinnamon-l10n libmuffin* gir1.2-meta-muffin* muffin-common libxapp* xapps-common gir1.2-xapp* libcjs* libnemo* gir1.2-nemo* libadapta* gir1.2-adapta* libxreader* gir1.2-xreader* xviewer*
           Pin: origin "gamingtux.github.io"
-          Pin-Priority: 600
+          Pin-Priority: 800
 
           Package: *
           Pin: origin "gamingtux.github.io"
@@ -437,7 +437,7 @@ jobs:
           cat << 'EOF' > /etc/apt/preferences.d/lmde-bootstrap.pref
           Package: libcvc* gir1.2-cvc* libcinnamon* gir1.2-cinnamon* gir1.2-cmenu* cinnamon-desktop-data cinnamon-l10n libmuffin* gir1.2-meta-muffin* muffin-common libxapp* xapps-common gir1.2-xapp* libcjs* libnemo* gir1.2-nemo* libadapta* gir1.2-adapta* libxreader* gir1.2-xreader* xviewer*
           Pin: origin "gamingtux.github.io"
-          Pin-Priority: 600
+          Pin-Priority: 800
 
           Package: *
           Pin: origin "gamingtux.github.io"

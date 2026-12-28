@@ -250,6 +250,7 @@ EOF
       done
       apt-ftparchive packages pool/main > "dists/${SUITE}/main/binary-arm64/Packages" 2>/dev/null || dpkg-scanpackages pool/ > "dists/${SUITE}/main/binary-arm64/Packages" 2>/dev/null || true
       gzip -9c "dists/${SUITE}/main/binary-arm64/Packages" > "dists/${SUITE}/main/binary-arm64/Packages.gz" 2>/dev/null || true
+      apt-ftparchive -o APT::FTPArchive::Release::Suite="${SUITE}" -o APT::FTPArchive::Release::Codename="${SUITE}" -o APT::FTPArchive::Release::Architectures="arm64" -o APT::FTPArchive::Release::Components="main" release "dists/${SUITE}" > "dists/${SUITE}/Release" 2>/dev/null || true
     fi
   )
   echo "deb [trusted=yes] file:${REPO_DIR} ${SUITE} main" > /etc/apt/sources.list.d/lmde-local.list
