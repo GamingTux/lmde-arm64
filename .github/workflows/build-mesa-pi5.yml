@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_release:
-        description: 'Publish verified Mesa .debs to GitHub Release tag (keeps gh-pages untouched unless sync_to_repo=true)'
+        description: 'Publish verified Mesa .debs to GitHub Release tag (and auto-sync into gh-pages APT repo when sync_to_repo=true)'
         required: false
         type: boolean
         default: true
@@ -54,10 +54,10 @@ on:
         required: false
         default: ''
       sync_to_repo:
-        description: 'Also sync mesa-pi5-latest into gh-pages APT repo after publish (enable ONLY after hardware A/B validation!)'
+        description: 'Also sync mesa-pi5-latest into gh-pages APT repo after publish (~45s)'
         required: false
         type: boolean
-        default: false
+        default: true
   schedule:
     # Weekly lightweight upstream check (Mondays 04:30 UTC): builds ONLY if archive.raspberrypi.com has a newer +rpt Mesa!
     - cron: '30 4 * * 1'
@@ -457,3 +457,8 @@ jobs:
               [[ "$KEEP" -eq 1 ]] && continue
               gh release delete-asset "$TAG" "$old" -R "${GITHUB_REPOSITORY}" -y || true
             done
+
+          # Auto-sync new mesa-pi5-latest release into gh-pages APT repo (~45s)
+          if [[ "$TAG" == "mesa-pi5-latest" && ( "${{ github.event_name }}" == "schedule" || "${{ inputs.sync_to_repo }}" == "true" ) ]]; then
+            gh workflow run build.yml -R "${GITHUB_REPOSITORY}" --ref main -f sync_releases_only=true || true
+          fi

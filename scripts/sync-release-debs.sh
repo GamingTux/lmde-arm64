@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Sync curated GitHub Release .debs (firefox-pi5-latest & kernel-pi5-latest)
+# Sync curated GitHub Release .debs (firefox-pi5-latest, kernel-pi5-latest & mesa-pi5-latest)
 # into an LMDE ARM64 APT repository pool/main/ directory.
 #
 # Safety guarantees:
@@ -24,7 +24,7 @@ MAX_FILE_BYTES=$((95 * 1024 * 1024))
 
 sync_release_tag() {
   local tag="$1"
-  local kind="$2" # firefox | kernel
+  local kind="$2" # firefox | kernel | mesa
 
   local api_url="https://api.github.com/repos/${REPO_SLUG}/releases/tags/${tag}"
   local curl_hdrs=(-H "Accept: application/vnd.github+json" -H "User-Agent: LMDE-ARM64-RepoSync/1.0")
@@ -87,6 +87,8 @@ for a in deb_assets:
         sys.exit(0)
 
     pkg = subprocess.check_output(["dpkg-deb", "-f", raw_path, "Package"], text=True).strip()
+    src_raw = subprocess.check_output(["dpkg-deb", "-f", raw_path, "Source"], text=True).strip()
+    src = src_raw.split()[0] if src_raw else pkg
     ver = subprocess.check_output(["dpkg-deb", "-f", raw_path, "Version"], text=True).strip()
     arch = subprocess.check_output(["dpkg-deb", "-f", raw_path, "Architecture"], text=True).strip()
     if not pkg or not ver or not arch:
@@ -98,6 +100,8 @@ for a in deb_assets:
     if kind == "kernel" and not (pkg.startswith("linux-image-") or pkg.startswith("linux-headers-")):
         continue
     if kind == "kernel" and "lmde-pi5" not in pkg:
+        continue
+    if kind == "mesa" and (src != "mesa" or "+c0pi5" not in ver or pkg.endswith("-dbgsym")):
         continue
 
     canon_name = f"{pkg}_{ver}_{arch}.deb"
@@ -132,6 +136,12 @@ for fn in list(os.listdir(pool_dir)):
     elif kind == "kernel" and (fn.startswith("linux-image-") or fn.startswith("linux-headers-")) and "lmde-pi5" in fn:
         os.remove(fp)
         removed += 1
+    elif kind == "mesa" and fn.startswith(("mesa-", "libegl", "libgbm", "libgl", "libgles", "libosmesa", "libxatracker", "libd3dadapter")):
+        old_src_raw = subprocess.check_output(["dpkg-deb", "-f", fp, "Source"], text=True, errors="ignore").strip()
+        old_src = old_src_raw.split()[0] if old_src_raw else fn.split("_", 1)[0]
+        if old_src == "mesa":
+            os.remove(fp)
+            removed += 1
 
 for pkg, ver, canon_name, canon_path, sz in staged:
     dst = os.path.join(pool_dir, canon_name)
@@ -147,3 +157,4 @@ PYEOF
 
 sync_release_tag "firefox-pi5-latest" "firefox"
 sync_release_tag "kernel-pi5-latest" "kernel"
+sync_release_tag "mesa-pi5-latest" "mesa"

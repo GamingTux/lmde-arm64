@@ -14,7 +14,7 @@ on:
         type: boolean
         default: false
       sync_releases_only:
-        description: 'Nur fertige GitHub-Releases (firefox-pi5-latest + kernel-pi5-latest) ins APT-Repo syncen, neu signieren & deployen (~45s)'
+        description: 'Nur fertige GitHub-Releases (firefox-pi5-latest + kernel-pi5-latest + mesa-pi5-latest) ins APT-Repo syncen, neu signieren & deployen (~45s)'
         required: false
         type: boolean
         default: false
@@ -145,7 +145,7 @@ jobs:
       - name: Fast security & delta pre-check (skip toolchain install if 0 updates on daily cron)
         run: |
           if [[ "${{ inputs.sync_releases_only }}" == "true" ]]; then
-            echo "📦 sync_releases_only=true: Überspringe Paket-Build — synce firefox-pi5-latest & kernel-pi5-latest, signiere APT-Repo & deploye."
+            echo "📦 sync_releases_only=true: Überspringe Paket-Build — synce firefox-pi5-latest, kernel-pi5-latest & mesa-pi5-latest, signiere APT-Repo & deploye."
             echo "NEED_BUILD=0" >> "$GITHUB_ENV"
             echo "SYNC_RELEASES=1" >> "$GITHUB_ENV"
             echo "DEPLOY_SITE=1" >> "$GITHUB_ENV"
@@ -307,7 +307,7 @@ jobs:
           llvm-bolt-22 --version 2>/dev/null | head -n 1 || true
           llvm-profdata-19 --version 2>/dev/null | head -n 1 || true
 
-      - name: Sync curated GitHub Releases (Firefox + Pi 5 Kernel) & re-sign APT repo
+      - name: Sync curated GitHub Releases (Firefox + Pi 5 Kernel + Mesa) & re-sign APT repo
         if: env.SYNC_RELEASES == '1'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -345,8 +345,8 @@ jobs:
             rm -rf "$GNUPGHOME"
           fi
           REPO_SIZE_MB="$(du -sm pool/main | awk '{print $1}')"
-          echo "🔐 APT-Repository mit Firefox & Pi 5 Kernel neu signiert (Pool-Größe: ${REPO_SIZE_MB} MB / 1000 MB Limit)."
-          grep -E "^(Package|Version): " "dists/${SUITE}/main/binary-arm64/Packages" | grep -A1 -E "^Package: (firefox|linux-image-.*lmde-pi5|linux-headers-.*lmde-pi5)$" || true
+          echo "🔐 APT-Repository mit Firefox, Pi 5 Kernel & Mesa neu signiert (Pool-Größe: ${REPO_SIZE_MB} MB / 1000 MB Limit)."
+          grep -E "^(Package|Version): " "dists/${SUITE}/main/binary-arm64/Packages" | grep -A1 -E "^Package: (firefox|linux-image-.*lmde-pi5|linux-headers-.*lmde-pi5|mesa-libgallium|mesa-vulkan-drivers|libegl-mesa0)$" || true
 
       - name: Build and sign packages
         if: env.NEED_BUILD == '1'
@@ -761,12 +761,12 @@ jobs:
             done
           fi
 
-          # 4. Orphan-Cleaner (nur wenn kein Shard ins Zeitlimit lief; behält kuratierte Release-Pakete firefox & linux-lmde-pi5!)
+          # 4. Orphan-Cleaner (nur wenn kein Shard ins Zeitlimit lief; behält kuratierte Release-Pakete firefox, linux-lmde-pi5 & mesa!)
           if [[ "$ANY_TIMEOUT" -eq 0 ]]; then
             python3 - "$REPO_DIR/pool/main" ./packages.txt ./packages << 'PYEOF'
           import glob, gzip, os, re, subprocess, sys, urllib.request
           pool, ptxt, ldir = sys.argv[1], sys.argv[2], sys.argv[3]
-          allowed = {"firefox", "linux-lmde-pi5"}
+          allowed = {"firefox", "linux-lmde-pi5", "mesa"}
           for l in open(ptxt):
               p = l.split("#", 1)[0].strip()
               if p:
@@ -806,7 +806,7 @@ jobs:
           PYEOF
           fi
 
-          # 4b. Curated GitHub Release Sync (firefox-pi5-latest + kernel-pi5-latest)
+          # 4b. Curated GitHub Release Sync (firefox-pi5-latest + kernel-pi5-latest + mesa-pi5-latest)
           if [[ -f "./scripts/sync-release-debs.sh" ]]; then
             chmod +x ./scripts/sync-release-debs.sh
             ./scripts/sync-release-debs.sh "$REPO_DIR/pool/main"
