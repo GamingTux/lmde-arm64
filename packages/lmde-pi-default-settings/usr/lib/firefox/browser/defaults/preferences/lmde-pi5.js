@@ -1,0 +1,1 @@
+/etc/firefox/lmde-pi5.js
