@@ -975,24 +975,24 @@ def generate_html(repo_dir):
 
         <div class="proof-strip">
           <div class="proof-tile">
-            <div class="proof-num mono" data-i18n="kpi1_n">+74.8%</div>
-            <div class="proof-lbl" data-i18n="kpi1_t">Custom Pi 5 Kernel IPC</div>
-            <div class="proof-sub" data-i18n="kpi1_s">Syscalls +45.2% · LLVM ThinLTO · V3D Superpages</div>
+            <div class="proof-num mono" data-i18n="kpi1_n">+24.5%</div>
+            <div class="proof-lbl" data-i18n="kpi1_t">Gaming &amp; 3D Graphics</div>
+            <div class="proof-sub" data-i18n="kpi1_s">BOLT-22 Mesa Draw Calls · Shaders +23.6% · glmark2 +16.6%</div>
           </div>
           <div class="proof-tile">
             <div class="proof-num mono" data-i18n="kpi2_n">+59.2%</div>
-            <div class="proof-lbl" data-i18n="kpi2_t">Firefox Speedometer 3.1</div>
-            <div class="proof-sub" data-i18n="kpi2_s">9.43 vs. 5.92 Stock · +27.9% vs. RPi Chromium</div>
+            <div class="proof-lbl" data-i18n="kpi2_t">Faster Web Browsing</div>
+            <div class="proof-sub" data-i18n="kpi2_s">CS-PGO Firefox 9.43 vs. 5.92 · +27.9% vs. RPi Chromium</div>
           </div>
           <div class="proof-tile">
-            <div class="proof-num mono" data-i18n="kpi3_n">+24.5%</div>
-            <div class="proof-lbl" data-i18n="kpi3_t">Mesa V3D 7.1 Draw Calls</div>
-            <div class="proof-sub" data-i18n="kpi3_s">BOLT-22 V3D+V3DV · Shaders up to +23.6%</div>
+            <div class="proof-num mono" data-i18n="kpi3_n">+29.9%</div>
+            <div class="proof-lbl" data-i18n="kpi3_t">Storage Read · −41% Space</div>
+            <div class="proof-sub" data-i18n="kpi3_s">Btrfs zstd vs. ext4 · 141.6 vs. 109.0 MB/s (24k files)</div>
           </div>
           <div class="proof-tile">
-            <div class="proof-num mono" data-i18n="kpi4_n">1.92 GiB</div>
-            <div class="proof-lbl" data-i18n="kpi4_t">Btrfs zstd:15 Image</div>
-            <div class="proof-sub" data-i18n="kpi4_s">Pre-compressed RootFS · Zero-Delay Debian CVEs</div>
+            <div class="proof-num mono" data-i18n="kpi4_n">+74.8%</div>
+            <div class="proof-lbl" data-i18n="kpi4_t">Desktop Snappiness</div>
+            <div class="proof-sub" data-i18n="kpi4_s">Kernel IPC · Syscalls +45.2% · Cortex-A76 Package Pool</div>
           </div>
         </div>
 
@@ -1029,36 +1029,36 @@ def generate_html(repo_dir):
       </div>
     </section>
 
-    <!-- 3. Architecture Pillars -->
+    <!-- 3. 4 Real-World Performance Pillars -->
     <section id="highlights" class="band">
       <div class="wrap">
-        <div class="eyebrow" data-i18n="eyebrow_arch">Full-Stack Pi 5 Engineering</div>
-        <h2 data-i18n="h2_arch">Tuned from Kernel to GPU to Browser — without breaking Debian.</h2>
-        <p class="sub" data-i18n="sub_arch">Built directly on official Raspberry Pi OS (+rpt) &amp; Debian 13 sources: custom LLVM ThinLTO Pi 5 kernel, BOLT-22 Mesa VideoCore VII, CS-PGO Firefox, and {total_winners} empirically verified Cortex-A76 speedup packages — while crypto/security packages stay untouched Debian Stock.</p>
+        <div class="eyebrow" data-i18n="eyebrow_arch">Performance You Actually Feel</div>
+        <h2 data-i18n="h2_arch">Faster Gaming, Browsing, Storage &amp; Everyday Snappiness.</h2>
+        <p class="sub" data-i18n="sub_arch">Every layer of LMDE 7 ARM64 is engineered for Raspberry Pi 5 (BCM2712) and verified on real hardware against Stock Raspberry Pi OS &amp; Debian 13 — with zero-delay security updates.</p>
 
         <div class="grid-2" style="margin-top:24px">
           <div class="card card-pad">
-            <div class="card-hdr"><h3 data-i18n="pil1_t">Custom Pi 5 Kernel (6.18.65-lmde-pi5)</h3><span class="pill pill-clang">LLVM ThinLTO</span></div>
-            <p style="font-size:.9rem;color:var(--text-sec)" data-i18n="pil1_d">Compiled natively for Cortex-A76 (16 KB pages, kpti=off with KASLR intact, V3D GPU Superpages up to 8 MB, 2 MB mTHP). Isolated in os_prefix=lmde-pi5/ with automatic carrier-board .dtbo overlay sync and instant fallback to stock kernel.</p>
-            <div class="badge-row"><span class="pill pill-mint">+74.8% IPC</span><span class="pill pill-mint">+45.2% Syscalls</span><span class="pill pill-opt">tryboot-Safe</span></div>
+            <div class="card-hdr"><h3 data-i18n="pil1_t">Gaming &amp; 3D Graphics</h3><span class="pill pill-clang">Kernel + BOLT-22 Mesa</span></div>
+            <p style="font-size:.9rem;color:var(--text-sec)" data-i18n="pil1_d">Custom LLVM ThinLTO Pi 5 kernel (8 MB V3D GPU superpages, 2 MB mTHP) paired with FullLTO + CS-PGO + BOLT-22 Mesa VideoCore VII (V3D OpenGL ES 3.1 &amp; V3DV Vulkan 1.3) — smoother frame pacing, faster shader compilation, and 100% bit-exact rendering.</p>
+            <div class="badge-row"><span class="pill pill-mint">+24.5% Draw Calls</span><span class="pill pill-mint">Shaders +18–24%</span><span class="pill pill-mint">glmark2 +16.6%</span><span class="pill pill-gcc">44% Smaller Mesa</span></div>
           </div>
 
           <div class="card card-pad">
-            <div class="card-hdr"><h3 data-i18n="pil2_t">BOLT-22 Mesa VideoCore VII (V3D + V3DV)</h3><span class="pill pill-opt">FullLTO · CS-PGO</span></div>
-            <p style="font-size:.9rem;color:var(--text-sec)" data-i18n="pil2_d">Official +rpt Mesa base rebuilt with Clang 22, FullLTO, 3-pass Context-Sensitive PGO, post-link LLVM BOLT-22 on both OpenGL (libgallium) and Vulkan 1.3 (V3DV), plus a per-context V3D tiled staging cache — 100% bit-exact IEEE-754 output.</p>
-            <div class="badge-row"><span class="pill pill-mint">+24.5% Draw Calls</span><span class="pill pill-mint">Shaders +18–24%</span><span class="pill pill-gcc">44% Smaller .debs</span></div>
+            <div class="card-hdr"><h3 data-i18n="pil2_t">Faster Web Browsing</h3><span class="pill pill-opt">3-Pass CS-PGO Firefox</span></div>
+            <p style="font-size:.9rem;color:var(--text-sec)" data-i18n="pil2_d">Official Raspberry Pi OS Firefox (+rpt, Widevine DRM + 9 pre-installed language packs) rebuilt with Clang 22 Cross-ThinLTO &amp; 3-Pass CS-PGO plus our Pi 5 X11 Canvas2D fix — snappier web apps, scrolling, and tabs than both Stock Firefox and RPi Chromium.</p>
+            <div class="badge-row"><span class="pill pill-mint">Speedometer 9.43 (+59.2%)</span><span class="pill pill-mint">+27.9% vs. Chromium</span><span class="pill pill-opt">MotionMark +97.0%</span></div>
           </div>
 
           <div class="card card-pad">
-            <div class="card-hdr"><h3 data-i18n="pil3_t">CS-PGO Firefox &amp; Curated Cortex-A76 Stack</h3><span class="pill pill-clang">Cross-ThinLTO</span></div>
-            <p style="font-size:.9rem;color:var(--text-sec)" data-i18n="pil3_d">Official +rpt Firefox (Widevine DRM intact) compiled with Clang 22, 3-pass CS-PGO, SMF, Ext-TSP &amp; DT_RELR — paired with our Pi 5 X11 Canvas2D fix (+97% MotionMark with full HW WebRender &amp; WebGL2) and {total_winners} verified system speedup packages.</p>
-            <div class="badge-row"><span class="pill pill-mint">Speedometer 9.43 (+59%)</span><span class="pill pill-mint">+27.9% vs. Chromium</span></div>
+            <div class="card-hdr"><h3 data-i18n="pil3_t">Read Throughput &amp; Space Savings</h3><span class="pill pill-mint">Btrfs zstd vs. ext4</span></div>
+            <p style="font-size:.9rem;color:var(--text-sec)" data-i18n="pil3_d">Pre-compressed Btrfs zstd:15 rootfs (switching automatically to zstd:1 + discard=async on NVMe or zstd:3 on SD/USB) reads 24,045 real desktop files +28–30% faster than Stock ext4 while cutting disk usage by 39–41% — paired with RAM /tmp and 8 GB zstd ZRAM.</p>
+            <div class="badge-row"><span class="pill pill-mint">+29.9% Cold Read</span><span class="pill pill-mint">−41.1% Space vs. ext4</span><span class="pill pill-gcc">RAM /tmp + 8 GB ZRAM</span></div>
           </div>
 
           <div class="card card-pad">
-            <div class="card-hdr"><h3 data-i18n="pil4_t">Zero-Delay Security &amp; Btrfs zstd:15</h3><span class="pill pill-mint">Equal-700 Pinning</span></div>
-            <p style="font-size:.9rem;color:var(--text-sec)" data-i18n="pil4_d">+c0pi5 versioning yields immediately to every trixie-security update (+deb13u*). Images ship pre-compressed with Btrfs zstd:15 (adaptive zstd:1 NVMe / zstd:3 SD at runtime), RAM /tmp, 8 GB ZRAM, and 4 apt-upgradable Pi 5 tools.</p>
-            <div class="mini-code mono">1.5.0-1 <span class="term-cm">&lt;</span> +b9 <span class="term-cm">&lt;</span> <span class="term-str">+c0pi5</span> <span class="term-cm">&lt;</span> <span class="term-flg">+deb13u1 (CVE!)</span></div>
+            <div class="card-hdr"><h3 data-i18n="pil4_t">Everyday Desktop Snappiness</h3><span class="pill pill-clang">Kernel + Cortex-A76 Pool</span></div>
+            <p style="font-size:.9rem;color:var(--text-sec)" data-i18n="pil4_d">Instant window switches, faster app launches, and smoother multitasking via +74.8% faster Kernel IPC, +45.2% faster syscalls, 0.5 ms schedutil ramp-up, multi-core IRQ steering, and {total_winners} verified Cortex-A76 speedup packages — with Equal-700 zero-delay Debian CVEs.</p>
+            <div class="badge-row"><span class="pill pill-mint">+74.8% IPC</span><span class="pill pill-mint">+45.2% Syscalls</span><span class="pill pill-opt">icu/ffmpeg/bash +25–32%</span><span class="pill pill-gcc">0-Delay CVEs</span></div>
           </div>
         </div>
       </div>
@@ -1075,33 +1075,33 @@ def generate_html(repo_dir):
           </div>
         </div>
 
-        <!-- 4a. 3 Flagship Stack Benchmark Cards -->
-        <div class="grid-3">
+        <!-- 4a. 4 Flagship Stack Benchmark Cards (2x2) -->
+        <div class="grid-2">
           <div class="card card-pad">
             <div class="card-hdr">
-              <strong data-i18n="fb1_t">Custom Pi 5 Kernel</strong>
-              <span class="pill pill-clang">6.18.65-lmde-pi5</span>
+              <strong data-i18n="fb1_t">Gaming &amp; 3D (Mesa BOLT-22 + V3D)</strong>
+              <span class="pill pill-clang">26.2.8+c0pi5</span>
             </div>
             <div class="m-row">
-              <div class="m-top"><span data-i18n="fb1_m1">Context-Switch / IPC (pipe)</span><strong class="mono">+74.8%</strong></div>
-              <div class="bar-track"><div class="bar-fill" style="width:94%;background:var(--mint-fill)"></div></div>
-              <div class="m-meta mono">6.91 µs → 3.95 µs (−42.8% latency)</div>
+              <div class="m-top"><span data-i18n="fb1_m1">30k Draw-Calls + State Switches</span><strong class="mono">+24.5%</strong></div>
+              <div class="bar-track"><div class="bar-fill" style="width:74%;background:var(--b-clg-fg)"></div></div>
+              <div class="m-meta mono">138.8 → 172.7 K/s (Peak 175.4 K/s)</div>
             </div>
             <div class="m-row">
-              <div class="m-top"><span data-i18n="fb1_m2">Syscall Latency (getpid)</span><strong class="mono">+45.2%</strong></div>
-              <div class="bar-track"><div class="bar-fill" style="width:65%;background:var(--mint-fill)"></div></div>
-              <div class="m-meta mono">150.8 ns → 103.8 ns (−31.1% latency)</div>
+              <div class="m-top"><span data-i18n="fb1_m2">48 Cold V3D Shaders Compile</span><strong class="mono">+17.7%</strong></div>
+              <div class="bar-track"><div class="bar-fill" style="width:62%;background:var(--mint-fill)"></div></div>
+              <div class="m-meta mono">151.7 → 128.9 ms (Peak 122.8 ms / +23.6%)</div>
             </div>
             <div class="m-row">
-              <div class="m-top"><span data-i18n="fb1_m3">256 MB Random TLB + V3D</span><strong class="mono">−4.6%</strong></div>
-              <div class="bar-track"><div class="bar-fill" style="width:28%;background:var(--b-clg-fg)"></div></div>
-              <div class="m-meta mono">108.9 → 104.0 ns · V3D Superpages 8 MB</div>
+              <div class="m-top"><span data-i18n="fb1_m3">glmark2-es2 [ideas] (3D Scene)</span><strong class="mono">+16.6%</strong></div>
+              <div class="bar-track"><div class="bar-fill" style="width:55%;background:var(--mint-fill)"></div></div>
+              <div class="m-meta mono">814 → 949 FPS · 720p Upload +3.9% · Bit-exact</div>
             </div>
           </div>
 
           <div class="card card-pad">
             <div class="card-hdr">
-              <strong data-i18n="fb2_t">Firefox v3 (CS-PGO)</strong>
+              <strong data-i18n="fb2_t">Web Browsing (Firefox v3 CS-PGO)</strong>
               <span class="pill pill-opt">162.0+c0pi5</span>
             </div>
             <div class="m-row">
@@ -1123,23 +1123,45 @@ def generate_html(repo_dir):
 
           <div class="card card-pad">
             <div class="card-hdr">
-              <strong data-i18n="fb3_t">Mesa V3D 7.1 (BOLT-22)</strong>
-              <span class="pill pill-clang">26.2.8+c0pi5</span>
+              <strong data-i18n="fb3_t">Storage Read &amp; Space (Btrfs zstd vs. ext4)</strong>
+              <span class="pill pill-mint">PCIe Gen 3 NVMe</span>
             </div>
             <div class="m-row">
-              <div class="m-top"><span data-i18n="fb3_m1">30k Draw-Calls + State Switches</span><strong class="mono">+24.5%</strong></div>
-              <div class="bar-track"><div class="bar-fill" style="width:74%;background:var(--b-clg-fg)"></div></div>
-              <div class="m-meta mono">138.8 → 172.7 K/s (Peak 175.4 K/s)</div>
+              <div class="m-top"><span data-i18n="fb3_m1">Cold Read (24,045 Desktop Files)</span><strong class="mono">+29.9%</strong></div>
+              <div class="bar-track"><div class="bar-fill" style="width:76%;background:var(--mint-fill)"></div></div>
+              <div class="m-meta mono">109.0 → 141.6 MB/s (zstd:15) · 139.6 MB/s (zstd:1)</div>
             </div>
             <div class="m-row">
-              <div class="m-top"><span data-i18n="fb3_m2">48 Cold V3D Shaders Compile</span><strong class="mono">+17.7%</strong></div>
-              <div class="bar-track"><div class="bar-fill" style="width:62%;background:var(--mint-fill)"></div></div>
-              <div class="m-meta mono">151.7 → 128.9 ms (Peak 122.8 ms / +23.6%)</div>
+              <div class="m-top"><span data-i18n="fb3_m2">Disk Space Used (751 MiB Files)</span><strong class="mono">−41.1%</strong></div>
+              <div class="bar-track"><div class="bar-fill" style="width:82%;background:var(--mint-fill)"></div></div>
+              <div class="m-meta mono">823.6 MiB (ext4) → 484.7 MiB (zstd:15) · 503.2 MiB (zstd:1)</div>
             </div>
             <div class="m-row">
-              <div class="m-top"><span data-i18n="fb3_m3">glmark2-es2 [ideas] (3D Scene)</span><strong class="mono">+16.6%</strong></div>
-              <div class="bar-track"><div class="bar-fill" style="width:55%;background:var(--mint-fill)"></div></div>
-              <div class="m-meta mono">814 → 949 FPS · 720p Upload +3.9% · Bit-exact</div>
+              <div class="m-top"><span data-i18n="fb3_m3">Cold Seq. Read (500 MiB Corpus)</span><strong class="mono">+7.9%</strong></div>
+              <div class="bar-track"><div class="bar-fill" style="width:45%;background:var(--b-clg-fg)"></div></div>
+              <div class="m-meta mono">742.2 → 800.6 MB/s (Peak 945 MB/s) · zstd:1 Write 641.5 MB/s</div>
+            </div>
+          </div>
+
+          <div class="card card-pad">
+            <div class="card-hdr">
+              <strong data-i18n="fb4_t">Snappiness &amp; Latency (Custom Pi 5 Kernel)</strong>
+              <span class="pill pill-clang">6.18.65-lmde-pi5</span>
+            </div>
+            <div class="m-row">
+              <div class="m-top"><span data-i18n="fb4_m1">Context-Switch / IPC (pipe)</span><strong class="mono">+74.8%</strong></div>
+              <div class="bar-track"><div class="bar-fill" style="width:94%;background:var(--mint-fill)"></div></div>
+              <div class="m-meta mono">6.91 µs → 3.95 µs (−42.8% latency)</div>
+            </div>
+            <div class="m-row">
+              <div class="m-top"><span data-i18n="fb4_m2">Syscall Latency (getpid)</span><strong class="mono">+45.2%</strong></div>
+              <div class="bar-track"><div class="bar-fill" style="width:65%;background:var(--mint-fill)"></div></div>
+              <div class="m-meta mono">150.8 ns → 103.8 ns (−31.1% latency)</div>
+            </div>
+            <div class="m-row">
+              <div class="m-top"><span data-i18n="fb4_m3">256 MB Random TLB + V3D</span><strong class="mono">−4.6%</strong></div>
+              <div class="bar-track"><div class="bar-fill" style="width:28%;background:var(--b-clg-fg)"></div></div>
+              <div class="m-meta mono">108.9 → 104.0 ns · V3D Superpages 8 MB</div>
             </div>
           </div>
         </div>
@@ -1353,33 +1375,34 @@ def generate_html(repo_dir):
 
     const I18N = {{
       en: {{
-        nav_arch: "Stack", nav_bench: "Benchmarks", nav_settings: "Pi Settings", nav_install: "Install", nav_pkgs: "APT Catalog",
+        nav_arch: "Performance", nav_bench: "Benchmarks", nav_settings: "Pi Settings", nav_install: "Install", nav_pkgs: "APT Catalog",
         hero_h1_a: "Linux Mint Cinnamon,", hero_h1_b: "engineered for Raspberry Pi 5.",
         hero_sub: "Authentic LMDE 7 on Raspberry Pi 5, CM5 & Pi 500 — powered by a custom LLVM ThinLTO Pi 5 kernel, CS-PGO Firefox, BOLT-22 Mesa VideoCore VII, curated Cortex-A76 optimizations, pre-compressed Btrfs zstd:15, and zero-delay Debian security updates.",
         cta_download: "Download Pi 5 Image (.img.xz)", cta_bench: "Measured Gains", rel_notes: "Release Notes",
-        kpi1_n: "+74.8%", kpi1_t: "Custom Pi 5 Kernel IPC", kpi1_s: "Syscalls +45.2% · LLVM ThinLTO · V3D Superpages",
-        kpi2_n: "+59.2%", kpi2_t: "Firefox Speedometer 3.1", kpi2_s: "9.43 vs. 5.92 Stock · +27.9% vs. RPi Chromium",
-        kpi3_n: "+24.5%", kpi3_t: "Mesa V3D 7.1 Draw Calls", kpi3_s: "BOLT-22 V3D+V3DV · Shaders up to +23.6%",
-        kpi4_n: "1.92 GiB", kpi4_t: "Btrfs zstd:15 Image", kpi4_s: "Pre-compressed RootFS · Zero-Delay Debian CVEs",
+        kpi1_n: "+24.5%", kpi1_t: "Gaming & 3D Graphics", kpi1_s: "BOLT-22 Mesa Draw Calls · Shaders +23.6% · glmark2 +16.6%",
+        kpi2_n: "+59.2%", kpi2_t: "Faster Web Browsing", kpi2_s: "CS-PGO Firefox 9.43 vs. 5.92 · +27.9% vs. RPi Chromium",
+        kpi3_n: "+29.9%", kpi3_t: "Storage Read · −41% Space", kpi3_s: "Btrfs zstd vs. ext4 · 141.6 vs. 109.0 MB/s (24k files)",
+        kpi4_n: "+74.8%", kpi4_t: "Desktop Snappiness", kpi4_s: "Kernel IPC · Syscalls +45.2% · Cortex-A76 Package Pool",
         shot_caption: "Live capture on Raspberry Pi 5 (Rev 1.1) · Cinnamon 6.6.9 · Mint-Y Dark · Kernel 6.18.65-lmde-pi5 · Mesa V3D 7.1 BOLT-22 · Btrfs zstd (Click to zoom)",
         sup_full: "Full Support", sup_no: "Unsupported",
         sigill_short: "ARMv8.2-A (Cortex-A76 + Crypto + FP16 + DotProd) required — older boards crash with SIGILL.",
-        eyebrow_arch: "Full-Stack Pi 5 Engineering", h2_arch: "Tuned from Kernel to GPU to Browser — without breaking Debian.",
-        sub_arch: `Built directly on official Raspberry Pi OS (+rpt) & Debian 13 sources: custom LLVM ThinLTO Pi 5 kernel, BOLT-22 Mesa VideoCore VII, CS-PGO Firefox, and ${{DATA.meta.winners}} empirically verified Cortex-A76 speedup packages — while crypto/security packages stay untouched Debian Stock.`,
-        pil1_t: "Custom Pi 5 Kernel (6.18.65-lmde-pi5)",
-        pil1_d: "Compiled natively for Cortex-A76 (16 KB pages, kpti=off with KASLR intact, V3D GPU Superpages up to 8 MB, 2 MB mTHP). Isolated in os_prefix=lmde-pi5/ with automatic carrier-board .dtbo overlay sync and instant fallback to stock kernel.",
-        pil2_t: "BOLT-22 Mesa VideoCore VII (V3D + V3DV)",
-        pil2_d: "Official +rpt Mesa base rebuilt with Clang 22, FullLTO, 3-pass Context-Sensitive PGO, post-link LLVM BOLT-22 on both OpenGL (libgallium) and Vulkan 1.3 (V3DV), plus a per-context V3D tiled staging cache — 100% bit-exact IEEE-754 output.",
-        pil3_t: "CS-PGO Firefox & Curated Cortex-A76 Stack",
-        pil3_d: `Official +rpt Firefox (Widevine DRM intact) compiled with Clang 22, 3-pass CS-PGO, SMF, Ext-TSP & DT_RELR — paired with our Pi 5 X11 Canvas2D fix (+97% MotionMark with full HW WebRender & WebGL2) and ${{DATA.meta.winners}} verified system speedup packages.`,
-        pil4_t: "Zero-Delay Security & Btrfs zstd:15",
-        pil4_d: "+c0pi5 versioning yields immediately to every trixie-security update (+deb13u*). Images ship pre-compressed with Btrfs zstd:15 (adaptive zstd:1 NVMe / zstd:3 SD at runtime), RAM /tmp, 8 GB ZRAM, and 4 apt-upgradable Pi 5 tools.",
+        eyebrow_arch: "Performance You Actually Feel", h2_arch: "Faster Gaming, Browsing, Storage & Everyday Snappiness.",
+        sub_arch: `Every layer of LMDE 7 ARM64 is engineered for Raspberry Pi 5 (BCM2712) and verified on real hardware against Stock Raspberry Pi OS & Debian 13 — with zero-delay security updates.`,
+        pil1_t: "Gaming & 3D Graphics",
+        pil1_d: "Custom LLVM ThinLTO Pi 5 kernel (8 MB V3D GPU superpages, 2 MB mTHP) paired with FullLTO + CS-PGO + BOLT-22 Mesa VideoCore VII (V3D OpenGL ES 3.1 & V3DV Vulkan 1.3) — smoother frame pacing, faster shader compilation, and 100% bit-exact rendering.",
+        pil2_t: "Faster Web Browsing",
+        pil2_d: "Official Raspberry Pi OS Firefox (+rpt, Widevine DRM + 9 pre-installed language packs) rebuilt with Clang 22 Cross-ThinLTO & 3-Pass CS-PGO plus our Pi 5 X11 Canvas2D fix — snappier web apps, scrolling, and tabs than both Stock Firefox and RPi Chromium.",
+        pil3_t: "Read Throughput & Space Savings",
+        pil3_d: "Pre-compressed Btrfs zstd:15 rootfs (switching automatically to zstd:1 + discard=async on NVMe or zstd:3 on SD/USB) reads 24,045 real desktop files +28–30% faster than Stock ext4 while cutting disk usage by 39–41% — paired with RAM /tmp and 8 GB zstd ZRAM.",
+        pil4_t: "Everyday Desktop Snappiness",
+        pil4_d: `Instant window switches, faster app launches, and smoother multitasking via +74.8% faster Kernel IPC, +45.2% faster syscalls, 0.5 ms schedutil ramp-up, multi-core IRQ steering, and ${{DATA.meta.winners}} verified Cortex-A76 speedup packages — with Equal-700 zero-delay Debian CVEs.`,
         eyebrow_bench: "Real-Hardware Benchmarks (BCM2712)", h2_bench: "Measured on Pi 5 silicon — not marketing estimates.",
         sub_bench: "Every headline gain below was verified bare-metal on Compute Module 5 (2.80 GHz, throttled=0x0) against official Raspberry Pi OS & Debian 13 Stock.",
-        fb1_t: "Custom Pi 5 Kernel", fb1_m1: "Context-Switch / IPC (pipe)", fb1_m2: "Syscall Latency (getpid)", fb1_m3: "256 MB Random TLB + V3D",
-        fb2_t: "Firefox v3 (CS-PGO)", fb2_m1: "Speedometer 3.1 vs. Stock FF", fb2_m2: "Speedometer 3.1 vs. Chromium", fb2_m3: "MotionMark 1.3.1 (X11 Fix)",
-        fb3_t: "Mesa V3D 7.1 (BOLT-22)", fb3_m1: "30k Draw-Calls + State Switches", fb3_m2: "48 Cold V3D Shaders Compile", fb3_m3: "glmark2-es2 [ideas] (3D Scene)",
-        bench_footnote: "Transparency note: All flagship benchmarks were measured on bare-metal BCM2712 hardware (throttled=0x0, bit-exact GPU pixel hashes). Purely GPU-fillrate-bound 3D scenes remain limited by V3D clock speed, and Pi 5 hardware video decode covers HEVC/H.265 (AV1/VP9/H.264 use NEON CPU decode). For extreme 2D-canvas vector stress tests or 1080p60 video under X11 where Firefox trails Chromium architecturally, Chromium remains available as an optional companion.",
+        fb1_t: "Gaming & 3D (Mesa BOLT-22 + V3D)", fb1_m1: "30k Draw-Calls + State Switches", fb1_m2: "48 Cold V3D Shaders Compile", fb1_m3: "glmark2-es2 [ideas] (3D Scene)",
+        fb2_t: "Web Browsing (Firefox v3 CS-PGO)", fb2_m1: "Speedometer 3.1 vs. Stock FF", fb2_m2: "Speedometer 3.1 vs. Chromium", fb2_m3: "MotionMark 1.3.1 (X11 Fix)",
+        fb3_t: "Storage Read & Space (Btrfs zstd vs. ext4)", fb3_m1: "Cold Read (24,045 Desktop Files)", fb3_m2: "Disk Space Used (751 MiB Files)", fb3_m3: "Cold Seq. Read (500 MiB Corpus)",
+        fb4_t: "Snappiness & Latency (Custom Pi 5 Kernel)", fb4_m1: "Context-Switch / IPC (pipe)", fb4_m2: "Syscall Latency (getpid)", fb4_m3: "256 MB Random TLB + V3D",
+        bench_footnote: "Transparency note: All flagship benchmarks were measured on bare-metal BCM2712 hardware (throttled=0x0, bit-exact GPU pixel hashes, NOCOW direct-io NVMe A/B for ext4 vs. Btrfs). Purely GPU-fillrate-bound 3D scenes remain limited by V3D clock speed, and Pi 5 hardware video decode covers HEVC/H.265 (AV1/VP9/H.264 use NEON CPU decode). For extreme 2D-canvas vector stress tests or 1080p60 video under X11 where Firefox trails Chromium architecturally, Chromium remains available as an optional companion.",
         eyebrow_gui: "New in LMDE 7 ARM64", h2_gui: "Native Raspberry Pi hardware settings inside Cinnamon.",
         sub_gui: "lmde-pi-settings integrates natively as an official tile under System Settings → Hardware — built with Mint-Y GTK3 + XApp (Dark & Light), zero root GUI, and 100% universal across all Pi 5 systems.",
         gui_f1_t: "Live Telemetry (0% Idle CPU)", gui_f1_d: "SoC, RP1 & NVMe temps, PWM RPM, 3A/5A PSU detection, throttling status & clipboard system report.",
@@ -1405,37 +1428,38 @@ def generate_html(repo_dir):
         faq4_q: "How safe are the custom Pi 5 Kernel and BOLT-22 Mesa packages?",
         faq4_a: "Both build directly from official archive.raspberrypi.com (+rpt) sources without unsafe flags (-ffast-math is never used). The custom kernel boots from an isolated os_prefix=lmde-pi5/ slot while keeping the stock RPi OS kernel untouched for instant fallback via lmde-kernel-ctl or tryboot — and Equal-700 +c0pi5 versioning ensures newer official +rpt updates always win automatically until our weekly CI rebuilds them.",
         faq5_q: "How do I upgrade an older LMDE ARM64 (+pi5 / +pi5r2) installation?",
-        faq5_a: "Simply update via mintupdate or sudo apt update && sudo apt full-upgrade. lmde-pi-default-settings (≥ 1.0.5) automatically deploys Equal-700 pinning, Pi 5 tuning, and our Firefox X11 Canvas2D fix (+97% MotionMark) without overwriting your personal settings.",
+        faq5_a: "Simply update via mintupdate or sudo apt update && sudo apt full-upgrade. lmde-pi-default-settings (≥ 1.0.7) automatically deploys Equal-700 pinning, Pi 5 tuning, and our Firefox X11 Canvas2D fix (+97% MotionMark) without overwriting your personal settings.",
         footer_disc: "LMDE 7 ARM64 — Independent community project by GamingTux (not affiliated with Linux Mint or Raspberry Pi Ltd.)."
       }},
       de: {{
-        nav_arch: "Stack", nav_bench: "Benchmarks", nav_settings: "Pi-Einstellungen", nav_install: "Installation", nav_pkgs: "APT-Katalog",
+        nav_arch: "Performance", nav_bench: "Benchmarks", nav_settings: "Pi-Einstellungen", nav_install: "Installation", nav_pkgs: "APT-Katalog",
         hero_h1_a: "Linux Mint Cinnamon,", hero_h1_b: "maßgeschneidert für Raspberry Pi 5.",
         hero_sub: "Authentisches LMDE 7 auf Raspberry Pi 5, CM5 & Pi 500 — mit eigenem LLVM-ThinLTO-Pi-5-Kernel, CS-PGO-Firefox, BOLT-22-Mesa VideoCore VII, kuratierten Cortex-A76-Optimierungen, vorkomprimiertem Btrfs zstd:15 und verzögerungsfreien Debian-Sicherheitsupdates.",
         cta_download: "Pi-5-Image herunterladen (.img.xz)", cta_bench: "Gemessene Gewinne", rel_notes: "Release-Hinweise",
-        kpi1_n: "+74,8 %", kpi1_t: "Eigener Pi-5-Kernel IPC", kpi1_s: "Syscalls +45,2 % · LLVM ThinLTO · V3D-Superpages",
-        kpi2_n: "+59,2 %", kpi2_t: "Firefox Speedometer 3.1", kpi2_s: "9,43 vs. 5,92 Stock · +27,9 % vor RPi-Chromium",
-        kpi3_n: "+24,5 %", kpi3_t: "Mesa V3D 7.1 Draw-Calls", kpi3_s: "BOLT-22 V3D+V3DV · Shader bis +23,6 %",
-        kpi4_n: "1,92 GiB", kpi4_t: "Btrfs zstd:15 Image", kpi4_s: "Vorkomprimiertes RootFS · 0-Delay Debian-CVEs",
+        kpi1_n: "+24,5 %", kpi1_t: "Gaming & 3D-Grafik", kpi1_s: "BOLT-22 Mesa Draw-Calls · Shader +23,6 % · glmark2 +16,6 %",
+        kpi2_n: "+59,2 %", kpi2_t: "Schnelleres Browsing", kpi2_s: "CS-PGO Firefox 9,43 vs. 5,92 · +27,9 % vor RPi-Chromium",
+        kpi3_n: "+29,9 %", kpi3_t: "Lesedurchsatz · −41 % Platz", kpi3_s: "Btrfs zstd vs. ext4 · 141,6 vs. 109,0 MB/s (24k Dateien)",
+        kpi4_n: "+74,8 %", kpi4_t: "Desktop-Snappiness", kpi4_s: "Kernel-IPC · Syscalls +45,2 % · Cortex-A76-Paketpool",
         shot_caption: "Live-Aufnahme auf Raspberry Pi 5 (Rev 1.1) · Cinnamon 6.6.9 · Mint-Y Dark · Kernel 6.18.65-lmde-pi5 · Mesa V3D 7.1 BOLT-22 · Btrfs zstd (Klick zum Vergrößern)",
         sup_full: "Voll unterstützt", sup_no: "Nicht unterstützt",
         sigill_short: "ARMv8.2-A (Cortex-A76 + Crypto + FP16 + DotProd) erforderlich — ältere Pis stürzen mit SIGILL ab.",
-        eyebrow_arch: "Full-Stack Pi-5-Engineering", h2_arch: "Optimiert vom Kernel über GPU bis Browser — 100 % Debian-treu.",
-        sub_arch: `Direkt auf offiziellen Raspberry-Pi-OS- (+rpt) & Debian-13-Quellen aufgebaut: eigener LLVM-ThinLTO-Pi-5-Kernel, BOLT-22-Mesa VideoCore VII, CS-PGO-Firefox und ${{DATA.meta.winners}} empirisch belegte Cortex-A76-Pakete — während Krypto-/Sicherheitspakete unangetastet auf Debian Stock bleiben.`,
-        pil1_t: "Eigener Pi-5-Kernel (6.18.65-lmde-pi5)",
-        pil1_d: "Nativ für Cortex-A76 gebaut (16-KB-Pages, kpti=off bei aktivem KASLR, V3D-GPU-Superpages bis 8 MB, 2-MB-mTHP). Isoliert im Slot os_prefix=lmde-pi5/ mit automatischer Carrier-Board-.dtbo-Übernahme und sofortigem Stock-Fallback.",
-        pil2_t: "BOLT-22 Mesa VideoCore VII (V3D + V3DV)",
-        pil2_d: "Offizielle +rpt-Mesa-Basis neu gebaut mit Clang 22, FullLTO, 3-Pass CS-PGO, Post-Link LLVM BOLT-22 auf OpenGL (libgallium) und Vulkan 1.3 (V3DV) plus V3D-Staging-Cache — 100 % bit-exakt nach IEEE-754.",
-        pil3_t: "CS-PGO Firefox & kuratierter Cortex-A76-Stack",
-        pil3_d: `Offizieller +rpt-Firefox (inkl. Widevine DRM) gebaut mit Clang 22, 3-Pass CS-PGO, SMF, Ext-TSP & DT_RELR — kombiniert mit unserem Pi-5-X11-Canvas2D-Fix (+97 % MotionMark bei vollem HW-WebRender & WebGL2) und ${{DATA.meta.winners}} verifizierten System-Paketen.`,
-        pil4_t: "Zero-Delay-Sicherheit & Btrfs zstd:15",
-        pil4_d: "Die +c0pi5-Versionierung gibt sofort für jedes trixie-security-Update (+deb13u*) nach. Images kommen vorkomprimiert mit Btrfs zstd:15 (im Betrieb adaptiv zstd:1 NVMe / zstd:3 SD), RAM-/tmp, 8 GB ZRAM und 4 apt-pflegbaren Pi-5-Tools.",
+        eyebrow_arch: "Spürbare Performance im Alltag", h2_arch: "Schnelleres Gaming, Browsing, Storage & flüssigerer Alltag.",
+        sub_arch: `Jede Schicht von LMDE 7 ARM64 ist gezielt für den Raspberry Pi 5 (BCM2712) optimiert und auf echter Hardware gegen Stock Raspberry Pi OS & Debian 13 gemessen — bei verzögerungsfreien Sicherheitsupdates.`,
+        pil1_t: "Gaming & 3D-Grafik",
+        pil1_d: "Eigener LLVM-ThinLTO-Pi-5-Kernel (8-MB-V3D-GPU-Superpages, 2-MB-mTHP) kombiniert mit FullLTO + CS-PGO + BOLT-22 Mesa VideoCore VII (V3D OpenGL ES 3.1 & V3DV Vulkan 1.3) — ruhigeres Frame-Pacing, schnellere Shader-Kompilierung und 100 % bit-exaktes Rendering.",
+        pil2_t: "Schnelleres Web-Browsing",
+        pil2_d: "Offizieller Raspberry-Pi-OS-Firefox (+rpt, Widevine DRM + 9 vorinstallierte Sprachpakete) neu gebaut mit Clang 22 Cross-ThinLTO & 3-Pass CS-PGO plus Pi-5-X11-Canvas2D-Fix — spürbar flottere Web-Apps, Tabs und Scrolling als Stock-Firefox und RPi-Chromium.",
+        pil3_t: "Lesedurchsatz & Platzersparnis",
+        pil3_d: "Vorkomprimiertes Btrfs-zstd:15-RootFS (im Betrieb adaptiv zstd:1 + discard=async auf NVMe bzw. zstd:3 auf SD/USB) liest 24.045 echte Desktop-Dateien +28–30 % schneller als Stock-ext4 und spart gleichzeitig 39–41 % Speicherplatz — kombiniert mit RAM-/tmp und 8 GB zstd-ZRAM.",
+        pil4_t: "Allgemeine Desktop-Snappiness",
+        pil4_d: `Flüssigere Fensterwechsel, schnellere App-Starts und reaktionsfreudiges Multitasking durch +74,8 % schnelleren Kernel-IPC, +45,2 % schnellere Syscalls, 0,5-ms-schedutil-Taktung, Multi-Core-IRQ-Verteilung und ${{DATA.meta.winners}} verifizierte Cortex-A76-Pakete — bei Equal-700 0-Delay-Debian-CVEs.`,
         eyebrow_bench: "Echte Hardware-Benchmarks (BCM2712)", h2_bench: "Gemessen auf Pi-5-Silizium — keine Schätzwerte.",
         sub_bench: "Alle Spitzenwerte wurden 1:1 auf einem Compute Module 5 (2,80 GHz, throttled=0x0) gegen offizielles Raspberry Pi OS & Debian 13 Stock gemessen.",
-        fb1_t: "Eigener Pi-5-Kernel", fb1_m1: "Context-Switch / IPC (pipe)", fb1_m2: "Syscall-Latenz (getpid)", fb1_m3: "256 MB Random-TLB + V3D",
-        fb2_t: "Firefox v3 (CS-PGO)", fb2_m1: "Speedometer 3.1 vs. Stock-FF", fb2_m2: "Speedometer 3.1 vs. Chromium", fb2_m3: "MotionMark 1.3.1 (X11-Fix)",
-        fb3_t: "Mesa V3D 7.1 (BOLT-22)", fb3_m1: "30k Draw-Calls + State-Switches", fb3_m2: "48 kalte V3D-Shader Compile", fb3_m3: "glmark2-es2 [ideas] (3D-Szene)",
-        bench_footnote: "Transparenz-Hinweis: Alle Flagship-Werte wurden auf echter BCM2712-Hardware gemessen (throttled=0x0, bit-exakte Grafik-Hashes). Rein GPU-fillrate-limitierte 3D-Szenen bleiben hardwarebedingt am V3D-Takt gebunden, und Hardware-Videodekodierung unterstützt auf dem Pi 5 HEVC/H.265 (AV1/VP9/H.264 per NEON-CPU). Für extreme 2D-Canvas-Vektortests oder 1080p60-Videos unter X11, bei denen Firefox architekturbedingt hinter Chromium bleibt, lässt sich Chromium jederzeit optional ergänzen.",
+        fb1_t: "Gaming & 3D (Mesa BOLT-22 + V3D)", fb1_m1: "30k Draw-Calls + State-Switches", fb1_m2: "48 kalte V3D-Shader Compile", fb1_m3: "glmark2-es2 [ideas] (3D-Szene)",
+        fb2_t: "Web-Browsing (Firefox v3 CS-PGO)", fb2_m1: "Speedometer 3.1 vs. Stock-FF", fb2_m2: "Speedometer 3.1 vs. Chromium", fb2_m3: "MotionMark 1.3.1 (X11-Fix)",
+        fb3_t: "Lesedurchsatz & Platz (Btrfs zstd vs. ext4)", fb3_m1: "Cold Read (24.045 Desktop-Dateien)", fb3_m2: "Speicherbedarf (751 MiB Dateien)", fb3_m3: "Cold Seq. Read (500 MiB Corpus)",
+        fb4_t: "Snappiness & Latenz (Eigener Pi-5-Kernel)", fb4_m1: "Context-Switch / IPC (pipe)", fb4_m2: "Syscall-Latenz (getpid)", fb4_m3: "256 MB Random-TLB + V3D",
+        bench_footnote: "Transparenz-Hinweis: Alle Flagship-Werte wurden auf echter BCM2712-Hardware gemessen (throttled=0x0, bit-exakte Grafik-Hashes, NOCOW-direct-io-NVMe-A/B für ext4 vs. Btrfs). Rein GPU-fillrate-limitierte 3D-Szenen bleiben hardwarebedingt am V3D-Takt gebunden, und Hardware-Videodekodierung unterstützt auf dem Pi 5 HEVC/H.265 (AV1/VP9/H.264 per NEON-CPU). Für extreme 2D-Canvas-Vektortests oder 1080p60-Videos unter X11, bei denen Firefox architekturbedingt hinter Chromium bleibt, lässt sich Chromium jederzeit optional ergänzen.",
         eyebrow_gui: "Neu in LMDE 7 ARM64", h2_gui: "Native Raspberry-Pi-Einstellungen direkt in Cinnamon.",
         sub_gui: "lmde-pi-settings integriert sich nahtlos als offizielle Kachel unter Systemeinstellungen → Hardware — gebaut mit nativem GTK3 + XApp (Mint-Y Hell & Dunkel), ohne Root-GUI und komplett universell für jedes Pi-5-System.",
         gui_f1_t: "Live-Telemetrie (0 % Idle-Last)", gui_f1_d: "SoC-, RP1- & NVMe-Temp, PWM-RPM, 3A/5A-Netzteil-Status, Throttled-Ampel & Systembericht-Export.",
@@ -1461,7 +1485,7 @@ def generate_html(repo_dir):
         faq4_q: "Wie sicher sind der eigene Pi-5-Kernel und BOLT-22 Mesa?",
         faq4_a: "Beide bauen direkt auf den offiziellen archive.raspberrypi.com (+rpt)-Quellen ohne unsichere Flags (-ffast-math kommt nie zum Einsatz). Der eigene Kernel startet isoliert aus os_prefix=lmde-pi5/, während der Stock-RPi-Kernel für sofortigen Rückfall per lmde-kernel-ctl oder tryboot unangetastet bleibt — und dank Equal-700 +c0pi5 gewinnen neuere offizielle +rpt-Updates automatisch, bis unsere wöchentliche CI sie nachbaut.",
         faq5_q: "Wie aktualisiere ich eine ältere LMDE-ARM64-Installation (+pi5 / +pi5r2)?",
-        faq5_a: "Einfach normal per mintupdate oder sudo apt update && sudo apt full-upgrade. Das neue lmde-pi-default-settings (≥ 1.0.5) richtet automatisch Equal-700-Pinning, Pi-5-Tuning sowie den Firefox-X11-Canvas2D-Fix (+97 % MotionMark) ein — ohne deine persönlichen Einstellungen zu überschreiben.",
+        faq5_a: "Einfach normal per mintupdate oder sudo apt update && sudo apt full-upgrade. Das neue lmde-pi-default-settings (≥ 1.0.7) richtet automatisch Equal-700-Pinning, Pi-5-Tuning sowie den Firefox-X11-Canvas2D-Fix (+97 % MotionMark) ein — ohne deine persönlichen Einstellungen zu überschreiben.",
         footer_disc: "LMDE 7 ARM64 — Unabhängiges Community-Projekt von GamingTux (nicht affiliiert mit Linux Mint oder Raspberry Pi Ltd.)."
       }}
     }};

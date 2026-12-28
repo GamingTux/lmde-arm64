@@ -12,7 +12,7 @@
 [![License](https://img.shields.io/github/license/GamingTux/lmde-arm64?style=flat-square)](LICENSE)
 
 > **Experience Linux Mint Debian Edition (LMDE 7 "Gigi") engineered natively for Raspberry Pi 5, Compute Module 5 (CM5) & Raspberry Pi 500.**  
-> An authentic **Linux Mint Cinnamon 6.6 ARM64 (`aarch64`)** desktop powered by a **custom LLVM ThinLTO Pi 5 Kernel (`+74.8%` IPC)**, **CS-PGO Firefox (`+59.2%` Speedometer 3.1)**, **FullLTO + CS-PGO + BOLT-22 Mesa VideoCore VII (`+24.5%` draw calls)**, curated Cortex-A76 system packages, **pre-compressed Btrfs `zstd:15` images (`1.92 GiB`)**, and zero-delay Debian security updates.
+> Built for **noticeably faster Gaming & 3D (`+24.5%` Mesa V3D draw calls)**, **Web Browsing (`+59.2%` CS-PGO Firefox Speedometer 3.1)**, **Storage Read Throughput & Space Savings (`+29.9%` cold desktop reads, `−41.1%` disk usage vs. `ext4`)**, and **Everyday Desktop Snappiness (`+74.8%` Kernel IPC + Cortex-A76 package pool)** — with zero-delay Debian security updates.
 >
 > 🌐 **Project Website & Interactive APT Catalog:** **[gamingtux.github.io/lmde-arm64](https://gamingtux.github.io/lmde-arm64/)**
 
@@ -52,6 +52,8 @@ All flagship measurements were taken bare-metal on a **Compute Module 5 (`2.80 G
 | **Mesa v2 BOLT-22** (`26.2.8+c0pi5`) | 30k Draw-Calls + State Switches (`V3D 7.1`) | `138.8 K/s` | **`172.7 K/s`** *(Peak `175.4 K/s`)* | **`+24.5%` throughput** |
 | **Mesa v2 BOLT-22** (`FullLTO + CS-PGO`) | 48 Cold V3D 7.1 Shader Compile + Link | `151.7 ms` | **`128.9 ms`** *(Peak `122.8 ms`)* | **`+17.7%` to `+23.6%` faster** |
 | **Mesa v2 BOLT-22** (`V3D + V3DV`) | `glmark2-es2 [ideas]` Complex 3D Scene | `814 FPS` | **`949 FPS`** | **`+16.6%` (`+135 FPS`)** · 100% bit-exact |
+| **Btrfs `zstd` Storage** (`zstd:15` / `zstd:1`) | Cold Desktop Read (24,045 real `/usr` files) | `109.0 MB/s` (`ext4`) | **`141.6 MB/s`** *(`139.6` `zstd:1`)* | **`+29.9%` faster** (`+28.1%` runtime `zstd:1`) |
+| **Btrfs `zstd` Storage** (`zstd:15` / `zstd:1`) | Physical Disk Usage (751 MiB real files) | `823.6 MiB` (`ext4`) | **`484.7 MiB`** *(`503.2` `zstd:1`)* | **`−41.1%` less space** (`−38.9%` runtime `zstd:1`) |
 
 **Selected Everyday System Package Highlights** *(curated top picks from our empirically tuned Cortex-A76 v6 repository; full catalog on [gamingtux.github.io/lmde-arm64](https://gamingtux.github.io/lmde-arm64/)):*
 `icu +31.7%` · `ffmpeg +31.5%` · `gst-plugins-base +29.0%` · `bash +24.8%` · `coreutils +22.4%` · `sqlite3 +19.0%` · `libzstd +15.4%` · `aom (AV1) +13.3%` · `harfbuzz +12.5%` · `apt +11.8%` · `gtk+3.0 +6.5%` · `glib2.0 +5.8%`
@@ -102,12 +104,12 @@ All signature Linux Mint applications and administrative tools are pre-installed
 * **Software Manager (`mintinstall`):** Graphic software catalog with integrated **Flatpak / Flathub** support.
 * **Update Manager (`mintupdate`):** Automatic security patches, package upgrades, and system notification applet.
 * **Desktop Essentials:** Nemo file manager, MintSources (software repository manager), MintWelcome, MintStick (USB formatter & image flasher), MintReport (system reports & diagnostic tool), MintBackup, MintLocale (language manager), Warpinator (LAN file transfer), Gufw firewall, Bulky (batch file renamer), Sticky Notes, Folder Color Switcher, and Thingy (document organizer).
-* **Multimedia & Internet:** Firefox with official `rpi-firefox-mods` and Widevine DRM streaming support, Celluloid media player, Hypnotix IPTV streamer, Pix image viewer, and Drawing.
+* **Multimedia & Internet:** CS-PGO Firefox with 9 pre-installed `firefox-l10n-*` language packs, PipeWire WebRTC, Pi 5 X11 Canvas2D fix (`+97%` MotionMark), and Widevine DRM streaming support; Celluloid media player, Hypnotix IPTV streamer, Pix image viewer, and Drawing.
 
 ### 🖥️ Standard Cinnamon X11 + Optional Wayland
 * **Default X11 Session:** Uses LightDM with `slick-greeter` and the `vc4` KMS modesetting driver for full compatibility with Cinnamon applets, screen recording, administrative GUI tools (Synaptic, GParted, MintSources), and `touchegg` multi-touch gestures.
 * **Optional Wayland Session:** Cinnamon Wayland (`cinnamon-wayland`) remains available directly from the login screen session selector for users who want to test Wayland.
-* **Flicker-Free Boot:** `plymouth-quit --retain-splash` provides a smooth transition from the official `mint-logo` boot splash to the login screen.
+* **Authentic Mint Boot:** Official `mint-logo` Plymouth boot splash transitioning cleanly into `slick-greeter`.
 
 ### 🏎️ Pi 5 / CM5 Performance & Power Packages
 All hardware-specific optimizations are cleanly packaged as native Debian packages in our APT repository, so improvements arrive automatically via `apt upgrade`:
@@ -150,7 +152,7 @@ Our GPG-signed repository ships our **Flagship Pi 5 Stack** (custom LLVM ThinLTO
 The operating system combines four package streams using strict APT pinning priorities to ensure optimal performance, stability, and seamless updates:
 
 ```text
-/etc/apt/preferences.d/lmde-pi5.pref:
+/etc/apt/preferences.d/99-lmde-stock-revert.pref:
 
 Package: *
 Pin: origin "gamingtux.github.io"
@@ -231,7 +233,7 @@ sudo apt update && sudo apt full-upgrade
 
 <details>
 <summary><b>Does hardware video decoding work in web browsers?</b></summary>
-Yes. The Broadcom BCM2712 SoC features hardware HEVC/H.265 video decoding, while AV1, VP9, and H.264 streams are accelerated using Cortex-A76 NEON SIMD routines. Firefox is pre-configured with <code>rpi-firefox-mods</code> and Widevine DRM for Netflix, Spotify, and YouTube streaming.
+Yes. The Broadcom BCM2712 SoC features hardware HEVC/H.265 video decoding, while AV1, VP9, and H.264 streams are accelerated using Cortex-A76 NEON SIMD routines. Firefox ships with Widevine DRM, PipeWire WebRTC camera support, 9 language packs, and our Pi 5 X11 Canvas2D fix.
 </details>
 
 ---
