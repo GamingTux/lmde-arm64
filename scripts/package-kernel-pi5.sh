@@ -371,7 +371,9 @@ if grep -Eq '^[[:space:]]*os_prefix[[:space:]]*=[[:space:]]*lmde-pi5(-next)?/?([
 	CFG_USES_CUSTOM=1
 fi
 
-if [ "$CFG_USES_CUSTOM" -eq 1 ]; then
+if [ "${LMDE_FORCE_SLOT:-}" = "lmde-pi5" ] || [ "${LMDE_FORCE_SLOT:-}" = "lmde-pi5-next" ]; then
+	SLOT="${LMDE_FORCE_SLOT}"
+elif [ "$CFG_USES_CUSTOM" -eq 1 ]; then
 	if [ "$KVER" = "$PRIMARY_KVER" ]; then
 		SLOT="lmde-pi5"
 	elif [ -n "$PRIMARY_KVER" ] && dpkg --compare-versions "$KVER" lt "$PRIMARY_KVER" 2>/dev/null; then
@@ -526,8 +528,12 @@ if [ "$(cat "${FW}/lmde-pi5/.kver" 2>/dev/null || true)" = "$KVER" ]; then
 	# Find newest remaining installed *-lmde-pi5 kernel
 	NEXT_AVAIL="$(ls -1 /boot/vmlinuz-*-lmde-pi5 2>/dev/null | sed 's|^/boot/vmlinuz-||' | sort -V | tail -n 1 || true)"
 	if [ -n "$NEXT_AVAIL" ] && [ -x /etc/kernel/postinst.d/zz-lmde-pi5-kernel ]; then
-		rm -f "${FW}/lmde-pi5/.kver"
-		/etc/kernel/postinst.d/zz-lmde-pi5-kernel "$NEXT_AVAIL" "/boot/vmlinuz-${NEXT_AVAIL}" || true
+		# Force-overwrite lmde-pi5 slot directly (prevents staging to lmde-pi5-next while leaving stale kernel_2712.img!)
+		LMDE_FORCE_SLOT=lmde-pi5 /etc/kernel/postinst.d/zz-lmde-pi5-kernel "$NEXT_AVAIL" "/boot/vmlinuz-${NEXT_AVAIL}" || true
+		# Clean up lmde-pi5-next if it held the same kernel we just promoted to primary
+		if [ "$(cat "${FW}/lmde-pi5-next/.kver" 2>/dev/null || true)" = "$NEXT_AVAIL" ]; then
+			rm -rf "${FW}/lmde-pi5-next"
+		fi
 	else
 		if [ -x /usr/sbin/lmde-kernel-ctl ]; then
 			/usr/sbin/lmde-kernel-ctl revert || true
@@ -801,7 +807,14 @@ cmd_commit() {
     printf 'KPTI_OFF=%s\nAUDIT_OFF=%s\n' "$new_kpti" "${AUDIT_OFF:-1}" > "$CONF"
   fi
 
-  # Promote A/B update slot ONLY if running kernel matches it (or --force)
+  # Promote A/B update slot ONLY if running kernel matches it (or --force).
+  # If committing a hardware/settings tryboot (--from-tryboot) whose tryboot.txt stayed on lmde-pi5/,
+  # preserve any unbooted lmde-pi5-next kernel update untouched instead of failing!
+  local tryboot_targets_next=0
+  if [[ "$from_tryboot" -eq 1 && -f "$TRYBOOT" ]] && \
+     grep -Eq '^[[:space:]]*os_prefix[[:space:]]*=[[:space:]]*lmde-pi5-next/?([[:space:]]*(#.*)?)?$' "$TRYBOOT" 2>/dev/null; then
+    tryboot_targets_next=1
+  fi
   if [[ -f "${FW}/lmde-pi5-next/kernel_2712.img" ]]; then
     local next_kver running_kver
     next_kver="$(cat "${FW}/lmde-pi5-next/.kver" 2>/dev/null || true)"
@@ -819,6 +832,8 @@ cmd_commit() {
       fi
       rm -rf "${FW}/lmde-pi5.old"
       sync -f "$FW" 2>/dev/null || sync
+    elif [[ "$from_tryboot" -eq 1 && "$tryboot_targets_next" -eq 0 ]]; then
+      echo "lmde-pi5-kernel: committing hardware tryboot on lmde-pi5/; keeping staged lmde-pi5-next (${next_kver}) pending." >&2
     elif [[ "$kpti_mode" == "default" ]]; then
       die "Staged update lmde-pi5-next (${next_kver}) is NOT running (running=${running_kver}). Boot it via 'sudo lmde-kernel-ctl tryboot' first, or pass --force."
     fi
@@ -904,9 +919,9 @@ chmod 0644 "${IMG_META_DIR}/usr/lib/tmpfiles.d/lmde-pi5-thp.conf"
 cat << 'EOF' > "${IMG_META_DIR}/etc/udev/rules.d/91-lmde-pi5-kernel.rules"
 # LMDE Pi 5 Kernel BLK_WBT latency targets (runs after 90-lmde-runtime.rules scheduler setup)
 # Leave rotational HDDs (bfq) untouched because BFQ disables WBT intentionally.
-ACTION=="add|change", KERNEL=="nvme[0-9]*n[0-9]*", TEST=="queue/wbt_lat_usec", ATTR{queue/wbt_lat_usec}="2000"
-ACTION=="add|change", KERNEL=="mmcblk[0-9]*", TEST=="queue/wbt_lat_usec", ATTR{queue/wbt_lat_usec}="15000"
-ACTION=="add|change", KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="0", TEST=="queue/wbt_lat_usec", ATTR{queue/wbt_lat_usec}="5000"
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="nvme[0-9]*n[0-9]*", TEST=="queue/wbt_lat_usec", ATTR{queue/wbt_lat_usec}="2000"
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="mmcblk[0-9]*", TEST=="queue/wbt_lat_usec", ATTR{queue/wbt_lat_usec}="15000"
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="0", TEST=="queue/wbt_lat_usec", ATTR{queue/wbt_lat_usec}="5000"
 EOF
 chmod 0644 "${IMG_META_DIR}/etc/udev/rules.d/91-lmde-pi5-kernel.rules"
 

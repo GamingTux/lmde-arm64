@@ -91,6 +91,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         self.set_icon_name("lmde-pi-settings")
 
         self._poll_id = None
+        self._wd_debounce_id = None
         self._window_active = True
         self._window_iconified = False
         self._busy_count = 0
@@ -237,7 +238,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         rel, preempt = get_kernel_info()
         sub_lbl = Gtk.Label(
             label=_("Kernel %(kernel)s (%(preempt)s) · LMDE 7 ARM64")
-            % {"kernel": rel, "preempt": "PREEMPT" if preempt else "standard"},
+            % {"kernel": rel, "preempt": "PREEMPT" if preempt else _("Standard")},
             xalign=0.0,
         )
         sub_lbl.get_style_context().add_class("dim-label")
@@ -695,7 +696,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
 
         adj = Gtk.Adjustment(value=68, lower=60, upper=85, step_increment=1, page_increment=5)
         self.spin_thermal_wd = Gtk.SpinButton(adjustment=adj, climb_rate=1, digits=0)
-        self.spin_thermal_wd.connect("value-changed", self._on_suspend_changed)
+        self.spin_thermal_wd.connect("value-changed", self._on_thermal_wd_changed)
         wd_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         wd_box.pack_start(self.spin_thermal_wd, False, False, 0)
         wd_box.pack_start(Gtk.Label(label="°C"), False, False, 0)
@@ -749,9 +750,9 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         sec_mem = SettingsSection(_("ZRAM Swap & Filesystem"))
         zram_box, self.zram_btns, self._set_zram_btn = make_linked_buttons(
             [
-                (4096, "4 GB"),
-                (8192, "8 GB"),
-                (12288, "12 GB"),
+                (4096, GLib.format_size_full(4096 * 1024 * 1024, GLib.FormatSizeFlags.IEC_UNITS)),
+                (8192, GLib.format_size_full(8192 * 1024 * 1024, GLib.FormatSizeFlags.IEC_UNITS)),
+                (12288, GLib.format_size_full(12288 * 1024 * 1024, GLib.FormatSizeFlags.IEC_UNITS)),
             ],
             self._on_zram_selected,
         )
@@ -871,6 +872,10 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         self.combo_boot_order.append("0xf416", _("NVMe → SD → USB (0xf416)"))
         self.combo_boot_order.append("0xf461", _("SD → NVMe → USB (0xf461)"))
         self.combo_boot_order.append("0xf164", _("USB → NVMe → SD (0xf164)"))
+        if self.eeprom.get("boot_order_custom"):
+            self.combo_boot_order.append(
+                "keep", _("Custom (%(bo)s)") % {"bo": self.eeprom["boot_order_custom"]}
+            )
         self.combo_boot_order.connect("changed", self._on_eeprom_changed)
         sec_eep.add_row(
             make_settings_row(
@@ -927,8 +932,8 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
                 _("Enable Raspberry Pi Beta Repository"),
                 _(
                     "Enables the official archive.raspberrypi.com beta component for pre-release "
-                    "Kernel, Mesa VideoCore VII, and firmware updates. Disabling allows clean rollback "
-                    "via apt full-upgrade."
+                    "firmware and Raspberry Pi OS packages (LMDE +c0pi5 Mesa and Firefox remain pinned). "
+                    "Disabling stops new beta updates; installed beta packages remain until stable catches up."
                 ),
                 control=self.sw_rpi_beta,
             )[0]
@@ -1065,7 +1070,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         if s["fan_present"] and s["fan_rpm"] is not None:
             rpm_txt = _("%(rpm)s RPM") % {"rpm": fmt_int(s["fan_rpm"])}
             self.tile_fan_val.set_text(rpm_txt)
-            self.tile_fan_sub.set_text(f"pwmfan · {self.boot_saved['fan_preset']}")
+            self.tile_fan_sub.set_text(f"pwmfan · {self._fan_preset_label(self.boot_saved['fan_preset'])}")
             if s["soc_temp_c"] is not None:
                 self.fan_live_badge.set_text(f"{fmt_float(s['soc_temp_c'], 1)}\u00a0°C · {rpm_txt}")
         else:
@@ -1190,6 +1195,26 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         if self._poll_id is not None:
             GLib.source_remove(self._poll_id)
             self._poll_id = None
+        if self._wd_debounce_id is not None:
+            GLib.source_remove(self._wd_debounce_id)
+            self._wd_debounce_id = None
+
+    @staticmethod
+    def _fan_preset_label(preset):
+        return {
+            "quiet": _("Quiet"),
+            "standard": _("Standard"),
+            "cool": _("Cool"),
+            "custom": _("Custom"),
+        }.get(preset, preset)
+
+    @staticmethod
+    def _power_profile_label(profile):
+        return {
+            "power-saver": _("Power Saver"),
+            "balanced": _("Balanced"),
+            "performance": _("Performance"),
+        }.get(profile, profile)
 
     # ------------------------------------------------------------------
     # Helper Runner (Non-blocking Thread + XApp Taskbar Progress)
@@ -1369,7 +1394,10 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
             return
         ok_flag, err = self.power_client.set_profile(profile)
         if ok_flag:
-            self._show_toast(_("Power profile switched to '%(profile)s'.") % {"profile": profile}, Gtk.MessageType.INFO)
+            self._show_toast(
+                _("Power profile switched to '%(profile)s'.") % {"profile": self._power_profile_label(profile)},
+                Gtk.MessageType.INFO,
+            )
         else:
             self._sync_controls_from_state()
             self._show_toast(err or _("Failed to switch power profile."), Gtk.MessageType.ERROR)
@@ -1469,13 +1497,26 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
             if res.get("ok"):
                 self._show_toast(
                     _("Fan curve '%(preset)s' applied live via sysfs (save & restart to persist).")
-                    % {"preset": preset},
+                    % {"preset": self._fan_preset_label(preset)},
                     Gtk.MessageType.INFO,
                 )
             elif not res.get("cancelled"):
                 self._show_toast(res.get("error") or _("Failed to update live fan trip points."), Gtk.MessageType.ERROR)
 
         self._run_helper_async(payload, done)
+
+    def _on_thermal_wd_changed(self, *_args):
+        if self._syncing_ui:
+            return
+        # Debounce rapid SpinButton +/- clicks so we never trigger concurrent pkexec prompts
+        if self._wd_debounce_id is not None:
+            GLib.source_remove(self._wd_debounce_id)
+        self._wd_debounce_id = GLib.timeout_add(650, self._flush_thermal_wd)
+
+    def _flush_thermal_wd(self):
+        self._wd_debounce_id = None
+        self._on_suspend_changed()
+        return False
 
     def _on_suspend_changed(self, *_args):
         if self._syncing_ui:
@@ -1529,15 +1570,16 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
     def _on_eeprom_changed(self, *_args):
         if self._syncing_ui:
             return
-        boot_order = self.combo_boot_order.get_active_id() or "0xf461"
+        boot_order = self.combo_boot_order.get_active_id() or "keep"
         poh = self.sw_power_off_halt.get_active()
 
         def done(res):
             if res.get("ok"):
                 self.eeprom["boot_order"] = boot_order
                 self.eeprom["power_off_on_halt"] = poh
+                eff_bo = res.get("boot_order") or self.eeprom.get("boot_order_custom") or boot_order
                 self._show_toast(
-                    _("EEPROM configuration staged (BOOT_ORDER=%(bo)s). Restart to apply.") % {"bo": boot_order},
+                    _("EEPROM configuration staged (BOOT_ORDER=%(bo)s). Restart to apply.") % {"bo": eff_bo},
                     Gtk.MessageType.INFO,
                 )
             else:
@@ -1596,7 +1638,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
                 else:
                     self.beta_action_row.hide()
                     self._show_toast(
-                        _("Raspberry Pi Beta repository disabled. Run 'sudo apt full-upgrade' to roll back to stable if needed."),
+                        _("Raspberry Pi Beta repository disabled. New updates will use the stable channel again."),
                         Gtk.MessageType.INFO,
                     )
             else:

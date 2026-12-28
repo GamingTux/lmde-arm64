@@ -373,9 +373,6 @@ msgstr "Senkt den Aus-Verbrauch von ~1,2 W auf ~0,01 W (Power-Taste bleibt aktiv
 msgid "Enable Raspberry Pi Beta Repository"
 msgstr "Raspberry Pi Beta-Repository aktivieren"
 
-msgid "Enables the official archive.raspberrypi.com beta component for pre-release Kernel, Mesa VideoCore VII, and firmware updates. Disabling allows clean rollback via apt full-upgrade."
-msgstr "Schaltet den offiziellen beta-Kanal von archive.raspberrypi.com frei (Vorabversionen für Kernel, Mesa VideoCore VII und Firmware). Beim Deaktivieren ist ein sauberes Rollback via apt full-upgrade möglich."
-
 msgid "Throttled"
 msgstr "Gedrosselt"
 
@@ -474,9 +471,6 @@ msgstr "Der SPI-EEPROM-Bootloader ist bereits aktuell."
 
 msgid "Raspberry Pi Beta repository enabled and APT lists updated."
 msgstr "Raspberry Pi Beta-Repository aktiviert und APT-Listen aktualisiert."
-
-msgid "Raspberry Pi Beta repository disabled. Run 'sudo apt full-upgrade' to roll back to stable if needed."
-msgstr "Raspberry Pi Beta-Repository deaktiviert. Für ein Rollback auf Stable bei Bedarf „sudo apt full-upgrade“ ausführen."
 
 msgid "Saved to /boot/firmware/config.txt. Restart to apply."
 msgstr "In /boot/firmware/config.txt gespeichert. Zum Übernehmen neu starten."
@@ -581,3 +575,21 @@ msgstr "Temperatur (°C)"
 
 msgid "Voltage Offset (over_voltage_delta)"
 msgstr "Spannungs-Offset (over_voltage_delta)"
+
+msgid "Quiet"
+msgstr "Leise"
+
+msgid "Cool"
+msgstr "Kühl"
+
+msgid "Custom (%(bo)s)"
+msgstr "Benutzerdefiniert (%(bo)s)"
+
+msgid "Could not trigger automatic reboot. Please reboot manually to revert to config.txt."
+msgstr "Automatischer Neustart konnte nicht ausgelöst werden. Bitte manuell neu starten, um zu config.txt zurückzukehren."
+
+msgid "Enables the official archive.raspberrypi.com beta component for pre-release firmware and Raspberry Pi OS packages (LMDE +c0pi5 Mesa and Firefox remain pinned). Disabling stops new beta updates; installed beta packages remain until stable catches up."
+msgstr "Aktiviert die offizielle Beta-Komponente von archive.raspberrypi.com für Vorab-Firmware und Raspberry-Pi-OS-Pakete (LMDE-+c0pi5-Mesa und Firefox bleiben geschützt). Beim Deaktivieren werden keine neuen Beta-Updates mehr bezogen; installierte Beta-Pakete bleiben, bis Stable aufholt."
+
+msgid "Raspberry Pi Beta repository disabled. New updates will use the stable channel again."
+msgstr "Raspberry-Pi-Beta-Paketquelle deaktiviert. Künftige Updates nutzen wieder den stabilen Kanal."

@@ -307,7 +307,7 @@ jobs:
           llvm-bolt-22 --version 2>/dev/null | head -n 1 || true
           llvm-profdata-19 --version 2>/dev/null | head -n 1 || true
 
-      - name: Sync curated GitHub Releases (Firefox + Pi 5 Kernel + Mesa) & re-sign APT repo
+      - name: Sync curated GitHub Releases (Firefox + Pi 5 Kernel + Mesa), rebuild local packages & re-sign APT repo
         if: env.SYNC_RELEASES == '1'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -321,6 +321,23 @@ jobs:
           mkdir -p "$REPO_DIR/pool/main" "$REPO_DIR/dists/${SUITE}/main/binary-arm64"
           chmod +x ./scripts/sync-release-debs.sh
           ./scripts/sync-release-debs.sh "$REPO_DIR/pool/main"
+
+          # Rebuild local Pi-5 packages (lmde-pi-default-settings, lmde-pi-settings, rpi-suspend, rpi-power-profiles)
+          if [[ -d "./packages" ]]; then
+            if [[ -f "./i18n/lmde-pi-settings/build-i18n.py" ]]; then
+              python3 ./i18n/lmde-pi-settings/build-i18n.py
+            fi
+            find ./packages -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
+            for pkg_dir in ./packages/*; do
+              [[ -d "$pkg_dir/DEBIAN" ]] || continue
+              pn="$(grep -i '^Package:' "$pkg_dir/DEBIAN/control" | awk '{print $2}')"
+              pv="$(grep -i '^Version:' "$pkg_dir/DEBIAN/control" | awk '{print $2}')"
+              pa="$(grep -i '^Architecture:' "$pkg_dir/DEBIAN/control" | awk '{print $2}')"
+              rm -f "$REPO_DIR/pool/main/${pn}_"*.deb
+              dpkg-deb -Zxz -z9 -Sextreme --uniform-compression --threads-max="$(nproc)" --root-owner-group -b "$pkg_dir" "$REPO_DIR/pool/main/${pn}_${pv}_${pa}.deb" >/dev/null
+              echo "📦 Lokales Paket aktualisiert: ${pn} (${pv})"
+            done
+          fi
 
           cd "$REPO_DIR"
           apt-ftparchive packages pool/main > "dists/${SUITE}/main/binary-arm64/Packages"
@@ -744,12 +761,23 @@ jobs:
             if [[ -d "./packages/rpi-suspend" ]]; then
               TMP_S="$(mktemp -d)"
               if git clone --depth 1 "https://github.com/GamingTux/rpi-suspend.git" "$TMP_S" >/dev/null 2>&1 && [[ -d "$TMP_S/pkg/DEBIAN" ]]; then
-                rm -rf "./packages/rpi-suspend"
-                cp -a "$TMP_S/pkg" "./packages/rpi-suspend"
-                chmod 0755 "./packages/rpi-suspend/DEBIAN/postinst" "./packages/rpi-suspend/DEBIAN/prerm" "./packages/rpi-suspend/DEBIAN/postrm" "./packages/rpi-suspend/usr/bin/rpi-suspend" 2>/dev/null || true
+                UP_VER="$(grep -i '^Version:' "$TMP_S/pkg/DEBIAN/control" | awk '{print $2}')"
+                CUR_VER="$(grep -i '^Version:' "./packages/rpi-suspend/DEBIAN/control" | awk '{print $2}')"
+                if [[ -n "$UP_VER" ]] && dpkg --compare-versions "$UP_VER" gt "$CUR_VER" 2>/dev/null; then
+                  echo "✨ Übernehme neuere upstream rpi-suspend Version: ${CUR_VER} -> ${UP_VER}"
+                  rm -rf "./packages/rpi-suspend"
+                  cp -a "$TMP_S/pkg" "./packages/rpi-suspend"
+                  chmod 0755 "./packages/rpi-suspend/DEBIAN/postinst" "./packages/rpi-suspend/DEBIAN/prerm" "./packages/rpi-suspend/DEBIAN/postrm" "./packages/rpi-suspend/usr/bin/rpi-suspend" 2>/dev/null || true
+                else
+                  echo "ℹ️ Behalte lokale rpi-suspend Version (${CUR_VER} >= upstream ${UP_VER:-unknown})."
+                fi
               fi
               rm -rf "$TMP_S"
             fi
+            if [[ -f "./i18n/lmde-pi-settings/build-i18n.py" ]]; then
+              python3 ./i18n/lmde-pi-settings/build-i18n.py
+            fi
+            find ./packages -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
             for pkg_dir in ./packages/*; do
               [[ -d "$pkg_dir/DEBIAN" ]] || continue
               pn="$(grep -i '^Package:' "$pkg_dir/DEBIAN/control" | awk '{print $2}')"

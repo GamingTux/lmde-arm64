@@ -5,10 +5,10 @@ ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]
 ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline", ATTR{queue/read_ahead_kb}="256", ATTR{queue/rq_affinity}="2"
 
 # Start ModemManager on-demand ONLY when a real USB WWAN/4G/5G modem is plugged in
-ACTION=="add", SUBSYSTEM=="usbmisc|tty|net", ENV{ID_USB_DRIVERS}=="qmi_wwan|cdc_mbim|option|huawei_cdc_ncm", TAG+="systemd", ENV{SYSTEMD_WANTS}+="ModemManager.service"
+ACTION=="add", SUBSYSTEM=="usbmisc|tty|net", ENV{ID_USB_DRIVER}=="qmi_wwan|cdc_mbim|option|huawei_cdc_ncm", TAG+="systemd", ENV{SYSTEMD_WANTS}+="ModemManager.service"
 
 # 4-Core Receive Packet Steering (RPS/RFS) on network interfaces
 ACTION=="add", SUBSYSTEM=="net", KERNEL=="wlan*|eth*", ATTR{queues/rx-0/rps_cpus}="f", ATTR{queues/rx-0/rps_flow_cnt}="4096"
 
-# Runtime IRQ tuning on DRM init
-ACTION=="add", SUBSYSTEM=="drm", KERNEL=="card0", RUN+="/usr/sbin/lmde-runtime-tune"
+# Runtime IRQ tuning on DRM init (matches both vc4 & v3d regardless of card0/card1 probe order)
+ACTION=="add", SUBSYSTEM=="drm", KERNEL=="card[0-9]*", RUN+="/usr/sbin/lmde-runtime-tune"

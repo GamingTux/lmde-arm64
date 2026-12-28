@@ -237,7 +237,7 @@ class ProfileManager:
         self.holds = []
         self.hold_owners = {}
         self.cookie_counter = 1
-        self.ignore_brightness_until = time.time() + 3.0
+        self.ignore_brightness_until = time.monotonic() + 3.0
 
     def load_config(self):
         if os.path.isfile(CONFIG_FILE):
@@ -257,9 +257,14 @@ class ProfileManager:
     def save_config(self):
         try:
             os.makedirs(os.path.dirname(CONFIG_FILE), exist_ok=True)
+            # Always persist the user's explicit profile, never a transient HoldProfile override
+            to_save = {
+                "active_profile": self.user_profile,
+                "brightness": dict(self.config["brightness"]),
+            }
             temp_file = CONFIG_FILE + ".tmp"
             with open(temp_file, "w") as f:
-                json.dump(self.config, f, indent=2)
+                json.dump(to_save, f, indent=2)
             os.replace(temp_file, CONFIG_FILE)
         except OSError as e:
             print(f"[rpi-power-profiles] Failed to save config: {e}")
@@ -269,7 +274,7 @@ class ProfileManager:
         return self.config["active_profile"]
 
     def sync_current_brightness(self):
-        if time.time() < self.ignore_brightness_until:
+        if time.monotonic() < self.ignore_brightness_until:
             return
         cur = read_portable_brightness()
         if cur is not None and cur >= 5:
@@ -334,7 +339,7 @@ class ProfileManager:
 
         if has_portable_backlight():
             set_portable_brightness(self.config["brightness"].get(profile, 70))
-            self.ignore_brightness_until = time.time() + 2.5
+            self.ignore_brightness_until = time.monotonic() + 2.5
 
         self.notify_properties_changed(
             {
@@ -395,7 +400,7 @@ class BasePowerProfilesService(dbus.service.Object):
 
     def _is_sender_authorized(self, sender):
         if not sender:
-            return True
+            return False
         try:
             uid = int(self.bus.get_unix_user(sender))
             if uid == 0 or os.path.isdir(f"/run/user/{uid}"):
@@ -453,7 +458,16 @@ class BasePowerProfilesService(dbus.service.Object):
     def _release_profile(self, cookie, sender):
         if not self._is_sender_authorized(sender):
             raise dbus.exceptions.DBusException("Permission denied")
-        self.manager.release_hold_by_cookie(cookie, emit_signal=True)
+        cookie_int = int(cookie)
+        owner = self.manager.hold_owners.get(cookie_int)
+        if owner is not None and owner != str(sender):
+            try:
+                uid = int(self.bus.get_unix_user(sender))
+            except Exception:
+                uid = -1
+            if uid != 0:
+                raise dbus.exceptions.DBusException("Permission denied: not hold owner")
+        self.manager.release_hold_by_cookie(cookie_int, emit_signal=True)
 
     def emit_profile_released(self, cookie):
         pass

@@ -10,36 +10,46 @@ if [ -z "${2:-}" ] || dpkg --compare-versions "$2" lt "1.0.3" 2>/dev/null; then
     IS_INITIAL_OR_LEGACY=1
 fi
 
-# Adopt package conffiles if dpkg created .dpkg-dist due to pre-existing files
-# (preserve user-managed ZRAM settings made via lmde-pi-settings on >= 1.0.3 upgrades!)
-for cfg in \
-    /etc/apt/preferences.d/99-lmde-stock-revert.pref \
-    /etc/sysctl.d/99-lmde-pi5.conf \
-    /etc/systemd/journald.conf.d/99-persistent.conf \
-    /etc/systemd/system.conf.d/99-lmde-timeout.conf \
-    /etc/systemd/user.conf.d/99-lmde-timeout.conf \
-    /etc/systemd/system/earlyoom.service.d/lmde.conf \
-    /etc/systemd/system/systemd-user-sessions.service \
-    /etc/systemd/system/rpi-eeprom-update.timer \
-    /etc/pipewire/pipewire.conf.d/99-lmde.conf \
-    /etc/udev/rules.d/60-ondemand-governor.rules \
-    /etc/udev/rules.d/90-lmde-runtime.rules \
-    /etc/environment.d/99-lmde.conf \
-    /etc/chromium.d/99-lmde-flags \
-    /etc/skel/.config/chromium-flags.conf; do
-    if [ -f "${cfg}.dpkg-dist" ]; then
-        mv -f "${cfg}.dpkg-dist" "$cfg"
-    fi
-done
-
+# Adopt package conffiles ONLY on initial install or upgrade from legacy < 1.0.3
+# (never clobber admin/user conffile edits on normal >= 1.0.3 upgrades!)
 if [ "$IS_INITIAL_OR_LEGACY" -eq 1 ]; then
     for cfg in \
+        /etc/apt/preferences.d/99-lmde-stock-revert.pref \
+        /etc/sysctl.d/zz-lmde-pi5.conf \
         /etc/rpi/swap.conf.d/99-lmde-zram.conf \
-        /etc/systemd/zram-generator.conf; do
+        /etc/systemd/zram-generator.conf \
+        /etc/systemd/journald.conf.d/99-persistent.conf \
+        /etc/systemd/system.conf.d/99-lmde-timeout.conf \
+        /etc/systemd/user.conf.d/99-lmde-timeout.conf \
+        /etc/systemd/system/earlyoom.service.d/lmde.conf \
+        /etc/systemd/system/rpi-eeprom-update.timer \
+        /etc/pipewire/pipewire.conf.d/99-lmde.conf \
+        /etc/udev/rules.d/60-ondemand-governor.rules \
+        /etc/udev/rules.d/90-lmde-runtime.rules \
+        /etc/environment.d/99-lmde.conf \
+        /etc/chromium.d/99-lmde-flags \
+        /etc/firefox/lmde-pi5.js \
+        /etc/skel/.config/chromium-flags.conf; do
         if [ -f "${cfg}.dpkg-dist" ]; then
             mv -f "${cfg}.dpkg-dist" "$cfg"
         fi
     done
+fi
+
+# Clean up superseded / dropped conffiles when upgrading from < 1.0.6
+if [ -n "${2:-}" ] && dpkg --compare-versions "$2" lt "1.0.6" 2>/dev/null; then
+    rm -f /etc/sysctl.d/99-lmde-pi5.conf \
+          /etc/systemd/system/plymouth-quit.service.d/retain-splash.conf \
+          /etc/systemd/system/systemd-user-sessions.service
+    rmdir --ignore-fail-on-non-empty /etc/systemd/system/plymouth-quit.service.d 2>/dev/null || true
+fi
+
+# Self-heal /usr/lib/firefox/browser/defaults symlink if an earlier 1.0.5 install created an empty dir
+if [ -d /usr/lib/firefox/browser/defaults ] && [ ! -L /usr/lib/firefox/browser/defaults ] && [ -d /usr/share/firefox/browser/defaults ]; then
+    rmdir --ignore-fail-on-non-empty /usr/lib/firefox/browser/defaults/preferences 2>/dev/null || true
+    if rmdir /usr/lib/firefox/browser/defaults 2>/dev/null; then
+        ln -s ../../../share/firefox/browser/defaults /usr/lib/firefox/browser/defaults 2>/dev/null || true
+    fi
 fi
 
 # Ensure existing user sessions have chromium performance flags if missing
@@ -52,16 +62,22 @@ for homedir in /home/*; do
     fi
 done
 
-# Remove legacy 1001/1000 pins in /etc/apt/preferences.d/lmde-pi5.pref so Equal-700
-# in 99-lmde-stock-revert.pref governs cleanly and mintUpdate check_policy() passes.
-if [ -f /etc/apt/preferences.d/lmde-pi5.pref ]; then
-    cp -f /etc/apt/preferences.d/99-lmde-stock-revert.pref /etc/apt/preferences.d/lmde-pi5.pref 2>/dev/null || true
+# Remove duplicate bootstrap pin file /etc/apt/preferences.d/lmde-pi5.pref now that
+# dpkg-managed 99-lmde-stock-revert.pref governs Equal-700 cleanly.
+if [ -f /etc/apt/preferences.d/99-lmde-stock-revert.pref ] && [ -f /etc/apt/preferences.d/lmde-pi5.pref ]; then
+    rm -f /etc/apt/preferences.d/lmde-pi5.pref
 fi
 
 # Clean up legacy/conflicting swap configs so ZRAM scales cleanly up to 8 GB
 rm -f /var/swap /etc/rpi/swap.conf.d/zram-only.conf
 if [ -f /etc/rpi/swap.conf ]; then
-    sed -i 's/^Mechanism=.*/Mechanism=zram/' /etc/rpi/swap.conf 2>/dev/null || true
+    sed -i 's/^#*Mechanism=.*/Mechanism=zram/' /etc/rpi/swap.conf 2>/dev/null || true
+fi
+
+# Ensure MESA_DISK_CACHE_SINGLE_FILE=1 is in /etc/environment (also inside chroot/pi-gen!)
+touch /etc/environment 2>/dev/null || true
+if [ -f /etc/environment ] && ! grep -q '^MESA_DISK_CACHE_SINGLE_FILE=' /etc/environment 2>/dev/null; then
+    echo "MESA_DISK_CACHE_SINGLE_FILE=1" >> /etc/environment
 fi
 
 # One-time initial hardware/service defaults (never clobber user overrides on >= 1.0.3 upgrades)
@@ -102,12 +118,7 @@ if ! ischroot 2>/dev/null; then
     # 5. Reload journald with syslog suppression
     systemctl try-reload-or-restart systemd-journald.service 2>/dev/null || true
 
-    # 6. Ensure MESA_DISK_CACHE_SINGLE_FILE is in /etc/environment
-    if [ -f /etc/environment ] && ! grep -q "MESA_DISK_CACHE_SINGLE_FILE" /etc/environment; then
-        echo "MESA_DISK_CACHE_SINGLE_FILE=1" >> /etc/environment
-    fi
-
-    # 7. Reload PipeWire in running desktop user sessions
+    # 6. Reload PipeWire in running desktop user sessions
     for bus_sock in /run/user/[0-9]*/bus; do
         [ -S "$bus_sock" ] || continue
         uid_dir="$(dirname "$bus_sock")"
@@ -120,17 +131,15 @@ if ! ischroot 2>/dev/null; then
             systemctl --user try-restart pipewire.service >/dev/null 2>&1 || true
     done
 
-    # 8. Reload ZRAM to activate zstd algorithm and 8 GB scaling (if swap is unused)
-    if [ -b /dev/zram0 ]; then
+    # 7. Reload ZRAM cleanly via dev-zram0.swap (preserves Priority=100 & rpi-swap bindings if unused)
+    if systemctl is-active --quiet dev-zram0.swap 2>/dev/null; then
         cur_used="$(swapon --noheadings --show=USED /dev/zram0 2>/dev/null | xargs || true)"
         if [ "$cur_used" = "0B" ] || [ -z "$cur_used" ]; then
-            swapoff /dev/zram0 >/dev/null 2>&1 || true
-            systemctl restart systemd-zram-setup@zram0.service >/dev/null 2>&1 || true
-            swapon /dev/zram0 >/dev/null 2>&1 || true
+            systemctl restart dev-zram0.swap >/dev/null 2>&1 || true
         fi
     fi
 
-    # 9. Sync kernel hook if needed
+    # 8. Sync kernel hook if needed
     if [ -x /etc/kernel/postinst.d/zz-lmde-kernel ]; then
         /etc/kernel/postinst.d/zz-lmde-kernel >/dev/null 2>&1 || true
     fi

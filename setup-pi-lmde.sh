@@ -23,15 +23,12 @@ echo ">>> [1/6] Installing prerequisites (curl, wget, gpg, ca-certificates)..."
 apt-get update
 apt-get install -y curl wget gnupg ca-certificates
 
-echo ">>> [2/6] Importing GPG keys for lmde-arm64 and Linux Mint..."
+echo ">>> [2/6] Importing GPG keys for lmde-arm64 and Linux Mint (HTTPS)..."
 mkdir -p /usr/share/keyrings
 curl -fsSL "https://gamingtux.github.io/lmde-arm64/lmde-arm64.gpg" -o /usr/share/keyrings/lmde-arm64.gpg
 chmod 644 /usr/share/keyrings/lmde-arm64.gpg
-
-KEYRING_DEB="$(curl -fsSL http://packages.linuxmint.com/pool/main/l/linuxmint-keyring/ | grep -oE 'linuxmint-keyring_[^"]+\.deb' | sort -V | tail -n 1)"
-wget -qO "/tmp/${KEYRING_DEB}" "http://packages.linuxmint.com/pool/main/l/linuxmint-keyring/${KEYRING_DEB}"
-dpkg -i "/tmp/${KEYRING_DEB}"
-rm -f "/tmp/${KEYRING_DEB}"
+curl -fsSL "https://raw.githubusercontent.com/GamingTux/lmde-arm64/main/pi-gen/stage3-lmde/00-configure-apt/files/linuxmint-keyring.gpg" -o /usr/share/keyrings/linuxmint-keyring.gpg
+chmod 644 /usr/share/keyrings/linuxmint-keyring.gpg
 
 echo ">>> [3/6] Configuring APT package sources (/etc/apt/sources.list.d/lmde.list)..."
 cat << 'EOF' > /etc/apt/sources.list.d/lmde.list
@@ -71,27 +68,37 @@ Pin-Priority: 700
 EOF
 
 echo ">>> [5/6] Installing standard LMDE 7 Cinnamon desktop & official Mint tools..."
-apt-get update && apt-get full-upgrade -y
+apt-get update
+apt-get install -y linuxmint-keyring || true
+apt-get full-upgrade -y
 apt-get install -y \
   cinnamon \
+  cinnamon-l10n \
   muffin \
   nemo \
+  nemo-fileroller \
+  nemo-preview \
+  nemo-share \
+  nemo-image-converter \
   lightdm \
   slick-greeter \
   lightdm-settings \
   touchegg \
-  xserver-xorg \
   xserver-xorg-core \
   xserver-xorg-input-libinput \
+  xkb-data \
+  x11-xkb-utils \
   xwayland \
   x11-xserver-utils \
+  mesa-vulkan-drivers \
   debian-system-adjustments \
-  grub2-theme-mint \
   mintsystem \
   mint-common \
   mint-translations \
   mint-info-cinnamon \
   mint-artwork \
+  mint-backgrounds-wilma \
+  mint-backgrounds-wallpapers \
   mint-themes \
   mint-y-icons \
   mint-x-icons \
@@ -104,10 +111,27 @@ apt-get install -y \
   mintreport \
   mintbackup \
   mintlocale \
+  bulky \
+  folder-color-switcher \
+  sticky \
+  thingy \
+  gufw \
+  gparted \
+  baobab \
+  pavucontrol \
+  seahorse \
   synaptic \
+  gnome-terminal \
+  gnome-screenshot \
+  gnome-calendar \
+  gnome-calculator \
+  gnome-system-monitor \
   fonts-ubuntu \
   fonts-cantarell \
   fonts-noto-color-emoji \
+  fonts-dejavu-core \
+  fonts-noto-core \
+  fonts-liberation \
   xed \
   xviewer \
   xviewer-plugins \
@@ -120,8 +144,31 @@ apt-get install -y \
   xdg-desktop-portal \
   xdg-desktop-portal-xapp \
   xdg-desktop-portal-gtk \
+  xdg-user-dirs-gtk \
+  pipewire-audio \
+  libspa-0.2-bluetooth \
+  blueman \
+  bluez \
+  network-manager-gnome \
+  flatpak \
+  gir1.2-flatpak-1.0 \
+  packagekit \
+  packagekit-tools \
+  gir1.2-packagekitglib-1.0 \
+  appstream \
+  gir1.2-appstream-1.0 \
   firefox \
-  rpi-firefox-mods \
+  firefox-l10n-de \
+  firefox-l10n-en-gb \
+  firefox-l10n-es-es \
+  firefox-l10n-fr \
+  firefox-l10n-it \
+  firefox-l10n-nl \
+  firefox-l10n-pl \
+  firefox-l10n-pt-pt \
+  firefox-l10n-pt-br \
+  libwidevinecdm0 \
+  ffmpeg \
   linux-image-lmde-pi5 \
   linux-headers-lmde-pi5 \
   ffmpegthumbnailer \
@@ -152,11 +199,15 @@ install -d -m 755 /usr/sbin /etc/lightdm/lightdm.conf.d /etc/xdg/autostart /etc/
 cat << 'EOF' > /usr/sbin/lightdm-wayland-session
 #!/bin/bash
 # Wayland session wrapper for LightDM (used when Cinnamon Wayland option is selected)
-for file in /etc/profile "$HOME/.profile"; do
+for file in /etc/profile "$HOME/.profile" "$HOME/.xsessionrc"; do
     if [ -f "$file" ]; then
         . "$file"
     fi
 done
+
+if [ -r /etc/X11/Xsession.d/70im-config_launch ]; then
+    . /etc/X11/Xsession.d/70im-config_launch
+fi
 
 export PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
 export GTK_MODULES="${GTK_MODULES:+$GTK_MODULES:}xapp-gtk3-module"
@@ -165,11 +216,11 @@ export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-X-Cinnamon}"
 export XDG_SESSION_DESKTOP="${XDG_SESSION_DESKTOP:-cinnamon-wayland}"
 
 if [ -z "$XDG_DATA_DIRS" ]; then
-    export XDG_DATA_DIRS="/usr/share/gnome:/home/$USER/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/usr/local/share:/usr/share"
+    export XDG_DATA_DIRS="/usr/share/gnome:${HOME}/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/usr/local/share:/usr/share"
 else
     case ":$XDG_DATA_DIRS:" in
         *:/var/lib/flatpak/exports/share:*) ;;
-        *) export XDG_DATA_DIRS="/home/$USER/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:$XDG_DATA_DIRS" ;;
+        *) export XDG_DATA_DIRS="${HOME}/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:$XDG_DATA_DIRS" ;;
     esac
 fi
 
@@ -197,6 +248,7 @@ cat << 'EOF' > /etc/lightdm/lightdm.conf.d/70-linuxmint.conf
 [SeatDefaults]
 greeter-session=slick-greeter
 user-session=cinnamon
+greeter-hide-users=false
 EOF
 
 cat << 'EOF' > /etc/xdg/autostart/xwayland-root-xhost.desktop
@@ -210,8 +262,19 @@ EOF
 
 cat << 'EOF' > /etc/polkit-1/rules.d/60-aptkit.rules
 polkit.addRule(function(action, subject) {
-    if ((action.id.indexOf("org.aptkit.") === 0 ||
-         action.id.indexOf("org.freedesktop.packagekit.") === 0) &&
+    var allowed = [
+        "org.aptkit.update-cache",
+        "org.aptkit.upgrade-packages",
+        "org.aptkit.install-or-remove-packages",
+        "org.aptkit.clean",
+        "org.freedesktop.packagekit.system-sources-refresh",
+        "org.freedesktop.packagekit.system-update",
+        "org.freedesktop.packagekit.package-install",
+        "org.freedesktop.packagekit.package-remove",
+        "org.freedesktop.packagekit.upgrade-system"
+    ];
+    if (allowed.indexOf(action.id) !== -1 &&
+        subject.active && subject.local &&
         (subject.isInGroup("sudo") || subject.isInGroup("admin"))) {
             return polkit.Result.YES;
     }
@@ -231,7 +294,7 @@ install -d -m 755 /etc/udev/rules.d
 cat << 'EOF' > /etc/udev/rules.d/99-usb-dirty-bytes.rules
 # Throttle writeback dirty buffer specifically on slow USB storage to avoid system freezes,
 # while leaving fast NVMe / PCIe SSDs at full unthrottled kernel write cache speed.
-ACTION=="add|change", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ATTR{bdi/max_bytes}="41943040", ATTR{bdi/strict_limit}="1"
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", ENV{ID_BUS}=="usb", ATTR{bdi/max_bytes}="41943040", ATTR{bdi/strict_limit}="1"
 EOF
 
 for f in \
@@ -244,7 +307,7 @@ done
 
 plymouth-set-default-theme -R mint-logo || plymouth-set-default-theme mint-logo || true
 
-systemctl enable lightdm debian-system-adjustments.service mintsystem.service packagekit.service || true
+systemctl enable lightdm debian-system-adjustments.service mintsystem.service || true
 systemctl set-default graphical.target
 
 echo ">>> Installation completed successfully! Please reboot your Raspberry Pi (sudo reboot)."

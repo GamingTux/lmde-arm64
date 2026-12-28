@@ -379,19 +379,26 @@ if [[ "$SHARD_TOTAL" -le 1 && -d "$ROOT_DIR/packages" ]]; then
       if [[ -d "$TMP_SUSPEND/pkg/DEBIAN" ]]; then
         UP_VER="$(grep -i '^Version:' "$TMP_SUSPEND/pkg/DEBIAN/control" | awk '{print $2}')"
         CUR_VER="$(grep -i '^Version:' "$ROOT_DIR/packages/rpi-suspend/DEBIAN/control" | awk '{print $2}')"
-        if [[ "$UP_VER" != "$CUR_VER" ]]; then
+        if [[ -n "$UP_VER" ]] && dpkg --compare-versions "$UP_VER" gt "$CUR_VER" 2>/dev/null; then
           echo "✨ Neues rpi-suspend Update gefunden: ${CUR_VER} -> ${UP_VER}"
+          rm -rf "$ROOT_DIR/packages/rpi-suspend"
+          cp -a "$TMP_SUSPEND/pkg" "$ROOT_DIR/packages/rpi-suspend"
+          chmod 0755 "$ROOT_DIR/packages/rpi-suspend/DEBIAN/postinst" \
+                     "$ROOT_DIR/packages/rpi-suspend/DEBIAN/prerm" \
+                     "$ROOT_DIR/packages/rpi-suspend/DEBIAN/postrm" \
+                     "$ROOT_DIR/packages/rpi-suspend/usr/bin/rpi-suspend" 2>/dev/null || true
+        else
+          echo "ℹ️ Behalte lokale rpi-suspend Version (${CUR_VER} >= upstream ${UP_VER:-unknown})."
         fi
-        rm -rf "$ROOT_DIR/packages/rpi-suspend"
-        cp -a "$TMP_SUSPEND/pkg" "$ROOT_DIR/packages/rpi-suspend"
-        chmod 0755 "$ROOT_DIR/packages/rpi-suspend/DEBIAN/postinst" \
-                   "$ROOT_DIR/packages/rpi-suspend/DEBIAN/prerm" \
-                   "$ROOT_DIR/packages/rpi-suspend/DEBIAN/postrm" \
-                   "$ROOT_DIR/packages/rpi-suspend/usr/bin/rpi-suspend" 2>/dev/null || true
       fi
     fi
     rm -rf "$TMP_SUSPEND"
   fi
+
+  if [[ -f "$ROOT_DIR/i18n/lmde-pi-settings/build-i18n.py" ]]; then
+    python3 "$ROOT_DIR/i18n/lmde-pi-settings/build-i18n.py"
+  fi
+  find "$ROOT_DIR/packages" -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
 
   for pkg_dir in "$ROOT_DIR"/packages/*; do
     [[ -d "$pkg_dir/DEBIAN" ]] || continue

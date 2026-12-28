@@ -11,12 +11,17 @@ on:
     # Automatisch jeden 1. des Monats um 06:00 UTC ein frisches Image bauen
     - cron: '0 6 1 * *'
 
+concurrency:
+  group: build-lmde-arm64-image
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
 jobs:
   build-image:
     runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
     container:
       image: debian:trixie
       options: --privileged -v /dev:/dev -v /lib/modules:/lib/modules:ro
@@ -116,30 +121,42 @@ jobs:
       - name: Publish Image to GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG_INPUT: ${{ inputs.release_tag }}
         run: |
+          set -euo pipefail
           cd "${GITHUB_WORKSPACE}/pi-gen/deploy"
-          TAG="${{ inputs.release_tag }}"
+          TAG="${RELEASE_TAG_INPUT}"
           if [[ -z "$TAG" ]]; then
             TAG="v$(date -u +%Y.%m.%d-%H%M)"
           fi
+          if [[ ! "$TAG" =~ ^v[0-9A-Za-z._-]+$ ]]; then
+            echo "❌ Ungültiger Release-Tag '${TAG}': muss mit 'v' beginnen und darf nur [0-9A-Za-z._-] enthalten (schützt *-latest Releases)." >&2
+            exit 1
+          fi
 
           IMG_XZ="$(ls -1 *.img.xz | head -n 1)"
+          IMG_BYTES="$(stat -c%s "$IMG_XZ")"
+          if [[ "$IMG_BYTES" -ge 2147483648 ]]; then
+            echo "❌ Image ${IMG_XZ} überschreitet GitHubs 2-GiB-Asset-Limit (${IMG_BYTES} Bytes)!" >&2
+            exit 1
+          fi
           {
             echo "## 🍓🍃 LMDE 7 ARM64 (\"Gigi\" / Cinnamon) Image for Raspberry Pi 5, CM5 & Pi 500"
             echo ""
             echo "> **Authentic Linux Mint Debian Edition (LMDE 7 \"Gigi\") for Raspberry Pi 5 — Cinnamon X11 default with Slick Greeter & optional Cinnamon Wayland.**  "
-            echo "> Built upon **Debian 13 (Trixie)**, official **LMDE 7** adjustments, official Raspberry Pi OS core drivers, and **Cortex-A76** natively compiled desktop packages."
+            echo "> Built upon **Debian 13 (Trixie)**, official **LMDE 7** adjustments, custom **Pi 5 Kernel + BOLT-22 Mesa + CS-PGO Firefox**, and **Cortex-A76** natively compiled desktop packages."
             echo "> "
             echo "> *Disclaimer: This is an independent community port by GamingTux and is not affiliated with, sponsored by, or endorsed by the Linux Mint team.*"
             echo ""
             echo "### ✨ Key Release Highlights"
-            echo "- **🍃 Authentic LMDE 7 Desktop Experience:** Standard Linux Mint Debian Edition 7 (*Gigi*) with Cinnamon 6.6, \`slick-greeter\`, \`touchegg\`, official \`debian-system-adjustments\`, \`mint-logo\` Plymouth boot splash, Mint-Y themes & wallpapers, Warpinator, Gufw, MintWelcome, MintStick, MintReport, MintBackup, MintLocale, Bulky, Sticky Notes, Thingy, Hypnotix, Celluloid & Drawing."
+            echo "- **🍃 Authentic LMDE 7 Desktop Experience:** Standard Linux Mint Debian Edition 7 (*Gigi*) with Cinnamon 6.6, \`slick-greeter\`, \`touchegg\`, official \`debian-system-adjustments\`, \`mint-logo\` Plymouth boot splash, Mint-Y themes & wallpapers, Warpinator, Gufw, MintWelcome, MintStick, MintReport, MintBackup, MintLocale, Bulky, Sticky Notes, Thingy, Hypnotix, Celluloid, Drawing, Calculator & System Monitor."
             echo "- **🖥️ Rock-Solid X11 Default + Optional Wayland:** Boots straight into standard Cinnamon X11 on VideoCore VII KMS modesetting with full compatibility, while keeping Cinnamon Wayland selectable from the login screen."
-            echo "- **🏎️ Universal Max-Performance Pi 5 Kernel (\`6.18.65-lmde-pi5\`):** Built with **LLVM-22 Clang + ThinLTO**, Cortex-A76 tuning, EEVDF, BBRv3, 2M contpte mTHP + V3D GPU superpages, \`kpti=off\`, and isolated \`os_prefix=lmde-pi5/\` boot slot with zero-brick \`lmde-kernel-ctl\` rollback to stock Raspberry Pi OS kernel."
-            echo "- **🦊 3-Pass CS-PGO + Cross-ThinLTO Cortex-A76 Firefox (\`+c0pi5\`):** Built specifically for BCM2712 (16 KB pages, inline LSE atomics, zero PAC/BTI NOP overhead, Widevine DRM preserved) — ~59 % faster than stock Raspberry Pi OS Firefox in Speedometer 3.1."
-            echo "- **⚡ Cortex-A76 Native Package Repository:** 394+ desktop, multimedia, and system sources (1,490+ \`.deb\` packages incl. LLVM BOLT-22 optimizations) natively compiled for **ARMv8.2-A Cortex-A76** (\`crypto + fp16 + dotprod\`), paired with official Mesa VideoCore VII, \`lmde-pi-default-settings\`, \`rpi-power-profiles\`, \`rpi-suspend\`, and \`lmde-pi-settings\`."
-            echo "- **🗄️ Adaptive Btrfs Root Filesystem + RAM \`/tmp\`:** Automatically selects \`compress=zstd:1\` + \`discard=async\` on NVMe SSDs and \`compress=zstd:6\` on SD/USB flash, with automatic first-boot partition expansion."
-            echo "- **🧙 Streamlined 5-Step First-Boot Setup:** Configure keyboard layout, system language & timezone, hostname, Wi-Fi, and user account / autologin on initial boot."
+            echo "- **🏎️ Universal Max-Performance Pi 5 Kernel (\`6.18.65-lmde-pi5\`):** Built with **GCC 14** Cortex-A76 tuning, EEVDF, BBR, 2M contpte mTHP + V3D GPU superpages, \`kpti=off\`, and isolated \`os_prefix=lmde-pi5/\` boot slot with zero-brick \`lmde-kernel-ctl\` rollback to stock Raspberry Pi OS kernel."
+            echo "- **🎮 Optimized Mesa 26.2.8 VideoCore VII (\`+c0pi5\`):** Built with **Clang-22 + FullLTO + CS-PGO + BOLT-22** on both \`libgallium\` and \`libvulkan_broadcom\` + V3D Transfer Cache — up to **+16.6 % FPS** and **+24.5 % draw-call throughput** vs stock."
+            echo "- **🦊 3-Pass CS-PGO + Cross-ThinLTO Cortex-A76 Firefox (\`+c0pi5\`):** Built specifically for BCM2712 (16 KB pages, inline LSE atomics, Widevine DRM, pre-installed 9 \`firefox-l10n-*\` packs, and Pi 5 X11 Canvas2D fix doubling MotionMark 1.3.1) — **+59 % faster** than stock Raspberry Pi OS Firefox in Speedometer 3.1."
+            echo "- **⚡ Cortex-A76 Native Package Repository:** 390+ desktop, multimedia, and system sources natively compiled for **ARMv8.2-A Cortex-A76** (\`crypto + fp16 + dotprod\`), paired with \`lmde-pi-default-settings\`, \`rpi-power-profiles\`, \`rpi-suspend\`, and \`lmde-pi-settings\`."
+            echo "- **🗄️ Adaptive Btrfs Root Filesystem + RAM \`/tmp\`:** Compressed at \`zstd:15\` in the image and automatically tuned on first boot to \`compress=zstd:1\` + \`discard=async\` on NVMe SSDs or \`compress=zstd:3\` on SD/USB flash, with automatic partition expansion."
+            echo "- **🌍 International 5-Step First-Boot Setup:** Clean English neutral boot with 15 pre-generated European/Americas locales, decoupled timezone & Wi-Fi regulatory region selection (persisted across kernel updates), keyboard layout, hostname, Wi-Fi, and user account / autologin."
             echo ""
             echo "### 📥 Flashing Instructions"
             echo "1. Download the compressed image \`${IMG_XZ}\`."
@@ -189,12 +206,16 @@ jobs:
           done
 
           # 3. Vollständiges Release veröffentlichen
+          PUBLISHED=0
           for attempt in 1 2 3 4 5; do
             if gh release edit "$TAG" -R "${GITHUB_REPOSITORY}" --draft=false --latest; then
+              PUBLISHED=1
               break
             fi
+            echo "⚠️ Fehler beim Veröffentlichen des Releases (Versuch ${attempt}/5)..."
             sleep 10
           done
+          [[ "$PUBLISHED" -eq 1 ]] || { echo "❌ Konnte Draft-Release nach 5 Versuchen nicht veröffentlichen."; exit 1; }
 
           # Alte Image-Releases automatisch bereinigen (immer nur die 3 neuesten v*-Image-Releases behalten; nie firefox-pi5-latest löschen!)
           gh release list -R "${GITHUB_REPOSITORY}" --limit 50 --json tagName --jq '[.[] | select(.tagName | startswith("v"))][3:][].tagName' | while read -r old_tag; do

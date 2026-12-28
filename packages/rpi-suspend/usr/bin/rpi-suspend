@@ -84,6 +84,7 @@ INT_KEYS = (
 
 STR_KEYS = (
     "PROFILE",
+    "SUSPEND_BACKEND",
     "INTERNAL_DISPLAY",
     "CUSTOM_POWER_CUT_PATHS",
     "CUSTOM_USBHID_UNBIND",
@@ -113,6 +114,7 @@ LEGACY_KEY_MAP = {
 def default_config():
     return {
         "PROFILE": "generic",
+        "SUSPEND_BACKEND": "auto",
         # --- Mode 1: Deep Standby / Suspend (SLEEP_*) ---
         "SLEEP_LOCK_SCREEN": True,
         "SLEEP_PAUSE_MEDIA": True,
@@ -1354,7 +1356,8 @@ def read_interrupt_counts():
 
 
 def log_wakeup_report(t_start, soc_start, irqs_start, t_end=None, irqs_end=None,
-                      energy_start=None, charge_start=None, energy_end=None, charge_end=None):
+                      energy_start=None, charge_start=None, energy_end=None, charge_end=None,
+                      mode_label=None):
     """Logs a concise 1-line standby summary (duration, battery delta & rate, power, top IRQs/s)."""
     try:
         end_ts = t_end if t_end is not None else time.monotonic()
@@ -1401,18 +1404,298 @@ def log_wakeup_report(t_start, soc_start, irqs_start, t_end=None, irqs_end=None,
                     charge_ma = (abs(delta_uah) / 1e3) / hours
                     pwr_str += f", charging (+{charge_ma:.0f}mA)"
 
-        if irqs_end is None:
-            irqs_end = read_interrupt_counts()
-        deltas = sorted(
-            ((irqs_end[k] - irqs_start.get(k, 0), k) for k in irqs_end),
-            reverse=True
-        )[:5]
-        top_irqs = ", ".join(f"{k} {d / elapsed_s:.1f}/s" for d, k in deltas if d > 0)
-        irq_str = f"; top IRQs: {top_irqs}" if top_irqs else ""
+        irq_str = ""
+        if irqs_start is not None:
+            if irqs_end is None:
+                irqs_end = read_interrupt_counts()
+            deltas = sorted(
+                ((irqs_end[k] - irqs_start.get(k, 0), k) for k in irqs_end),
+                reverse=True
+            )[:5]
+            top_irqs = ", ".join(f"{k} {d / elapsed_s:.1f}/s" for d, k in deltas if d > 0)
+            irq_str = f"; top IRQs: {top_irqs}" if top_irqs else ""
 
-        log(f"Standby summary: {dur_str}{bat_str}{pwr_str}{irq_str}")
+        prefix = f"Standby summary ({mode_label})" if mode_label else "Standby summary"
+        log(f"{prefix}: {dur_str}{bat_str}{pwr_str}{irq_str}")
     except Exception:
         pass
+
+
+# ==============================================================================
+# NATIVE HARDWARE SUSPEND-TO-RAM (S2RAM) DETECTION & ORCHESTRATION
+# ==============================================================================
+
+FAKE_POWER_STATE_FILE = "/run/fake_power_state"
+EEPROM_PENDING_FLAG = "/run/rpi-eeprom-update-pending"
+
+
+def is_power_state_bind_mounted() -> bool:
+    """Returns True if /sys/power/state is currently overridden by a bind-mount."""
+    try:
+        with open("/proc/mounts", "r") as f:
+            for line in f:
+                parts = line.split()
+                if len(parts) >= 2 and parts[1] == "/sys/power/state":
+                    return True
+    except Exception:
+        pass
+    return False
+
+
+def is_bcm2712_board() -> bool:
+    """Returns True on Raspberry Pi 5 / CM5 / Pi 500 (BCM2712)."""
+    try:
+        with open("/proc/device-tree/compatible", "rb") as f:
+            return b"brcm,bcm2712" in f.read()
+    except Exception:
+        return False
+
+
+def get_bootloader_s2ram_flag():
+    """
+    Reads /proc/device-tree/chosen/bootloader/suspend-to-ram (4-byte big-endian int).
+    Returns integer (0/1) if present, or None if not exposed by firmware.
+    """
+    path = "/proc/device-tree/chosen/bootloader/suspend-to-ram"
+    try:
+        with open(path, "rb") as f:
+            raw = f.read(4)
+        if len(raw) == 4:
+            return struct.unpack(">I", raw)[0]
+    except Exception:
+        pass
+    return None
+
+
+def detect_hardware_s2ram():
+    """
+    Safely verifies whether the running kernel + bootloader genuinely supports
+    hardware Suspend-to-RAM (mem / [deep]).
+    Returns (supported: bool, reason: str).
+    """
+    if is_power_state_bind_mounted():
+        return False, "fake /sys/power/state bind-mount active"
+
+    try:
+        with open("/sys/power/state", "r") as f:
+            states = f.read().split()
+    except Exception:
+        return False, "/sys/power/state unavailable"
+
+    if "mem" not in states:
+        return False, f"kernel lacks 'mem' sleep state ({' '.join(states) or 'none'})"
+
+    try:
+        with open("/sys/power/mem_sleep", "r") as f:
+            mem_sleep = f.read()
+    except Exception:
+        return False, "/sys/power/mem_sleep unavailable"
+
+    if "deep" not in mem_sleep.replace("[", "").replace("]", "").split():
+        return False, f"kernel lacks 'deep' S2RAM mode ({mem_sleep.strip()})"
+
+    if is_bcm2712_board():
+        bl_flag = get_bootloader_s2ram_flag()
+        if bl_flag is None or bl_flag == 0:
+            return False, f"Pi 5 bootloader lacks S2RAM support (suspend-to-ram={bl_flag})"
+
+    if os.path.exists(EEPROM_PENDING_FLAG):
+        return False, "rpi-eeprom update pending reboot"
+
+    return True, "native kernel mem [deep] + S2RAM bootloader"
+
+
+def resolve_suspend_backend(cfg):
+    """
+    Determines the effective sleep backend ('s2ram' or 'userspace') based on
+    SUSPEND_BACKEND ('auto', 's2ram', 'userspace') and live hardware checks.
+    """
+    requested = (cfg.get("SUSPEND_BACKEND", "auto") or "auto").strip().lower()
+    if requested == "userspace":
+        return "userspace", "configured SUSPEND_BACKEND=userspace"
+
+    hw_ok, hw_reason = detect_hardware_s2ram()
+    if requested in ("auto", "s2ram", "hardware", "deep"):
+        if hw_ok:
+            return "s2ram", hw_reason
+        return "userspace", f"userspace fallback ({hw_reason})"
+
+    return ("s2ram", hw_reason) if hw_ok else ("userspace", f"userspace fallback ({hw_reason})")
+
+
+def init_power_state():
+    """
+    Called at early boot by rpi-suspend-enable.service.
+    Leaves /sys/power/state untouched when the kernel natively supports S2RAM (mem + deep);
+    otherwise bind-mounts a fake /sys/power/state ('mem freeze') so systemd-logind and
+    desktop environments expose Suspend for our userspace standby engine.
+    """
+    # Unmount any stale fake bind-mount first so we always inspect the real kernel sysfs
+    if is_power_state_bind_mounted():
+        subprocess.run(["umount", "/sys/power/state"], check=False, stderr=subprocess.DEVNULL)
+
+    real_has_deep = False
+    try:
+        if os.path.isfile("/sys/power/state") and os.path.isfile("/sys/power/mem_sleep"):
+            with open("/sys/power/state", "r") as f:
+                states = f.read().split()
+            with open("/sys/power/mem_sleep", "r") as f:
+                mem_sleep = f.read().replace("[", "").replace("]", "").split()
+            if "mem" in states and "deep" in mem_sleep:
+                real_has_deep = True
+    except Exception:
+        pass
+
+    if real_has_deep:
+        try:
+            if os.path.exists(FAKE_POWER_STATE_FILE):
+                os.remove(FAKE_POWER_STATE_FILE)
+        except Exception:
+            pass
+        log("Native kernel S2RAM (mem [deep]) detected — leaving real /sys/power/state intact")
+        return
+
+    # Legacy / non-S2RAM kernel: expose fake 'mem freeze' via bind-mount
+    try:
+        with open(FAKE_POWER_STATE_FILE, "w") as f:
+            f.write("mem freeze\n")
+        if os.path.exists("/sys/power/state") and not is_power_state_bind_mounted():
+            subprocess.run(["mount", "--bind", FAKE_POWER_STATE_FILE, "/sys/power/state"], check=False)
+        log("Kernel lacks native S2RAM — enabled userspace suspend bind-mount on /sys/power/state")
+    except Exception as e:
+        log(f"Warning: Failed to configure /sys/power/state bind-mount: {e}")
+
+
+def disable_rp1_gpio_wakeups():
+    """
+    RP1 GPIO interrupts (such as the Argon ONE UP lid switch on GPIO 27) do not yet
+    support hardware IRQ wakeup in BCM2712 S2RAM and return -ENXIO (-6), aborting
+    system suspend if power/wakeup is 'enabled'. Ensure they are set to 'disabled'.
+    """
+    for wakeup_path in glob.glob("/sys/devices/platform/*/power/wakeup"):
+        dev_name = os.path.basename(os.path.dirname(os.path.dirname(wakeup_path))).lower()
+        if "lid" not in dev_name and "gpio" not in dev_name:
+            continue
+        try:
+            with open(wakeup_path, "r") as f:
+                val = f.read().strip()
+            if val == "enabled":
+                with open(wakeup_path, "w") as f:
+                    f.write("disabled\n")
+                log(f"Disabled unsupported RP1 GPIO wakeup on {dev_name} before S2RAM")
+        except Exception:
+            pass
+
+
+def run_hardware_s2ram(cfg, initial_lid, initial_soc, on_ac_init, backend_reason):
+    """
+    Executes native Linux kernel Suspend-to-RAM (deep) while preserving
+    pre/post hooks, media pause, screen lock, clamshell resume sync, and
+    standby battery telemetry logging.
+    """
+    log(
+        f"Entering hardware S2RAM (deep) ({backend_reason}; "
+        f"profile: {cfg.get('PROFILE')}, lid: {initial_lid}, battery: {initial_soc}%, AC: {on_ac_init})"
+    )
+    try:
+        with open(ACTIVE_LOCK_FILE, "w") as f:
+            f.write(str(os.getpid()))
+    except Exception:
+        pass
+
+    if cfg.get("SLEEP_RUN_HOOKS", True):
+        run_hooks("pre")
+
+    if cfg.get("SLEEP_PAUSE_MEDIA", True):
+        pause_media_players()
+    if cfg.get("SLEEP_LOCK_SCREEN", True):
+        lock_sessions()
+
+    disable_rp1_gpio_wakeups()
+
+    # Ensure kernel is set to 'deep' S2RAM mode
+    try:
+        if os.path.isfile("/sys/power/mem_sleep"):
+            with open("/sys/power/mem_sleep", "r") as f:
+                cur_mode = f.read()
+            if "[deep]" not in cur_mode and "deep" in cur_mode:
+                with open("/sys/power/mem_sleep", "w") as f:
+                    f.write("deep\n")
+    except Exception:
+        pass
+
+    # CLOCK_BOOTTIME advances while the system is suspended in S2RAM (unlike CLOCK_MONOTONIC)
+    sleep_start_ts = time.clock_gettime(time.CLOCK_BOOTTIME)
+    initial_energy = read_battery_energy_uwh()
+    initial_charge = read_battery_charge_uah()
+
+    rc = 0
+    try:
+        systemd_sleep = None
+        for candidate in ("/usr/lib/systemd/systemd-sleep", "/lib/systemd/systemd-sleep"):
+            if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+                systemd_sleep = candidate
+                break
+
+        if systemd_sleep:
+            res = subprocess.run([systemd_sleep, "suspend"], check=False)
+            rc = res.returncode
+        else:
+            subprocess.run(["sync"], check=False)
+            with open("/sys/power/state", "w") as f:
+                f.write("mem\n")
+    except Exception as e:
+        log(f"Hardware S2RAM failed: {e}")
+        rc = 1
+    finally:
+        sleep_end_ts = time.clock_gettime(time.CLOCK_BOOTTIME)
+
+        # Allow battery fuel gauge driver (oneUpPower) to complete its post-resume SMBus poll
+        time.sleep(1.5)
+        final_energy = read_battery_energy_uwh()
+        final_charge = read_battery_charge_uah()
+
+        if cfg.get("SLEEP_RUN_HOOKS", True):
+            run_hooks("post")
+
+        try:
+            if os.path.exists(ACTIVE_LOCK_FILE):
+                os.remove(ACTIVE_LOCK_FILE)
+        except Exception:
+            pass
+
+        # Notify lid-daemon immediately so if the lid was opened while suspended in S2RAM,
+        # internal panel brightness and keyboard power are restored without delay.
+        subprocess.run(
+            ["systemctl", "kill", "-s", "SIGUSR1", "rpi-suspend-lid.service"],
+            check=False,
+            stderr=subprocess.DEVNULL,
+        )
+
+        if cfg.get("LOG_WAKEUP_SUMMARY", True):
+            log_wakeup_report(
+                sleep_start_ts, initial_soc, None,
+                t_end=sleep_end_ts,
+                energy_start=initial_energy, charge_start=initial_charge,
+                energy_end=final_energy, charge_end=final_charge,
+                mode_label="S2RAM",
+            )
+
+        if rc == 0:
+            log("Hardware S2RAM wakeup complete")
+        else:
+            log(f"Hardware S2RAM exited with status {rc}")
+
+    return rc
+
+
+class _LidRecheckSignal(Exception):
+    """Internal signal exception used to wake lid-daemon immediately after S2RAM resume."""
+    pass
+
+
+def _lid_usr1_handler(signum, frame):
+    raise _LidRecheckSignal()
 
 
 def run_lid_daemon():
@@ -1430,6 +1713,7 @@ def run_lid_daemon():
         sys.exit(0)
 
     log(f"Starting Hardware Lid daemon on {lid_dev}")
+    signal.signal(signal.SIGUSR1, _lid_usr1_handler)
     epoll = select.epoll()
     fd = os.open(lid_dev, os.O_RDONLY | os.O_NONBLOCK)
     epoll.register(fd, select.EPOLLIN)
@@ -1438,9 +1722,42 @@ def run_lid_daemon():
     clamshell_conns = []
     saved_clamshell_brightness = {}
 
+    def _restore_clamshell(reason_msg: str):
+        nonlocal in_clamshell, clamshell_conns, saved_clamshell_brightness
+        if not in_clamshell:
+            return
+        cfg_now = load_config()
+        log(reason_msg)
+        set_keyboard_and_custom_power(
+            cfg_now,
+            enable=True,
+            do_kbd_backlight=cfg_now.get("CLAMSHELL_DIM_KBD_BACKLIGHT", True),
+            do_custom_cuts=cfg_now.get("CLAMSHELL_DISABLE_INTERNAL_INPUT", True),
+        )
+        restore_displays(
+            saved_clamshell_brightness,
+            target_connectors=clamshell_conns,
+            do_dpms=cfg_now.get("CLAMSHELL_BLANK_INTERNAL_DISPLAY", True),
+            do_backlight=cfg_now.get("CLAMSHELL_DIM_INTERNAL_BACKLIGHT", True),
+        )
+        if cfg_now.get("CLAMSHELL_RUN_HOOKS", True):
+            run_hooks("undocked")
+        in_clamshell = False
+        clamshell_conns = []
+        saved_clamshell_brightness = {}
+
     try:
         while True:
-            events = epoll.poll(timeout=-1)
+            try:
+                # 0% CPU infinite block while open; 2s safety poll while in clamshell so
+                # opening the lid during hardware S2RAM always restores panel & keyboard.
+                events = epoll.poll(timeout=2.0 if in_clamshell else -1)
+            except _LidRecheckSignal:
+                events = []
+
+            if in_clamshell and not os.path.exists(ACTIVE_LOCK_FILE) and get_lid_state(fd) == "open":
+                _restore_clamshell("Lid open detected after resume -> restoring internal hardware panel & keyboard")
+
             for ev_fd, event in events:
                 if event & (select.EPOLLHUP | select.EPOLLERR):
                     time.sleep(1.0)
@@ -1459,6 +1776,14 @@ def run_lid_daemon():
                         cfg = load_config()
                         if ev_val == 1:  # LID CLOSED
                             internal_conns, external_conns = get_drm_connectors(cfg)
+                            backend, _ = resolve_suspend_backend(cfg)
+                            if backend == "s2ram" and not external_conns and cfg.get("CLAMSHELL_SUSPEND_UNDOCKED", True):
+                                # Undocked lid close under native S2RAM: systemd-logind triggers
+                                # hardware S2RAM immediately (cutting all USB/panel power cleanly).
+                                # Skip manual USB port power-cuts here to prevent racing dwc2
+                                # disconnects against kernel dpm_suspend().
+                                log("Lid closed (undocked, S2RAM active) -> deferring cleanly to hardware S2RAM")
+                                continue
                             if cfg.get("CLAMSHELL_ENABLE", True):
                                 log(f"Lid closed -> turning off internal hardware panel & keyboard ({internal_conns})")
                                 in_clamshell = True
@@ -1478,25 +1803,7 @@ def run_lid_daemon():
                                     do_custom_cuts=cfg.get("CLAMSHELL_DISABLE_INTERNAL_INPUT", True),
                                 )
                         elif ev_val == 0:  # LID OPENED
-                            if in_clamshell:
-                                log("Lid opened -> restoring internal hardware panel & keyboard")
-                                set_keyboard_and_custom_power(
-                                    cfg,
-                                    enable=True,
-                                    do_kbd_backlight=cfg.get("CLAMSHELL_DIM_KBD_BACKLIGHT", True),
-                                    do_custom_cuts=cfg.get("CLAMSHELL_DISABLE_INTERNAL_INPUT", True),
-                                )
-                                restore_displays(
-                                    saved_clamshell_brightness,
-                                    target_connectors=clamshell_conns,
-                                    do_dpms=cfg.get("CLAMSHELL_BLANK_INTERNAL_DISPLAY", True),
-                                    do_backlight=cfg.get("CLAMSHELL_DIM_INTERNAL_BACKLIGHT", True),
-                                )
-                                if cfg.get("CLAMSHELL_RUN_HOOKS", True):
-                                    run_hooks("undocked")
-                                in_clamshell = False
-                                clamshell_conns = []
-                                saved_clamshell_brightness = {}
+                            _restore_clamshell("Lid opened -> restoring internal hardware panel & keyboard")
     except KeyboardInterrupt:
         pass
     finally:
@@ -1595,8 +1902,12 @@ def set_profile(profile_name: str):
 def print_status():
     cfg = load_config()
     internal_conns, external_conns = get_drm_connectors(cfg)
+    backend, backend_reason = resolve_suspend_backend(cfg)
+    hw_ok, hw_reason = detect_hardware_s2ram()
     print("=== rpi-suspend Status ===")
     print(f"Active Profile            : {cfg.get('PROFILE', 'generic')}")
+    print(f"Suspend Backend           : {cfg.get('SUSPEND_BACKEND', 'auto')} -> {backend.upper()} ({backend_reason})")
+    print(f"Hardware S2RAM Support    : {'YES' if hw_ok else 'NO'} ({hw_reason})")
     print(f"Lid State                 : {get_lid_state()} ({get_lid_device_path() or 'no lid sensor'})")
     print(f"Internal Displays         : {internal_conns or 'none'} (pattern: '{cfg.get('INTERNAL_DISPLAY')}')")
     print(f"External Displays         : {external_conns or 'none'}")
@@ -1629,11 +1940,14 @@ def main():
     if len(sys.argv) > 1:
         arg = sys.argv[1].lower()
         if arg in ("--help", "-h", "help"):
-            print("Usage: rpi-suspend [suspend|status|profiles|set-profile <name>|lid-daemon|--help]")
-            print("Universal Userspace Suspend, Standby & Clamshell Manager for Raspberry Pi.")
+            print("Usage: rpi-suspend [suspend|status|profiles|set-profile <name>|lid-daemon|init-power-state|--help]")
+            print("Universal Suspend (Hardware S2RAM + Userspace Standby) & Clamshell Manager for Raspberry Pi.")
             sys.exit(0)
         elif arg == "status":
             print_status()
+            sys.exit(0)
+        elif arg in ("init-power-state", "--init-power-state"):
+            init_power_state()
             sys.exit(0)
         elif arg in ("profiles", "list-profiles", "--list-profiles"):
             list_profiles()
@@ -1662,112 +1976,142 @@ def main():
     initial_soc = read_battery_soc()
     on_ac_init = is_on_ac()
 
-    log(f"Entering suspend (profile: {cfg.get('PROFILE')}, lid: {initial_lid}, battery: {initial_soc}%, AC: {on_ac_init})")
+    backend, backend_reason = resolve_suspend_backend(cfg)
+    if backend == "s2ram":
+        rc = run_hardware_s2ram(cfg, initial_lid, initial_soc, on_ac_init, backend_reason)
+        sys.exit(rc)
+
+    log(f"Entering userspace suspend ({backend_reason}; profile: {cfg.get('PROFILE')}, lid: {initial_lid}, battery: {initial_soc}%, AC: {on_ac_init})")
     try:
         with open(ACTIVE_LOCK_FILE, "w") as f:
             f.write(str(os.getpid()))
     except Exception:
         pass
-    if cfg.get("SLEEP_RUN_HOOKS", True):
-        run_hooks("pre")
 
     saved_bt_blocked = get_radio_blocked("bluetooth")
     saved_wifi_blocked = get_radio_blocked("wifi")
     saved_wifi_powersave = get_wifi_power_save()
     saved_audio_mute = get_audio_mute_state()
-
-    # 1. Pause active media players & mute sound
-    if cfg.get("SLEEP_PAUSE_MEDIA", True):
-        pause_media_players()
-    if cfg.get("SLEEP_MUTE_AUDIO", True):
-        mute_audio()
-
-    # 2. Lock screen
-    if cfg.get("SLEEP_LOCK_SCREEN", True):
-        lock_sessions()
-
-    # 3. Blank displays & dim backlights
-    saved_brightness = blank_displays(
-        target_connectors=None,
-        do_dpms=cfg.get("SLEEP_BLANK_DISPLAYS", True),
-        do_backlight=cfg.get("SLEEP_DIM_BACKLIGHT", True),
-    )
-
-    # 4. Freeze apps, throttle CPU & park cores
-    saved_cpu_state = apply_power_saving(cfg)
-
-    # 5. USB, Radio & Fan power savings
-    saved_unbound_hids = set_usb_autosuspend(cfg)
-    if cfg.get("SLEEP_WIFI_RFKILL", False) and not saved_wifi_blocked:
-        set_radio_power("wifi", False)
-    elif cfg.get("SLEEP_WIFI_POWERSAVE", True):
-        set_wifi_power_save(True)
-    if cfg.get("SLEEP_BLUETOOTH_RFKILL", False) and not saved_bt_blocked:
-        set_radio_power("bluetooth", False)
-    saved_fan_state = set_fan_sleep_mode(cfg, True)
-    if cfg.get("SLEEP_NVME_POWERSAVE", False):
-        set_nvme_powersave(True)
-    if cfg.get("SLEEP_SD_SLOT_POWERSAVE", False):
-        set_sd_slot_powersave(True)
-
-    # 6. Turn off keyboard backlight & custom power paths in sleep
-    set_keyboard_and_custom_power(
-        cfg,
-        enable=False,
-        do_kbd_backlight=cfg.get("SLEEP_DIM_KBD_BACKLIGHT", True),
-        do_custom_cuts=cfg.get("SLEEP_CUSTOM_POWER_CUTS", True),
-    )
-
-    # Allow USB port power cuts, disconnects & autosuspend to settle before opening input devices
-    time.sleep(0.6)
-
-    # 7. Open surviving input devices and wait via epoll (0% CPU, <1ms interrupt wake)
-    epoll = select.epoll()
+    saved_brightness = None
+    saved_cpu_state = None
+    saved_unbound_hids = None
+    saved_fan_state = None
+    wifi_changed = False
+    bt_changed = False
+    nvme_changed = False
+    sd_changed = False
+    kbd_power_changed = False
+    pre_hooks_ran = False
+    epoll = None
     open_fds = []
-    lid_dev_path = get_lid_device_path()
-    lid_fd = None
-
-    for dev in sorted(glob.glob("/dev/input/event*")):
-        try:
-            fd = os.open(dev, os.O_RDONLY | os.O_NONBLOCK)
-            # Flush any stale events or disconnect noise from before/during sleep entry
-            try:
-                while True:
-                    chunk = os.read(fd, EVENT_SIZE * 64)
-                    if not chunk or len(chunk) < EVENT_SIZE:
-                        break
-            except (BlockingIOError, OSError):
-                pass
-
-            epoll.register(fd, select.EPOLLIN)
-            open_fds.append(fd)
-            if dev == lid_dev_path:
-                lid_fd = fd
-        except Exception:
-            pass
-
-    # Flush any leftover epoll readiness flags from registration
-    try:
-        epoll.poll(timeout=0)
-    except Exception:
-        pass
-
     sleep_start_ts = time.monotonic()
-    initial_irqs = read_interrupt_counts()
-    initial_energy = read_battery_energy_uwh()
-    initial_charge = read_battery_charge_uah()
-    last_watchdog_check = time.time()
+    initial_irqs = None
+    initial_energy = None
+    initial_charge = None
     sleep_end_ts = None
     final_irqs = None
     final_energy = None
     final_charge = None
     fan_thresh = cfg.get("WATCHDOG_THERMAL_TEMP_MC", 68000)
 
+    # Wrap ALL destructive suspend-entry steps inside try...finally so a signal or
+    # exception can NEVER leave the Pi frozen, displays blank, or PWM fan stuck at 0!
     try:
+        if cfg.get("SLEEP_RUN_HOOKS", True):
+            run_hooks("pre")
+            pre_hooks_ran = True
+
+        # 1. Pause active media players & mute sound
+        if cfg.get("SLEEP_PAUSE_MEDIA", True):
+            pause_media_players()
+        if cfg.get("SLEEP_MUTE_AUDIO", True):
+            mute_audio()
+
+        # 2. Lock screen
+        if cfg.get("SLEEP_LOCK_SCREEN", True):
+            lock_sessions()
+
+        # 3. Blank displays & dim backlights
+        saved_brightness = blank_displays(
+            target_connectors=None,
+            do_dpms=cfg.get("SLEEP_BLANK_DISPLAYS", True),
+            do_backlight=cfg.get("SLEEP_DIM_BACKLIGHT", True),
+        )
+
+        # 4. Freeze apps, throttle CPU & park cores
+        saved_cpu_state = apply_power_saving(cfg)
+
+        # 5. USB, Radio & Fan power savings
+        saved_unbound_hids = set_usb_autosuspend(cfg)
+        if cfg.get("SLEEP_WIFI_RFKILL", False) and not saved_wifi_blocked:
+            set_radio_power("wifi", False)
+            wifi_changed = True
+        elif cfg.get("SLEEP_WIFI_POWERSAVE", True):
+            set_wifi_power_save(True)
+            wifi_changed = True
+        if cfg.get("SLEEP_BLUETOOTH_RFKILL", False) and not saved_bt_blocked:
+            set_radio_power("bluetooth", False)
+            bt_changed = True
+        saved_fan_state = set_fan_sleep_mode(cfg, True)
+        if cfg.get("SLEEP_NVME_POWERSAVE", False):
+            set_nvme_powersave(True)
+            nvme_changed = True
+        if cfg.get("SLEEP_SD_SLOT_POWERSAVE", False):
+            set_sd_slot_powersave(True)
+            sd_changed = True
+
+        # 6. Turn off keyboard backlight & custom power paths in sleep
+        set_keyboard_and_custom_power(
+            cfg,
+            enable=False,
+            do_kbd_backlight=cfg.get("SLEEP_DIM_KBD_BACKLIGHT", True),
+            do_custom_cuts=cfg.get("SLEEP_CUSTOM_POWER_CUTS", True),
+        )
+        kbd_power_changed = True
+
+        # Allow USB port power cuts, disconnects & autosuspend to settle before opening input devices
+        time.sleep(0.6)
+
+        # 7. Open surviving input devices and wait via epoll (0% CPU, <1ms interrupt wake)
+        epoll = select.epoll()
+        lid_dev_path = get_lid_device_path()
+        lid_fd = None
+
+        for dev in sorted(glob.glob("/dev/input/event*")):
+            try:
+                fd = os.open(dev, os.O_RDONLY | os.O_NONBLOCK)
+                # Flush any stale events or disconnect noise from before/during sleep entry
+                try:
+                    while True:
+                        chunk = os.read(fd, EVENT_SIZE * 64)
+                        if not chunk or len(chunk) < EVENT_SIZE:
+                            break
+                except (BlockingIOError, OSError):
+                    pass
+
+                epoll.register(fd, select.EPOLLIN)
+                open_fds.append(fd)
+                if dev == lid_dev_path:
+                    lid_fd = fd
+            except Exception:
+                pass
+
+        # Flush any leftover epoll readiness flags from registration
+        try:
+            epoll.poll(timeout=0)
+        except Exception:
+            pass
+
+        sleep_start_ts = time.monotonic()
+        initial_irqs = read_interrupt_counts()
+        initial_energy = read_battery_energy_uwh()
+        initial_charge = read_battery_charge_uah()
+        last_watchdog_check = time.monotonic()
+
         while True:
             events = epoll.poll(timeout=2.0)
 
-            now = time.time()
+            now = time.monotonic()
             if (now - last_watchdog_check) >= 30.0:
                 last_watchdog_check = now
                 if cfg.get("WATCHDOG_THERMAL_ENABLE", True):
@@ -1781,7 +2125,7 @@ def main():
                             loss = initial_soc - curr_soc
                             if loss >= max_loss:
                                 log(f"Standby battery loss reached {loss}% (limit {max_loss}%): powering off cleanly")
-                                subprocess.run(["systemctl", "poweroff"], check=False)
+                                subprocess.run(["systemctl", "--no-block", "poweroff"], check=False)
                                 break
 
             if not events:
@@ -1867,52 +2211,63 @@ def main():
         final_charge = read_battery_charge_uah()
         for fd in open_fds:
             try:
-                epoll.unregister(fd)
+                if epoll is not None:
+                    epoll.unregister(fd)
                 os.close(fd)
             except Exception:
                 pass
-        epoll.close()
+        if epoll is not None:
+            try:
+                epoll.close()
+            except Exception:
+                pass
 
-        # 1. Unfreeze user apps and restore multi-core CPU clock FIRST
-        restore_power(cfg, saved_cpu_state)
-        set_fan_sleep_mode(cfg, False, saved_fan_state)
+        # 1. Unfreeze user apps and restore multi-core CPU clock + fan FIRST
+        if saved_cpu_state is not None:
+            restore_power(cfg, saved_cpu_state)
+        if saved_fan_state is not None:
+            set_fan_sleep_mode(cfg, False, saved_fan_state)
         time.sleep(0.05)
 
         # 2. Restore displays (DPMS On & brightness)
-        restore_displays(
-            saved_brightness,
-            target_connectors=None,
-            do_dpms=cfg.get("SLEEP_BLANK_DISPLAYS", True),
-            do_backlight=cfg.get("SLEEP_DIM_BACKLIGHT", True),
-        )
+        if saved_brightness is not None:
+            restore_displays(
+                saved_brightness,
+                target_connectors=None,
+                do_dpms=cfg.get("SLEEP_BLANK_DISPLAYS", True),
+                do_backlight=cfg.get("SLEEP_DIM_BACKLIGHT", True),
+            )
 
         # 3. Re-enable keyboard power, radios, audio, and run post hooks
-        set_keyboard_and_custom_power(
-            cfg,
-            enable=True,
-            do_kbd_backlight=cfg.get("SLEEP_DIM_KBD_BACKLIGHT", True),
-            do_custom_cuts=cfg.get("SLEEP_CUSTOM_POWER_CUTS", True),
-        )
-        if cfg.get("SLEEP_BLUETOOTH_RFKILL", False) and not saved_bt_blocked:
+        if kbd_power_changed:
+            set_keyboard_and_custom_power(
+                cfg,
+                enable=True,
+                do_kbd_backlight=cfg.get("SLEEP_DIM_KBD_BACKLIGHT", True),
+                do_custom_cuts=cfg.get("SLEEP_CUSTOM_POWER_CUTS", True),
+            )
+        if bt_changed:
             set_radio_power("bluetooth", True)
-        if cfg.get("SLEEP_WIFI_RFKILL", False) and not saved_wifi_blocked:
-            set_radio_power("wifi", True)
-        elif cfg.get("SLEEP_WIFI_POWERSAVE", True):
-            set_wifi_power_save(saved_wifi_powersave)
-        if cfg.get("SLEEP_NVME_POWERSAVE", False):
+        if wifi_changed:
+            if cfg.get("SLEEP_WIFI_RFKILL", False) and not saved_wifi_blocked:
+                set_radio_power("wifi", True)
+            elif cfg.get("SLEEP_WIFI_POWERSAVE", True):
+                set_wifi_power_save(saved_wifi_powersave)
+        if nvme_changed:
             set_nvme_powersave(False)
-        if cfg.get("SLEEP_SD_SLOT_POWERSAVE", False):
+        if sd_changed:
             set_sd_slot_powersave(False)
-        restore_usb_autosuspend(cfg, saved_unbound_hids)
+        if saved_unbound_hids is not None:
+            restore_usb_autosuspend(cfg, saved_unbound_hids)
         restore_audio(cfg, saved_audio_mute)
-        if cfg.get("SLEEP_RUN_HOOKS", True):
+        if pre_hooks_ran and cfg.get("SLEEP_RUN_HOOKS", True):
             run_hooks("post")
         try:
             if os.path.exists(ACTIVE_LOCK_FILE):
                 os.remove(ACTIVE_LOCK_FILE)
         except Exception:
             pass
-        if cfg.get("LOG_WAKEUP_SUMMARY", True):
+        if initial_irqs is not None and cfg.get("LOG_WAKEUP_SUMMARY", True):
             log_wakeup_report(
                 sleep_start_ts, initial_soc, initial_irqs,
                 t_end=sleep_end_ts, irqs_end=final_irqs,

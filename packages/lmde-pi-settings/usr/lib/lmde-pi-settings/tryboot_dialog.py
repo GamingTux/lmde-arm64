@@ -6,6 +6,8 @@ If unconfirmed or discarded, triggers a clean normal reboot via logind so the Pi
 SPI EEPROM automatically reverts to the untouched /boot/firmware/config.txt.
 """
 
+import threading
+
 import gi
 
 gi.require_version("Gtk", "3.0")
@@ -104,24 +106,45 @@ def run_tryboot_dialog():
         if state["done"]:
             return
         state["done"] = True
+        btn_keep.set_sensitive(False)
+        btn_discard.set_sensitive(False)
         # Normal reboot via logind immediately reverts tryboot without needing a password!
-        request_logind_reboot()
-        Gtk.main_quit()
+        if request_logind_reboot():
+            Gtk.main_quit()
+        else:
+            state["done"] = False
+            btn_keep.set_sensitive(True)
+            btn_discard.set_sensitive(True)
+            err_lbl.set_text(
+                _("Could not trigger automatic reboot. Please reboot manually to revert to config.txt.")
+            )
+            err_lbl.show()
 
     def do_keep(*_args):
+        if state["done"] or state["paused"]:
+            return
         state["paused"] = True
         btn_keep.set_sensitive(False)
         btn_discard.set_sensitive(False)
-        res = call_helper({"action": "tryboot_commit"})
-        if res.get("ok"):
-            state["done"] = True
-            Gtk.main_quit()
-            return
-        state["paused"] = False
-        btn_keep.set_sensitive(True)
-        btn_discard.set_sensitive(True)
-        err_lbl.set_text(res.get("error") or _("Could not save configuration."))
-        err_lbl.show()
+        err_lbl.hide()
+
+        def worker():
+            res = call_helper({"action": "tryboot_commit"})
+            GLib.idle_add(finish, res)
+
+        def finish(res):
+            if res.get("ok"):
+                state["done"] = True
+                Gtk.main_quit()
+                return False
+            state["paused"] = False
+            btn_keep.set_sensitive(True)
+            btn_discard.set_sensitive(True)
+            err_lbl.set_text(res.get("error") or _("Could not save configuration."))
+            err_lbl.show()
+            return False
+
+        threading.Thread(target=worker, daemon=True).start()
 
     def on_tick():
         if state["done"]:

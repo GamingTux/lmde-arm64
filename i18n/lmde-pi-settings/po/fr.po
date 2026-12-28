@@ -372,9 +372,6 @@ msgstr "Réduit la consommation à l’arrêt de ~1,2 W à ~0,01 W (le bouton d�
 msgid "Enable Raspberry Pi Beta Repository"
 msgstr "Activer le dépôt bêta Raspberry Pi"
 
-msgid "Enables the official archive.raspberrypi.com beta component for pre-release Kernel, Mesa VideoCore VII, and firmware updates. Disabling allows clean rollback via apt full-upgrade."
-msgstr "Active le canal bêta officiel de archive.raspberrypi.com (noyau, Mesa VideoCore VII et micrologiciel en préversion). La désactivation permet un retour propre via apt full-upgrade."
-
 msgid "Throttled"
 msgstr "Limité"
 
@@ -473,9 +470,6 @@ msgstr "Le chargeur SPI-EEPROM est déjà à jour."
 
 msgid "Raspberry Pi Beta repository enabled and APT lists updated."
 msgstr "Dépôt bêta Raspberry Pi activé et listes APT mises à jour."
-
-msgid "Raspberry Pi Beta repository disabled. Run 'sudo apt full-upgrade' to roll back to stable if needed."
-msgstr "Dépôt bêta Raspberry Pi désactivé. Lancez « sudo apt full-upgrade » pour revenir à la version stable si nécessaire."
 
 msgid "Saved to /boot/firmware/config.txt. Restart to apply."
 msgstr "Enregistré dans /boot/firmware/config.txt. Redémarrez pour appliquer."
@@ -580,3 +574,21 @@ msgstr "Température (°C)"
 
 msgid "Voltage Offset (over_voltage_delta)"
 msgstr "Décalage de tension (over_voltage_delta)"
+
+msgid "Quiet"
+msgstr "Silencieux"
+
+msgid "Cool"
+msgstr "Frais"
+
+msgid "Custom (%(bo)s)"
+msgstr "Personnalisé (%(bo)s)"
+
+msgid "Could not trigger automatic reboot. Please reboot manually to revert to config.txt."
+msgstr "Impossible de déclencher le redémarrage automatique. Veuillez redémarrer manuellement pour revenir à config.txt."
+
+msgid "Enables the official archive.raspberrypi.com beta component for pre-release firmware and Raspberry Pi OS packages (LMDE +c0pi5 Mesa and Firefox remain pinned). Disabling stops new beta updates; installed beta packages remain until stable catches up."
+msgstr "Active le composant bêta officiel d’archive.raspberrypi.com pour les micrologiciels et paquets Raspberry Pi OS en avant-première (Mesa et Firefox LMDE +c0pi5 restent épinglés). La désactivation arrête les nouvelles mises à jour bêta ; les paquets bêta installés restent jusqu’à ce que la branche stable les rattrape."
+
+msgid "Raspberry Pi Beta repository disabled. New updates will use the stable channel again."
+msgstr "Dépôt bêta Raspberry Pi désactivé. Les prochaines mises à jour utiliseront à nouveau le canal stable."

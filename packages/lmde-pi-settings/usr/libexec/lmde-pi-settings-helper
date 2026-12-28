@@ -36,6 +36,7 @@ ZRAM_GEN_CONF = "/etc/systemd/zram-generator.conf"
 APT_SOURCES_DIR = "/etc/apt/sources.list.d"
 RASPI_SOURCES = os.path.join(APT_SOURCES_DIR, "raspi.sources")
 BETA_SOURCES = os.path.join(APT_SOURCES_DIR, "lmde-raspi-beta.sources")
+BETA_PIN_FILE = "/etc/apt/preferences.d/98-lmde-raspi-beta.pref"
 
 MAX_STDIN_BYTES = 16384
 
@@ -126,6 +127,10 @@ def get_psu_max_current_ma():
     return read_be_u32("/sys/firmware/devicetree/base/chosen/power/max_current", default=0)
 
 
+def get_usb_max_current_active():
+    return read_be_u32("/proc/device-tree/chosen/power/usb_max_current_enable", default=0) == 1
+
+
 def is_in_tryboot():
     return read_be_u32("/proc/device-tree/chosen/bootloader/tryboot", default=0) == 1
 
@@ -157,6 +162,13 @@ def ensure_boot_dir_safe():
         fail(f"{BOOT_DIR} does not exist")
     if os.path.islink(BOOT_DIR):
         fail(f"{BOOT_DIR} must not be a symlink")
+    # Trigger systemd automount if configured, then verify /boot/firmware is actually mounted
+    try:
+        os.listdir(BOOT_DIR)
+    except OSError:
+        pass
+    if not os.path.ismount(BOOT_DIR):
+        fail(f"{BOOT_DIR} is not mounted (refusing to write to root filesystem)")
     if not os.access(BOOT_DIR, os.W_OK):
         fail(f"{BOOT_DIR} is not writable")
     st = os.statvfs(BOOT_DIR)
@@ -355,7 +367,7 @@ def render_managed_block(params, base_cleaned=""):
 
     # Server-side PSU safety guard against overclocking on weak 3A PSUs
     psu_ma = get_psu_max_current_ma()
-    psu_weak = (0 < psu_ma < 5000) and not usb_max_current
+    psu_weak = (0 < psu_ma < 5000) and not (usb_max_current or get_usb_max_current_active())
     if oc in ("mild", "perf") and psu_weak:
         fail(f"Overclocking blocked: PSU reports {psu_ma} mA (< 5000 mA)")
 
@@ -446,6 +458,34 @@ def render_managed_block(params, base_cleaned=""):
     return block, risky
 
 
+def _extract_risky_signature(text):
+    """Extract effective risky boot directives (OC, voltage, V3D, PCIe Gen3, USB 5A) from config.txt."""
+    sig = {
+        "arm_freq": None,
+        "over_voltage_delta": None,
+        "v3d_freq": None,
+        "pcie_gen3": False,
+        "usb_max_current": False,
+    }
+    for raw_line in text.splitlines():
+        line = raw_line.split("#", 1)[0].strip()
+        if not line or line.startswith("["):
+            continue
+        if line.startswith("arm_freq="):
+            sig["arm_freq"] = line.split("=", 1)[1].strip()
+        elif line.startswith("over_voltage_delta="):
+            sig["over_voltage_delta"] = line.split("=", 1)[1].strip()
+        elif line.startswith("v3d_freq="):
+            sig["v3d_freq"] = line.split("=", 1)[1].strip()
+        elif line == "usb_max_current_enable=1":
+            sig["usb_max_current"] = True
+        elif line.startswith("dtparam="):
+            for tok in (t.strip() for t in line[8:].split(",")):
+                if tok == "pciex1_gen=3":
+                    sig["pcie_gen3"] = True
+    return sig
+
+
 def action_apply_boot_config(req):
     ensure_boot_dir_safe()
     ensure_lkg_backup()
@@ -463,9 +503,12 @@ def action_apply_boot_config(req):
     if requested_mode not in ("auto", "commit", "tryboot"):
         fail("Invalid boot config mode")
 
-    # Enforce tryboot whenever risky parameters are enabled
-    use_tryboot = (requested_mode == "tryboot") or (requested_mode == "auto" and risky)
-    if risky and requested_mode == "commit":
+    # Enforce tryboot ONLY when risky parameters are newly introduced or modified relative
+    # to the currently proven config.txt — allow safe edits (fan/I2C/SPI/LEDs) to "Save Only"
+    # directly to config.txt even when an existing proven OC/undervolt/PCIe Gen3 is active!
+    risky_changed = _extract_risky_signature(final_text) != _extract_risky_signature(base_text)
+    use_tryboot = (requested_mode == "tryboot") or (requested_mode == "auto" and risky and risky_changed)
+    if risky and risky_changed and requested_mode == "commit":
         use_tryboot = True
 
     if use_tryboot:
@@ -487,6 +530,16 @@ def action_apply_boot_config(req):
         ok(target=CONFIG_TXT, tryboot=False)
 
 
+def _extract_os_prefix(text):
+    prefix = ""
+    for raw_line in text.splitlines():
+        line = raw_line.split("#", 1)[0].strip()
+        m = re.match(r"^os_prefix\s*=\s*(\S+)$", line)
+        if m:
+            prefix = m.group(1).rstrip("/")
+    return prefix
+
+
 def action_tryboot_commit(_req):
     if not is_in_tryboot():
         fail("System is not currently booted in tryboot mode")
@@ -496,9 +549,23 @@ def action_tryboot_commit(_req):
     with open(TRYBOOT_TXT, "r", encoding="utf-8", errors="replace") as fp:
         content = fp.read()
 
-    # If tryboot was testing an LMDE Pi 5 custom kernel slot (os_prefix=lmde-pi5[-next]/),
-    # delegate atomic A/B slot promotion, panic=10 cleanup & config.txt commit to lmde-kernel-ctl!
-    if re.search(r"^\s*os_prefix\s*=\s*lmde-pi5(?:-next)?/?(?:\s*(?:#.*)?)$", content, re.M) and os.path.isfile("/usr/sbin/lmde-kernel-ctl"):
+    cfg_text = ""
+    if os.path.isfile(CONFIG_TXT):
+        with open(CONFIG_TXT, "r", encoding="utf-8", errors="replace") as fp:
+            cfg_text = fp.read()
+
+    tryboot_prefix = _extract_os_prefix(content)
+    cfg_prefix = _extract_os_prefix(cfg_text)
+
+    # Delegate to lmde-kernel-ctl ONLY if tryboot was actually testing a kernel slot switch/update
+    # (os_prefix=lmde-pi5-next or different os_prefix than config.txt). Pure hardware/OC/PCIe
+    # tryboots on an already-active os_prefix=lmde-pi5/ commit directly without tripping over
+    # an unrelated pending lmde-pi5-next kernel update!
+    is_kernel_tryboot = (
+        tryboot_prefix in ("lmde-pi5", "lmde-pi5-next")
+        and (tryboot_prefix == "lmde-pi5-next" or tryboot_prefix != cfg_prefix)
+    )
+    if is_kernel_tryboot and os.path.isfile("/usr/sbin/lmde-kernel-ctl"):
         res = subprocess.run(
             ["/usr/sbin/lmde-kernel-ctl", "commit", "--from-tryboot"],
             capture_output=True,
@@ -602,12 +669,16 @@ def action_test_fan_live(req):
         try:
             with open(tp_temp, "w", encoding="utf-8") as fp:
                 fp.write(str(int(temp_mc)))
-            if os.path.isfile(tp_hyst):
-                with open(tp_hyst, "w", encoding="utf-8") as fp:
-                    fp.write(str(int(hyst_mc)))
             updated += 1
         except OSError as exc:
             fail(f"Failed writing {tp_temp}: {exc}")
+        # trip_point_*_hyst is read-only (0444) on Linux 6.12+/6.18+; treat as best-effort only
+        if os.path.isfile(tp_hyst):
+            try:
+                with open(tp_hyst, "w", encoding="utf-8") as fp:
+                    fp.write(str(int(hyst_mc)))
+            except OSError:
+                pass
 
     ok(updated_trip_points=updated)
 
@@ -678,14 +749,13 @@ def action_apply_zram(req):
                 timeout=5,
             ).strip()
             if used in ("", "0B"):
-                subprocess.run(["/usr/sbin/swapoff", "/dev/zram0"], check=False, timeout=10)
-                subprocess.run(
-                    ["/usr/bin/systemctl", "restart", "systemd-zram-setup@zram0.service"],
+                # Restart dev-zram0.swap cleanly so systemd preserves Priority=100 and rpi-swap bindings
+                res = subprocess.run(
+                    ["/usr/bin/systemctl", "restart", "dev-zram0.swap"],
                     check=False,
                     timeout=15,
                 )
-                subprocess.run(["/usr/sbin/swapon", "/dev/zram0"], check=False, timeout=10)
-                applied_live = True
+                applied_live = (res.returncode == 0)
         except Exception:
             pass
 
@@ -693,8 +763,10 @@ def action_apply_zram(req):
 
 
 def action_apply_eeprom(req):
-    boot_order = str(req.get("boot_order", "")).strip().lower()
-    if boot_order not in EEPROM_BOOT_ORDERS:
+    raw_bo = req.get("boot_order")
+    boot_order = str(raw_bo).strip().lower() if raw_bo is not None else ""
+    update_bo = bool(boot_order and boot_order != "keep")
+    if update_bo and boot_order not in EEPROM_BOOT_ORDERS:
         fail(f"Invalid boot_order: {boot_order}")
     power_off = 1 if bool(req.get("power_off_on_halt", True)) else 0
 
@@ -712,12 +784,17 @@ def action_apply_eeprom(req):
     seen_bo = False
     seen_poh = False
     seen_pcie = False
-    need_pcie_probe = EEPROM_BOOT_ORDERS[boot_order]
+    effective_bo = boot_order
+    need_pcie_probe = EEPROM_BOOT_ORDERS.get(boot_order, False) if update_bo else False
 
     for line in lines:
         s = line.strip()
         if s.startswith("BOOT_ORDER="):
-            out.append(f"BOOT_ORDER={boot_order}")
+            if update_bo:
+                out.append(f"BOOT_ORDER={boot_order}")
+            else:
+                out.append(line)
+                effective_bo = s.split("=", 1)[1].strip().lower()
             seen_bo = True
         elif s.startswith("POWER_OFF_ON_HALT="):
             out.append(f"POWER_OFF_ON_HALT={power_off}")
@@ -728,7 +805,7 @@ def action_apply_eeprom(req):
         else:
             out.append(line)
 
-    if not seen_bo:
+    if update_bo and not seen_bo:
         out.append(f"BOOT_ORDER={boot_order}")
     if not seen_poh:
         out.append(f"POWER_OFF_ON_HALT={power_off}")
@@ -755,7 +832,7 @@ def action_apply_eeprom(req):
         except OSError:
             pass
 
-    ok(boot_order=boot_order, power_off_on_halt=bool(power_off), reboot_required=True)
+    ok(boot_order=effective_bo, power_off_on_halt=bool(power_off), reboot_required=True)
 
 
 def action_eeprom_update(req):
@@ -766,6 +843,12 @@ def action_eeprom_update(req):
     cmd = [tool, "-a"] if apply_now else [tool]
     res = subprocess.run(cmd, capture_output=True, text=True, timeout=45, check=False)
     output = (res.stdout or "") + ("\n" + res.stderr if res.stderr else "")
+    # rpi-eeprom-update exits 0 (up-to-date / staged) or 2 (update available on check); anything else is an error
+    if apply_now:
+        if res.returncode != 0:
+            fail((output.strip() or f"rpi-eeprom-update -a failed (exit {res.returncode})")[-600:])
+    elif res.returncode not in (0, 2):
+        fail((output.strip() or f"rpi-eeprom-update failed (exit {res.returncode})")[-600:])
     update_available = ("UPDATE AVAILABLE" in output.upper()) or (res.returncode == 2)
     reboot_required = apply_now and ("REBOOT" in output.upper() or res.returncode == 0)
     ok(
@@ -831,12 +914,20 @@ def action_set_rpi_beta_repo(req):
                 f"Signed-By: {keyring}\n"
             )
             atomic_write_ext(BETA_SOURCES, content, mode=0o644)
+        # Protect LMDE Pi 5 flagship +c0pi5 builds (Mesa, Firefox) from accidental beta overwrite
+        beta_pin = (
+            "# Managed by lmde-pi-settings — keep LMDE +c0pi5 Mesa & Firefox pinned above RPi beta\n"
+            "Package: firefox firefox-* mesa-* libgl1-mesa-dri libegl-mesa0 libgbm1 libglx-mesa0 libgles2 libgallium-* libglapi-mesa\n"
+            "Pin: release c=beta\n"
+            "Pin-Priority: 650\n"
+        )
+        atomic_write_ext(BETA_PIN_FILE, beta_pin, mode=0o644)
     else:
-        for candidate in (BETA_SOURCES, manual_beta):
+        for candidate in (BETA_SOURCES, manual_beta, BETA_PIN_FILE):
             if os.path.isfile(candidate) and not os.path.islink(candidate):
                 try:
                     os.unlink(candidate)
-                    fsync_dir(APT_SOURCES_DIR)
+                    fsync_dir(os.path.dirname(candidate))
                 except OSError as exc:
                     fail(f"Failed removing {candidate}: {exc}")
 

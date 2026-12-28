@@ -498,6 +498,7 @@ def get_eeprom_info():
         "available": False,
         "version": "",
         "boot_order": "0xf461",
+        "boot_order_custom": "",
         "power_off_on_halt": False,
     }
     vc = shutil.which("vcgencmd") or "/usr/bin/vcgencmd"
@@ -518,6 +519,10 @@ def get_eeprom_info():
                 bo = s.split("=", 1)[1].strip().lower()
                 if bo in ("0xf416", "0xf461", "0xf164"):
                     info["boot_order"] = bo
+                    info["boot_order_custom"] = ""
+                elif bo:
+                    info["boot_order"] = "keep"
+                    info["boot_order_custom"] = bo
             elif s.startswith("POWER_OFF_ON_HALT="):
                 info["power_off_on_halt"] = s.split("=", 1)[1].strip() == "1"
     except Exception:

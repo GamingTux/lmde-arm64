@@ -372,9 +372,6 @@ msgstr "Obniża pobór mocy po wyłączeniu z ~1,2 W do ~0,01 W (przycisk zasila
 msgid "Enable Raspberry Pi Beta Repository"
 msgstr "Włącz repozytorium beta Raspberry Pi"
 
-msgid "Enables the official archive.raspberrypi.com beta component for pre-release Kernel, Mesa VideoCore VII, and firmware updates. Disabling allows clean rollback via apt full-upgrade."
-msgstr "Włącza oficjalny kanał beta archive.raspberrypi.com (testowe wersje jądra, Mesa VideoCore VII i firmware). Wyłączenie pozwala wrócić do stabilnej wersji przez apt full-upgrade."
-
 msgid "Throttled"
 msgstr "Ograniczone"
 
@@ -473,9 +470,6 @@ msgstr "Bootloader SPI-EEPROM jest już aktualny."
 
 msgid "Raspberry Pi Beta repository enabled and APT lists updated."
 msgstr "Włączono repozytorium beta Raspberry Pi i zaktualizowano listy APT."
-
-msgid "Raspberry Pi Beta repository disabled. Run 'sudo apt full-upgrade' to roll back to stable if needed."
-msgstr "Wyłączono repozytorium beta Raspberry Pi. W razie potrzeby uruchom „sudo apt full-upgrade”, aby wrócić do wersji stabilnej."
 
 msgid "Saved to /boot/firmware/config.txt. Restart to apply."
 msgstr "Zapisano w /boot/firmware/config.txt. Uruchom ponownie, aby zastosować."
@@ -581,3 +575,21 @@ msgstr "Temperatura (°C)"
 
 msgid "Voltage Offset (over_voltage_delta)"
 msgstr "Przesunięcie napięcia (over_voltage_delta)"
+
+msgid "Quiet"
+msgstr "Cichy"
+
+msgid "Cool"
+msgstr "Chłodny"
+
+msgid "Custom (%(bo)s)"
+msgstr "Własny (%(bo)s)"
+
+msgid "Could not trigger automatic reboot. Please reboot manually to revert to config.txt."
+msgstr "Nie udało się uruchomić automatycznego ponownego uruchomienia. Uruchom ponownie ręcznie, aby przywrócić config.txt."
+
+msgid "Enables the official archive.raspberrypi.com beta component for pre-release firmware and Raspberry Pi OS packages (LMDE +c0pi5 Mesa and Firefox remain pinned). Disabling stops new beta updates; installed beta packages remain until stable catches up."
+msgstr "Włącza oficjalny komponent beta z archive.raspberrypi.com dla wstępnego oprogramowania układowego i pakietów Raspberry Pi OS (LMDE +c0pi5 Mesa i Firefox pozostają chronione). Wyłączenie zatrzymuje nowe aktualizacje beta; zainstalowane pakiety beta pozostają, aż kanał stabilny je dogoni."
+
+msgid "Raspberry Pi Beta repository disabled. New updates will use the stable channel again."
+msgstr "Repozytorium beta Raspberry Pi zostało wyłączone. Kolejne aktualizacje będą ponownie korzystać z kanału stabilnego."

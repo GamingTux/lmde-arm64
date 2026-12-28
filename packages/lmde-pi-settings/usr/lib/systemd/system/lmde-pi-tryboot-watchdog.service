@@ -1,0 +1,12 @@
+[Unit]
+Description=LMDE Pi 5 Tryboot Pre-Login Rollback Watchdog
+ConditionPathExists=/proc/device-tree/chosen/bootloader/tryboot
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/lmde-pi-tryboot-watchdog
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

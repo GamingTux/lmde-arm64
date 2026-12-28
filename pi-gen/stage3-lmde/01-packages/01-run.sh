@@ -14,11 +14,16 @@ install -d -m 755 "${ROOTFS_DIR}/usr/sbin" \
 cat << 'EOF' > "${ROOTFS_DIR}/usr/sbin/lightdm-wayland-session"
 #!/bin/bash
 # Pure Wayland session wrapper for LightDM (replaces X11-only /etc/X11/Xsession)
-for file in /etc/profile "$HOME/.profile"; do
+for file in /etc/profile "$HOME/.profile" "$HOME/.xsessionrc"; do
     if [ -f "$file" ]; then
         . "$file"
     fi
 done
+
+# Support im-config (international input methods) when installed
+if [ -r /etc/X11/Xsession.d/70im-config_launch ]; then
+    . /etc/X11/Xsession.d/70im-config_launch
+fi
 
 export PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
 export GTK_MODULES="${GTK_MODULES:+$GTK_MODULES:}xapp-gtk3-module"
@@ -27,11 +32,11 @@ export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-X-Cinnamon}"
 export XDG_SESSION_DESKTOP="${XDG_SESSION_DESKTOP:-cinnamon-wayland}"
 
 if [ -z "$XDG_DATA_DIRS" ]; then
-    export XDG_DATA_DIRS="/usr/share/gnome:/home/$USER/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/usr/local/share:/usr/share"
+    export XDG_DATA_DIRS="/usr/share/gnome:${HOME}/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/usr/local/share:/usr/share"
 else
     case ":$XDG_DATA_DIRS:" in
         *:/var/lib/flatpak/exports/share:*) ;;
-        *) export XDG_DATA_DIRS="/home/$USER/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:$XDG_DATA_DIRS" ;;
+        *) export XDG_DATA_DIRS="${HOME}/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:$XDG_DATA_DIRS" ;;
     esac
 fi
 
@@ -79,12 +84,16 @@ install -d -m 755 "${ROOTFS_DIR}/etc/udev/rules.d"
 cat << 'EOF' > "${ROOTFS_DIR}/etc/udev/rules.d/99-usb-dirty-bytes.rules"
 # Throttle writeback dirty buffer specifically on slow USB storage to avoid system freezes,
 # while leaving fast NVMe / PCIe SSDs at full unthrottled kernel write cache speed.
-ACTION=="add|change", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ATTR{bdi/max_bytes}="41943040", ATTR{bdi/strict_limit}="1"
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", ENV{ID_BUS}=="usb", ATTR{bdi/max_bytes}="41943040", ATTR{bdi/strict_limit}="1"
 EOF
 
-# Pre-build local packages so they can be installed during chroot setup
+# Pre-build local packages so they can be installed during chroot setup (only if >= repo version)
 for local_pkg in rpi-power-profiles rpi-suspend lmde-pi-default-settings lmde-pi-settings; do
 	if [ -d "../../../packages/${local_pkg}/DEBIAN" ]; then
+		if [ -f "../../../i18n/${local_pkg}/build-i18n.py" ]; then
+			python3 "../../../i18n/${local_pkg}/build-i18n.py" >/dev/null 2>&1 || true
+		fi
+		find "../../../packages/${local_pkg}" -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
 		dpkg-deb --root-owner-group -b "../../../packages/${local_pkg}" "${ROOTFS_DIR}/tmp/${local_pkg}.deb" >/dev/null
 	fi
 done
@@ -92,10 +101,16 @@ done
 on_chroot <<- \EOF
 	export DEBIAN_FRONTEND=noninteractive
 
-	# Install local packages if staged
+	# Install local packages only if not installed or local version >= installed version (never downgrade!)
 	for local_pkg in rpi-power-profiles rpi-suspend lmde-pi-default-settings lmde-pi-settings; do
 		if [ -f "/tmp/${local_pkg}.deb" ]; then
-			apt-get install -y --allow-downgrades --no-install-recommends "/tmp/${local_pkg}.deb" || dpkg -i "/tmp/${local_pkg}.deb" || true
+			LOCAL_VER="$(dpkg-deb -f "/tmp/${local_pkg}.deb" Version 2>/dev/null || true)"
+			INST_VER="$(dpkg-query -W -f='${Version}' "${local_pkg}" 2>/dev/null || true)"
+			if [ -z "$INST_VER" ] || dpkg --compare-versions "$LOCAL_VER" ge "$INST_VER" 2>/dev/null; then
+				apt-get install -y --no-install-recommends "/tmp/${local_pkg}.deb" || dpkg -i "/tmp/${local_pkg}.deb" || true
+			else
+				echo "Skipping local ${local_pkg} (${LOCAL_VER}) — newer repo version (${INST_VER}) is already installed."
+			fi
 			rm -f "/tmp/${local_pkg}.deb"
 		fi
 	done
@@ -138,7 +153,7 @@ XCONF
 	# Ensure swap file is removed (dynamic ZRAM is handled via systemd-zram-generator & lmde-pi-default-settings)
 	rm -f /var/swap
 	if [ -f /etc/rpi/swap.conf ]; then
-		sed -i 's/^Mechanism=.*/Mechanism=zram/' /etc/rpi/swap.conf 2>/dev/null || true
+		sed -i 's/^#*Mechanism=.*/Mechanism=zram/' /etc/rpi/swap.conf 2>/dev/null || true
 	fi
 
 	# Ensure /etc/environment does not contain overrides that could break desktop sessions
@@ -149,11 +164,24 @@ XCONF
 	sed -i '/^CLUTTER_BACKEND=/d' /etc/environment 2>/dev/null || true
 
 	# PolicyKit rules for Linux Mint Update Manager & Software Manager on Debian Trixie
+	# Scoped strictly to active local admin sessions and signed repo operations
+	# (excludes install-file / untrusted .deb / repo tampering which must always prompt for auth)
 	install -d -m 755 /etc/polkit-1/rules.d
 	cat <<- 'POLKITCONF' > /etc/polkit-1/rules.d/60-aptkit.rules
 	polkit.addRule(function(action, subject) {
-	    if ((action.id.indexOf("org.aptkit.") === 0 ||
-	         action.id.indexOf("org.freedesktop.packagekit.") === 0) &&
+	    var allowed = [
+	        "org.aptkit.update-cache",
+	        "org.aptkit.upgrade-packages",
+	        "org.aptkit.install-or-remove-packages",
+	        "org.aptkit.clean",
+	        "org.freedesktop.packagekit.system-sources-refresh",
+	        "org.freedesktop.packagekit.system-update",
+	        "org.freedesktop.packagekit.package-install",
+	        "org.freedesktop.packagekit.package-remove",
+	        "org.freedesktop.packagekit.upgrade-system"
+	    ];
+	    if (allowed.indexOf(action.id) !== -1 &&
+	        subject.active && subject.local &&
 	        (subject.isInGroup("sudo") || subject.isInGroup("admin"))) {
 	            return polkit.Result.YES;
 	    }
@@ -197,10 +225,12 @@ target = """    def apply_l10n_descriptions(self):
 replacement = """    def apply_l10n_descriptions(self):
         try:
             lang, encoding = locale.getlocale()
-            if not lang or lang in ["C", "en"]:
+            if not lang:
                 return
             if "_" in lang:
                 lang = lang.split("_")[0]
+            if lang in ["C", "en"]:
+                return
         except Exception:
             return"""
 if target in c:
@@ -242,7 +272,7 @@ disable e2scrub_all.timer
 disable apt-listchanges.timer
 EOF_PRESET
 
-	systemctl enable lightdm rpi-eeprom-update.timer blueman-mechanism.service fstrim.timer bluetooth.service packagekit.service debian-system-adjustments.service mintsystem.service earlyoom.service || true
+	systemctl enable lightdm rpi-eeprom-update.timer blueman-mechanism.service fstrim.timer bluetooth.service debian-system-adjustments.service mintsystem.service earlyoom.service || true
 	systemctl disable rpi-eeprom-update.service ssh.service ssh.socket ModemManager.service e2scrub_reap.service e2scrub_all.timer 2>/dev/null || true
 	systemctl mask NetworkManager-wait-online.service systemd-networkd-wait-online.service rpi-resize.service systemd-firstboot.service 2>/dev/null || true
 	systemctl set-default graphical.target

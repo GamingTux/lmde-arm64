@@ -5,3 +5,6 @@
 // NEON-optimized Cortex-A76 Skia doubles MotionMark 1.3.1 (99.8 -> 196.6, +97%:
 // Canvas Arcs 8x, Canvas Lines 3.7x, Paths 2.9x) with zero WebGL2 regression.
 pref("gfx.canvas.accelerated", false);
+
+// Enable PipeWire camera portal for WebRTC (replaces rpi-firefox-mods without Pi OS branding)
+pref("media.webrtc.camera.allow-pipewire", true);

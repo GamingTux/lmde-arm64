@@ -1,0 +1,29 @@
+#!/bin/sh
+# Pre-login Pi 5 EEPROM tryboot safety watchdog.
+# Runs ONLY when /proc/device-tree/chosen/bootloader/tryboot == 1.
+# If neither the GUI confirmation dialog nor lmde-kernel-ctl marks
+# /run/lmde-pi-tryboot-handled within 180 seconds (e.g. black screen,
+# LightDM crash, or dead USB input), triggers a clean normal reboot so
+# the Pi 5 SPI EEPROM automatically reverts to untouched config.txt.
+set -eu
+
+TRYBOOT_DT="/proc/device-tree/chosen/bootloader/tryboot"
+HANDLED="/run/lmde-pi-tryboot-handled"
+
+[ -r "$TRYBOOT_DT" ] || exit 0
+VAL="$(od --endian=big -An -tu4 "$TRYBOOT_DT" 2>/dev/null | tr -d '[:space:]' || echo 0)"
+[ "$VAL" = "1" ] || exit 0
+
+# Poll every 5s up to 180s (3 minutes) so handled tryboots exit immediately
+ELAPSED=0
+while [ "$ELAPSED" -lt 180 ]; do
+    [ ! -e "$HANDLED" ] || exit 0
+    sleep 5
+    ELAPSED=$((ELAPSED + 5))
+done
+
+[ ! -e "$HANDLED" ] || exit 0
+
+logger -t lmde-pi-tryboot-watchdog "Tryboot unconfirmed after 180s — triggering automatic rollback reboot to safe config.txt"
+/usr/bin/systemctl --no-block reboot || /usr/sbin/reboot -f
+exit 0

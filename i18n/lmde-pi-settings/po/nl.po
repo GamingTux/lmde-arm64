@@ -10,7 +10,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 msgid "_Revert"
-msgstr "_Ongedaan maken"
+msgstr "_Terugdraaien"
 
 msgid "_Restart Now…"
 msgstr "Nu _herstarten…"
@@ -372,9 +372,6 @@ msgstr "Verlaagt uit-verbruik van ~1,2 W naar ~0,01 W (aan/uit-knop blijft werke
 msgid "Enable Raspberry Pi Beta Repository"
 msgstr "Raspberry Pi bèta-pakketbron inschakelen"
 
-msgid "Enables the official archive.raspberrypi.com beta component for pre-release Kernel, Mesa VideoCore VII, and firmware updates. Disabling allows clean rollback via apt full-upgrade."
-msgstr "Schakelt het officiële beta-kanaal van archive.raspberrypi.com in (voorlopige Kernel-, Mesa VideoCore VII- en firmware-updates). Uitschakelen maakt schoon herstel mogelijk via apt full-upgrade."
-
 msgid "Throttled"
 msgstr "Begrensd"
 
@@ -473,9 +470,6 @@ msgstr "De SPI-EEPROM-bootloader is al up-to-date."
 
 msgid "Raspberry Pi Beta repository enabled and APT lists updated."
 msgstr "Raspberry Pi bèta-pakketbron ingeschakeld en APT-lijsten bijgewerkt."
-
-msgid "Raspberry Pi Beta repository disabled. Run 'sudo apt full-upgrade' to roll back to stable if needed."
-msgstr "Raspberry Pi bèta-pakketbron uitgeschakeld. Voer ‘sudo apt full-upgrade’ uit om zo nodig terug te keren naar stabiel."
 
 msgid "Saved to /boot/firmware/config.txt. Restart to apply."
 msgstr "Opgeslagen in /boot/firmware/config.txt. Herstart om toe te passen."
@@ -580,3 +574,21 @@ msgstr "Temperatuur (°C)"
 
 msgid "Voltage Offset (over_voltage_delta)"
 msgstr "Spannings-offset (over_voltage_delta)"
+
+msgid "Quiet"
+msgstr "Stil"
+
+msgid "Cool"
+msgstr "Koel"
+
+msgid "Custom (%(bo)s)"
+msgstr "Aangepast (%(bo)s)"
+
+msgid "Could not trigger automatic reboot. Please reboot manually to revert to config.txt."
+msgstr "Automatisch herstarten kon niet worden gestart. Herstart handmatig om terug te keren naar config.txt."
+
+msgid "Enables the official archive.raspberrypi.com beta component for pre-release firmware and Raspberry Pi OS packages (LMDE +c0pi5 Mesa and Firefox remain pinned). Disabling stops new beta updates; installed beta packages remain until stable catches up."
+msgstr "Schakelt het officiële bèta-onderdeel van archive.raspberrypi.com in voor voorlopige firmware en Raspberry Pi OS-pakketten (LMDE +c0pi5 Mesa en Firefox blijven beschermd). Uitschakelen stopt nieuwe bèta-updates; geïnstalleerde bètapakketten blijven staan tot de stabiele versie ze inhaalt."
+
+msgid "Raspberry Pi Beta repository disabled. New updates will use the stable channel again."
+msgstr "Raspberry Pi bèta-pakketbron uitgeschakeld. Nieuwe updates gebruiken weer het stabiele kanaal."

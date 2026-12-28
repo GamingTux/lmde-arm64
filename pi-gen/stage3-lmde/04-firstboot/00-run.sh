@@ -9,7 +9,12 @@ cat << 'EOF' > "${ROOTFS_DIR}/usr/local/sbin/lmde-firstboot.sh"
 #!/bin/bash
 set -u
 
+# Prevent Ctrl+C / Ctrl+\ / Ctrl+Z from aborting the wizard and dropping into LightDM with default credentials
+trap '' INT QUIT TSTP
+
 export TERM=linux
+export LANG=C.UTF-8
+export LC_ALL=C.UTF-8
 export NEWT_COLORS='
 root=,blue
 window=,lightgray
@@ -32,23 +37,27 @@ clear
 
 # --- 1. Keyboard Layout ---
 KB_LAYOUT=$(whiptail --title "LMDE First-Boot Setup (1/5) - Keyboard Layout" \
-    --menu "Please select your keyboard layout:" 20 70 12 \
+    --menu "Please select your keyboard layout:" 22 70 15 \
     "us"            "English (US QWERTY)" \
     "gb"            "English (UK QWERTY)" \
     "de"            "German (Standard QWERTZ)" \
     "de-nodeadkeys" "German (No dead keys)" \
     "ch"            "German (Switzerland)" \
+    "ch-fr"         "French (Switzerland)" \
     "at"            "German (Austria)" \
     "fr"            "French (AZERTY)" \
+    "be"            "Belgian (AZERTY)" \
     "es"            "Spanish" \
     "it"            "Italian" \
     "nl"            "Dutch" \
     "pl"            "Polish" \
-    "pt"            "Portuguese" \
+    "pt"            "Portuguese (Portugal)" \
+    "br"            "Portuguese (Brazil ABNT2)" \
     3>&1 1>&2 2>&3) || KB_LAYOUT="us"
 
 case "$KB_LAYOUT" in
     de-nodeadkeys) XKB_LAYOUT="de"; XKB_VARIANT="nodeadkeys" ;;
+    ch-fr)         XKB_LAYOUT="ch"; XKB_VARIANT="fr" ;;
     *)             XKB_LAYOUT="$KB_LAYOUT"; XKB_VARIANT="" ;;
 esac
 
@@ -95,48 +104,114 @@ glib-compile-schemas /usr/share/glib-2.0/schemas 2>/dev/null || true
 whiptail --title "LMDE First-Boot Setup (1/5) - Keyboard Test" \
     --inputbox "Keyboard layout applied. You can test typing here (e.g. Z, Y, @, ?, -, _):\n(Select 'OK' or press Enter to continue)" 12 70 "" 3>&1 1>&2 2>&3 || true
 
-# --- 2. System Language & Timezone ---
-LOCALE_CHOICE=$(whiptail --title "LMDE First-Boot Setup (2/5) - Language & Timezone" \
-    --menu "Please select your system language and timezone:" 20 70 11 \
-    "en_US.UTF-8" "English (US)      - UTC" \
-    "en_GB.UTF-8" "English (UK)      - Europe/London" \
-    "de_DE.UTF-8" "German (Germany)  - Europe/Berlin" \
-    "de_AT.UTF-8" "German (Austria)  - Europe/Vienna" \
-    "de_CH.UTF-8" "German (Swiss)    - Europe/Zurich" \
-    "fr_FR.UTF-8" "French (France)   - Europe/Paris" \
-    "es_ES.UTF-8" "Spanish (Spain)   - Europe/Madrid" \
-    "it_IT.UTF-8" "Italian (Italy)   - Europe/Rome" \
-    "nl_NL.UTF-8" "Dutch             - Europe/Amsterdam" \
-    "pl_PL.UTF-8" "Polish            - Europe/Warsaw" \
-    "pt_PT.UTF-8" "Portuguese        - Europe/Lisbon" \
+# --- 2. System Language, Timezone & Wi-Fi Region ---
+LOCALE_CHOICE=$(whiptail --title "LMDE First-Boot Setup (2/5) - System Language" \
+    --menu "Please select your system language:" 22 70 15 \
+    "en_US.UTF-8" "English (United States)" \
+    "en_GB.UTF-8" "English (United Kingdom)" \
+    "de_DE.UTF-8" "German (Germany)" \
+    "de_AT.UTF-8" "German (Austria)" \
+    "de_CH.UTF-8" "German (Switzerland)" \
+    "fr_FR.UTF-8" "French (France)" \
+    "fr_BE.UTF-8" "French (Belgium)" \
+    "fr_CH.UTF-8" "French (Switzerland)" \
+    "es_ES.UTF-8" "Spanish (Spain)" \
+    "it_IT.UTF-8" "Italian (Italy)" \
+    "nl_NL.UTF-8" "Dutch (Netherlands)" \
+    "nl_BE.UTF-8" "Dutch (Belgium)" \
+    "pl_PL.UTF-8" "Polish (Poland)" \
+    "pt_PT.UTF-8" "Portuguese (Portugal)" \
+    "pt_BR.UTF-8" "Portuguese (Brazil)" \
     3>&1 1>&2 2>&3) || LOCALE_CHOICE="en_US.UTF-8"
 
 case "$LOCALE_CHOICE" in
-    en_GB.UTF-8) TZ_CHOICE="Europe/London";    WIFI_CC="GB" ;;
-    de_DE.UTF-8) TZ_CHOICE="Europe/Berlin";    WIFI_CC="DE" ;;
-    de_AT.UTF-8) TZ_CHOICE="Europe/Vienna";    WIFI_CC="AT" ;;
-    de_CH.UTF-8) TZ_CHOICE="Europe/Zurich";    WIFI_CC="CH" ;;
-    fr_FR.UTF-8) TZ_CHOICE="Europe/Paris";     WIFI_CC="FR" ;;
-    es_ES.UTF-8) TZ_CHOICE="Europe/Madrid";    WIFI_CC="ES" ;;
-    it_IT.UTF-8) TZ_CHOICE="Europe/Rome";      WIFI_CC="IT" ;;
-    nl_NL.UTF-8) TZ_CHOICE="Europe/Amsterdam"; WIFI_CC="NL" ;;
-    pl_PL.UTF-8) TZ_CHOICE="Europe/Warsaw";    WIFI_CC="PL" ;;
-    pt_PT.UTF-8) TZ_CHOICE="Europe/Lisbon";    WIFI_CC="PT" ;;
-    *)           TZ_CHOICE="UTC";              WIFI_CC="US" ;;
+    en_GB.UTF-8) DEFAULT_TZ="Europe/London";     DEFAULT_CC="GB" ;;
+    de_DE.UTF-8) DEFAULT_TZ="Europe/Berlin";     DEFAULT_CC="DE" ;;
+    de_AT.UTF-8) DEFAULT_TZ="Europe/Vienna";     DEFAULT_CC="AT" ;;
+    de_CH.UTF-8) DEFAULT_TZ="Europe/Zurich";     DEFAULT_CC="CH" ;;
+    fr_FR.UTF-8) DEFAULT_TZ="Europe/Paris";      DEFAULT_CC="FR" ;;
+    fr_BE.UTF-8) DEFAULT_TZ="Europe/Brussels";   DEFAULT_CC="BE" ;;
+    fr_CH.UTF-8) DEFAULT_TZ="Europe/Zurich";     DEFAULT_CC="CH" ;;
+    es_ES.UTF-8) DEFAULT_TZ="Europe/Madrid";     DEFAULT_CC="ES" ;;
+    it_IT.UTF-8) DEFAULT_TZ="Europe/Rome";       DEFAULT_CC="IT" ;;
+    nl_NL.UTF-8) DEFAULT_TZ="Europe/Amsterdam";  DEFAULT_CC="NL" ;;
+    nl_BE.UTF-8) DEFAULT_TZ="Europe/Brussels";   DEFAULT_CC="BE" ;;
+    pl_PL.UTF-8) DEFAULT_TZ="Europe/Warsaw";     DEFAULT_CC="PL" ;;
+    pt_PT.UTF-8) DEFAULT_TZ="Europe/Lisbon";     DEFAULT_CC="PT" ;;
+    pt_BR.UTF-8) DEFAULT_TZ="America/Sao_Paulo"; DEFAULT_CC="BR" ;;
+    *)           DEFAULT_TZ="America/New_York";  DEFAULT_CC="US" ;;
 esac
 
-if [ -n "$LOCALE_CHOICE" ]; then
-    grep -q "^${LOCALE_CHOICE} UTF-8" /etc/locale.gen 2>/dev/null || echo "${LOCALE_CHOICE} UTF-8" >> /etc/locale.gen
-    if ! locale -a 2>/dev/null | grep -qi "^${LOCALE_CHOICE%.UTF-8}"; then
-        whiptail --title "Language Setup" --infobox "Generating locale ${LOCALE_CHOICE}, please wait..." 8 55
-        locale-gen "$LOCALE_CHOICE" >/dev/null 2>&1 || locale-gen >/dev/null 2>&1 || true
-    fi
-    update-locale --reset LANG="$LOCALE_CHOICE" LANGUAGE="${LOCALE_CHOICE%%.*}" 2>/dev/null || echo "LANG=$LOCALE_CHOICE" > /etc/locale.conf
-    echo "LANG=$LOCALE_CHOICE" > /etc/locale.conf
-    systemctl set-environment LANG="$LOCALE_CHOICE" LANGUAGE="${LOCALE_CHOICE%%.*}" 2>/dev/null || true
+REGION_CHOICE=$(whiptail --title "LMDE First-Boot Setup (2/5) - Timezone & Wi-Fi Region" \
+    --menu "Select your timezone and Wi-Fi regulatory region (press Enter to keep default):" 22 74 14 \
+    "default"                 "Recommended: ${DEFAULT_TZ} (Wi-Fi: ${DEFAULT_CC})" \
+    "Europe/Berlin|DE"        "Germany - Europe/Berlin (DE)" \
+    "Europe/Vienna|AT"        "Austria - Europe/Vienna (AT)" \
+    "Europe/Zurich|CH"        "Switzerland - Europe/Zurich (CH)" \
+    "Europe/London|GB"        "United Kingdom - Europe/London (GB)" \
+    "Europe/Paris|FR"         "France - Europe/Paris (FR)" \
+    "Europe/Brussels|BE"      "Belgium - Europe/Brussels (BE)" \
+    "Europe/Amsterdam|NL"     "Netherlands - Europe/Amsterdam (NL)" \
+    "Europe/Madrid|ES"        "Spain - Europe/Madrid (ES)" \
+    "Europe/Rome|IT"          "Italy - Europe/Rome (IT)" \
+    "Europe/Warsaw|PL"        "Poland - Europe/Warsaw (PL)" \
+    "Europe/Lisbon|PT"        "Portugal - Europe/Lisbon (PT)" \
+    "America/New_York|US"     "US Eastern - America/New_York (US)" \
+    "America/Chicago|US"      "US Central - America/Chicago (US)" \
+    "America/Denver|US"       "US Mountain - America/Denver (US)" \
+    "America/Los_Angeles|US"  "US Pacific - America/Los_Angeles (US)" \
+    "America/Toronto|CA"      "Canada Eastern - America/Toronto (CA)" \
+    "America/Sao_Paulo|BR"    "Brazil - America/Sao_Paulo (BR)" \
+    "Australia/Sydney|AU"     "Australia - Australia/Sydney (AU)" \
+    "Asia/Tokyo|JP"           "Japan - Asia/Tokyo (JP)" \
+    "UTC|00"                  "UTC - World / Generic (00)" \
+    3>&1 1>&2 2>&3) || REGION_CHOICE="default"
+
+if [ "$REGION_CHOICE" = "default" ] || [ -z "$REGION_CHOICE" ]; then
+    TZ_CHOICE="$DEFAULT_TZ"
+    WIFI_CC="$DEFAULT_CC"
+else
+    TZ_CHOICE="${REGION_CHOICE%%|*}"
+    WIFI_CC="${REGION_CHOICE##*|}"
 fi
-raspi-config nonint do_change_timezone "$TZ_CHOICE" 2>/dev/null || true
+
+if [ -n "$LOCALE_CHOICE" ]; then
+    LANG_BASE="${LOCALE_CHOICE%%.*}"
+    LANG_SHORT="${LANG_BASE%%_*}"
+    LANGUAGE_VAL="${LANG_BASE}:${LANG_SHORT}"
+    grep -q "^${LOCALE_CHOICE} UTF-8" /etc/locale.gen 2>/dev/null || echo "${LOCALE_CHOICE} UTF-8" >> /etc/locale.gen
+    if ! locale -a 2>/dev/null | grep -qi "^${LANG_BASE}\.utf-*8$"; then
+        whiptail --title "Language Setup" --infobox "Generating locale ${LOCALE_CHOICE}, please wait..." 8 55
+        locale-gen >/dev/null 2>&1 || true
+    fi
+    update-locale --reset LANG="$LOCALE_CHOICE" LANGUAGE="$LANGUAGE_VAL" 2>/dev/null || true
+    printf 'LANG=%s\nLANGUAGE=%s\n' "$LOCALE_CHOICE" "$LANGUAGE_VAL" > /etc/locale.conf
+    localectl set-locale "LANG=$LOCALE_CHOICE" "LANGUAGE=$LANGUAGE_VAL" 2>/dev/null || true
+    systemctl set-environment LANG="$LOCALE_CHOICE" LANGUAGE="$LANGUAGE_VAL" 2>/dev/null || true
+fi
+raspi-config nonint do_change_timezone "$TZ_CHOICE" 2>/dev/null || timedatectl set-timezone "$TZ_CHOICE" 2>/dev/null || true
 raspi-config nonint do_wifi_country "$WIFI_CC" 2>/dev/null || true
+
+# Persist cfg80211.ieee80211_regdom in master /boot/firmware/cmdline.txt AND lmde-pi5 slot
+# so future kernel/initramfs updates (which mirror master -> slot) never wipe the Wi-Fi country code!
+for cmdf in /boot/firmware/cmdline.txt /boot/firmware/lmde-pi5/cmdline.txt; do
+    if [ -f "$cmdf" ]; then
+        python3 - "$cmdf" "$WIFI_CC" << 'PYREG' 2>/dev/null || true
+import os, sys
+path, cc = sys.argv[1], sys.argv[2]
+tokens = [t for t in open(path, "r", encoding="utf-8").read().split() if not t.startswith("cfg80211.ieee80211_regdom=")]
+if cc and cc != "00":
+    tokens.append(f"cfg80211.ieee80211_regdom={cc}")
+tmp = path + ".tmp"
+with open(tmp, "w", encoding="utf-8") as f:
+    f.write(" ".join(tokens) + "\n")
+    f.flush()
+    os.fsync(f.fileno())
+os.replace(tmp, path)
+PYREG
+    fi
+done
+sync -f /boot/firmware 2>/dev/null || sync
 rfkill unblock wifi 2>/dev/null || true
 nmcli radio wifi on 2>/dev/null || true
 
@@ -164,7 +239,26 @@ if whiptail --title "LMDE First-Boot Setup (4/5) - Wi-Fi Setup" \
     sleep 2
     while true; do
         whiptail --title "Wi-Fi Scan" --infobox "Scanning for Wi-Fi networks..." 8 50
-        mapfile -t WIFI_LIST < <(nmcli --terse --fields SSID,SIGNAL,SECURITY device wifi list --rescan yes 2>/dev/null | awk -F: 'NF>=1 && $1!="" && !seen[$1]++ {printf "%s\n%s%% (%s)\n", $1, $2, $3}')
+        mapfile -t WIFI_LIST < <(nmcli --terse --fields SSID,SIGNAL,SECURITY device wifi list --rescan yes 2>/dev/null | python3 -c '
+import re, sys
+seen = set()
+for raw in sys.stdin:
+    line = raw.rstrip("\r\n")
+    if not line:
+        continue
+    parts = re.split(r"(?<!\\):", line)
+    if len(parts) < 2:
+        continue
+    ssid = parts[0].replace("\\:", ":").replace("\\\\", "\\")
+    if not ssid or ssid in seen:
+        continue
+    seen.add(ssid)
+    sig = parts[1].replace("\\:", ":") if len(parts) > 1 else "?"
+    sec = parts[2].replace("\\:", ":") if len(parts) > 2 else ""
+    sec_label = sec if sec else "Open"
+    print(ssid)
+    print(f"{sig}% ({sec_label})")
+')
         if [ "${#WIFI_LIST[@]}" -eq 0 ]; then
             if ! whiptail --title "No Networks Found" --yesno "No Wi-Fi networks were detected. Scan again?" 10 60; then
                 break
@@ -172,7 +266,7 @@ if whiptail --title "LMDE First-Boot Setup (4/5) - Wi-Fi Setup" \
             continue
         fi
         SSID=$(whiptail --title "LMDE First-Boot Setup (4/5) - Select Wi-Fi" \
-            --menu "Choose your Wi-Fi network (Cancel to skip):" 20 75 10 \
+            --menu "Choose your Wi-Fi network (Cancel to skip):" 20 75 10 -- \
             "${WIFI_LIST[@]}" \
             3>&1 1>&2 2>&3) || break
 
@@ -218,11 +312,15 @@ while true; do
     NEW_USER=$(whiptail --title "LMDE First-Boot Setup (5/5) - Username" \
         --inputbox "Desired username (lowercase letters, numbers; starts with a letter):" 12 70 "$FIRST_USER" \
         3>&1 1>&2 2>&3) || NEW_USER="$FIRST_USER"
-    if echo "$NEW_USER" | grep -Eq '^[a-z][a-z0-9_-]{0,30}$' && [ "$NEW_USER" != "root" ]; then
-        break
-    else
+    if ! echo "$NEW_USER" | grep -Eq '^[a-z][a-z0-9_-]{0,30}$' || [ "$NEW_USER" = "root" ]; then
         whiptail --title "Invalid Username" --msgbox "Please use lowercase letters, numbers, '-' or '_' (minimum 1 character, not 'root')." 10 70
+        continue
     fi
+    if [ "$NEW_USER" != "$FIRST_USER" ] && { getent passwd "$NEW_USER" >/dev/null 2>&1 || getent group "$NEW_USER" >/dev/null 2>&1; }; then
+        whiptail --title "Username Already Exists" --msgbox "The username or group '$NEW_USER' is already reserved by the system.\nPlease choose a different username." 10 70
+        continue
+    fi
+    break
 done
 
 while true; do
@@ -244,13 +342,17 @@ while true; do
 done
 
 if [ "$NEW_USER" != "$FIRST_USER" ] && getent passwd "$FIRST_USER" >/dev/null; then
-    usermod -l "$NEW_USER" -d "/home/$NEW_USER" -m "$FIRST_USER" 2>/dev/null || true
-    groupmod -n "$NEW_USER" "$FIRST_USER" 2>/dev/null || true
-    if [ -f /etc/sudoers.d/010_pi-nopasswd ]; then
-        sed -i "s/^${FIRST_USER}\b/${NEW_USER}/" /etc/sudoers.d/010_pi-nopasswd 2>/dev/null || true
+    if usermod -l "$NEW_USER" -d "/home/$NEW_USER" -m "$FIRST_USER"; then
+        groupmod -n "$NEW_USER" "$FIRST_USER" 2>/dev/null || true
+        if [ -f /etc/sudoers.d/010_pi-nopasswd ]; then
+            sed -i "s/^${FIRST_USER}\b/${NEW_USER}/" /etc/sudoers.d/010_pi-nopasswd 2>/dev/null || true
+        fi
+    else
+        whiptail --title "Rename Failed" --msgbox "Could not rename '$FIRST_USER' to '$NEW_USER'. Keeping '$FIRST_USER' with your new password." 10 70
+        NEW_USER="$FIRST_USER"
     fi
 fi
-echo "${NEW_USER}:${PASS1}" | chpasswd
+printf '%s:%s\n' "$NEW_USER" "$PASS1" | chpasswd
 for grp in sudo adm dialout cdrom audio users video plugdev input netdev render i2c; do
     usermod -aG "$grp" "$NEW_USER" 2>/dev/null || true
 done
@@ -310,7 +412,9 @@ if whiptail --title "LMDE Setup Complete" \
     --yesno "Setup is complete!\n\nWould you like to restart now so all locale, hostname, and timezone settings take clean effect across the entire system?\n\n(Select 'No' to proceed directly to the Cinnamon desktop)" 14 70; then
     whiptail --title "Rebooting" --infobox "Rebooting system, please wait..." 8 45
     sleep 1
+    # Async reboot + sleep barrier keeps lmde-firstboot.service active until SIGTERM so LightDM never starts mid-reboot
     systemctl --no-block reboot
+    sleep 60
 else
     exit 0
 fi
@@ -321,8 +425,8 @@ cat << 'EOF' > "${ROOTFS_DIR}/etc/systemd/system/lmde-firstboot.service"
 [Unit]
 Description=LMDE ARM64 Interactive TTY First-Boot Configuration Wizard
 After=systemd-user-sessions.service NetworkManager.service btrfs-root-resize.service
-Before=lightdm.service display-manager.service getty@tty1.service plymouth-quit-wait.service
-Conflicts=getty@tty1.service
+Before=lightdm.service display-manager.service getty@tty1.service getty@tty2.service getty@tty3.service getty@tty4.service getty@tty5.service getty@tty6.service plymouth-quit-wait.service
+Conflicts=getty@tty1.service getty@tty2.service getty@tty3.service getty@tty4.service getty@tty5.service getty@tty6.service
 ConditionPathExists=/usr/local/sbin/lmde-firstboot.sh
 
 [Service]
