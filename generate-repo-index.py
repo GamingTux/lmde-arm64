@@ -966,7 +966,7 @@ def generate_html(repo_dir):
         </h1>
 
         <p class="lead" data-i18n="hero_sub">
-          Authentic LMDE 7 (Cinnamon) for Raspberry Pi 5, CM5 &amp; Pi 500 — tuned end-to-end for Cortex-A76 with a custom Pi 5 kernel, BOLT-22 Mesa, CS-PGO Firefox, fast Btrfs zstd, and zero-delay Debian security updates.
+          The beloved Linux Mint desktop (LMDE 7 Cinnamon) — purpose-built for Raspberry Pi 5, Compute Module 5 &amp; Pi 500. Just flash to an SD card or SSD and start right away: noticeably faster browsing, smoother 3D graphics, space-saving storage, and direct Debian security updates.
         </p>
 
         <div class="cta-row">
@@ -1403,7 +1403,7 @@ def generate_html(repo_dir):
       en: {{
         nav_arch: "Performance", nav_bench: "Benchmarks", nav_settings: "Pi Settings", nav_install: "Install", nav_pkgs: "APT Catalog",
         hero_h1_a: "Linux Mint Debian Edition", hero_h1_b: "possibly the best full desktop Linux for Raspberry Pi 5.",
-        hero_sub: "Authentic LMDE 7 (Cinnamon) for Raspberry Pi 5, CM5 & Pi 500 — tuned end-to-end for Cortex-A76 with a custom Pi 5 kernel, BOLT-22 Mesa, CS-PGO Firefox, fast Btrfs zstd, and zero-delay Debian security updates.",
+        hero_sub: "The beloved Linux Mint desktop (LMDE 7 Cinnamon) — purpose-built for Raspberry Pi 5, Compute Module 5 & Pi 500. Just flash to an SD card or SSD and start right away: noticeably faster browsing, smoother 3D graphics, space-saving storage, and direct Debian security updates.",
         cta_download: "Download Pi 5 Image (.img.xz)", cta_bench: "Measured Gains", rel_notes: "Release Notes",
         kpi1_n: "+24.5%", kpi1_t: "Gaming & 3D Graphics", kpi1_s: "BOLT-22 Mesa Draw Calls · Shaders +23.6% · glmark2 +16.6%",
         kpi2_n: "+59.2%", kpi2_t: "Faster Web Browsing", kpi2_s: "CS-PGO Firefox 9.43 vs. 5.92 · +27.9% vs. RPi Chromium",
@@ -1463,7 +1463,7 @@ def generate_html(repo_dir):
       de: {{
         nav_arch: "Performance", nav_bench: "Benchmarks", nav_settings: "Pi-Einstellungen", nav_install: "Installation", nav_pkgs: "APT-Katalog",
         hero_h1_a: "Linux Mint Debian Edition", hero_h1_b: "das vielleicht beste vollwertige Desktop-Linux für den Raspberry Pi 5.",
-        hero_sub: "Authentisches LMDE 7 (Cinnamon) für Raspberry Pi 5, CM5 & Pi 500 — von Grund auf auf Cortex-A76 abgestimmt: eigener Pi-5-Kernel, BOLT-22-Mesa, CS-PGO-Firefox, schnelles Btrfs-zstd und verzögerungsfreie Debian-Sicherheitsupdates.",
+        hero_sub: "Der beliebte Linux-Mint-Desktop (LMDE 7 Cinnamon) – speziell für Raspberry Pi 5, Compute Module 5 & Pi 500 optimiert. Einfach auf SD-Karte oder SSD flashen und sofort loslegen: spürbar schneller beim Surfen, Spielen und im Alltag, platzsparend und mit direkten Debian-Sicherheitsupdates.",
         cta_download: "Pi-5-Image herunterladen (.img.xz)", cta_bench: "Gemessene Gewinne", rel_notes: "Release-Hinweise",
         kpi1_n: "+24,5 %", kpi1_t: "Gaming & 3D-Grafik", kpi1_s: "BOLT-22 Mesa Draw-Calls · Shader +23,6 % · glmark2 +16,6 %",
         kpi2_n: "+59,2 %", kpi2_t: "Schnelleres Browsing", kpi2_s: "CS-PGO Firefox 9,43 vs. 5,92 · +27,9 % vor RPi-Chromium",
