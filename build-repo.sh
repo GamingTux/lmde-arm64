@@ -1550,6 +1550,7 @@ for d in arm_debs + all_debs:
     ))
 non_dev_rel_str = "\n".join(non_dev_rels)
 kept_arm = []
+pruned_dev_pkgs = set()
 for d in arm_debs:
     bn = os.path.basename(d)
     sz = os.path.getsize(d)
@@ -1557,9 +1558,22 @@ for d in arm_debs:
         dpkg = subprocess.check_output(["dpkg-deb", "-f", d, "Package"], text=True, errors="ignore").strip()
         if dpkg and not re.search(rf"(?:^|[,\s|]){re.escape(dpkg)}(?:[:\s,(]|$)", non_dev_rel_str):
             os.remove(d)
+            pruned_dev_pkgs.add(dpkg)
             print(f"   🪶 Überspringe übergroßes Debian -dev-Paket {bn} ({sz/1048576:.1f} MB -> LTO-Archiv/Dev-Ballast)")
             continue
     kept_arm.append(d)
+if pruned_dev_pkgs:
+    final_arm = []
+    for d in kept_arm:
+        bn = os.path.basename(d)
+        if "-dev_" in bn:
+            ddeps = subprocess.check_output(["dpkg-deb", "-f", d, "Depends", "Pre-Depends"], text=True, errors="ignore")
+            if any(re.search(rf"(?:^|[,\s|]){re.escape(pp)}(?:[:\s,(]|$)", ddeps) for pp in pruned_dev_pkgs):
+                os.remove(d)
+                print(f"   🪶 Überspringe abhängiges -dev-Metapaket {bn}")
+                continue
+        final_arm.append(d)
+    kept_arm = final_arm
 arm_debs = kept_arm
 
 if not arm_debs or not all_debs:
@@ -1588,6 +1602,26 @@ PYEOF
     fi
 
     if compgen -G "$PKG_WORK/*.deb" > /dev/null; then
+      # Debian Trixie t64-Transition-Patch VOR dem Kopieren in SHARD_OUTPUT_DIR anwenden,
+      # damit libcinnamon-desktop4/libcvc0/libmuffin0 im Sharded-Repo nicht von Debian *t64 (6.4) überschrieben werden!
+      for t64_base in libcinnamon-desktop4 libcvc0 libmuffin0; do
+        for deb_file in "$PKG_WORK"/${t64_base}_*.deb; do
+          [[ -f "$deb_file" ]] || continue
+          if ! dpkg-deb -f "$deb_file" Provides 2>/dev/null | grep -q "${t64_base}t64"; then
+            deb_ver="$(dpkg-deb -f "$deb_file" Version)"
+            tmp_deb_dir="$(mktemp -d)"
+            dpkg-deb -R "$deb_file" "$tmp_deb_dir"
+            sed -i "/^Provides:/d; /^Replaces:/d; /^Conflicts:/d" "$tmp_deb_dir/DEBIAN/control"
+            cat << EOF >> "$tmp_deb_dir/DEBIAN/control"
+Provides: ${t64_base}t64 (= ${deb_ver})
+Replaces: ${t64_base}t64
+Conflicts: ${t64_base}t64
+EOF
+            dpkg-deb -Zxz -z9 -Sextreme --uniform-compression --threads-max="$(nproc)" --root-owner-group -b "$tmp_deb_dir" "$deb_file" >/dev/null
+            rm -rf "$tmp_deb_dir"
+          fi
+        done
+      done
       for deb in "$REPO_DIR"/pool/main/*.deb; do
         [[ -e "$deb" ]] || continue
         deb_src="$(dpkg-deb -f "$deb" Source 2>/dev/null | awk '{print $1}' || true)"

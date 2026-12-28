@@ -631,6 +631,7 @@ jobs:
           non_dev_rel_str = "\n".join(non_dev_rels)
           pruned_mb = 0.0
           pruned_cnt = 0
+          pruned_dev_pkgs = set()
           for d in list(debs):
               bn = os.path.basename(d)
               sz = os.path.getsize(d)
@@ -639,17 +640,49 @@ jobs:
                   if dpkg and not re.search(rf"(?:^|[,\s|]){re.escape(dpkg)}(?:[:\s,(]|$)", non_dev_rel_str):
                       os.remove(d)
                       debs.remove(d)
+                      pruned_dev_pkgs.add(dpkg)
                       pruned_cnt += 1
                       pruned_mb += sz / 1048576.0
                       print(f"🪶 Pruned oversized -dev: {bn} ({sz/1048576:.1f} MiB)")
+          if pruned_dev_pkgs:
+              for d in list(debs):
+                  bn = os.path.basename(d)
+                  if "-dev_" in bn:
+                      ddeps = subprocess.check_output(["dpkg-deb", "-f", d, "Depends", "Pre-Depends"], text=True, errors="ignore")
+                      if any(re.search(rf"(?:^|[,\s|]){re.escape(pp)}(?:[:\s,(]|$)", ddeps) for pp in pruned_dev_pkgs):
+                          os.remove(d)
+                          debs.remove(d)
+                          pruned_cnt += 1
+                          print(f"🪶 Pruned dependent -dev metapackage: {bn}")
           if pruned_cnt:
-              print(f"🪶 Gesamt {pruned_cnt} übergroße -dev-Pakete ausgespart ({pruned_mb:.1f} MiB gespart).")
+              print(f"🪶 Gesamt {pruned_cnt} übergroße/abhängige -dev-Pakete ausgespart ({pruned_mb:.1f} MiB gespart).")
 
           oversized = [(os.path.basename(d), os.path.getsize(d)) for d in debs if os.path.getsize(d) >= 95 * 1024 * 1024]
           if oversized:
               print("❌ FEHLER: Einzeldatei >= 95 MiB (GitHub-Limit 100 MiB):", oversized, file=sys.stderr)
               sys.exit(1)
           PYEOF
+
+          # 2c. Debian Trixie t64-Transition-Patch im Pool erzwingen (verhindert Koexistenz mit altem Debian 6.4 *t64!)
+          for t64_base in libcinnamon-desktop4 libcvc0 libmuffin0; do
+            for deb_file in "$REPO_DIR"/pool/main/${t64_base}_*.deb; do
+              [[ -f "$deb_file" ]] || continue
+              if ! dpkg-deb -f "$deb_file" Provides 2>/dev/null | grep -q "${t64_base}t64"; then
+                deb_ver="$(dpkg-deb -f "$deb_file" Version)"
+                tmp_deb_dir="$(mktemp -d)"
+                dpkg-deb -R "$deb_file" "$tmp_deb_dir"
+                sed -i "/^Provides:/d; /^Replaces:/d; /^Conflicts:/d" "$tmp_deb_dir/DEBIAN/control"
+                cat << EOF >> "$tmp_deb_dir/DEBIAN/control"
+          Provides: ${t64_base}t64 (= ${deb_ver})
+          Replaces: ${t64_base}t64
+          Conflicts: ${t64_base}t64
+          EOF
+                dpkg-deb -Zxz -z9 -Sextreme --uniform-compression --threads-max="$(nproc)" --root-owner-group -b "$tmp_deb_dir" "$deb_file" >/dev/null
+                rm -rf "$tmp_deb_dir"
+                echo "🔧 t64-Transition gepatcht: $(basename "$deb_file") (+Provides/Replaces/Conflicts ${t64_base}t64)"
+              fi
+            done
+          done
 
           # 3. Lokale Pi-5-Pakete aus packages/ frisch bauen (inkl. lmde-pi-settings)
           if [[ -d "./packages" ]]; then
@@ -743,7 +776,7 @@ jobs:
           REPO_SIZE_MB="$(du -sm pool/main | awk '{print $1}')"
           echo "🔐 APT-Repository erfolgreich gemerged & signiert (Pool-Größe: ${REPO_SIZE_MB} MB / 1000 MB Limit)."
 
-          # 5b. Versioned-Dependency-Audit (warnt sofort falls ein +c0pi5 Paket auf ein fehlendes _all.deb verweist!)
+          # 5b. Versioned-Dependency-Audit (berücksichtigt auch Provides:, prüft t64-Aliases)
           python3 - "dists/${SUITE}/main/binary-arm64/Packages" << 'PYEOF'
           import re, sys
           txt = open(sys.argv[1], encoding="utf-8", errors="replace").read()
@@ -754,9 +787,14 @@ jobs:
               mp = re.search(r"^Package:\s*(.+)$", st, re.M)
               ms = re.search(r"^Source:\s*([^\s(]+)", st, re.M)
               md = re.search(r"^Depends:\s*(.+)$", st, re.M)
+              mv = re.search(r"^Provides:\s*(.+)$", st, re.M)
               if not mp: continue
               p = mp.group(1).strip()
               provided.add(p)
+              if mv:
+                  for item in mv.group(1).split(","):
+                      vp = item.strip().split()[0].split(":")[0]
+                      if vp: provided.add(vp)
               stanzas.append((p, ms.group(1).strip() if ms else p, md.group(1).strip() if md else ""))
           broken = {}
           for p, s, deps in stanzas:
@@ -765,12 +803,15 @@ jobs:
                       m = re.match(r"\s*([a-z0-9.+-]+)(?::[a-z0-9-]+)?\s*\((=|>=)\s*([^)]+)\)", it.strip())
                       if m and any(t in m.group(3) for t in ("+c0pi5", "+lmde", "+pi5")) and m.group(1) not in provided:
                           broken.setdefault(s, set()).add(f"{m.group(1)} ({m.group(2)} {m.group(3).strip()})")
+          for req_t64 in ("libcinnamon-desktop4t64", "libcvc0t64", "libmuffin0t64"):
+              if req_t64 not in provided:
+                  broken.setdefault("t64-transition", set()).add(f"MISSING Provides: {req_t64}")
           if broken:
               print(f"⚠️ APT-Audit: {len(broken)} Quellpakete haben eine unaufgelöste versionierte Abhängigkeit:")
               for s in sorted(broken):
                   print(f"   - {s}: {', '.join(sorted(broken[s]))}")
           else:
-              print("✅ APT-Audit: 0 fehlende versionierte Abhängigkeiten in Packages!")
+              print("✅ APT-Audit: 0 fehlende versionierte Abhängigkeiten & alle t64-Aliases intakt!")
           PYEOF
           cd - >/dev/null
           if [[ -f "./generate-repo-index.py" ]]; then
