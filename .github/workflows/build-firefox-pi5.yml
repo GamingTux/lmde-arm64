@@ -1,4 +1,4 @@
-name: Build Cortex-A76 PGO+ThinLTO Firefox for Raspberry Pi 5
+name: Build Cortex-A76 CS-PGO+ThinLTO+BOLT-22 Firefox for Raspberry Pi 5
 
 on:
   workflow_dispatch:
@@ -13,15 +13,25 @@ on:
         required: false
         default: 'firefox-pi5-latest'
       reuse_pgo_run_id:
-        description: 'Optional: existing workflow run ID to reuse firefox-pgo-profile (skips Job 1)'
+        description: 'Optional: existing workflow run ID to reuse Pass-1 firefox-pgo-profile (skips Pass 1!)'
         required: false
         default: ''
       sp3_iterations:
-        description: 'Speedometer 3.1 PGO training iterations in Job 1 (default: 10 for full official SP3.1 depth)'
+        description: 'Speedometer 3.1 PGO/CS-PGO training iterations (default: 10 for full official SP3.1 depth)'
         required: false
         default: '10'
+      enable_cspgo:
+        description: 'Enable 3-Pass Context-Sensitive PGO (Pass 2 ThinLTO CS-PGO instrumentation + merge)'
+        required: false
+        type: boolean
+        default: true
+      enable_bolt:
+        description: 'Enable Post-Link LLVM BOLT-22 on libxul.so (auto-falls back in 10 min to SMF+Ext-TSP+RELR on any issue)'
+        required: false
+        type: boolean
+        default: true
       lto_mode:
-        description: 'LTO mode for Job 2: thin (Cross-ThinLTO + SMF + EXTTSP + ICF) or full (experimental Full Cross-LTO)'
+        description: 'LTO mode: thin (Cross-ThinLTO, recommended) or full (experimental Full Cross-LTO)'
         required: false
         type: choice
         options:
@@ -49,85 +59,35 @@ jobs:
       - name: Prepare host storage, reclaim SDK space & configure 8-12 GB /mnt/swapfile
         run: |
           set -euo pipefail
-          echo "=== BEFORE HOST PREP ==="
-          df -h / /mnt || true
-          free -h
-          swapon --show || true
-
           sudo rm -rf \
-            /usr/share/dotnet \
-            /usr/share/swift \
-            /home/linuxbrew \
-            /usr/local/share/vcpkg \
-            /opt/hostedtoolcache \
-            /usr/lib/jvm \
-            /usr/local/lib/android \
-            /opt/ghc \
-            /usr/local/.ghcup \
-            /opt/microsoft \
-            /opt/az \
-            /usr/share/rust \
-            /home/runner/.rustup \
-            /home/runner/.cargo \
-            /usr/local/share/chromium \
-            /opt/google || true
+            /usr/share/dotnet /usr/share/swift /home/linuxbrew /usr/local/share/vcpkg \
+            /opt/hostedtoolcache /usr/lib/jvm /usr/local/lib/android /opt/ghc \
+            /usr/local/.ghcup /opt/microsoft /opt/az /usr/share/rust \
+            /home/runner/.rustup /home/runner/.cargo /usr/local/share/chromium /opt/google || true
           sudo docker system prune -af --volumes || true
 
           sudo mkdir -p /mnt
           sudo swapoff -a || true
           sudo rm -f /mnt/swapfile /swapfile
-
           MNT_AVAIL_GB="$(df -BG --output=avail /mnt | tail -n 1 | tr -dc '0-9')"
-          if [[ "${MNT_AVAIL_GB}" -ge 55 ]]; then
-            SWAP_GB=12
-          elif [[ "${MNT_AVAIL_GB}" -ge 42 ]]; then
-            SWAP_GB=10
-          else
-            SWAP_GB=8
-          fi
-          echo "Configuring ${SWAP_GB}G swapfile on /mnt/swapfile (avail=${MNT_AVAIL_GB}G)..."
-
-          sudo fallocate -l "${SWAP_GB}G" /mnt/swapfile || \
-            sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=$((SWAP_GB * 1024)) status=none
+          if [[ "${MNT_AVAIL_GB}" -ge 55 ]]; then SWAP_GB=12; elif [[ "${MNT_AVAIL_GB}" -ge 42 ]]; then SWAP_GB=10; else SWAP_GB=8; fi
+          sudo fallocate -l "${SWAP_GB}G" /mnt/swapfile || sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=$((SWAP_GB * 1024)) status=none
           sudo chmod 600 /mnt/swapfile
           sudo mkswap /mnt/swapfile
-          if ! sudo swapon /mnt/swapfile 2>/dev/null; then
-            sudo rm -f /mnt/swapfile
-            sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=$((SWAP_GB * 1024)) status=none
-            sudo chmod 600 /mnt/swapfile
-            sudo mkswap /mnt/swapfile
-            sudo swapon /mnt/swapfile
-          fi
+          sudo swapon /mnt/swapfile || { sudo rm -f /mnt/swapfile; sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=$((SWAP_GB * 1024)) status=none; sudo chmod 600 /mnt/swapfile; sudo mkswap /mnt/swapfile; sudo swapon /mnt/swapfile; }
           sudo sysctl -w vm.swappiness=10
 
           sudo rm -rf /mnt/ff-work
           sudo mkdir -p /mnt/ff-work/pgo-in /mnt/ff-work/out
           sudo chmod -R 0777 /mnt/ff-work
+          df -h / /mnt && free -h
 
-          echo "=== AFTER HOST PREP ==="
-          df -h / /mnt
-          free -h
-          swapon --show
-
-          FREE_WORK_GB="$(df -BG --output=avail /mnt/ff-work | tail -n 1 | tr -dc '0-9')"
-          if [[ "${FREE_WORK_GB}" -lt 26 ]]; then
-            echo "::error::Insufficient free space on /mnt/ff-work (${FREE_WORK_GB}G < 26G required)"
-            exit 1
-          fi
-
-      - name: Build instrumented Firefox & collect PGO + Jarlog profiles in debian:trixie
+      - name: Pass 1 — Build IR-PGO instrumented Firefox & collect 10x SP3.1 + Jarlog profile
         run: |
           set -euo pipefail
           docker pull debian:trixie
-
-          (
-            while true; do
-              sleep 120
-              echo "⏱️ [telemetry $(date -u +%H:%M:%S)] $(free -m | awk '/Mem:/{printf "RAM %s/%sMiB ",$3,$2} /Swap:/{printf "Swap %s/%sMiB",$3,$2}') | Disk /:$(df -h --output=avail / | tail -1 | xargs) /mnt:$(df -h --output=avail /mnt | tail -1 | xargs)"
-            done
-          ) &
-          HB_PID=$!
-          trap 'kill "$HB_PID" 2>/dev/null || true' EXIT
+          (while true; do sleep 120; echo "⏱️ [telemetry $(date -u +%H:%M:%S)] $(free -m | awk '/Mem:/{printf "RAM %s/%sMiB ",$3,$2} /Swap:/{printf "Swap %s/%sMiB",$3,$2}') | Disk /:$(df -h --output=avail / | tail -1 | xargs) /mnt:$(df -h --output=avail /mnt | tail -1 | xargs)"; done) &
+          HB_PID=$!; trap 'kill "$HB_PID" 2>/dev/null || true' EXIT
 
           docker run --rm --init \
             --shm-size=2g \
@@ -141,14 +101,13 @@ jobs:
             debian:trixie \
             bash /repo/scripts/build-firefox-pi5.sh pgo-train
 
-          for f in merged.profdata.zst en-US.log.zst src_ver.txt pgo_mode.txt; do
+          for f in merged.profdata.zst en-US.log.zst src_ver.txt pgo_mode.txt profile_type.txt; do
             test -s "/mnt/ff-work/out/${f}" || { echo "::error::Missing /mnt/ff-work/out/${f}"; exit 1; }
           done
-          (cd /mnt/ff-work/out && sha256sum merged.profdata.zst en-US.log.zst src_ver.txt pgo_mode.txt > SHA256SUMS.txt)
+          (cd /mnt/ff-work/out && sha256sum merged.profdata.zst en-US.log.zst src_ver.txt pgo_mode.txt profile_type.txt > SHA256SUMS.txt)
           ls -lh /mnt/ff-work/out/
-          cat /mnt/ff-work/out/src_ver.txt /mnt/ff-work/out/pgo_mode.txt
 
-      - name: Upload PGO + Jarlog profile artifact
+      - name: Upload Pass-1 IR-PGO + Jarlog artifact
         uses: actions/upload-artifact@v4
         with:
           name: firefox-pgo-profile
@@ -157,14 +116,15 @@ jobs:
             /mnt/ff-work/out/en-US.log.zst
             /mnt/ff-work/out/src_ver.txt
             /mnt/ff-work/out/pgo_mode.txt
+            /mnt/ff-work/out/profile_type.txt
             /mnt/ff-work/out/SHA256SUMS.txt
           retention-days: 7
           compression-level: 0
           if-no-files-found: error
 
-  build-deb:
+  cspgo-train:
     needs: pgo-train
-    if: ${{ !cancelled() && (needs.pgo-train.result == 'success' || (needs.pgo-train.result == 'skipped' && inputs.reuse_pgo_run_id != '')) }}
+    if: ${{ !cancelled() && inputs.enable_cspgo == true && (needs.pgo-train.result == 'success' || (needs.pgo-train.result == 'skipped' && inputs.reuse_pgo_run_id != '')) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 330
     steps:
@@ -175,63 +135,36 @@ jobs:
         run: |
           set -euo pipefail
           sudo rm -rf \
-            /usr/share/dotnet \
-            /usr/share/swift \
-            /home/linuxbrew \
-            /usr/local/share/vcpkg \
-            /opt/hostedtoolcache \
-            /usr/lib/jvm \
-            /usr/local/lib/android \
-            /opt/ghc \
-            /usr/local/.ghcup \
-            /opt/microsoft \
-            /opt/az \
-            /usr/share/rust \
-            /home/runner/.rustup \
-            /home/runner/.cargo \
-            /usr/local/share/chromium \
-            /opt/google || true
+            /usr/share/dotnet /usr/share/swift /home/linuxbrew /usr/local/share/vcpkg \
+            /opt/hostedtoolcache /usr/lib/jvm /usr/local/lib/android /opt/ghc \
+            /usr/local/.ghcup /opt/microsoft /opt/az /usr/share/rust \
+            /home/runner/.rustup /home/runner/.cargo /usr/local/share/chromium /opt/google || true
           sudo docker system prune -af --volumes || true
 
           sudo mkdir -p /mnt
           sudo swapoff -a || true
           sudo rm -f /mnt/swapfile /swapfile
-
           MNT_AVAIL_GB="$(df -BG --output=avail /mnt | tail -n 1 | tr -dc '0-9')"
-          if [[ "${MNT_AVAIL_GB}" -ge 55 ]]; then
-            SWAP_GB=12
-          elif [[ "${MNT_AVAIL_GB}" -ge 42 ]]; then
-            SWAP_GB=10
-          else
-            SWAP_GB=8
-          fi
-          sudo fallocate -l "${SWAP_GB}G" /mnt/swapfile || \
-            sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=$((SWAP_GB * 1024)) status=none
+          if [[ "${MNT_AVAIL_GB}" -ge 55 ]]; then SWAP_GB=12; elif [[ "${MNT_AVAIL_GB}" -ge 42 ]]; then SWAP_GB=10; else SWAP_GB=8; fi
+          sudo fallocate -l "${SWAP_GB}G" /mnt/swapfile || sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=$((SWAP_GB * 1024)) status=none
           sudo chmod 600 /mnt/swapfile
           sudo mkswap /mnt/swapfile
-          if ! sudo swapon /mnt/swapfile 2>/dev/null; then
-            sudo rm -f /mnt/swapfile
-            sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=$((SWAP_GB * 1024)) status=none
-            sudo chmod 600 /mnt/swapfile
-            sudo mkswap /mnt/swapfile
-            sudo swapon /mnt/swapfile
-          fi
+          sudo swapon /mnt/swapfile || { sudo rm -f /mnt/swapfile; sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=$((SWAP_GB * 1024)) status=none; sudo chmod 600 /mnt/swapfile; sudo mkswap /mnt/swapfile; sudo swapon /mnt/swapfile; }
           sudo sysctl -w vm.swappiness=10
 
           sudo rm -rf /mnt/ff-work
           sudo mkdir -p /mnt/ff-work/pgo-in /mnt/ff-work/out
           sudo chmod -R 0777 /mnt/ff-work
-          df -h / /mnt
-          free -h
+          df -h / /mnt && free -h
 
-      - name: Download PGO profile from Job 1
+      - name: Download Pass-1 PGO profile from Job 1
         if: ${{ inputs.reuse_pgo_run_id == '' }}
         uses: actions/download-artifact@v4
         with:
           name: firefox-pgo-profile
           path: /mnt/ff-work/pgo-in
 
-      - name: Download PGO profile from previous run (optional reuse)
+      - name: Download Pass-1 PGO profile from previous run (reuse)
         if: ${{ inputs.reuse_pgo_run_id != '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -243,22 +176,127 @@ jobs:
             -n firefox-pgo-profile \
             -D /mnt/ff-work/pgo-in
 
-      - name: Build final PGO+ThinLTO+Cortex-A76 Firefox .deb in debian:trixie
+      - name: Pass 2 — Build ThinLTO + CS-PGO instrumented Firefox & merge IR+CS profdata
         run: |
           set -euo pipefail
           (cd /mnt/ff-work/pgo-in && sha256sum -c SHA256SUMS.txt)
           SRC_VER="$(tr -d '[:space:]' < /mnt/ff-work/pgo-in/src_ver.txt)"
-          echo "📌 Building pinned upstream Firefox source: ${SRC_VER} -> ${SRC_VER}+c0pi5"
+          echo "📌 Pass 2 CS-PGO training on pinned upstream Firefox source: ${SRC_VER}"
 
           docker pull debian:trixie
-          (
-            while true; do
-              sleep 120
-              echo "⏱️ [telemetry $(date -u +%H:%M:%S)] $(free -m | awk '/Mem:/{printf "RAM %s/%sMiB ",$3,$2} /Swap:/{printf "Swap %s/%sMiB",$3,$2}') | Disk /:$(df -h --output=avail / | tail -1 | xargs) /mnt:$(df -h --output=avail /mnt | tail -1 | xargs)"
-            done
-          ) &
-          HB_PID=$!
-          trap 'kill "$HB_PID" 2>/dev/null || true' EXIT
+          (while true; do sleep 120; echo "⏱️ [telemetry $(date -u +%H:%M:%S)] $(free -m | awk '/Mem:/{printf "RAM %s/%sMiB ",$3,$2} /Swap:/{printf "Swap %s/%sMiB",$3,$2}') | Disk /:$(df -h --output=avail / | tail -1 | xargs) /mnt:$(df -h --output=avail /mnt | tail -1 | xargs)"; done) &
+          HB_PID=$!; trap 'kill "$HB_PID" 2>/dev/null || true' EXIT
+
+          docker run --rm --init \
+            --shm-size=2g \
+            -v /mnt/ff-work:/work \
+            -v "${GITHUB_WORKSPACE}:/repo:ro" \
+            -e PINNED_SRC_VER="${SRC_VER}" \
+            -e MOZ_PARALLEL_BUILD=4 \
+            -e CARGO_BUILD_JOBS=4 \
+            -e CARGO_PROFILE_RELEASE_DEBUG=0 \
+            -e THINLTO_JOBS=4 \
+            -e LTO_MODE="${{ inputs.lto_mode || 'thin' }}" \
+            -e SP3_ITERATIONS="${{ inputs.sp3_iterations || '10' }}" \
+            debian:trixie \
+            bash /repo/scripts/build-firefox-pi5.sh cspgo-train
+
+          for f in merged.profdata.zst en-US.log.zst src_ver.txt pgo_mode.txt profile_type.txt; do
+            test -s "/mnt/ff-work/out/${f}" || { echo "::error::Missing /mnt/ff-work/out/${f}"; exit 1; }
+          done
+          (cd /mnt/ff-work/out && sha256sum merged.profdata.zst en-US.log.zst src_ver.txt pgo_mode.txt profile_type.txt > SHA256SUMS.txt)
+          ls -lh /mnt/ff-work/out/
+
+      - name: Upload Pass-2 merged CS-PGO + Jarlog artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: firefox-cspgo-profile
+          path: |
+            /mnt/ff-work/out/merged.profdata.zst
+            /mnt/ff-work/out/en-US.log.zst
+            /mnt/ff-work/out/src_ver.txt
+            /mnt/ff-work/out/pgo_mode.txt
+            /mnt/ff-work/out/profile_type.txt
+            /mnt/ff-work/out/SHA256SUMS.txt
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+
+  build-deb:
+    needs: [pgo-train, cspgo-train]
+    if: >-
+      ${{ !cancelled() && (
+        (inputs.enable_cspgo == true && needs.cspgo-train.result == 'success') ||
+        (inputs.enable_cspgo != true && (needs.pgo-train.result == 'success' || (needs.pgo-train.result == 'skipped' && inputs.reuse_pgo_run_id != '')))
+      ) }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 330
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare host storage, reclaim SDK space & configure 8-12 GB /mnt/swapfile
+        run: |
+          set -euo pipefail
+          sudo rm -rf \
+            /usr/share/dotnet /usr/share/swift /home/linuxbrew /usr/local/share/vcpkg \
+            /opt/hostedtoolcache /usr/lib/jvm /usr/local/lib/android /opt/ghc \
+            /usr/local/.ghcup /opt/microsoft /opt/az /usr/share/rust \
+            /home/runner/.rustup /home/runner/.cargo /usr/local/share/chromium /opt/google || true
+          sudo docker system prune -af --volumes || true
+
+          sudo mkdir -p /mnt
+          sudo swapoff -a || true
+          sudo rm -f /mnt/swapfile /swapfile
+          MNT_AVAIL_GB="$(df -BG --output=avail /mnt | tail -n 1 | tr -dc '0-9')"
+          if [[ "${MNT_AVAIL_GB}" -ge 55 ]]; then SWAP_GB=12; elif [[ "${MNT_AVAIL_GB}" -ge 42 ]]; then SWAP_GB=10; else SWAP_GB=8; fi
+          sudo fallocate -l "${SWAP_GB}G" /mnt/swapfile || sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=$((SWAP_GB * 1024)) status=none
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile || { sudo rm -f /mnt/swapfile; sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=$((SWAP_GB * 1024)) status=none; sudo chmod 600 /mnt/swapfile; sudo mkswap /mnt/swapfile; sudo swapon /mnt/swapfile; }
+          sudo sysctl -w vm.swappiness=10
+
+          sudo rm -rf /mnt/ff-work
+          sudo mkdir -p /mnt/ff-work/pgo-in /mnt/ff-work/out
+          sudo chmod -R 0777 /mnt/ff-work
+          df -h / /mnt && free -h
+
+      - name: Download Pass-2 CS-PGO profile
+        if: ${{ inputs.enable_cspgo == true }}
+        uses: actions/download-artifact@v4
+        with:
+          name: firefox-cspgo-profile
+          path: /mnt/ff-work/pgo-in
+
+      - name: Download Pass-1 IR-PGO profile from Job 1
+        if: ${{ inputs.enable_cspgo != true && inputs.reuse_pgo_run_id == '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: firefox-pgo-profile
+          path: /mnt/ff-work/pgo-in
+
+      - name: Download Pass-1 IR-PGO profile from previous run (reuse)
+        if: ${{ inputs.enable_cspgo != true && inputs.reuse_pgo_run_id != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REUSE_RUN_ID: ${{ inputs.reuse_pgo_run_id }}
+        run: |
+          CLEAN_RUN_ID="$(echo "$REUSE_RUN_ID" | tr -d '[:space:]')"
+          gh run download "$CLEAN_RUN_ID" \
+            -R "${GITHUB_REPOSITORY}" \
+            -n firefox-pgo-profile \
+            -D /mnt/ff-work/pgo-in
+
+      - name: Pass 3 — Build final CS-PGO+ThinLTO+BOLT-22 Firefox .deb in debian:trixie
+        run: |
+          set -euo pipefail
+          (cd /mnt/ff-work/pgo-in && sha256sum -c SHA256SUMS.txt)
+          SRC_VER="$(tr -d '[:space:]' < /mnt/ff-work/pgo-in/src_ver.txt)"
+          echo "📌 Building pinned upstream Firefox source: ${SRC_VER} -> ${SRC_VER}+c0pi5 (CS-PGO=${{ inputs.enable_cspgo }}, BOLT=${{ inputs.enable_bolt }})"
+
+          docker pull debian:trixie
+          (while true; do sleep 120; echo "⏱️ [telemetry $(date -u +%H:%M:%S)] $(free -m | awk '/Mem:/{printf "RAM %s/%sMiB ",$3,$2} /Swap:/{printf "Swap %s/%sMiB",$3,$2}') | Disk /:$(df -h --output=avail / | tail -1 | xargs) /mnt:$(df -h --output=avail /mnt | tail -1 | xargs)"; done) &
+          HB_PID=$!; trap 'kill "$HB_PID" 2>/dev/null || true' EXIT
 
           docker run --rm --init \
             --shm-size=2g \
@@ -271,10 +309,12 @@ jobs:
             -e CARGO_PROFILE_RELEASE_DEBUG=0 \
             -e THINLTO_JOBS=4 \
             -e LTO_MODE="${{ inputs.lto_mode || 'thin' }}" \
+            -e ENABLE_BOLT="${{ inputs.enable_bolt == true && '1' || '0' }}" \
+            -e BOLT_SP3_ITERATIONS="2" \
             debian:trixie \
             bash /repo/scripts/build-firefox-pi5.sh build-deb
 
-      - name: Verify ELF, Cortex-A76, RELR, 16KB Page-Align, Widevine & Version Invariants
+      - name: Verify ELF, Cortex-A76, 16KB Page-Align, GNU_STACK, BOLT/RELR, Widevine & Version Invariants
         run: |
           set -euo pipefail
           python3 scripts/verify-firefox-deb.py \
@@ -329,7 +369,7 @@ jobs:
                 --target "${GITHUB_SHA}" \
                 --prerelease \
                 --latest=false \
-                --title "Firefox Cortex-A76 PGO+ThinLTO for Pi 5 (${VER})" \
+                --title "Firefox Cortex-A76 CS-PGO+ThinLTO+BOLT-22 for Pi 5 (${VER})" \
                 --notes-file /tmp/ff-release/verification-report.txt; then
                 CREATED=1
                 break
@@ -339,7 +379,7 @@ jobs:
             [[ "$CREATED" -eq 1 ]] || { echo "::error::Failed to create release ${TAG}"; exit 1; }
           else
             gh release edit "$TAG" -R "${GITHUB_REPOSITORY}" \
-              --title "Firefox Cortex-A76 PGO+ThinLTO for Pi 5 (${VER})" \
+              --title "Firefox Cortex-A76 CS-PGO+ThinLTO+BOLT-22 for Pi 5 (${VER})" \
               --notes-file /tmp/ff-release/verification-report.txt \
               --latest=false || true
           fi

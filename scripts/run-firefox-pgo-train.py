@@ -688,11 +688,19 @@ def main():
     ap.add_argument("--firefox", required=True, help="Path to STAGED dist/firefox/firefox binary")
     ap.add_argument("--sp3-dir", required=True, help="Path to Speedometer 3.1 root directory")
     ap.add_argument("--src-dir", default="", help="Optional unpacked Firefox source root for in-tree video/audio/image assets")
-    ap.add_argument("--llvm-profdata", required=True, help="Matching llvm-profdata binary (e.g. llvm-profdata-22)")
+    ap.add_argument("--llvm-profdata", default="", help="Matching llvm-profdata binary (e.g. llvm-profdata-22)")
     ap.add_argument("--output-dir", required=True, help="Directory for merged.profdata and en-US.log")
     ap.add_argument("--sp3-iterations", type=int, default=3, help="Speedometer 3.1 iterations (default: 3)")
     ap.add_argument("--timeout", type=int, default=720, help="Max training seconds for Run 2 (default: 720)")
+    ap.add_argument("--base-profdata", default="", help="Optional Pass-1 merged.profdata to merge with Pass-2 CS-PGO profraws")
+    ap.add_argument("--require-cs", action="store_true", help="Hard-assert CS-PGO counters via llvm-profdata show --showcs")
+    ap.add_argument("--bolt-mode", action="store_true", help="BOLT training mode: run SP3+extra workload without profraw/jarlog assertions")
+    ap.add_argument("--bolt-fdata-dir", default="", help="Directory where BOLT writes prof.fdata.<pid> files (for flush stabilization)")
+    ap.add_argument("--smoke-only", action="store_true", help="Live smoke-test mode: run init + extra Pi 5 workload only (verifies BOLT-rewritten libxul.so)")
     args = ap.parse_args()
+
+    if not args.bolt_mode and not args.smoke_only and not args.llvm_profdata:
+        raise SystemExit("FATAL: --llvm-profdata is required in PGO/CS-PGO mode!")
 
     firefox_bin = Path(args.firefox).resolve()
     sp3_dir = Path(args.sp3_dir).resolve()
@@ -754,32 +762,70 @@ def main():
         try:
             # Run 1: Warm up fresh profile (NO MOZ_JAR_LOG_FILE)
             run1_env = base_env.copy()
-            run1_env["LLVM_PROFILE_FILE"] = str(profraw_dir / "prof_r1_%p_%m.profraw")
+            if not args.bolt_mode and not args.smoke_only:
+                run1_env["LLVM_PROFILE_FILE"] = str(profraw_dir / "prof_r1_%p_%m.profraw")
             run_firefox_stage(
                 firefox_bin, profile_dir, f"http://127.0.0.1:{port}/__pgo_init.html",
-                run1_env, events["init"], timeout_s=120, log_path=out_dir / "pgo-run1.log",
+                run1_env, events["init"], timeout_s=180 if args.bolt_mode else 120,
+                log_path=out_dir / "pgo-run1.log",
                 profraw_dir=profraw_dir, stage_name="profile-init",
             )
 
-            # Run 2: Full Speedometer 3.1 + Pi 5 Media/WebGL/DOM/IDB/Crypto workload WITH MOZ_JAR_LOG_FILE
+            # Run 2: Full Speedometer 3.1 + Pi 5 Media/WebGL/DOM/IDB/Crypto workload
+            # (or extra workload directly in --smoke-only mode!)
             run2_env = base_env.copy()
-            run2_env["LLVM_PROFILE_FILE"] = str(profraw_dir / "prof_r2_%p_%m.profraw")
-            run2_env["MOZ_JAR_LOG_FILE"] = str(jarlog_path)
-            sp3_url = f"http://127.0.0.1:{port}/?startAutomatically=true&iterationCount={args.sp3_iterations}"
+            if not args.bolt_mode and not args.smoke_only:
+                run2_env["LLVM_PROFILE_FILE"] = str(profraw_dir / "prof_r2_%p_%m.profraw")
+                run2_env["MOZ_JAR_LOG_FILE"] = str(jarlog_path)
+            if args.smoke_only:
+                run2_url = f"http://127.0.0.1:{port}/__pgo_extra.html"
+                stage2_name = "bolt-smoke"
+            else:
+                run2_url = f"http://127.0.0.1:{port}/?startAutomatically=true&iterationCount={args.sp3_iterations}"
+                stage2_name = "bolt-train" if args.bolt_mode else "sp3+extra"
             run_firefox_stage(
-                firefox_bin, profile_dir, sp3_url,
+                firefox_bin, profile_dir, run2_url,
                 run2_env, events["extra"], timeout_s=args.timeout, log_path=out_dir / "pgo-run2.log",
-                profraw_dir=profraw_dir, stage_name="sp3+extra",
+                profraw_dir=profraw_dir, stage_name=stage2_name,
             )
         finally:
             httpd.shutdown()
 
     # Hard-assert every stage completed with zero fatal workload errors!
     if fatal_errors:
-        raise SystemExit(f"FATAL: PGO training reported workload errors: {fatal_errors}")
-    for st_name in ("init", "sp3", "extra"):
+        raise SystemExit(f"FATAL: Training/smoke reported workload errors: {fatal_errors}")
+    req_stages = ("init", "extra") if args.smoke_only else ("init", "sp3", "extra")
+    for st_name in req_stages:
         if not events[st_name].is_set():
-            raise SystemExit(f"FATAL: PGO training stage '{st_name}' never completed!")
+            raise SystemExit(f"FATAL: Stage '{st_name}' never completed!")
+
+    if args.smoke_only:
+        print("[SMOKE] Live Firefox Xvfb smoke test PASSED (JS + WASM + Canvas2D + WebGL + Media + IDB + WebCrypto, rc=0)!", flush=True)
+        return
+
+    if args.bolt_mode:
+        if args.bolt_fdata_dir:
+            fdir = Path(args.bolt_fdata_dir)
+            t0 = time.monotonic()
+            prev = None
+            stable_since = None
+            while time.monotonic() - t0 < 15.0:
+                snap = tuple(sorted((p, os.path.getsize(p)) for p in glob.glob(str(fdir / "*.fdata*")) if os.path.exists(p)))
+                if snap == prev and snap:
+                    if stable_since is None:
+                        stable_since = time.monotonic()
+                    elif time.monotonic() - stable_since >= 1.5:
+                        break
+                else:
+                    prev = snap
+                    stable_since = None
+                time.sleep(0.25)
+            fdatas = [p for p in glob.glob(str(fdir / "*.fdata*")) if os.path.getsize(p) > 0]
+            print(f"[BOLT] Collected {len(fdatas)} non-empty .fdata files in {fdir}", flush=True)
+            if not fdatas:
+                raise SystemExit(f"FATAL: No non-empty .fdata files flushed in {fdir}!")
+        print("[BOLT] Live Firefox BOLT training completed cleanly!", flush=True)
+        return
 
     for lp in (out_dir / "pgo-run1.log", out_dir / "pgo-run2.log"):
         txt = lp.read_text(encoding="utf-8", errors="replace")
@@ -793,8 +839,17 @@ def main():
     if len(nonempty) < 3:
         raise SystemExit(f"FATAL: Expected >=3 non-empty .profraw files (parent + content processes), got {len(nonempty)}")
 
-    merge_cmd = [args.llvm_profdata, "merge", f"-j={os.cpu_count() or 4}", "-o", str(merged_path), *nonempty]
-    print(f"[PGO] Merging {len(nonempty)} .profraw files with {args.llvm_profdata}...", flush=True)
+    merge_inputs = list(nonempty)
+    if args.base_profdata:
+        base_p = Path(args.base_profdata).resolve()
+        if not base_p.is_file() or base_p.stat().st_size < 1024:
+            raise SystemExit(f"FATAL: --base-profdata missing or invalid: {base_p}")
+        merge_inputs.insert(0, str(base_p))
+        print(f"[CS-PGO] Merging Pass-1 base profile ({base_p}) + {len(nonempty)} CS .profraw files...", flush=True)
+    else:
+        print(f"[PGO] Merging {len(nonempty)} .profraw files with {args.llvm_profdata}...", flush=True)
+
+    merge_cmd = [args.llvm_profdata, "merge", f"-j={os.cpu_count() or 4}", "-o", str(merged_path), *merge_inputs]
     subprocess.run(merge_cmd, check=True)
 
     merged_mb = merged_path.stat().st_size / (1024 * 1024)
@@ -810,7 +865,23 @@ def main():
     m_funcs = re.search(r"Total functions:\s+(\d+)", show_out)
     m_max = re.search(r"Maximum function count:\s+(\d+)", show_out)
     if not m_funcs or int(m_funcs.group(1)) < 50000 or not m_max or int(m_max.group(1)) < 100000:
-        raise SystemExit("FATAL: merged.profdata counter sanity check failed!")
+        raise SystemExit("FATAL: merged.profdata IR counter sanity check failed!")
+
+    if args.require_cs:
+        cs_out = subprocess.check_output(
+            [args.llvm_profdata, "show", "--showcs", "--topn=10", str(merged_path)],
+            text=True,
+        )
+        print("=== CS-PGO (--showcs) PROFILE SUMMARY ===", flush=True)
+        print(cs_out, flush=True)
+        cs_funcs = re.search(r"Total functions:\s+(\d+)", cs_out)
+        cs_max = re.search(r"Maximum function count:\s+(\d+)", cs_out)
+        if not cs_funcs or int(cs_funcs.group(1)) < 50000 or not cs_max or int(cs_max.group(1)) < 100000:
+            raise SystemExit(
+                f"FATAL: merged.profdata CS-PGO (--showcs) sanity check failed! "
+                f"(funcs={cs_funcs.group(1) if cs_funcs else 0}, max={cs_max.group(1) if cs_max else 0})"
+            )
+        print(f"[CS-PGO] Verified CS-PGO counters: funcs={cs_funcs.group(1)}, max={cs_max.group(1)}!", flush=True)
 
     if not jarlog_path.is_file() or jarlog_path.stat().st_size == 0:
         raise SystemExit("FATAL: en-US.log jarlog missing or empty!")
@@ -819,7 +890,7 @@ def main():
     has_browser_omni = any(l.startswith("browser/omni.ja ") for l in jl_lines)
     print(f"[PGO] en-US.log lines={len(jl_lines)}, omni.ja={has_root_omni}, browser/omni.ja={has_browser_omni}", flush=True)
     if not (has_root_omni and has_browser_omni):
-        raise SystemExit("FATAL: en-US.log missing omni.ja or browser/omni.ja entries -> Job 2 packager.py would fail!")
+        raise SystemExit("FATAL: en-US.log missing omni.ja or browser/omni.ja entries -> Job 3 packager.py would fail!")
 
 
 if __name__ == "__main__":

@@ -126,20 +126,12 @@ def main():
         if not os.path.isfile(libxul):
             errors.append("usr/lib/firefox/libxul.so missing!")
         else:
-            # 4. RELR (DT_RELR) present on libxul.so
-            dyn = subprocess.check_output(["readelf", "-dW", libxul], text=True)
-            has_relr = "(RELR)" in dyn and "(RELRSZ)" in dyn
-            report.append(f"- **`libxul.so` `DT_RELR`:** {'OK' if has_relr else 'MISSING'} ({os.path.getsize(libxul) / 1048576:.1f} MiB)")
-            if not has_relr:
-                errors.append("libxul.so missing DT_RELR (-Wl,-z,pack-relative-relocs)")
-
-            # 5. Fast chunked single-regex bytes disassembly scan across ALL .text* sections
-            #    (critical when -Wl,-z,keep-text-section-prefix splits .text.hot / .text / .text.unlikely!)
+            # 4. Inspect libxul.so sections (detect BOLT-22 vs SMF Hot/Cold layout) & PT_GNU_STACK (glibc 2.41 guard)
             shdr = subprocess.check_output(["readelf", "-SW", libxul], text=True)
             text_secs = []
             sec_sizes = {}
             for line in shdr.splitlines():
-                m_sec = re.search(r"\[\s*\d+\]\s+(\.text\S*)\s+PROGBITS\s+[0-9a-f]+\s+[0-9a-f]+\s+([0-9a-f]+)", line)
+                m_sec = re.search(r"\[\s*\d+\]\s+((?:\.bolt\.org)?\.text\S*)\s+PROGBITS\s+[0-9a-f]+\s+[0-9a-f]+\s+([0-9a-f]+)", line)
                 if m_sec:
                     sname = m_sec.group(1)
                     ssz = int(m_sec.group(2), 16)
@@ -147,6 +139,35 @@ def main():
                     sec_sizes[sname] = ssz
             if not text_secs:
                 text_secs = [".text"]
+            is_bolted = ".bolt.org.text" in sec_sizes
+
+            # Verify PT_GNU_STACK is RW (non-executable) on libxul.so (critical for glibc 2.41 dlopen!)
+            xul_phdr = subprocess.check_output(["readelf", "-lW", libxul], text=True)
+            gnu_stack_ok = False
+            for line in xul_phdr.splitlines():
+                cols = line.split()
+                if cols and cols[0] == "GNU_STACK":
+                    flags = cols[-2] if len(cols) >= 3 else ""
+                    if "E" not in flags and "R" in flags and "W" in flags:
+                        gnu_stack_ok = True
+            report.append(f"- **`libxul.so` `PT_GNU_STACK` (`glibc 2.41` safe):** {'OK (RW)' if gnu_stack_ok else 'FAILED'}")
+            if not gnu_stack_ok:
+                errors.append("libxul.so missing non-executable RW PT_GNU_STACK (would fail dlopen on glibc 2.41)!")
+
+            # RELR (DT_RELR): required on non-BOLT builds; optional/skipped when BOLT-22 rewrote libxul.so
+            dyn = subprocess.check_output(["readelf", "-dW", libxul], text=True)
+            has_relr = "(RELR)" in dyn and "(RELRSZ)" in dyn
+            report.append(f"- **`libxul.so` LLVM BOLT-22:** {'ACTIVE (.bolt.org.text present!)' if is_bolted else 'NO (SMF+Ext-TSP layout)'}")
+            if has_relr:
+                relr_status = "OK"
+            elif is_bolted:
+                relr_status = "SKIPPED (BOLT-22 active)"
+            else:
+                relr_status = "MISSING"
+                errors.append("libxul.so missing DT_RELR (-Wl,-z,pack-relative-relocs)")
+            report.append(f"- **`libxul.so` `DT_RELR`:** {relr_status} ({os.path.getsize(libxul) / 1048576:.1f} MiB)")
+
+            # 5. Fast chunked single-regex bytes disassembly scan across ALL (.bolt.org).text* sections
 
             isa_re = re.compile(
                 rb"(?P<pac>\t(?:paciasp|autiasp|pacibsp|autibsp|paciza|autiza|pacizb|autizb|"

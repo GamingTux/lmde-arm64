@@ -1,23 +1,26 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # LMDE 7 ARM64 (Raspberry Pi 5 / BCM2712 Cortex-A76, 16KB pages)
-# Firefox Cross-LTO + 2-Pass PGO + Jarlog Builder (runs inside debian:trixie)
+# Firefox v3 ("Königsdisziplin"): Cross-ThinLTO + 3-Pass CS-PGO + Jarlog +
+# Post-Link LLVM BOLT-22 (with automatic 10-min ThinLTO fallback to SMF+Ext-TSP+RELR)
 #
 # Preserves Raspberry Pi OS's 2 Widevine EME patches verbatim while upgrading
 # compilation from stock RPi OS (Clang 19, -O2, no LTO, no PGO, ARMv8.0-A,
-# PAC/BTI NOPs) to matched LLVM-22 Clang + rustc-web Cross-ThinLTO + 2-Pass PGO
+# PAC/BTI NOPs) to matched LLVM-22 Clang + rustc-web Cross-ThinLTO + 3-Pass CS-PGO
 # + Jarlog + -O3 + -mcpu=cortex-a76+crypto + Rust target-cpu=cortex-a76 +
-# --enable-rust-simd + -mbranch-protection=none + RELR + 16KB PT_LOAD alignment.
+# --enable-rust-simd + -mbranch-protection=none + 16KB PT_LOAD alignment +
+# optional Post-Link LLVM BOLT-22 (or SMF + Ext-TSP + DT_RELR fallback).
 #
 # Modes:
-#   build-firefox-pi5.sh pgo-train   (Job 1: instrumented build + PGO/Jarlog)
-#   build-firefox-pi5.sh build-deb   (Job 2: final PGO+ThinLTO .deb build)
+#   build-firefox-pi5.sh pgo-train    (Pass 1: IR-PGO instrumented build + 10x SP3.1/Jarlog)
+#   build-firefox-pi5.sh cspgo-train  (Pass 2: ThinLTO + Pass-1 PGO + CS-PGO instrumentation)
+#   build-firefox-pi5.sh build-deb    (Pass 3: Final CS-PGO+ThinLTO + optional BOLT-22 .deb)
 # ==============================================================================
 set -euo pipefail
 
 MODE="${1:-}"
-if [[ "$MODE" != "pgo-train" && "$MODE" != "build-deb" ]]; then
-  echo "Usage: $0 <pgo-train|build-deb>" >&2
+if [[ "$MODE" != "pgo-train" && "$MODE" != "cspgo-train" && "$MODE" != "build-deb" ]]; then
+  echo "Usage: $0 <pgo-train|cspgo-train|build-deb>" >&2
   exit 2
 fi
 
@@ -39,13 +42,14 @@ CARGO_PROFILE_RELEASE_DEBUG="${CARGO_PROFILE_RELEASE_DEBUG:-0}"
 RUSTC_OPT_LEVEL="${RUSTC_OPT_LEVEL:-3}"
 THINLTO_JOBS="${THINLTO_JOBS:-4}"
 SP3_ITERATIONS="${SP3_ITERATIONS:-10}"
+BOLT_SP3_ITERATIONS="${BOLT_SP3_ITERATIONS:-2}"
 LTO_MODE="${LTO_MODE:-thin}"
+ENABLE_BOLT="${ENABLE_BOLT:-0}"
 PKG_VER_SUFFIX="${PKG_VER_SUFFIX:-+c0pi5}"
 PINNED_SRC_VER="${PINNED_SRC_VER:-}"
 
 export MOZ_PARALLEL_BUILD CARGO_BUILD_JOBS CARGO_PROFILE_RELEASE_DEBUG RUSTC_OPT_LEVEL
 export DPKG_DEB_THREADS_MAX="${MOZ_PARALLEL_BUILD}"
-# Maximize .deb compression (-Zxz -z9 -Sextreme --uniform-compression) to save GitHub storage
 export DEB_BUILD_OPTIONS="nocheck noddebs parallel=${MOZ_PARALLEL_BUILD}"
 # Prevent Cargo from ignoring Firefox's internal RUSTFLAGS (Cross-LTO / bitcode)
 unset CARGO_ENCODED_RUSTFLAGS CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS RUSTFLAGS
@@ -54,6 +58,35 @@ mkdir -p "$OUT_DIR" "$PGO_READY_DIR" "$SRC_PARENT"
 
 log() {
   echo "[$(date -u +%H:%M:%S)] [ff-pi5:${MODE}] $*"
+}
+
+start_xvfb_dbus() {
+  rm -f /tmp/.X99-lock /tmp/.X11-unix/X99
+  Xvfb :99 -screen 0 1920x1080x24 +extension GLX +render -noreset -ac -nolisten tcp >/tmp/xvfb.log 2>&1 &
+  XVFB_PID=$!
+  DBUS_ADDR="$(dbus-daemon --session --fork --print-address)"
+  trap 'kill "${XVFB_PID:-}" 2>/dev/null || true' EXIT
+  for _ in $(seq 1 40); do
+    [[ -S /tmp/.X11-unix/X99 ]] && break
+    sleep 0.25
+  done
+  [[ -S /tmp/.X11-unix/X99 ]] || { echo "ERROR: Xvfb failed to start"; cat /tmp/xvfb.log || true; exit 1; }
+}
+
+locate_sp3_dir() {
+  local in_tree="${SRC_DIR}/third_party/webkit/PerformanceTests/Speedometer3"
+  if [[ -f "${in_tree}/resources/main.mjs" \
+     && -f "${in_tree}/resources/todomvc/architecture-examples/react-complex/dist/index.html" ]]; then
+    SP3_DIR="$in_tree"
+    log "Using verified prebuilt in-tree Speedometer 3 at ${SP3_DIR}"
+  else
+    SP3_DIR="${WORK_DIR}/speedometer-3.1"
+    if [[ ! -f "${SP3_DIR}/resources/main.mjs" ]]; then
+      rm -rf "$SP3_DIR"
+      git clone --depth 1 --branch release/3.1 https://github.com/WebKit/Speedometer.git "$SP3_DIR"
+    fi
+    log "Using official Speedometer 3.1 at ${SP3_DIR}"
+  fi
 }
 
 log "=== 1. Configuring Debian Trixie + Raspberry Pi OS APT sources ==="
@@ -84,10 +117,8 @@ apt-get install -y --no-install-recommends \
   python3 binutils sed \
   xvfb dbus xauth libgl1 libegl1 libgles2 libgl1-mesa-dri libglx-mesa0 libegl-mesa0 libavcodec61 fonts-dejavu-core
 
-log "=== 2. Installing Firefox build-deps + matched Rust/LLVM toolchain ==="
-# Run build-dep FIRST so versioned wasm32/llvm packages installed next cleanly replace defaults
+log "=== 2. Installing Firefox build-deps + matched Rust/LLVM/BOLT toolchain ==="
 apt-get build-dep -y firefox
-
 # rustc, cargo, cbindgen are commented out in RPi debian/control -> install explicitly!
 apt-get install -y --no-install-recommends rustc-web cargo-web cbindgen-web
 
@@ -101,17 +132,27 @@ install_llvm_major() {
     "clang-${N}" "lld-${N}" "llvm-${N}" "llvm-${N}-dev" "libclang-${N}-dev"
     "libclang-rt-${N}-dev" "libc++-${N}-dev-wasm32" "libclang-rt-${N}-dev-wasm32" "wasi-libc"
   )
+  local BOLT_PKGS=("bolt-${N}" "libbolt-${N}-dev")
   if apt-cache show "clang-${N}" >/dev/null 2>&1; then
-    apt-get install -y --no-install-recommends "${PKGS[@]}" && return 0
+    apt-get install -y --no-install-recommends "${PKGS[@]}" && {
+      apt-get install -y --no-install-recommends "${BOLT_PKGS[@]}" || true
+      return 0
+    }
   fi
   if apt-cache -t trixie-backports show "clang-${N}" >/dev/null 2>&1; then
-    apt-get install -y --no-install-recommends -t trixie-backports "${PKGS[@]}" && return 0
+    apt-get install -y --no-install-recommends -t trixie-backports "${PKGS[@]}" && {
+      apt-get install -y --no-install-recommends -t trixie-backports "${BOLT_PKGS[@]}" || true
+      return 0
+    }
   fi
   if curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | gpg --dearmor -o /usr/share/keyrings/apt-llvm-org.gpg; then
     echo "deb [signed-by=/usr/share/keyrings/apt-llvm-org.gpg] https://apt.llvm.org/trixie/ llvm-toolchain-trixie-${N} main" \
       > "/etc/apt/sources.list.d/llvm-${N}.list"
     apt-get update
-    apt-get install -y --no-install-recommends "${PKGS[@]}" && return 0
+    apt-get install -y --no-install-recommends "${PKGS[@]}" && {
+      apt-get install -y --no-install-recommends "${BOLT_PKGS[@]}" || true
+      return 0
+    }
   fi
   return 1
 }
@@ -133,14 +174,14 @@ CC_BIN="/usr/bin/clang-${LLVM_MAJOR}"
 CXX_BIN="/usr/bin/clang++-${LLVM_MAJOR}"
 LLD_BIN="/usr/bin/ld.lld-${LLVM_MAJOR}"
 PROFDATA_BIN="/usr/bin/llvm-profdata-${LLVM_MAJOR}"
+BOLT_BIN="/usr/bin/llvm-bolt-${LLVM_MAJOR}"
+MERGE_FDATA_BIN="/usr/bin/merge-fdata-${LLVM_MAJOR}"
 LIBCLANG_DIR="/usr/lib/llvm-${LLVM_MAJOR}/lib"
 
 CLANG_MAJOR="$("$CC_BIN" --version | sed -nE 's/.*clang version ([0-9]+)\..*/\1/p' | head -n1)"
 LLD_MAJOR="$("$LLD_BIN" --version | sed -nE 's/.*LLD ([0-9]+)\..*/\1/p' | head -n1)"
 
-# Symlink matching LLVM tools into /usr/local/bin (first in PATH) so neither ld.lld-19,
-# wasm-ld-19, nor llvm-objdump-19 can ever leak in, and --enable-linker=lld always picks lld-${LLVM_MAJOR}!
-for tool in ld.lld wasm-ld llvm-profdata llvm-ar llvm-nm llvm-ranlib llvm-objdump llvm-readelf; do
+for tool in ld.lld wasm-ld llvm-profdata llvm-ar llvm-nm llvm-ranlib llvm-objdump llvm-readelf llvm-bolt merge-fdata; do
   if [[ -x "/usr/bin/${tool}-${LLVM_MAJOR}" ]]; then
     ln -sf "/usr/bin/${tool}-${LLVM_MAJOR}" "/usr/local/bin/${tool}"
   fi
@@ -158,10 +199,10 @@ else
   log "LLVM mismatch (rustc=${RUST_LLVM_MAJOR}, clang=${CLANG_MAJOR}, lld=${LLD_MAJOR}) -> fallback to C++-only PGO + non-cross ThinLTO"
 fi
 
-# In Job 2, honor Job 1's recorded pgo_mode.txt so profile-generate and profile-use ALWAYS match!
+# Honor Pass-1 recorded pgo_mode.txt in Pass 2 (cspgo-train) and Pass 3 (build-deb)
 PGO_SUFFIX="$DETECTED_PGO_SUFFIX"
 LTO_OPT="$DETECTED_LTO_OPT"
-if [[ "$MODE" == "build-deb" && -f "${PGO_IN_DIR}/pgo_mode.txt" ]]; then
+if [[ "$MODE" != "pgo-train" && -f "${PGO_IN_DIR}/pgo_mode.txt" ]]; then
   JOB1_MODE="$(tr -d '[:space:]' < "${PGO_IN_DIR}/pgo_mode.txt")"
   if [[ "$JOB1_MODE" == "cross" && "$DETECTED_PGO_SUFFIX" == "=cross" ]]; then
     PGO_SUFFIX="=cross"
@@ -171,16 +212,14 @@ if [[ "$MODE" == "build-deb" && -f "${PGO_IN_DIR}/pgo_mode.txt" ]]; then
     LTO_OPT="thin"
     export DEBIAN_RUST_LTO="-Clto=thin"
   fi
-  log "Job 1 PGO mode='${JOB1_MODE}' -> Job 2 using PGO_SUFFIX='${PGO_SUFFIX}', LTO_OPT='${LTO_OPT}'"
+  log "Prior PGO mode='${JOB1_MODE}' -> using PGO_SUFFIX='${PGO_SUFFIX}', LTO_OPT='${LTO_OPT}'"
 fi
 
-# CRITICAL: In Job 1 (pgo-train), --enable-lto is intentionally omitted, which makes
-# Firefox's rust.configure set RUST_LTO_ELIGIBLE=True -> Full Fat single-threaded Rust LTO (-Clto)
-# on top of PGO instrumentation! Disable Rust LTO in Job 1 only (saves 6-10 GB RAM & ~25 min;
-# Debian's patch keeps -C profile-generate intact!).
+# In Pass 1 (pgo-train), --enable-lto is omitted -> disable Fat Rust LTO to save 6-10 GB RAM & ~25 min.
+# In Pass 2 (cspgo-train) and Pass 3 (build-deb), keep Cross-ThinLTO active so CS-PGO instruments post-inlining!
 if [[ "$MODE" == "pgo-train" ]]; then
   export DEBIAN_RUST_LTO="-Clto=off"
-  log "Job 1 (pgo-train): set DEBIAN_RUST_LTO=-Clto=off (avoids Fat Rust LTO OOM during instrumentation)"
+  log "Pass 1 (pgo-train): set DEBIAN_RUST_LTO=-Clto=off (avoids Fat Rust LTO OOM during Pass-1 instrumentation)"
 fi
 
 export CC="$CC_BIN"
@@ -214,7 +253,6 @@ if [[ -n "$PINNED_SRC_VER" ]]; then
 else
   apt-get -o APT::Sandbox::User=root source firefox
 fi
-# Immediately delete ~860 MiB of source tarballs to keep /mnt disk lean!
 rm -f "${SRC_PARENT}"/*.tar.* "${SRC_PARENT}"/*.dsc
 
 SRC_DIR="$(find "$SRC_PARENT" -maxdepth 1 -mindepth 1 -type d -name 'firefox-*' | head -n 1)"
@@ -232,20 +270,33 @@ grep -q "0002-Add-search-for-system-installed-widevine" debian/patches/series ||
 grep -q "/opt/WidevineCdm/gmp-widevinecdm/latest" toolkit/mozapps/extensions/internal/GMPProvider.sys.mjs || { echo "ERROR: Widevine patch 0002 not applied in source tree!"; exit 1; }
 log "Verified RPi OS Widevine patches 0001 + 0002 are applied and intact."
 
-# Decompress PGO + Jarlog inputs for Job 2 BEFORE patching mozconfig (configure requires existing abs paths!)
-if [[ "$MODE" == "build-deb" ]]; then
+# Decompress PGO + Jarlog inputs for Pass 2 (cspgo-train) and Pass 3 (build-deb)
+HAS_CSPGO=0
+if [[ "$MODE" == "cspgo-train" || "$MODE" == "build-deb" ]]; then
   zstd -dc "${PGO_IN_DIR}/merged.profdata.zst" > "${PGO_READY_DIR}/merged.profdata"
   zstd -dc "${PGO_IN_DIR}/en-US.log.zst" > "${PGO_READY_DIR}/en-US.log"
   test -s "${PGO_READY_DIR}/merged.profdata"
   test -s "${PGO_READY_DIR}/en-US.log"
   log "Decompressed PGO inputs: $(ls -lh "${PGO_READY_DIR}/merged.profdata" "${PGO_READY_DIR}/en-US.log" | tr '\n' ' ')"
+
+  if [[ "$MODE" == "build-deb" ]]; then
+    CS_SHOW="$("$PROFDATA_BIN" show --showcs --topn=5 "${PGO_READY_DIR}/merged.profdata" 2>/dev/null || true)"
+    CS_FUNCS="$(printf '%s\n' "$CS_SHOW" | sed -nE 's/^Total functions:\s*([0-9]+).*/\1/p' | head -n1)"
+    if [[ "${CS_FUNCS:-0}" -ge 10000 ]]; then
+      HAS_CSPGO=1
+      log "Detected Context-Sensitive PGO profile (CS functions=${CS_FUNCS}) -> enabling LLD ThinLTO CSIRUse!"
+    else
+      log "Standard IR-PGO profile (no CS-PGO records, CS functions=${CS_FUNCS:-0})."
+    fi
+  fi
 fi
 
-# Probe Clang-22 + LLD-22 support for PGO Hot/Cold Machine Function Splitting (SMF),
-# Ext-TSP basic-block placement, keep-text-section-prefix & safe ICF in LTO mode!
+# Live toolchain probes for Pass 3 (build-deb): SMF, Ext-TSP, ICF, CS-PGO LDFLAG, and BOLT-22!
 SMF_OK=0
 EXTTSP_OK=0
 ICF_OK=0
+CSPGO_LD_OK=0
+BOLT_READY=0
 if [[ "$MODE" == "build-deb" ]]; then
   PROBE_DIR="$(mktemp -d /tmp/ff-flag-probe-XXXXXX)"
   cat << 'EOF' > "${PROBE_DIR}/p.c"
@@ -253,22 +304,71 @@ if [[ "$MODE" == "build-deb" ]]; then
 int hot(int n) { int s = 0; for (int i = 0; i < n; i++) s += i; return s; }
 int main(void) { printf("%d\n", hot(100)); return 0; }
 EOF
-  if "clang-${LLVM_MAJOR}" -O3 -mcpu=cortex-a76+crypto -flto=thin -fuse-ld="lld-${LLVM_MAJOR}" \
+  if "$CC_BIN" -O3 -mcpu=cortex-a76+crypto -flto=thin -fuse-ld=lld \
        -fsplit-machine-functions -Wl,-mllvm,-split-machine-functions -Wl,-z,keep-text-section-prefix \
        "${PROBE_DIR}/p.c" -o "${PROBE_DIR}/p_smf" >/dev/null 2>&1 && [[ -x "${PROBE_DIR}/p_smf" ]]; then
     SMF_OK=1
   fi
-  if "clang-${LLVM_MAJOR}" -O3 -mcpu=cortex-a76+crypto -flto=thin -fuse-ld="lld-${LLVM_MAJOR}" \
-       -mllvm -enable-ext-tsp-block-placement=1 -Wl,-mllvm,-enable-ext-tsp-block-placement=1 \
+  if "$CC_BIN" -O3 -mcpu=cortex-a76+crypto -flto=thin -fuse-ld=lld \
+       -Wl,-mllvm,-enable-ext-tsp-block-placement=1 \
        "${PROBE_DIR}/p.c" -o "${PROBE_DIR}/p_tsp" >/dev/null 2>&1 && [[ -x "${PROBE_DIR}/p_tsp" ]]; then
     EXTTSP_OK=1
   fi
-  if "clang-${LLVM_MAJOR}" -O3 -mcpu=cortex-a76+crypto -flto=thin -fuse-ld="lld-${LLVM_MAJOR}" \
+  if "$CC_BIN" -O3 -mcpu=cortex-a76+crypto -flto=thin -fuse-ld=lld \
        -Wl,--icf=safe "${PROBE_DIR}/p.c" -o "${PROBE_DIR}/p_icf" >/dev/null 2>&1 && [[ -x "${PROBE_DIR}/p_icf" ]]; then
     ICF_OK=1
   fi
+  if [[ "$HAS_CSPGO" -eq 1 ]]; then
+    if "$CC_BIN" -O3 -mcpu=cortex-a76+crypto -flto=thin -fuse-ld=lld \
+         -Wl,--lto-cs-profile-file="${PGO_READY_DIR}/merged.profdata" \
+         "${PROBE_DIR}/p.c" -o "${PROBE_DIR}/p_cs" >/dev/null 2>&1 && [[ -x "${PROBE_DIR}/p_cs" ]]; then
+      CSPGO_LD_OK=1
+    fi
+  fi
+
+  # 5-second live C++ AArch64 .so BOLT-22 sanity probe (verifies libbolt_rt_instr.a, 16KB PT_LOAD, RW GNU_STACK & dlopen!)
+  if [[ "$ENABLE_BOLT" == "1" && -x "$BOLT_BIN" && -x "$MERGE_FDATA_BIN" ]]; then
+    cat << 'EOF' > "${PROBE_DIR}/libt.cpp"
+extern "C" int compute(int n) {
+  int s = 0;
+  for (int i = 0; i < n; i++) s += (i & 1) ? i * 3 : i + 1;
+  return s;
+}
+EOF
+    cat << 'EOF' > "${PROBE_DIR}/drv.cpp"
+#include <dlfcn.h>
+#include <stdio.h>
+int main(int argc, char **argv) {
+  void *h = dlopen(argv[1], RTLD_NOW);
+  if (!h) { fprintf(stderr, "dlopen fail: %s\n", dlerror()); return 1; }
+  auto fn = (int(*)(int))dlsym(h, "compute");
+  int r = fn ? fn(1000) : -1;
+  dlclose(h);
+  return (r == 999500) ? 0 : 2;
+}
+EOF
+    mkdir -p "${PROBE_DIR}/bprof"
+    if "$CXX_BIN" -shared -fPIC -O3 -mcpu=cortex-a76+crypto -flto=thin -fuse-ld=lld \
+         -Wl,--emit-relocs -Wl,--no-relax -Wl,-z,now -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 \
+         "${PROBE_DIR}/libt.cpp" -o "${PROBE_DIR}/libt.so" >/dev/null 2>&1 \
+       && "$CXX_BIN" -O2 "${PROBE_DIR}/drv.cpp" -ldl -o "${PROBE_DIR}/drv" >/dev/null 2>&1 \
+       && "$BOLT_BIN" "${PROBE_DIR}/libt.so" --instrument \
+            --instrumentation-file="${PROBE_DIR}/bprof/p.fdata" --instrumentation-file-append-pid \
+            --align-text=0x4000 --no-huge-pages --thread-count=1 \
+            -o "${PROBE_DIR}/libt.instr.so" >/dev/null 2>&1 \
+       && "${PROBE_DIR}/drv" "${PROBE_DIR}/libt.instr.so" >/dev/null 2>&1 \
+       && "$MERGE_FDATA_BIN" "${PROBE_DIR}"/bprof/p.fdata* -o "${PROBE_DIR}/merged.fdata" >/dev/null 2>&1 \
+       && "$BOLT_BIN" "${PROBE_DIR}/libt.so" -o "${PROBE_DIR}/libt.bolt.so" -data="${PROBE_DIR}/merged.fdata" \
+            --lite=1 --reorder-blocks=ext-tsp --reorder-functions=cdsort --split-functions --icf=safe \
+            --align-text=0x4000 --no-huge-pages --thread-count=1 >/dev/null 2>&1 \
+       && "${PROBE_DIR}/drv" "${PROBE_DIR}/libt.bolt.so" >/dev/null 2>&1; then
+      BOLT_READY=1
+    else
+      log "WARNING: Live C++ .so BOLT-22 sanity probe failed -> falling back cleanly to SMF + Ext-TSP + DT_RELR!"
+    fi
+  fi
   rm -rf "$PROBE_DIR"
-  log "Clang-${LLVM_MAJOR}+LLD-${LLVM_MAJOR} v2 layout probes: SMF=${SMF_OK} EXTTSP=${EXTTSP_OK} ICF_SAFE=${ICF_OK} LTO_MODE=${LTO_MODE} THINLTO_JOBS=${THINLTO_JOBS}"
+  log "Clang-${LLVM_MAJOR}+LLD-${LLVM_MAJOR} v3 probes: SMF=${SMF_OK} EXTTSP=${EXTTSP_OK} ICF_SAFE=${ICF_OK} HAS_CSPGO=${HAS_CSPGO} CSPGO_LD=${CSPGO_LD_OK} BOLT_READY=${BOLT_READY} LTO_MODE=${LTO_MODE} THINLTO_JOBS=${THINLTO_JOBS}"
 fi
 
 # Adjust LTO_OPT if full LTO was requested (keep ,cross suffix if Rust/Clang LLVM matched)
@@ -280,7 +380,7 @@ if [[ "$LTO_MODE" == "full" ]]; then
   fi
 fi
 
-log "=== 4. Applying surgical Cortex-A76 + PGO/LTO v2 patches to debian/rules & browser.mozconfig.in ==="
+log "=== 4. Applying surgical Cortex-A76 + CS-PGO/LTO/BOLT v3 patches to debian/rules, lto-pgo.configure & browser.mozconfig.in ==="
 python3 - \
   "$MODE" \
   "$LLVM_MAJOR" \
@@ -293,17 +393,42 @@ python3 - \
   "${PGO_READY_DIR}/en-US.log" \
   "$SMF_OK" \
   "$EXTTSP_OK" \
-  "$ICF_OK" << 'PYPATCH'
+  "$ICF_OK" \
+  "$CSPGO_LD_OK" \
+  "$BOLT_READY" << 'PYPATCH'
 import pathlib, re, sys
 
 (
     mode, llvm_maj, libclang_dir, pgo_suf, lto_opt, thin_jobs, wasm_ok,
-    prof_path, jarlog_path, smf_ok, exttsp_ok, icf_ok
-) = sys.argv[1:13]
+    prof_path, jarlog_path, smf_ok, exttsp_ok, icf_ok, cspgo_ld_ok, bolt_ready
+) = sys.argv[1:15]
 wasm_ok = (wasm_ok == "1")
 smf_ok = (smf_ok == "1")
 exttsp_ok = (exttsp_ok == "1")
 icf_ok = (icf_ok == "1")
+cspgo_ld_ok = (cspgo_ld_ok == "1")
+bolt_ready = (bolt_ready == "1")
+
+# --- Check if Firefox natively supports --enable-cs-profile-generate (Firefox 163+) ---
+ltopgo_p = pathlib.Path("build/moz.configure/lto-pgo.configure")
+ltopgo_txt = ltopgo_p.read_text(encoding="utf-8") if ltopgo_p.is_file() else ""
+native_cspgo = "--enable-cs-profile-generate" in ltopgo_txt
+
+if mode == "cspgo-train" and not native_cspgo:
+    # Surgical Firefox 162 Pass-2 CS-PGO patch inside lto-pgo.configure:
+    # Inject -fcs-profile-generate ONLY into target PROFILE_USE_CFLAGS (never Cargo cc-rs host scripts!)
+    # and -fcs-profile-generate -Wl,-u,__llvm_profile_runtime into target LDFLAGS!
+    patched = False
+    # Match Clang profile-use flag list in pgo_flags() (e.g. "-fprofile-use=%s" or f"-fprofile-use={...}")
+    pat = re.compile(r'(["\']-fprofile-use=(?:%s|\{[^}]+\})?["\'](?:\s*[+%]\s*[^,\]]+)?)')
+    m = pat.search(ltopgo_txt)
+    if m:
+        ltopgo_txt = ltopgo_txt[:m.end()] + ', "-fcs-profile-generate"' + ltopgo_txt[m.end():]
+        ltopgo_p.write_text(ltopgo_txt, encoding="utf-8")
+        patched = True
+        print(f"Patched build/moz.configure/lto-pgo.configure: matched {m.group(0)!r} -> injected -fcs-profile-generate!")
+    if not patched:
+        sys.exit("ERROR: Could not locate Clang -fprofile-use anchor in build/moz.configure/lto-pgo.configure for CS-PGO!")
 
 # --- Patch debian/rules ---
 rules_p = pathlib.Path("debian/rules")
@@ -315,34 +440,54 @@ new_bf = 'DEB_CFLAGS_MAINT_STRIP="-g -O2 -mbranch-protection=standard" DEB_CXXFL
 assert old_bf in rules, "Anchor 1 (dpkg_buildflags) not found in debian/rules"
 rules = rules.replace(old_bf, new_bf, 1)
 
-# 2. Always disable debug symbols on arm64 (cuts disk 40GB->10GB, link RAM >50%, skips dh_dwz at line 320!)
+# 2. Always disable debug symbols on arm64 (cuts disk 40GB->10GB, link RAM >50%, skips dh_dwz!)
 old_dbg = "ifneq (64,$(DEB_BUILD_ARCH_BITS))\n\tCONFIGURE_FLAGS += --disable-debug-symbols\nendif"
 new_dbg = "CONFIGURE_FLAGS += --disable-debug-symbols"
 assert old_dbg in rules, "Anchor 2 (--disable-debug-symbols) not found in debian/rules"
 rules = rules.replace(old_dbg, new_dbg, 1)
 
-# 3. Inject Cortex-A76 + RELR + 16KB + -fno-semantic-interposition + -Bsymbolic-non-weak-functions
-#    + v2 PGO Hot/Cold Machine Function Splitting (SMF) + Ext-TSP + keep-text-section-prefix + --icf=safe!
+# 3. Inject Cortex-A76 + 16KB + -fno-semantic-interposition + -Bsymbolic-non-weak-functions
+#    + Mode-specific LTO / CS-PGO / BOLT-22 / SMF + Ext-TSP flags!
 old_stats = "LDFLAGS += -Wl,--stats"
-lto_ld_parts = []
+lto_ld_parts = ["-Wl,-O2"]
 extra_c_parts = []
-if mode == "build-deb":
+use_relr = True
+
+if mode == "cspgo-train":
+    # Pass 2: Same ThinLTO inlining as Pass 3, plus CS-PGO runtime & NS_FREE_PERMANENT_DATA
+    # so Content/Utility child processes flush cs_*.profraw instead of calling _exit(0)!
     lto_ld_parts.extend(["-Wl,--lto-O3", "-Wl,-plugin-opt=mcpu=cortex-a76"])
     if not lto_opt.startswith("full"):
         lto_ld_parts.append(f"-Wl,--thinlto-jobs={thin_jobs}")
+    if not native_cspgo:
+        lto_ld_parts.extend(["-fcs-profile-generate", "-Wl,-u,__llvm_profile_runtime"])
+        extra_c_parts.append("-DNS_FREE_PERMANENT_DATA=1")
+elif mode == "build-deb":
+    lto_ld_parts.extend(["-Wl,--lto-O3", "-Wl,-plugin-opt=mcpu=cortex-a76"])
+    if not lto_opt.startswith("full"):
+        lto_ld_parts.append(f"-Wl,--thinlto-jobs={thin_jobs}")
+    if cspgo_ld_ok:
+        # CRITICAL: Explicitly pass merged CS-PGO profile to LLD-22 ThinLTO (otherwise silently ignored!)
+        lto_ld_parts.append(f"-Wl,--lto-cs-profile-file={prof_path}")
     if icf_ok:
         lto_ld_parts.append("-Wl,--icf=safe")
-    if smf_ok:
-        extra_c_parts.append("-fsplit-machine-functions")
-        lto_ld_parts.extend(["-Wl,-mllvm,-split-machine-functions", "-Wl,-z,keep-text-section-prefix"])
-    if exttsp_ok:
-        extra_c_parts.append("-mllvm -enable-ext-tsp-block-placement=1")
-        lto_ld_parts.append("-Wl,-mllvm,-enable-ext-tsp-block-placement=1")
+    if bolt_ready:
+        # BOLT-22 prep: omit SMF/Ext-TSP & DT_RELR, emit static relocs & no-relax for clean AArch64 CFG!
+        use_relr = False
+        lto_ld_parts.extend(["-Wl,--emit-relocs", "-Wl,--no-relax"])
+    else:
+        # Pure v2/v3 ThinLTO layout: SMF + Ext-TSP + keep-text-section-prefix + DT_RELR
+        if smf_ok:
+            extra_c_parts.append("-fsplit-machine-functions")
+            lto_ld_parts.extend(["-Wl,-mllvm,-split-machine-functions", "-Wl,-z,keep-text-section-prefix"])
+        if exttsp_ok:
+            lto_ld_parts.append("-Wl,-mllvm,-enable-ext-tsp-block-placement=1")
 
+relr_flag = " -Wl,-z,pack-relative-relocs" if use_relr else ""
 lto_ld_line = f"LDFLAGS += {' '.join(lto_ld_parts)}\n" if lto_ld_parts else ""
 extra_c_str = (" " + " ".join(extra_c_parts)) if extra_c_parts else ""
 pi5_block = f"""LDFLAGS += -Wl,--stats
-LDFLAGS += -Wl,-z,relro -Wl,-z,now -Wl,-z,pack-relative-relocs -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384
+LDFLAGS += -Wl,-z,relro -Wl,-z,now{relr_flag} -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384
 ifneq (,$(findstring clang,$(CC)))
 LDFLAGS += -Wl,-Bsymbolic-non-weak-functions
 {lto_ld_line}PI5_C_FLAGS := -O3 -mcpu=cortex-a76+crypto -mtune=cortex-a76 -mbranch-protection=none -mno-outline-atomics -fno-semantic-interposition{extra_c_str}
@@ -354,7 +499,7 @@ CXXFLAGS += $(PI5_C_FLAGS)"""
 assert old_stats in rules, "Anchor 3 (LDFLAGS += -Wl,--stats) not found in debian/rules"
 rules = rules.replace(old_stats, pi5_block, 1)
 
-# 4. Add -C target-cpu=cortex-a76 to RUSTFLAGS (line 160 uses '=' unconditionally)
+# 4. Add -C target-cpu=cortex-a76 to RUSTFLAGS
 old_rf = "RUSTFLAGS = --remap-path-prefix=$(CURDIR)=."
 new_rf = "RUSTFLAGS = --remap-path-prefix=$(CURDIR)=. -C target-cpu=cortex-a76"
 assert old_rf in rules, "Anchor 4 (RUSTFLAGS) not found in debian/rules"
@@ -364,7 +509,7 @@ rules = rules.replace(old_rf, new_rf, 1)
 assert '\tASFLAGS="-g" \\\n' in rules, "Anchor 5 (ASFLAGS=-g) not found in debian/rules"
 rules = rules.replace('\tASFLAGS="-g" \\\n', "", 1)
 
-# 6. Prevent debian/control regeneration on dch +c0pi5 (avoids DIST=unknown wipe)
+# 6. Prevent debian/control regeneration on dch +c0pi5
 rules = rules.replace("\tdebian/rules debian/control TESTDIR=\n", "\t# LMDE: skip debian/control regen\n", 1)
 old_gen = "install binary binary-arch binary-indep: $(filter-out %.pc,$(GENERATED_FILES))"
 new_gen = "install binary binary-arch binary-indep: $(filter-out %.pc debian/control,$(GENERATED_FILES))"
@@ -378,23 +523,33 @@ rules_p.write_text(rules, encoding="utf-8")
 moz_p = pathlib.Path("debian/browser.mozconfig.in")
 moz = moz_p.read_text(encoding="utf-8").rstrip() + "\n\n"
 extra = [
-    "# --- LMDE 7 ARM64 Pi 5 (BCM2712 Cortex-A76, 16KB pages) ---",
+    "# --- LMDE 7 ARM64 Pi 5 v3 (BCM2712 Cortex-A76, 16KB pages) ---",
     'ac_add_options --enable-optimize="-O3"',
     "ac_add_options --enable-rust-simd",
-    f"ac_add_options --enable-linker=lld",
+    "ac_add_options --enable-linker=lld",
     f"ac_add_options --with-libclang-path={libclang_dir}",
     "ac_add_options --disable-elf-hack",
-    "ac_add_options --enable-packed-relative-relocs",
     "ac_add_options --disable-tests",
 ]
+if use_relr:
+    extra.append("ac_add_options --enable-packed-relative-relocs")
+else:
+    extra.append("ac_add_options --disable-packed-relative-relocs")
+    extra.append("ac_add_options --disable-strip")
+    extra.append("ac_add_options --disable-install-strip")
 if not wasm_ok:
     extra.append("ac_add_options --without-wasm-sandboxed-libraries")
 
 if mode == "pgo-train":
-    # Job 1: Profile-generate (Firefox configure automatically disables LTO & sets fastShutdownStage=0!)
     extra.append(f"ac_add_options --enable-profile-generate{pgo_suf}")
+elif mode == "cspgo-train":
+    if native_cspgo:
+        extra.append(f"ac_add_options --enable-cs-profile-generate{pgo_suf}")
+    else:
+        extra.append(f"ac_add_options --enable-profile-use{pgo_suf}")
+    extra.append(f"ac_add_options --enable-lto={lto_opt}")
+    extra.append(f"ac_add_options --with-pgo-profile-path={prof_path}")
 else:
-    # Job 2: Final PGO + ThinLTO + Jarlog release build
     extra.append(f"ac_add_options --enable-profile-use{pgo_suf}")
     extra.append(f"ac_add_options --enable-lto={lto_opt}")
     extra.append(f"ac_add_options --with-pgo-profile-path={prof_path}")
@@ -404,45 +559,38 @@ for line in extra:
     assert "system-" not in line, f"Forbidden substring 'system-' in mozconfig line: {line}"
 
 moz_p.write_text(moz + "\n".join(extra) + "\n", encoding="utf-8")
-print("Patched debian/rules and debian/browser.mozconfig.in successfully.")
+print(f"Patched debian/rules and debian/browser.mozconfig.in successfully (mode={mode}, native_cspgo={native_cspgo}, bolt_ready={bolt_ready}).")
 PYPATCH
 
 export DEB_BUILD_OPTIONS="nocheck noddebs parallel=${MOZ_PARALLEL_BUILD}"
 
-if [[ "$MODE" == "pgo-train" ]]; then
-  log "=== 5. Building PGO-instrumented Firefox (Job 1) ==="
+if [[ "$MODE" == "pgo-train" || "$MODE" == "cspgo-train" ]]; then
+  log "=== 5. Building instrumented Firefox (${MODE}) ==="
   debian/rules build-arch
+
+  if [[ "$MODE" == "cspgo-train" ]]; then
+    if ! grep -q "fcs-profile-generate" build-browser/config/autoconf.mk 2>/dev/null; then
+      echo "ERROR: -fcs-profile-generate did NOT propagate into build-browser/config/autoconf.mk!" >&2
+      grep -E "PROFILE_USE|LDFLAGS" build-browser/config/autoconf.mk | head -n 20 || true
+      exit 1
+    fi
+    log "Verified -fcs-profile-generate active in build-browser/config/autoconf.mk."
+  fi
 
   log "=== 6. Staging packaged Firefox (creates omni.ja & browser/omni.ja for Jarlog!) ==="
   make -C build-browser/browser/installer stage-package
 
-  # Locate or clone official Speedometer 3.1 (verify prebuilt dist/ exists before using in-tree!)
-  IN_TREE_SP3="${SRC_DIR}/third_party/webkit/PerformanceTests/Speedometer3"
-  if [[ -f "${IN_TREE_SP3}/resources/main.mjs" \
-     && -f "${IN_TREE_SP3}/resources/todomvc/architecture-examples/react-complex/dist/index.html" ]]; then
-    SP3_DIR="$IN_TREE_SP3"
-    log "Using verified prebuilt in-tree Speedometer 3 at ${SP3_DIR}"
-  else
-    SP3_DIR="${WORK_DIR}/speedometer-3.1"
-    rm -rf "$SP3_DIR"
-    git clone --depth 1 --branch release/3.1 https://github.com/WebKit/Speedometer.git "$SP3_DIR"
-    log "Cloned official Speedometer 3.1 to ${SP3_DIR}"
-  fi
-
-  log "=== 7. Launching standalone Xvfb (+GLX) + session D-Bus & running PGO + Jarlog training ==="
-  Xvfb :99 -screen 0 1920x1080x24 +extension GLX +render -noreset -ac -nolisten tcp >/tmp/xvfb.log 2>&1 &
-  XVFB_PID=$!
-  DBUS_ADDR="$(dbus-daemon --session --fork --print-address)"
-  trap 'kill "$XVFB_PID" 2>/dev/null || true' EXIT
-
-  for _ in $(seq 1 40); do
-    [[ -S /tmp/.X11-unix/X99 ]] && break
-    sleep 0.25
-  done
-  [[ -S /tmp/.X11-unix/X99 ]] || { echo "ERROR: Xvfb failed to start"; cat /tmp/xvfb.log || true; exit 1; }
+  locate_sp3_dir
+  log "=== 7. Launching standalone Xvfb (+GLX) + session D-Bus & running ${MODE} training ==="
+  start_xvfb_dbus
 
   PGO_TRAIN_OUT="${WORK_DIR}/pgo-train-out"
   rm -rf "$PGO_TRAIN_OUT"
+  EXTRA_TRAIN_ARGS=()
+  if [[ "$MODE" == "cspgo-train" ]]; then
+    EXTRA_TRAIN_ARGS=(--base-profdata "${PGO_READY_DIR}/merged.profdata" --require-cs)
+  fi
+
   DISPLAY=:99 DBUS_SESSION_BUS_ADDRESS="$DBUS_ADDR" \
   python3 "${REPO_DIR}/scripts/run-firefox-pgo-train.py" \
     --firefox "${SRC_DIR}/build-browser/dist/firefox/firefox" \
@@ -451,7 +599,8 @@ if [[ "$MODE" == "pgo-train" ]]; then
     --llvm-profdata "$PROFDATA_BIN" \
     --output-dir "$PGO_TRAIN_OUT" \
     --sp3-iterations "${SP3_ITERATIONS}" \
-    --timeout 1200
+    --timeout 1200 \
+    "${EXTRA_TRAIN_ARGS[@]}"
 
   log "=== 8. Compressing merged.profdata & en-US.log into /work/out ==="
   zstd -T0 -15 -f "${PGO_TRAIN_OUT}/merged.profdata" -o "${OUT_DIR}/merged.profdata.zst"
@@ -462,24 +611,225 @@ if [[ "$MODE" == "pgo-train" ]]; then
   else
     printf 'cpp\n' > "${OUT_DIR}/pgo_mode.txt"
   fi
+  if [[ "$MODE" == "cspgo-train" ]]; then
+    printf 'cspgo\n' > "${OUT_DIR}/profile_type.txt"
+  else
+    printf 'ir\n' > "${OUT_DIR}/profile_type.txt"
+  fi
   ls -lh "${OUT_DIR}/"
-  log "JOB 1 (pgo-train) COMPLETED SUCCESSFULLY!"
+  log "MODE (${MODE}) COMPLETED SUCCESSFULLY!"
 else
   log "=== 5. Bumping changelog version (${SRC_VER} -> ${SRC_VER}${PKG_VER_SUFFIX}) ==="
   export DEBFULLNAME="LMDE ARM64 Pi 5 Builder"
   export DEBEMAIL="builder@lmde-arm64.local"
   dch --force-bad-version --newversion "${SRC_VER}${PKG_VER_SUFFIX}" --distribution trixie \
-    "LMDE 7 ARM64 Pi 5 Cortex-A76 optimized build (Clang-${LLVM_MAJOR}, -O3, ThinLTO(${LTO_OPT}), 2-Pass PGO+Jarlog, RELR, 16KB pages, Widevine preserved)."
-  # Keep debian/control newer than changelog/rules so make never attempts to regenerate it
+    "LMDE 7 ARM64 Pi 5 Cortex-A76 v3 build (Clang-${LLVM_MAJOR}, -O3, Cross-LTO(${LTO_OPT}), CS-PGO=${HAS_CSPGO}, BOLT=${BOLT_READY}, 16KB pages, Widevine preserved)."
   touch debian/control
 
-  log "=== 6. Building final optimized arch-only Firefox .deb (dpkg-buildpackage -B -d -uc -us) ==="
-  # Maximize .deb compression (-Zxz -z9 -Sextreme --uniform-compression) to minimize release/repo size
-  # MUST use override_dh_builddeb-arch + dh_builddeb -a because dpkg-buildpackage -B builds arch-only!
+  # Maximize .deb compression (-Zxz -z9 -Sextreme --uniform-compression) for arch-only (-B) build
   if ! grep -q "override_dh_builddeb" debian/rules; then
     printf '\noverride_dh_builddeb-arch:\n\tdh_builddeb -a -- -Zxz -z9 -Sextreme --uniform-compression --threads-max=%s\n' "${MOZ_PARALLEL_BUILD}" >> debian/rules
   fi
-  dpkg-buildpackage -B -d -uc -us
+  # Conditional dh_strip-arch guard so BOLT-22 libxul.so is never stripped without editing debian/rules after build-arch!
+  if ! grep -q "LMDE_BOLT_SKIP_STRIP" debian/rules; then
+    python3 - << 'PYSTRIP'
+import pathlib, re
+p = pathlib.Path("debian/rules")
+txt = p.read_text(encoding="utf-8")
+if "override_dh_strip:" in txt or "override_dh_strip-arch:" in txt:
+    txt2 = re.sub(
+        r"(\bdh_strip\b(?![^\n]*LMDE_BOLT_SKIP_STRIP))",
+        r"\1 $(if $(LMDE_BOLT_SKIP_STRIP),-Xlibxul.so,)",
+        txt,
+        count=1,
+    )
+    p.write_text(txt2, encoding="utf-8")
+else:
+    p.write_text(txt.rstrip() + "\n\noverride_dh_strip-arch:\n\tdh_strip -a $(if $(LMDE_BOLT_SKIP_STRIP),-Xlibxul.so,)\n", encoding="utf-8")
+print("Wired conditional LMDE_BOLT_SKIP_STRIP into debian/rules.")
+PYSTRIP
+  fi
+
+  BOLT_SUCCESS=0
+  if [[ "$BOLT_READY" -eq 1 ]]; then
+    log "=== 6a. Building arch binaries for Post-Link LLVM BOLT-22 (debian/rules build-arch) ==="
+    debian/rules build-arch
+
+    log "=== 6b. Staging packaged Firefox for live BOLT-22 instrumentation & smoke-test ==="
+    make -C build-browser/browser/installer stage-package
+
+    BOLT_WORK="${WORK_DIR}/bolt-work"
+    rm -rf "$BOLT_WORK"
+    mkdir -p "${BOLT_WORK}/prof"
+    chmod 0777 "${BOLT_WORK}/prof"
+
+    XUL_REAL="$(readlink -f build-browser/toolkit/library/build/libxul.so)"
+    cp -f "$XUL_REAL" "${BOLT_WORK}/libxul.so.orig"
+    log "Unstripped libxul.so for BOLT-22: $(ls -lh "${BOLT_WORK}/libxul.so.orig")"
+
+    run_bolt_pipeline() {
+      log "BOLT Step 1/5: Instrumenting libxul.so (--thread-count=1, --align-text=0x4000, --no-huge-pages)..."
+      timeout 1800 "$BOLT_BIN" "${BOLT_WORK}/libxul.so.orig" \
+        --instrument \
+        --instrumentation-file="${BOLT_WORK}/prof/prof.fdata" \
+        --instrumentation-file-append-pid \
+        --align-text=0x4000 \
+        --no-huge-pages \
+        --thread-count=1 \
+        -o "${BOLT_WORK}/libxul.so.instr" || return 1
+      test -s "${BOLT_WORK}/libxul.so.instr" || return 1
+
+      log "BOLT Step 2/5: Live Xvfb Firefox BOLT training (${BOLT_SP3_ITERATIONS}x SP3.1 + Pi 5 extra workload)..."
+      cp -f "${BOLT_WORK}/libxul.so.instr" "${SRC_DIR}/build-browser/dist/firefox/libxul.so"
+      chmod 0755 "${SRC_DIR}/build-browser/dist/firefox/libxul.so"
+      locate_sp3_dir
+      start_xvfb_dbus
+      DISPLAY=:99 DBUS_SESSION_BUS_ADDRESS="$DBUS_ADDR" \
+      python3 "${REPO_DIR}/scripts/run-firefox-pgo-train.py" \
+        --firefox "${SRC_DIR}/build-browser/dist/firefox/firefox" \
+        --sp3-dir "$SP3_DIR" \
+        --src-dir "$SRC_DIR" \
+        --output-dir "${BOLT_WORK}/train-out" \
+        --sp3-iterations "${BOLT_SP3_ITERATIONS}" \
+        --timeout 1800 \
+        --bolt-mode \
+        --bolt-fdata-dir "${BOLT_WORK}/prof" || return 1
+
+      log "BOLT Step 3/5: Merging per-PID .fdata profiles via merge-fdata-${LLVM_MAJOR}..."
+      shopt -s nullglob
+      local fdatas=("${BOLT_WORK}"/prof/*.fdata*)
+      shopt -u nullglob
+      local nonempty=()
+      for f in "${fdatas[@]}"; do
+        [[ -s "$f" ]] && nonempty+=("$f")
+      done
+      log "Non-empty BOLT .fdata files: ${#nonempty[@]}"
+      [[ "${#nonempty[@]}" -ge 1 ]] || return 1
+      if [[ "${#nonempty[@]}" -eq 1 ]]; then
+        cp -f "${nonempty[0]}" "${BOLT_WORK}/merged.fdata"
+      else
+        timeout 600 "$MERGE_FDATA_BIN" "${nonempty[@]}" -o "${BOLT_WORK}/merged.fdata" || return 1
+      fi
+      test -s "${BOLT_WORK}/merged.fdata" || return 1
+      log "Merged BOLT profile size: $(ls -lh "${BOLT_WORK}/merged.fdata")"
+
+      log "BOLT Step 4/5: Optimizing libxul.so (--lite=1, ext-tsp, cdsort, split-functions, icf=safe, plt=hot)..."
+      timeout 1800 "$BOLT_BIN" "${BOLT_WORK}/libxul.so.orig" \
+        -o "${BOLT_WORK}/libxul.so.bolt" \
+        -data="${BOLT_WORK}/merged.fdata" \
+        --lite=1 \
+        --reorder-blocks=ext-tsp \
+        --reorder-functions=cdsort \
+        --split-functions --split-all-cold --split-eh \
+        --icf=safe \
+        --plt=hot \
+        --dyno-stats \
+        --align-text=0x4000 \
+        --no-huge-pages \
+        --thread-count=2 || return 1
+      test -s "${BOLT_WORK}/libxul.so.bolt" || return 1
+
+      log "BOLT Step 5/5: Running 5 hard validation gates (ELF, 16KB PT_LOAD, RW GNU_STACK, .bolt.org.text, live Xvfb smoke)..."
+      python3 - "${BOLT_WORK}/libxul.so.bolt" << 'PYGATE' || return 1
+import subprocess, sys
+elf = sys.argv[1]
+phdr = subprocess.check_output(["readelf", "-lW", elf], text=True)
+loads = 0
+has_rw_stack = False
+for line in phdr.splitlines():
+    cols = line.split()
+    if not cols: continue
+    if cols[0] == "LOAD":
+        loads += 1
+        off = int(cols[1], 16)
+        vaddr = int(cols[2], 16)
+        align = int(cols[-1], 16)
+        if align < 0x4000:
+            sys.exit(f"GATE FAIL: PT_LOAD align {hex(align)} < 0x4000")
+        if (vaddr - off) % 0x4000 != 0:
+            sys.exit(f"GATE FAIL: PT_LOAD (vaddr-off)%0x4000 != 0 ({hex(vaddr)}, {hex(off)})")
+    elif cols[0] == "GNU_STACK":
+        flags = cols[-2] if len(cols) >= 3 else ""
+        if "E" in flags:
+            sys.exit(f"GATE FAIL: PT_GNU_STACK is executable ({flags}) -> breaks glibc 2.41!")
+        has_rw_stack = ("R" in flags and "W" in flags)
+if loads == 0 or not has_rw_stack:
+    sys.exit(f"GATE FAIL: loads={loads}, has_rw_stack={has_rw_stack}")
+shdr = subprocess.check_output(["readelf", "-SW", elf], text=True)
+if ".bolt.org.text" not in shdr:
+    sys.exit("GATE FAIL: .bolt.org.text missing in BOLT output!")
+print(f"ELF gates PASSED: loads={loads} (all 16KB aligned), GNU_STACK=RW, .bolt.org.text=OK")
+PYGATE
+
+      # Gate 5: Boot the BOLT-rewritten libxul.so live in Firefox under Xvfb!
+      cp -f "${BOLT_WORK}/libxul.so.bolt" "${SRC_DIR}/build-browser/dist/firefox/libxul.so"
+      chmod 0755 "${SRC_DIR}/build-browser/dist/firefox/libxul.so"
+      DISPLAY=:99 DBUS_SESSION_BUS_ADDRESS="$DBUS_ADDR" \
+      python3 "${REPO_DIR}/scripts/run-firefox-pgo-train.py" \
+        --firefox "${SRC_DIR}/build-browser/dist/firefox/firefox" \
+        --sp3-dir "$SP3_DIR" \
+        --src-dir "$SRC_DIR" \
+        --output-dir "${BOLT_WORK}/smoke-out" \
+        --timeout 180 \
+        --smoke-only || return 1
+      return 0
+    }
+
+    if run_bolt_pipeline; then
+      BOLT_SUCCESS=1
+      log "ALL 5 POST-BOLT GATES PASSED! Installing BOLT-22 libxul.so (LMDE_BOLT_SKIP_STRIP=1)..."
+      cp -f "${BOLT_WORK}/libxul.so.bolt" "$XUL_REAL"
+      chmod 0755 "$XUL_REAL"
+      if [[ ! -L build-browser/dist/bin/libxul.so ]]; then
+        cp -f "${BOLT_WORK}/libxul.so.bolt" build-browser/dist/bin/libxul.so
+        chmod 0755 build-browser/dist/bin/libxul.so
+      fi
+      rm -rf "$BOLT_WORK"
+    else
+      log "WARNING: BOLT-22 on libxul.so failed/timed out -> executing clean 10-min ThinLTO fallback re-link (SMF + Ext-TSP + DT_RELR)!"
+      rm -rf "$BOLT_WORK"
+      # Patch build-browser link configs to swap --emit-relocs/--no-relax for SMF + Ext-TSP + DT_RELR!
+      python3 - "$SMF_OK" "$EXTTSP_OK" << 'PYFALLBACK'
+import pathlib, sys
+smf_ok = (sys.argv[1] == "1")
+exttsp_ok = (sys.argv[2] == "1")
+repl = ["-Wl,-z,pack-relative-relocs"]
+if smf_ok:
+    repl.extend(["-Wl,-mllvm,-split-machine-functions", "-Wl,-z,keep-text-section-prefix"])
+if exttsp_ok:
+    repl.append("-Wl,-mllvm,-enable-ext-tsp-block-placement=1")
+repl_str = " ".join(repl)
+
+patched = 0
+for mk in list(pathlib.Path("build-browser").glob("config/autoconf.mk")) + \
+          list(pathlib.Path("build-browser/toolkit/library/build").glob("*.mk")) + \
+          list(pathlib.Path("build-browser/toolkit/library/build").glob("Makefile")):
+    if not mk.is_file(): continue
+    txt = mk.read_text(encoding="utf-8", errors="ignore")
+    if "--emit-relocs" in txt:
+        txt2 = txt.replace("-Wl,--emit-relocs -Wl,--no-relax", repl_str).replace("-Wl,--emit-relocs", repl_str).replace("-Wl,--no-relax", "")
+        mk.write_text(txt2, encoding="utf-8")
+        patched += 1
+        print(f"Fallback-patched {mk} -> {repl_str}")
+if patched == 0:
+    sys.exit("ERROR: Fallback could not locate --emit-relocs in build-browser/*.mk!")
+PYFALLBACK
+      rm -f build-browser/toolkit/library/build/libxul.so build-browser/dist/bin/libxul.so
+      make -C build-browser/toolkit/library/build -j"${MOZ_PARALLEL_BUILD}"
+      readelf -dW build-browser/toolkit/library/build/libxul.so | grep -q "(RELR)" || { echo "ERROR: Fallback libxul.so missing DT_RELR!"; exit 1; }
+      log "10-min ThinLTO fallback re-link SUCCEEDED (SMF + Ext-TSP + DT_RELR active)!"
+    fi
+
+    log "=== 6c. Packaging final arch-only Firefox .deb (dpkg-buildpackage -B -d -uc -us -nc, BOLT=${BOLT_SUCCESS}) ==="
+    if [[ "$BOLT_SUCCESS" -eq 1 ]]; then
+      LMDE_BOLT_SKIP_STRIP=1 dpkg-buildpackage -B -d -uc -us -nc
+    else
+      dpkg-buildpackage -B -d -uc -us -nc
+    fi
+  else
+    log "=== 6. Building final optimized arch-only Firefox .deb (dpkg-buildpackage -B -d -uc -us) ==="
+    dpkg-buildpackage -B -d -uc -us
+  fi
 
   DEB_OUT="$(find "$SRC_PARENT" -maxdepth 1 -name "firefox_*${PKG_VER_SUFFIX}_arm64.deb" | head -n 1)"
   if [[ -z "$DEB_OUT" || ! -f "$DEB_OUT" ]]; then
@@ -490,5 +840,5 @@ else
   cp -v "$DEB_OUT" "${OUT_DIR}/"
   (cd "$OUT_DIR" && sha256sum "$(basename "$DEB_OUT")" > SHA256SUMS.txt)
   ls -lh "${OUT_DIR}/"
-  log "JOB 2 (build-deb) COMPLETED SUCCESSFULLY: $(basename "$DEB_OUT")"
+  log "JOB 3 (build-deb) COMPLETED SUCCESSFULLY: $(basename "$DEB_OUT") (CS-PGO=${HAS_CSPGO}, BOLT=${BOLT_SUCCESS})"
 fi
