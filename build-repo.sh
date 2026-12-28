@@ -89,6 +89,7 @@ SHARD_TOTAL="${SHARD_TOTAL:-1}"
 SHARD_OUTPUT_DIR="${SHARD_OUTPUT_DIR:-}"
 if [[ "$SHARD_TOTAL" -gt 1 && -n "$SHARD_OUTPUT_DIR" ]]; then
   mkdir -p "$SHARD_OUTPUT_DIR"
+  SHARD_OUTPUT_DIR="$(cd "$SHARD_OUTPUT_DIR" && pwd)"
 fi
 
 ROOT_DIR="$(pwd)"
