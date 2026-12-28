@@ -248,7 +248,7 @@ EOF
           fi
         done
       done
-      dpkg-scanpackages --arch arm64 pool/ > "dists/${SUITE}/main/binary-arm64/Packages" 2>/dev/null || true
+      apt-ftparchive packages pool/main > "dists/${SUITE}/main/binary-arm64/Packages" 2>/dev/null || dpkg-scanpackages pool/ > "dists/${SUITE}/main/binary-arm64/Packages" 2>/dev/null || true
       gzip -9c "dists/${SUITE}/main/binary-arm64/Packages" > "dists/${SUITE}/main/binary-arm64/Packages.gz" 2>/dev/null || true
     fi
   )
@@ -262,9 +262,13 @@ EOF
 # Hinweis: Pin: origin "" gilt gezielt NUR für file:${REPO_DIR} (nicht für https://gamingtux.github.io Bootstrap!)
 if [[ -d /etc/apt/preferences.d ]]; then
   cat << 'EOF' > /etc/apt/preferences.d/rpi-build.pref
-Package: *
+Package: libcvc* gir1.2-cvc* libcinnamon* gir1.2-cinnamon* gir1.2-cmenu* cinnamon-desktop-data cinnamon-l10n libmuffin* gir1.2-meta-muffin* muffin-common libxapp* xapps-common gir1.2-xapp* libcjs* libnemo* gir1.2-nemo* libadapta* gir1.2-adapta* libxreader* gir1.2-xreader* xviewer*
 Pin: origin ""
 Pin-Priority: 995
+
+Package: *
+Pin: origin ""
+Pin-Priority: 400
 
 Package: *
 Pin: origin "archive.raspberrypi.com"
@@ -1290,6 +1294,8 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
       sed -i 's/@CRYPTO_PKG@//g' libqpdf/libqpdf.pc.in || true
     elif [[ "$pkg" == "mozjs128" && -f debian/rules ]]; then
       sed -i 's/RUSTFLAGS += -Clto=thin/RUSTFLAGS += -Clto=thin -C target-cpu=cortex-a76/g' debian/rules || true
+    elif [[ "$pkg" == "malcontent" && -f debian/rules ]]; then
+      sed -i 's/-c4/-c0/g' debian/rules || true
     fi
 
     if ! DEBEMAIL="builder@localhost" DEBFULLNAME="LMDE ARM64 Builder" dch --preserve --force-distribution -v "${TARGET_VER}" --distribution "${SUITE}" "Autotuned for Raspberry Pi 5 Cortex-A76 (${PROF_LABEL})" < /dev/null >> "$LOG_FILE" 2>&1; then

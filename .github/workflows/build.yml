@@ -106,7 +106,7 @@ jobs:
           cat << 'EOF' > /etc/apt/preferences.d/rpi-build.pref
           Package: *
           Pin: origin ""
-          Pin-Priority: 995
+          Pin-Priority: 400
 
           Package: *
           Pin: origin "archive.raspberrypi.com"
@@ -428,7 +428,7 @@ jobs:
           cat << 'EOF' > /etc/apt/preferences.d/rpi-build.pref
           Package: *
           Pin: origin ""
-          Pin-Priority: 995
+          Pin-Priority: 400
 
           Package: *
           Pin: origin "archive.raspberrypi.com"
