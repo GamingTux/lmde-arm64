@@ -1,0 +1,322 @@
+name: Build Cortex-A76 PGO+ThinLTO Mesa (V3D 7.1 / V3DV) for Raspberry Pi 5
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish verified Mesa .debs to GitHub Release tag (keeps gh-pages untouched unless sync_to_repo=true)'
+        required: false
+        type: boolean
+        default: true
+      release_tag:
+        description: 'Target GitHub Release tag (prerelease, never replaces Pi 5 Btrfs image latest)'
+        required: false
+        default: 'mesa-pi5-latest'
+      enable_pgo:
+        description: 'Enable 2-Pass PGO via headless V3D 7.1 + V3DV 7.1 drm-shim training'
+        required: false
+        type: boolean
+        default: true
+      enable_thinlto:
+        description: 'Enable Clang-22 + LLD-22 ThinLTO (--lto-O3, Cortex-A76)'
+        required: false
+        type: boolean
+        default: true
+      enable_v3d_transfer_cache:
+        description: 'Include per-context V3D tiled transfer staging-buffer cache patch (toggle false for A/B baseline)'
+        required: false
+        type: boolean
+        default: true
+      reuse_pgo_run_id:
+        description: 'Optional: existing workflow run ID to reuse mesa-pgo-profile (skips Pass 1!)'
+        required: false
+        default: ''
+      pinned_src_ver:
+        description: 'Optional: pin exact archive.raspberrypi.com mesa version (empty = latest +rpt)'
+        required: false
+        default: ''
+      sync_to_repo:
+        description: 'Also sync mesa-pi5-latest into gh-pages APT repo after publish (enable ONLY after hardware A/B validation!)'
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    # Weekly lightweight upstream check (Mondays 04:30 UTC): builds ONLY if archive.raspberrypi.com has a newer +rpt Mesa!
+    - cron: '30 4 * * 1'
+
+concurrency:
+  group: build-mesa-pi5
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  check-upstream:
+    runs-on: ubuntu-latest
+    outputs:
+      should_build: ${{ steps.chk.outputs.should_build }}
+      upstream_ver: ${{ steps.chk.outputs.upstream_ver }}
+    steps:
+      - id: chk
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          UP_VER="$(python3 - << 'PY'
+          import gzip, re, urllib.request
+          url = "http://archive.raspberrypi.com/debian/dists/trixie/main/source/Sources.gz"
+          txt = gzip.decompress(urllib.request.urlopen(url, timeout=20).read()).decode("utf-8", "ignore")
+          vers = []
+          for st in txt.split("\n\n"):
+              if re.search(r"^Package:\s*mesa$", st, re.M):
+                  m = re.search(r"^Version:\s*(\S+)", st, re.M)
+                  if m and "rpt" in m.group(1):
+                      vers.append(m.group(1))
+          print(vers[-1] if vers else "")
+          PY
+          )"
+          echo "upstream_ver=${UP_VER}" >> "$GITHUB_OUTPUT"
+          if [[ "${{ github.event_name }}" != "schedule" ]]; then
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CUR_VER="$(gh release view mesa-pi5-latest -R "${GITHUB_REPOSITORY}" --json name --jq '.name' 2>/dev/null || echo '')"
+          if [[ -n "$UP_VER" && "$CUR_VER" == *"${UP_VER}+c0pi5"* ]]; then
+            echo "✅ Mesa ${UP_VER}+c0pi5 ist bereits aktuell — überspringe Cron-Build."
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "🔔 Neue RPi OS Mesa-Version erkannt: ${UP_VER} (aktuell: ${CUR_VER:-keine}) -> starte Build!"
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  pgo-train:
+    needs: check-upstream
+    if: >-
+      ${{ !cancelled() && needs.check-upstream.outputs.should_build == 'true' &&
+          (github.event_name == 'schedule' || (inputs.enable_pgo == true && inputs.reuse_pgo_run_id == '')) }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare host storage & 8 GB /mnt/swapfile
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /mnt
+          sudo swapoff -a || true
+          sudo rm -f /mnt/swapfile /swapfile
+          sudo fallocate -l 8G /mnt/swapfile || sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=8192 status=none
+          sudo chmod 600 /mnt/swapfile && sudo mkswap /mnt/swapfile && sudo swapon /mnt/swapfile
+          sudo sysctl -w vm.swappiness=10
+          sudo rm -rf /mnt/mesa-work
+          sudo mkdir -p /mnt/mesa-work/pgo-in /mnt/mesa-work/out
+          sudo chmod -R 0777 /mnt/mesa-work
+          df -h / /mnt && free -h
+
+      - name: Pass 1 — Build PGO-instrumented Mesa & collect V3D 7.1 + V3DV 7.1 drm-shim profile
+        run: |
+          set -euo pipefail
+          docker pull debian:trixie
+          (while true; do sleep 120; echo "⏱️ [telemetry $(date -u +%H:%M:%S)] $(free -m | awk '/Mem:/{printf "RAM %s/%sMiB ",$3,$2} /Swap:/{printf "Swap %s/%sMiB",$3,$2}') | Disk /mnt:$(df -h --output=avail /mnt | tail -1 | xargs)"; done) &
+          HB_PID=$!; trap 'kill "$HB_PID" 2>/dev/null || true' EXIT
+
+          docker run --rm --init \
+            --shm-size=2g \
+            -v /mnt/mesa-work:/work \
+            -v "${GITHUB_WORKSPACE}:/repo:ro" \
+            -e MESA_JOBS=4 \
+            -e PINNED_SRC_VER="${{ inputs.pinned_src_ver || needs.check-upstream.outputs.upstream_ver }}" \
+            -e ENABLE_V3D_TRANSFER_CACHE="${{ github.event_name == 'schedule' && '1' || (inputs.enable_v3d_transfer_cache == true && '1' || '0') }}" \
+            debian:trixie \
+            bash /repo/scripts/build-mesa-pi5.sh pgo-train
+
+          for f in merged.profdata.zst src_ver.txt llvm_major.txt v3d_cache_status.txt SHA256SUMS.txt; do
+            test -s "/mnt/mesa-work/out/${f}" || { echo "::error::Missing /mnt/mesa-work/out/${f}"; exit 1; }
+          done
+          ls -lh /mnt/mesa-work/out/
+
+      - name: Upload Pass-1 Mesa V3D+V3DV PGO profile
+        uses: actions/upload-artifact@v4
+        with:
+          name: mesa-pgo-profile
+          path: |
+            /mnt/mesa-work/out/merged.profdata.zst
+            /mnt/mesa-work/out/src_ver.txt
+            /mnt/mesa-work/out/llvm_major.txt
+            /mnt/mesa-work/out/v3d_cache_status.txt
+            /mnt/mesa-work/out/SHA256SUMS.txt
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+
+  build-deb:
+    needs: [check-upstream, pgo-train]
+    if: >-
+      ${{ !cancelled() && needs.check-upstream.outputs.should_build == 'true' && (
+        needs.pgo-train.result == 'success' ||
+        (needs.pgo-train.result == 'skipped' && (inputs.enable_pgo != true || inputs.reuse_pgo_run_id != ''))
+      ) }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare host storage & 8 GB /mnt/swapfile
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /mnt
+          sudo swapoff -a || true
+          sudo rm -f /mnt/swapfile /swapfile
+          sudo fallocate -l 8G /mnt/swapfile || sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=8192 status=none
+          sudo chmod 600 /mnt/swapfile && sudo mkswap /mnt/swapfile && sudo swapon /mnt/swapfile
+          sudo sysctl -w vm.swappiness=10
+          sudo rm -rf /mnt/mesa-work
+          sudo mkdir -p /mnt/mesa-work/pgo-in /mnt/mesa-work/out
+          sudo chmod -R 0777 /mnt/mesa-work
+          df -h / /mnt && free -h
+
+      - name: Download Pass-1 Mesa PGO profile from Job 1
+        if: ${{ github.event_name == 'schedule' || (inputs.enable_pgo == true && inputs.reuse_pgo_run_id == '') }}
+        uses: actions/download-artifact@v4
+        with:
+          name: mesa-pgo-profile
+          path: /mnt/mesa-work/pgo-in
+
+      - name: Download Pass-1 Mesa PGO profile from previous run (reuse)
+        if: ${{ inputs.enable_pgo == true && inputs.reuse_pgo_run_id != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REUSE_RUN_ID: ${{ inputs.reuse_pgo_run_id }}
+        run: |
+          CLEAN_RUN_ID="$(echo "$REUSE_RUN_ID" | tr -d '[:space:]')"
+          gh run download "$CLEAN_RUN_ID" \
+            -R "${GITHUB_REPOSITORY}" \
+            -n mesa-pgo-profile \
+            -D /mnt/mesa-work/pgo-in
+
+      - name: Pass 2 — Build & verify Cortex-A76 PGO+ThinLTO Mesa .debs in debian:trixie
+        run: |
+          set -euo pipefail
+          PIN_VER="${{ inputs.pinned_src_ver || needs.check-upstream.outputs.upstream_ver }}"
+          if [[ -f /mnt/mesa-work/pgo-in/SHA256SUMS.txt ]]; then
+            (cd /mnt/mesa-work/pgo-in && sha256sum -c SHA256SUMS.txt)
+            PIN_VER="$(tr -d '[:space:]' < /mnt/mesa-work/pgo-in/src_ver.txt)"
+          fi
+          echo "📌 Building pinned Raspberry Pi OS Mesa source: ${PIN_VER} -> ${PIN_VER}+c0pi5"
+
+          docker pull debian:trixie
+          (while true; do sleep 120; echo "⏱️ [telemetry $(date -u +%H:%M:%S)] $(free -m | awk '/Mem:/{printf "RAM %s/%sMiB ",$3,$2} /Swap:/{printf "Swap %s/%sMiB",$3,$2}') | Disk /mnt:$(df -h --output=avail /mnt | tail -1 | xargs)"; done) &
+          HB_PID=$!; trap 'kill "$HB_PID" 2>/dev/null || true' EXIT
+
+          docker run --rm --init \
+            --shm-size=2g \
+            -v /mnt/mesa-work:/work \
+            -v "${GITHUB_WORKSPACE}:/repo:ro" \
+            -e MESA_JOBS=4 \
+            -e PINNED_SRC_VER="${PIN_VER}" \
+            -e PKG_VER_SUFFIX="+c0pi5" \
+            -e ENABLE_PGO="${{ github.event_name == 'schedule' && '1' || (inputs.enable_pgo == true && '1' || '0') }}" \
+            -e ENABLE_THINLTO="${{ github.event_name == 'schedule' && '1' || (inputs.enable_thinlto == true && '1' || '0') }}" \
+            -e ENABLE_V3D_TRANSFER_CACHE="${{ github.event_name == 'schedule' && '1' || (inputs.enable_v3d_transfer_cache == true && '1' || '0') }}" \
+            debian:trixie \
+            bash -euo pipefail -c '
+              bash /repo/scripts/build-mesa-pi5.sh build-deb
+              python3 /repo/scripts/verify-mesa-deb.py \
+                --deb-dir /work/out \
+                --report /work/out/verification-report.txt \
+                --run-smoke
+            '
+
+          cat /mnt/mesa-work/out/verification-report.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload verified Mesa .deb Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mesa-pi5-debs
+          path: |
+            /mnt/mesa-work/out/*.deb
+            /mnt/mesa-work/out/SHA256SUMS.txt
+            /mnt/mesa-work/out/verification-report.txt
+            /mnt/mesa-work/out/src_ver.txt
+            /mnt/mesa-work/out/deb_ver.txt
+            /mnt/mesa-work/out/v3d_cache_status.txt
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+
+  publish-release:
+    needs: build-deb
+    if: ${{ !cancelled() && needs.build-deb.result == 'success' && (github.event_name == 'schedule' || inputs.publish_release == true) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download verified Mesa .deb Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: mesa-pi5-debs
+          path: /tmp/mesa-release
+
+      - name: Publish to dedicated GitHub Release (never touches latest image tag)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          TAG="$(echo "${RELEASE_TAG:-mesa-pi5-latest}" | tr -d '[:space:]')"
+          [[ -n "$TAG" ]] || TAG="mesa-pi5-latest"
+          DEB_VER="$(tr -d '[:space:]' < /tmp/mesa-release/deb_ver.txt)"
+
+          if ! gh release view "$TAG" -R "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            CREATED=0
+            for attempt in 1 2 3 4 5; do
+              if gh release create "$TAG" -R "${GITHUB_REPOSITORY}" \
+                --target "${GITHUB_SHA}" \
+                --prerelease \
+                --latest=false \
+                --title "Mesa Cortex-A76 PGO+ThinLTO (V3D 7.1 / V3DV) for Pi 5 (${DEB_VER})" \
+                --notes-file /tmp/mesa-release/verification-report.txt; then
+                CREATED=1
+                break
+              fi
+              sleep $((attempt * 10))
+            done
+            [[ "$CREATED" -eq 1 ]] || { echo "::error::Failed to create release ${TAG}"; exit 1; }
+          else
+            gh release edit "$TAG" -R "${GITHUB_REPOSITORY}" \
+              --title "Mesa Cortex-A76 PGO+ThinLTO (V3D 7.1 / V3DV) for Pi 5 (${DEB_VER})" \
+              --notes-file /tmp/mesa-release/verification-report.txt \
+              --latest=false || true
+          fi
+
+          NEW_FILES=()
+          for asset in /tmp/mesa-release/*.deb /tmp/mesa-release/SHA256SUMS.txt /tmp/mesa-release/verification-report.txt /tmp/mesa-release/src_ver.txt /tmp/mesa-release/deb_ver.txt /tmp/mesa-release/v3d_cache_status.txt; do
+            [[ -f "$asset" ]] || continue
+            bn="$(basename "$asset")"
+            bn_gh="$(printf '%s' "$bn" | sed -E 's/[^A-Za-z0-9._-]+/./g')"
+            NEW_FILES+=("$bn" "$bn_gh")
+            UPLOADED=0
+            for attempt in 1 2 3 4 5; do
+              if gh release upload "$TAG" "$asset" -R "${GITHUB_REPOSITORY}" --clobber; then
+                UPLOADED=1
+                break
+              fi
+              sleep $((attempt * 15))
+            done
+            [[ "$UPLOADED" -eq 1 ]] || { echo "::error::Failed to upload ${asset}"; exit 1; }
+          done
+
+          gh release view "$TAG" -R "${GITHUB_REPOSITORY}" --json assets \
+            --jq '.assets[].name | select(endswith(".deb"))' \
+            | while read -r old; do
+              [[ -n "$old" ]] || continue
+              KEEP=0
+              for nf in "${NEW_FILES[@]}"; do
+                [[ "$old" == "$nf" ]] && KEEP=1 && break
+              done
+              [[ "$KEEP" -eq 1 ]] && continue
+              gh release delete-asset "$TAG" "$old" -R "${GITHUB_REPOSITORY}" -y || true
+            done
