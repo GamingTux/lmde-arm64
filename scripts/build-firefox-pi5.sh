@@ -747,9 +747,20 @@ PYSTRIP
     mkdir -p "${BOLT_WORK}/prof"
     chmod 0777 "${BOLT_WORK}/prof"
 
-    XUL_REAL="$(readlink -f build-browser/toolkit/library/build/libxul.so)"
+    XUL_REAL=""
+    for cand in build-browser/dist/bin/libxul.so build-browser/toolkit/library/build/libxul.so build-browser/dist/firefox/libxul.so; do
+      if [[ -f "$cand" ]]; then
+        XUL_REAL="$(readlink -f "$cand")"
+        break
+      fi
+    done
+    if [[ -z "$XUL_REAL" || ! -f "$XUL_REAL" ]]; then
+      echo "ERROR: Could not locate unstripped libxul.so under build-browser!" >&2
+      find build-browser -maxdepth 5 -name 'libxul.so' -ls >&2 || true
+      exit 1
+    fi
     cp -f "$XUL_REAL" "${BOLT_WORK}/libxul.so.orig"
-    log "Unstripped libxul.so for BOLT-22: $(ls -lh "${BOLT_WORK}/libxul.so.orig")"
+    log "Unstripped libxul.so for BOLT-22 (${XUL_REAL}): $(ls -lh "${BOLT_WORK}/libxul.so.orig")"
 
     run_bolt_pipeline() {
       log "BOLT Step 1/5: Instrumenting libxul.so (--thread-count=1, --instrumentation-file-append-pid, --align-text=0x4000, --no-huge-pages)..."
@@ -925,10 +936,12 @@ PYGATE
       log "ALL 5 POST-BOLT GATES PASSED! Installing BOLT-22 libxul.so (LMDE_BOLT_SKIP_STRIP=1)..."
       cp -f "${BOLT_WORK}/libxul.so.bolt" "$XUL_REAL"
       chmod 0755 "$XUL_REAL"
-      if [[ ! -L build-browser/dist/bin/libxul.so ]]; then
-        cp -f "${BOLT_WORK}/libxul.so.bolt" build-browser/dist/bin/libxul.so
-        chmod 0755 build-browser/dist/bin/libxul.so
-      fi
+      for dst_xul in build-browser/dist/bin/libxul.so build-browser/dist/firefox/libxul.so; do
+        if [[ -e "$dst_xul" && ! -L "$dst_xul" && "$(readlink -f "$dst_xul")" != "$XUL_REAL" ]]; then
+          cp -f "${BOLT_WORK}/libxul.so.bolt" "$dst_xul"
+          chmod 0755 "$dst_xul"
+        fi
+      done
       rm -rf "$BOLT_WORK"
     else
       log "WARNING: BOLT-22 on libxul.so failed/timed out -> executing clean 10-min ThinLTO fallback re-link (SMF + Ext-TSP + DT_RELR)!"
@@ -961,7 +974,12 @@ if patched == 0:
 PYFALLBACK
       rm -f build-browser/toolkit/library/build/libxul.so build-browser/dist/bin/libxul.so
       make -C build-browser/toolkit/library/build -j"${MOZ_PARALLEL_BUILD}"
-      readelf -dW build-browser/toolkit/library/build/libxul.so | grep -q "(RELR)" || { echo "ERROR: Fallback libxul.so missing DT_RELR!"; exit 1; }
+      FALLBACK_XUL=""
+      for cand in build-browser/dist/bin/libxul.so build-browser/toolkit/library/build/libxul.so; do
+        [[ -f "$cand" ]] && { FALLBACK_XUL="$cand"; break; }
+      done
+      [[ -n "$FALLBACK_XUL" ]] || { echo "ERROR: Fallback re-link did not produce libxul.so!"; exit 1; }
+      readelf -dW "$FALLBACK_XUL" | grep -q "(RELR)" || { echo "ERROR: Fallback libxul.so missing DT_RELR!"; exit 1; }
       log "10-min ThinLTO fallback re-link SUCCEEDED (SMF + Ext-TSP + DT_RELR active)!"
     fi
 

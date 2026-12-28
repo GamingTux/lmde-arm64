@@ -495,11 +495,44 @@ int main(int argc, char **argv) {
         glBlitFramebuffer(0, 0, 512, 512, 0, 0, 512, 512, GL_COLOR_BUFFER_BIT, GL_LINEAR);
     }
 
+    /* 5. 720p RGBA glReadPixels (trains V3D tiled transfer staging cache + v3d_load_tiled_image!) */
+    GLuint rb_fbo, rb_tex;
+    glGenFramebuffers(1, &rb_fbo);
+    glGenTextures(1, &rb_tex);
+    glBindTexture(GL_TEXTURE_2D, rb_tex);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1280, 720, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    glBindFramebuffer(GL_FRAMEBUFFER, rb_fbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, rb_tex, 0);
+    glClearColor(0.2f, 0.4f, 0.6f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    uint8_t *readback720 = malloc(1280 * 720 * 4);
+    if (!readback720) die("OOM allocating 720p readback buffer");
+    int rb_iters = smoke ? 2 : 24;
+    for (int r = 0; r < rb_iters; r++) {
+        glReadPixels(0, 0, 1280, 720, GL_RGBA, GL_UNSIGNED_BYTE, readback720);
+    }
+
+    /* 6. 1080p YUV Padded-Stride upload (GL_UNPACK_ROW_LENGTH=2048 -> real FFmpeg/dav1d stride!) */
+    uint8_t *ypad = malloc(2048 * 1080);
+    if (!ypad) die("OOM allocating padded YUV buffer");
+    memset(ypad, 0x6b, 2048 * 1080);
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 2048);
+    glBindTexture(GL_TEXTURE_2D, ytex);
+    int pad_iters = smoke ? 3 : 45;
+    for (int p = 0; p < pad_iters; p++) {
+        ypad[p * 173] = (uint8_t)p;
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1920, 1080, GL_RED, GL_UNSIGNED_BYTE, ypad);
+    }
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+
     uint8_t readback[64 * 64 * 4];
     glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo[1]);
     glReadPixels(0, 0, 64, 64, GL_RGBA, GL_UNSIGNED_BYTE, readback);
     glFinish();
 
+    free(readback720); free(ypad);
+    glDeleteTextures(1, &rb_tex);
+    glDeleteFramebuffers(1, &rb_fbo);
     free(ybuf); free(ubuf); free(vbuf); free(rgbbuf);
     for (int i = 0; i < n_progs; i++) glDeleteProgram(progs[i]);
     glDeleteTextures(1, &ytex); glDeleteTextures(1, &utex);
@@ -514,8 +547,69 @@ int main(int argc, char **argv) {
     eglMakeCurrent(dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
     eglDestroyContext(dpy, ctx);
     eglDestroySurface(dpy, surf);
+
+    /* 7. Desktop OpenGL 3.1 Core pass (trains Cinnamon/Muffin/Firefox desktop GL state-tracker!) */
+    if (eglBindAPI(EGL_OPENGL_API)) {
+        const EGLint gl_cfg_attr[] = {
+            EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
+            EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT,
+            EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
+            EGL_NONE
+        };
+        EGLConfig gl_cfg;
+        EGLint gl_ncfg = 0;
+        if (eglChooseConfig(dpy, gl_cfg_attr, &gl_cfg, 1, &gl_ncfg) && gl_ncfg >= 1) {
+            EGLSurface gl_surf = eglCreatePbufferSurface(dpy, gl_cfg, pb_attr);
+            const EGLint gl_ctx_attr[] = {
+                EGL_CONTEXT_MAJOR_VERSION, 3,
+                EGL_CONTEXT_MINOR_VERSION, 1,
+                EGL_NONE
+            };
+            EGLContext gl_ctx = eglCreateContext(dpy, gl_cfg, EGL_NO_CONTEXT, gl_ctx_attr);
+            if (gl_surf != EGL_NO_SURFACE && gl_ctx != EGL_NO_CONTEXT &&
+                eglMakeCurrent(dpy, gl_surf, gl_surf, gl_ctx)) {
+                const char *gl_vs =
+                    "#version 140\n"
+                    "in vec2 aPos;\n"
+                    "out vec2 vUv;\n"
+                    "void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }\n";
+                const char *gl_fs =
+                    "#version 140\n"
+                    "in vec2 vUv;\n"
+                    "out vec4 oCol;\n"
+                    "void main() { oCol = vec4(vUv, sin(vUv.x * 6.28), 1.0); }\n";
+                GLuint gp = link_program(gl_vs, gl_fs);
+                GLuint gvao, gvbo;
+                glGenVertexArrays(1, &gvao);
+                glGenBuffers(1, &gvbo);
+                float tri[6] = { -1.0f, -1.0f, 3.0f, -1.0f, -1.0f, 3.0f };
+                glBindVertexArray(gvao);
+                glBindBuffer(GL_ARRAY_BUFFER, gvbo);
+                glBufferData(GL_ARRAY_BUFFER, sizeof(tri), tri, GL_STATIC_DRAW);
+                glEnableVertexAttribArray(0);
+                glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, 0);
+                glUseProgram(gp);
+                int gl_draws = smoke ? 100 : 4000;
+                for (int k = 0; k < gl_draws; k++) {
+                    if (k & 1) glEnable(GL_BLEND); else glDisable(GL_BLEND);
+                    glDrawArrays(GL_TRIANGLES, 0, 3);
+                }
+                glFinish();
+                glDeleteProgram(gp);
+                glDeleteBuffers(1, &gvbo);
+                glDeleteVertexArrays(1, &gvao);
+                eglMakeCurrent(dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+                printf("[V3D-GL31] Desktop OpenGL 3.1 pass completed cleanly (draws=%d)\n", gl_draws);
+                fflush(stdout);
+            }
+            if (gl_ctx != EGL_NO_CONTEXT) eglDestroyContext(dpy, gl_ctx);
+            if (gl_surf != EGL_NO_SURFACE) eglDestroySurface(dpy, gl_surf);
+        }
+    }
+
     eglTerminate(dpy);
-    printf("[V3D-GLES] Completed cleanly (draws=%d, video_frames=%d)\n", draw_iters, video_frames);
+    printf("[V3D-GLES] Completed cleanly (draws=%d, video_frames=%d, readbacks=%d, padded=%d)\n",
+           draw_iters, video_frames, rb_iters, pad_iters);
     fflush(stdout);
     return 0;
 }
@@ -1106,10 +1200,12 @@ def main():
     ap.add_argument("--llvm-profdata", default="", help="Matching llvm-profdata binary (required unless --smoke-only)")
     ap.add_argument("--cc", default="gcc", help="Host C compiler for building the tiny trainer binaries")
     ap.add_argument("--smoke-only", action="store_true", help="Fast headless V3D 7.1 + V3DV 7.1 verification gate")
+    ap.add_argument("--bolt-mode", action="store_true", help="Full workload run for BOLT-22 .fdata collection (skips LLVM profdata merge)")
+    ap.add_argument("--base-profdata", default="", help="Optional Pass-1 IR-PGO merged.profdata to merge with Pass-2 CS-PGO .profraw files")
     ap.add_argument("--skip-vulkan", action="store_true", help="Skip V3DV Vulkan pass (GLES/GBM only)")
     args = ap.parse_args()
 
-    if not args.smoke_only and not args.llvm_profdata:
+    if not args.smoke_only and not args.bolt_mode and not args.llvm_profdata:
         raise SystemExit("FATAL: --llvm-profdata is required in PGO training mode!")
 
     mesa_root = Path(args.mesa_root).resolve()
@@ -1163,8 +1259,9 @@ def main():
         base_env["MESA_LOADER_DRIVER_OVERRIDE"] = "v3d"
         base_env["EGL_PLATFORM"] = "surfaceless"
         base_env["MESA_SHADER_CACHE_DISABLE"] = "true"  # Force real NIR->V3D-7.1-QPU compilation!
-        if not args.smoke_only:
-            base_env["LLVM_PROFILE_FILE"] = str(profraw_dir / "mesa_gles_%p_%m.profraw")
+        if not args.smoke_only and not args.bolt_mode:
+            pfx = "mesa_cs_gles" if args.base_profdata else "mesa_gles"
+            base_env["LLVM_PROFILE_FILE"] = str(profraw_dir / f"{pfx}_%p_%m.profraw")
 
         t0 = time.monotonic()
         gles_cmd = [str(gles_bin)] + (["--smoke"] if args.smoke_only else [])
@@ -1208,8 +1305,9 @@ def main():
             vk_env = base_env.copy()
             vk_env["VK_ICD_FILENAMES"] = str(icd_json)
             vk_env["VK_DRIVER_FILES"] = str(icd_json)
-            if not args.smoke_only:
-                vk_env["LLVM_PROFILE_FILE"] = str(profraw_dir / "mesa_vk_%p_%m.profraw")
+            if not args.smoke_only and not args.bolt_mode:
+                pfx = "mesa_cs_vk" if args.base_profdata else "mesa_vk"
+                vk_env["LLVM_PROFILE_FILE"] = str(profraw_dir / f"{pfx}_%p_%m.profraw")
 
             t1 = time.monotonic()
             vk_cmd = [str(vk_bin), str(spv_dir), str(n_gfx), str(n_comp)] + (["--smoke"] if args.smoke_only else [])
@@ -1225,7 +1323,11 @@ def main():
             print(f"[MESA-PGO] V3DV 7.1 Vulkan pass finished in {time.monotonic() - t1:.1f}s!", flush=True)
 
     if args.smoke_only:
-        print("[MESA-SMOKE] Headless V3D 7.1 OpenGL ES 3.1 + V3DV 7.1 Vulkan 1.3 smoke gate PASSED!", flush=True)
+        print("[MESA-SMOKE] Headless V3D 7.1 OpenGL ES 3.1 + Desktop GL 3.1 + V3DV 7.1 Vulkan 1.3 smoke gate PASSED!", flush=True)
+        return
+
+    if args.bolt_mode:
+        print("[MESA-BOLT] Headless V3D 7.1 + V3DV 7.1 BOLT-22 instrumentation training PASSED!", flush=True)
         return
 
     profraws = sorted(p for p in glob.glob(str(profraw_dir / "*.profraw")) if os.path.getsize(p) > 0)
@@ -1234,8 +1336,26 @@ def main():
         raise SystemExit("FATAL: Zero non-empty .profraw files produced during Mesa PGO training!")
 
     merged = out_dir / "merged.profdata"
+    merge_inputs = list(profraws)
+    if args.base_profdata:
+        base_p = Path(args.base_profdata).resolve()
+        if not base_p.is_file() or base_p.stat().st_size == 0:
+            raise SystemExit(f"FATAL: --base-profdata missing or empty: {base_p}")
+        # Verify CS-PGO pass actually recorded non-empty counters before merging into Pass-1 base
+        cs_only = out_dir / "cs_only.profdata"
+        subprocess.run(
+            [args.llvm_profdata, "merge", f"-j={os.cpu_count() or 4}", "-o", str(cs_only), *profraws],
+            check=True,
+        )
+        cs_show = subprocess.check_output([args.llvm_profdata, "show", "--cs", str(cs_only)], text=True)
+        print("[MESA-CSPGO] CS-PGO raw summary:\n" + cs_show.strip(), flush=True)
+        m_cs = re.search(r"Total functions:\s+(\d+)", cs_show)
+        if not m_cs or int(m_cs.group(1)) < 500:
+            raise SystemExit(f"FATAL: CS-PGO recorded too few functions ({m_cs.group(1) if m_cs else 0})!")
+        merge_inputs = [str(base_p), str(cs_only)]
+
     subprocess.run(
-        [args.llvm_profdata, "merge", f"-j={os.cpu_count() or 4}", "-o", str(merged), *profraws],
+        [args.llvm_profdata, "merge", f"-j={os.cpu_count() or 4}", "-o", str(merged), *merge_inputs],
         check=True,
     )
     merged_mb = merged.stat().st_size / (1024 * 1024)

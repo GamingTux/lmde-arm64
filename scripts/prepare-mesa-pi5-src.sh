@@ -26,9 +26,12 @@ PINNED_SRC_VER="${PINNED_SRC_VER:-}"
 PKG_VER_SUFFIX="${PKG_VER_SUFFIX:-+c0pi5}"
 ENABLE_V3D_TRANSFER_CACHE="${ENABLE_V3D_TRANSFER_CACHE:-1}"
 STRICT_V3D_PATCH="${STRICT_V3D_PATCH:-0}"
-MESA_BUILD_MODE="${MESA_BUILD_MODE:-prepare}" # prepare | pgo-gen | pgo-use | opt
+MESA_BUILD_MODE="${MESA_BUILD_MODE:-prepare}" # prepare | pgo-gen | cspgo-gen | pgo-use | opt
 PGO_PROFILE_PATH="${PGO_PROFILE_PATH:-}"
 ENABLE_THINLTO="${ENABLE_THINLTO:-1}"
+LTO_MODE="${LTO_MODE:-}" # full | thin | none (empty = derive from ENABLE_THINLTO)
+HAS_CSPGO="${HAS_CSPGO:-0}"
+BOLT_READY="${BOLT_READY:-0}"
 MESA_JOBS="${MESA_JOBS:-$(nproc)}"
 
 log() {
@@ -138,18 +141,26 @@ verify_and_patch_mesa_tree() {
   fi
   printf '%s\n' "$v3d_cache_status" > "${src_dir}/.lmde_v3d_cache_status"
 
-  log "=== 4. Patching debian/rules for Cortex-A76 + 16KB PT_LOAD + DT_RELR + IEEE-754 safety (mode=${mode}) ==="
+  local effective_lto="$LTO_MODE"
+  if [[ -z "$effective_lto" ]]; then
+    effective_lto="$([[ "$ENABLE_THINLTO" == "1" ]] && echo thin || echo none)"
+  fi
+
+  log "=== 4. Patching debian/rules for Cortex-A76 + 16KB PT_LOAD + IEEE-754 safety (mode=${mode}, lto=${effective_lto}, cspgo=${HAS_CSPGO}, bolt=${BOLT_READY}) ==="
   python3 - \
     "debian/rules" \
     "$mode" \
-    "$ENABLE_THINLTO" \
+    "$effective_lto" \
     "$PGO_PROFILE_PATH" \
-    "$MESA_JOBS" << 'PYEOF'
+    "$MESA_JOBS" \
+    "$HAS_CSPGO" \
+    "$BOLT_READY" << 'PYEOF'
 import pathlib, sys
 
 rules_p = pathlib.Path(sys.argv[1])
-mode, thinlto, prof_path, jobs = sys.argv[2:6]
-thinlto = (thinlto == "1")
+mode, lto_mode, prof_path, jobs, has_cspgo, bolt_ready = sys.argv[2:8]
+has_cspgo = (has_cspgo == "1")
+bolt_ready = (bolt_ready == "1")
 rules = rules_p.read_text(encoding="utf-8")
 
 # 1. Strip -mbranch-protection=standard, -O2, -g; inject Cortex-A76 + strict IEEE-754 (NEVER -ffast-math!)
@@ -167,31 +178,57 @@ c_flags = [
     "-mno-outline-atomics",
     "-fno-semantic-interposition",
 ]
+use_relr = not (mode in ("pgo-use", "opt") and bolt_ready)
 ld_flags = [
     "-Wl,-O2",
     "-Wl,-z,relro",
     "-Wl,-z,now",
-    "-Wl,-z,pack-relative-relocs",
     "-Wl,-z,max-page-size=16384",
     "-Wl,-z,common-page-size=16384",
 ]
+if use_relr:
+    ld_flags.append("-Wl,-z,pack-relative-relocs")
 
-if mode in ("pgo-gen", "pgo-use", "opt"):
+if mode in ("pgo-gen", "cspgo-gen", "pgo-use", "opt"):
     ld_flags.extend(["-fuse-ld=lld", "-Wl,-Bsymbolic-non-weak-functions", "-Wl,--icf=safe"])
     if mode == "pgo-gen":
-        # Use runtime LLVM_PROFILE_FILE (prevents build-time helper tools from polluting training .profraw!)
+        # Pass 1: IR-PGO instrumentation (use runtime LLVM_PROFILE_FILE so build tools don't pollute!)
         c_flags.append("-fprofile-generate")
         ld_flags.append("-fprofile-generate")
+    elif mode == "cspgo-gen":
+        # Pass 2: Context-Sensitive PGO (same LTO inlining as final Pass 3!)
+        if not prof_path:
+            sys.exit("ERROR: PGO_PROFILE_PATH required for mode=cspgo-gen")
+        if lto_mode in ("full", "thin"):
+            c_flags.append(f"-flto={lto_mode}")
+            ld_flags.extend([f"-flto={lto_mode}", "-Wl,--lto-O3", "-Wl,-plugin-opt=mcpu=cortex-a76"])
+        c_flags.extend([
+            f"-fprofile-use={prof_path}",
+            "-fcs-profile-generate",
+            "-Wno-profile-instr-unprofiled",
+            "-Wno-profile-instr-out-of-date",
+        ])
+        ld_flags.extend([
+            f"-fprofile-use={prof_path}",
+            "-fcs-profile-generate",
+            "-Wl,-u,__llvm_profile_runtime",
+        ])
     else:
-        if thinlto:
-            c_flags.append("-flto=thin")
-            ld_flags.extend(["-flto=thin", "-Wl,--lto-O3", "-Wl,-plugin-opt=mcpu=cortex-a76"])
+        if lto_mode in ("full", "thin"):
+            c_flags.append(f"-flto={lto_mode}")
+            ld_flags.extend([f"-flto={lto_mode}", "-Wl,--lto-O3", "-Wl,-plugin-opt=mcpu=cortex-a76"])
         if mode == "pgo-use":
             if not prof_path:
                 sys.exit("ERROR: PGO_PROFILE_PATH required for mode=pgo-use")
             c_flags.extend([f"-fprofile-use={prof_path}", "-Wno-profile-instr-unprofiled", "-Wno-profile-instr-out-of-date"])
+            ld_flags.append(f"-fprofile-use={prof_path}")
+            if has_cspgo:
+                ld_flags.append(f"-Wl,--lto-cs-profile-file={prof_path}")
+        if bolt_ready:
+            # BOLT-22 prep: omit SMF/Ext-TSP & DT_RELR, emit static relocs & no-relax for clean AArch64 CFG!
+            ld_flags.extend(["-Wl,--emit-relocs", "-Wl,--no-relax"])
+        elif mode == "pgo-use":
             ld_flags.extend([
-                f"-fprofile-use={prof_path}",
                 "-Wl,-mllvm,-enable-ext-tsp-block-placement=1",
                 "-Wl,-mllvm,-split-machine-functions",
                 "-Wl,-z,keep-text-section-prefix",
@@ -225,11 +262,15 @@ assert "-Dtools=drm-shim" in rules, "Anchor 3 (-Dtools=drm-shim) missing in debi
 if "override_dh_builddeb:" not in rules:
     rules = rules.rstrip() + f"\n\noverride_dh_builddeb:\n\tdh_builddeb -- -Zxz -z9 -Sextreme --uniform-compression --threads-max={jobs}\n"
 
-# 5. Soften dh_makeshlibs -c4 -> -c0 only when LTO/Clang visibility changes internal symbol diffs cleanly
+# 5. Conditional dh_strip exclusion so BOLT-22 rewritten libgallium / libvulkan_broadcom are never stripped!
+if "override_dh_strip:" not in rules:
+    rules = rules.rstrip() + "\n\noverride_dh_strip:\n\tdh_strip $(LMDE_BOLT_STRIP_ARGS)\n"
+
+# 6. Soften dh_makeshlibs -c4 -> -c0 only when LTO/Clang visibility changes internal symbol diffs cleanly
 rules = rules.replace("dh_makeshlibs -a -- -c4", "dh_makeshlibs -a -- -c0", 1)
 
 rules_p.write_text(rules, encoding="utf-8")
-print(f"Patched {rules_p} cleanly (mode={mode}, thinlto={thinlto}).")
+print(f"Patched {rules_p} cleanly (mode={mode}, lto={lto_mode}, cspgo={has_cspgo}, bolt={bolt_ready}).")
 PYEOF
 
   if [[ -f debian/changelog ]] && command -v dch >/dev/null 2>&1; then

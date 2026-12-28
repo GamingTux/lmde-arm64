@@ -106,10 +106,14 @@ def main():
     base_ver = sample_ver.removesuffix("+c0pi5")
     v3d_cache_file = deb_dir / "v3d_cache_status.txt"
     v3d_cache_status = v3d_cache_file.read_text(encoding="utf-8").strip() if v3d_cache_file.is_file() else "UNKNOWN"
+    lto_mode = (deb_dir / "lto_mode.txt").read_text(encoding="utf-8").strip() if (deb_dir / "lto_mode.txt").is_file() else "thin"
+    profile_type = (deb_dir / "profile_type.txt").read_text(encoding="utf-8").strip() if (deb_dir / "profile_type.txt").is_file() else "ir"
+    bolt_status = (deb_dir / "bolt_status.txt").read_text(encoding="utf-8").strip() if (deb_dir / "bolt_status.txt").is_file() else "none"
 
     report = [
         "### Raspberry Pi 5 Cortex-A76 Mesa Verification Report",
         f"- **Version:** `{sample_ver}` (RPi OS upstream base `{base_ver}`)",
+        f"- **Profile:** `Clang-22` | **LTO:** `{lto_mode}` | **PGO:** `{profile_type}` | **BOLT-22:** `{bolt_status}`",
         f"- **Packages:** `{len(debs)}` `.deb`s (`{total_bytes / 1048576:.1f} MiB` total, all `< 95 MiB`)",
         f"- **V3D Tiled Transfer Staging Cache:** `{v3d_cache_status}`",
     ]
@@ -151,14 +155,16 @@ def main():
             for line in out.splitlines():
                 cols = line.split()
                 if cols and cols[0] == "LOAD":
+                    off = int(cols[1], 16)
+                    vaddr = int(cols[2], 16)
                     align = int(cols[-1], 16)
-                    if align < 0x4000:
-                        bad_align.append((os.path.relpath(elf, tmp_p), hex(align)))
+                    if align < 0x4000 or (vaddr - off) % 0x4000 != 0:
+                        bad_align.append((os.path.relpath(elf, tmp_p), hex(align), hex((vaddr - off) % 0x4000)))
         report.append(f"- **16 KB `PT_LOAD` Alignment:** `{len(elfs)}` ELFs checked, `{len(bad_align)}` failures")
         if bad_align:
-            errors.append(f"PT_LOAD alignment < 0x4000: {bad_align[:10]}")
+            errors.append(f"PT_LOAD alignment < 0x4000 or misaligned offset: {bad_align[:10]}")
 
-        # 3. DT_RELR + Cortex-A76 ISA scan on key Pi 5 driver binaries
+        # 3. BOLT-22 / DT_RELR + PT_GNU_STACK + Cortex-A76 ISA scan on key Pi 5 driver binaries
         gallium_matches = sorted(tmp_p.rglob("libgallium-*.so"))
         v3dv_matches = sorted(tmp_p.rglob("libvulkan_broadcom.so"))
         for label, matches in (("`libgallium` (V3D/VC4)", gallium_matches), ("`libvulkan_broadcom` (V3DV)", v3dv_matches)):
@@ -166,15 +172,28 @@ def main():
                 errors.append(f"Missing core Pi 5 driver ELF for {label}")
                 continue
             target = str(matches[0])
+            shdr = subprocess.check_output(["readelf", "-SW", target], text=True)
+            is_bolted = ".bolt.org.text" in shdr
+            phdr = subprocess.check_output(["readelf", "-lW", target], text=True)
+            gnu_stack_ok = False
+            for line in phdr.splitlines():
+                cols = line.split()
+                if cols and cols[0] == "GNU_STACK":
+                    flags = cols[-2] if len(cols) >= 3 else ""
+                    if "E" not in flags and "R" in flags and "W" in flags:
+                        gnu_stack_ok = True
+            if not gnu_stack_ok:
+                errors.append(f"{os.path.basename(target)} missing non-executable RW PT_GNU_STACK (glibc 2.41 unsafe)!")
             dyn = subprocess.check_output(["readelf", "-dW", target], text=True)
             has_relr = "(RELR)" in dyn and "(RELRSZ)" in dyn
-            if not has_relr:
-                errors.append(f"{os.path.basename(target)} missing DT_RELR!")
+            if not is_bolted and not has_relr:
+                errors.append(f"{os.path.basename(target)} missing DT_RELR (and not BOLT-22 rewritten)!")
             lse, a76, pac = scan_elf_isa(target)
             sz_mb = os.path.getsize(target) / 1048576.0
+            bolt_tag = "BOLT-22=ACTIVE" if is_bolted else f"DT_RELR={'OK' if has_relr else 'MISSING'}"
             report.append(
                 f"- **{label} (`{os.path.basename(target)}`, `{sz_mb:.1f} MiB`):** "
-                f"`DT_RELR`={'OK' if has_relr else 'MISSING'}, LSE=`{lse}`, A76=`{a76}`, PAC/BTI=`{pac}`"
+                f"`{bolt_tag}`, `GNU_STACK`=RW, LSE=`{lse}`, A76=`{a76}`, PAC/BTI=`{pac}`"
             )
             if lse < 100:
                 errors.append(f"{os.path.basename(target)} has too few inline LSE atomics: {lse}")

@@ -1,4 +1,4 @@
-name: Build Cortex-A76 PGO+ThinLTO Mesa (V3D 7.1 / V3DV) for Raspberry Pi 5
+name: Build Cortex-A76 CS-PGO+FullLTO+BOLT-22 Mesa (V3D 7.1 / V3DV) for Raspberry Pi 5
 
 on:
   workflow_dispatch:
@@ -12,13 +12,27 @@ on:
         description: 'Target GitHub Release tag (prerelease, never replaces Pi 5 Btrfs image latest)'
         required: false
         default: 'mesa-pi5-latest'
+      lto_mode:
+        description: 'LTO mode (full = max cross-module inlining, thin = faster link, none = disabled)'
+        required: false
+        type: choice
+        default: 'full'
+        options:
+          - full
+          - thin
+          - none
       enable_pgo:
-        description: 'Enable 2-Pass PGO via headless V3D 7.1 + V3DV 7.1 drm-shim training'
+        description: 'Enable Pass-1 IR-PGO via headless V3D 7.1 + V3DV 7.1 drm-shim training'
         required: false
         type: boolean
         default: true
-      enable_thinlto:
-        description: 'Enable Clang-22 + LLD-22 ThinLTO (--lto-O3, Cortex-A76)'
+      enable_cspgo:
+        description: 'Enable Pass-2 Context-Sensitive PGO (post-inlining counters on top of IR-PGO)'
+        required: false
+        type: boolean
+        default: true
+      enable_bolt:
+        description: 'Enable Post-Link LLVM BOLT-22 on libgallium (V3D/VC4) & libvulkan_broadcom (V3DV)'
         required: false
         type: boolean
         default: true
@@ -28,7 +42,11 @@ on:
         type: boolean
         default: true
       reuse_pgo_run_id:
-        description: 'Optional: existing workflow run ID to reuse mesa-pgo-profile (skips Pass 1!)'
+        description: 'Optional: existing run ID to reuse mesa-pgo-profile (skips Pass 1!)'
+        required: false
+        default: ''
+      reuse_cspgo_run_id:
+        description: 'Optional: existing run ID to reuse mesa-cspgo-profile (skips Pass 1 & Pass 2!)'
         required: false
         default: ''
       pinned_src_ver:
@@ -95,7 +113,7 @@ jobs:
     needs: check-upstream
     if: >-
       ${{ !cancelled() && needs.check-upstream.outputs.should_build == 'true' &&
-          (github.event_name == 'schedule' || (inputs.enable_pgo == true && inputs.reuse_pgo_run_id == '')) }}
+          (github.event_name == 'schedule' || (inputs.enable_pgo == true && inputs.reuse_pgo_run_id == '' && inputs.reuse_cspgo_run_id == '')) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 180
     steps:
@@ -116,7 +134,7 @@ jobs:
           sudo chmod -R 0777 /mnt/mesa-work
           df -h / /mnt && free -h
 
-      - name: Pass 1 — Build PGO-instrumented Mesa & collect V3D 7.1 + V3DV 7.1 drm-shim profile
+      - name: Pass 1 — Build IR-PGO instrumented Mesa & collect V3D 7.1 + V3DV 7.1 drm-shim profile
         run: |
           set -euo pipefail
           docker pull debian:trixie
@@ -133,12 +151,12 @@ jobs:
             debian:trixie \
             bash /repo/scripts/build-mesa-pi5.sh pgo-train
 
-          for f in merged.profdata.zst src_ver.txt llvm_major.txt v3d_cache_status.txt SHA256SUMS.txt; do
+          for f in merged.profdata.zst src_ver.txt llvm_major.txt v3d_cache_status.txt profile_type.txt SHA256SUMS.txt; do
             test -s "/mnt/mesa-work/out/${f}" || { echo "::error::Missing /mnt/mesa-work/out/${f}"; exit 1; }
           done
           ls -lh /mnt/mesa-work/out/
 
-      - name: Upload Pass-1 Mesa V3D+V3DV PGO profile
+      - name: Upload Pass-1 Mesa IR-PGO profile
         uses: actions/upload-artifact@v4
         with:
           name: mesa-pgo-profile
@@ -147,31 +165,31 @@ jobs:
             /mnt/mesa-work/out/src_ver.txt
             /mnt/mesa-work/out/llvm_major.txt
             /mnt/mesa-work/out/v3d_cache_status.txt
+            /mnt/mesa-work/out/profile_type.txt
             /mnt/mesa-work/out/SHA256SUMS.txt
           retention-days: 7
           compression-level: 0
           if-no-files-found: error
 
-  build-deb:
+  cspgo-train:
     needs: [check-upstream, pgo-train]
     if: >-
-      ${{ !cancelled() && needs.check-upstream.outputs.should_build == 'true' && (
-        needs.pgo-train.result == 'success' ||
-        (needs.pgo-train.result == 'skipped' && (inputs.enable_pgo != true || inputs.reuse_pgo_run_id != ''))
-      ) }}
+      ${{ !cancelled() && needs.check-upstream.outputs.should_build == 'true' &&
+          (github.event_name == 'schedule' || (inputs.enable_pgo == true && inputs.enable_cspgo == true && inputs.reuse_cspgo_run_id == '')) &&
+          (needs.pgo-train.result == 'success' || (needs.pgo-train.result == 'skipped' && inputs.reuse_pgo_run_id != '')) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 180
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Prepare host storage & 8 GB /mnt/swapfile
+      - name: Prepare host storage & 12 GB /mnt/swapfile
         run: |
           set -euo pipefail
           sudo mkdir -p /mnt
           sudo swapoff -a || true
           sudo rm -f /mnt/swapfile /swapfile
-          sudo fallocate -l 8G /mnt/swapfile || sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=8192 status=none
+          sudo fallocate -l 12G /mnt/swapfile || sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=12288 status=none
           sudo chmod 600 /mnt/swapfile && sudo mkswap /mnt/swapfile && sudo swapon /mnt/swapfile
           sudo sysctl -w vm.swappiness=10
           sudo rm -rf /mnt/mesa-work
@@ -179,15 +197,15 @@ jobs:
           sudo chmod -R 0777 /mnt/mesa-work
           df -h / /mnt && free -h
 
-      - name: Download Pass-1 Mesa PGO profile from Job 1
-        if: ${{ github.event_name == 'schedule' || (inputs.enable_pgo == true && inputs.reuse_pgo_run_id == '') }}
+      - name: Download Pass-1 Mesa IR-PGO profile from Job 1
+        if: ${{ github.event_name == 'schedule' || inputs.reuse_pgo_run_id == '' }}
         uses: actions/download-artifact@v4
         with:
           name: mesa-pgo-profile
           path: /mnt/mesa-work/pgo-in
 
-      - name: Download Pass-1 Mesa PGO profile from previous run (reuse)
-        if: ${{ inputs.enable_pgo == true && inputs.reuse_pgo_run_id != '' }}
+      - name: Download Pass-1 Mesa IR-PGO profile from previous run (reuse)
+        if: ${{ inputs.reuse_pgo_run_id != '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REUSE_RUN_ID: ${{ inputs.reuse_pgo_run_id }}
@@ -198,7 +216,116 @@ jobs:
             -n mesa-pgo-profile \
             -D /mnt/mesa-work/pgo-in
 
-      - name: Pass 2 — Build & verify Cortex-A76 PGO+ThinLTO Mesa .debs in debian:trixie
+      - name: Pass 2 — Build CS-PGO instrumented Mesa (LTO post-inlining) & collect merged CS-PGO profile
+        run: |
+          set -euo pipefail
+          (cd /mnt/mesa-work/pgo-in && sha256sum -c SHA256SUMS.txt)
+          PIN_VER="$(tr -d '[:space:]' < /mnt/mesa-work/pgo-in/src_ver.txt)"
+          docker pull debian:trixie
+          (while true; do sleep 120; echo "⏱️ [telemetry $(date -u +%H:%M:%S)] $(free -m | awk '/Mem:/{printf "RAM %s/%sMiB ",$3,$2} /Swap:/{printf "Swap %s/%sMiB",$3,$2}') | Disk /mnt:$(df -h --output=avail /mnt | tail -1 | xargs)"; done) &
+          HB_PID=$!; trap 'kill "$HB_PID" 2>/dev/null || true' EXIT
+
+          docker run --rm --init \
+            --shm-size=2g \
+            -v /mnt/mesa-work:/work \
+            -v "${GITHUB_WORKSPACE}:/repo:ro" \
+            -e MESA_JOBS=4 \
+            -e PINNED_SRC_VER="${PIN_VER}" \
+            -e LTO_MODE="${{ github.event_name == 'schedule' && 'full' || inputs.lto_mode }}" \
+            -e ENABLE_V3D_TRANSFER_CACHE="${{ github.event_name == 'schedule' && '1' || (inputs.enable_v3d_transfer_cache == true && '1' || '0') }}" \
+            debian:trixie \
+            bash /repo/scripts/build-mesa-pi5.sh cspgo-train
+
+          for f in merged.profdata.zst src_ver.txt llvm_major.txt v3d_cache_status.txt profile_type.txt SHA256SUMS.txt; do
+            test -s "/mnt/mesa-work/out/${f}" || { echo "::error::Missing /mnt/mesa-work/out/${f}"; exit 1; }
+          done
+          ls -lh /mnt/mesa-work/out/
+
+      - name: Upload Pass-2 Mesa CS-PGO profile
+        uses: actions/upload-artifact@v4
+        with:
+          name: mesa-cspgo-profile
+          path: |
+            /mnt/mesa-work/out/merged.profdata.zst
+            /mnt/mesa-work/out/src_ver.txt
+            /mnt/mesa-work/out/llvm_major.txt
+            /mnt/mesa-work/out/v3d_cache_status.txt
+            /mnt/mesa-work/out/profile_type.txt
+            /mnt/mesa-work/out/SHA256SUMS.txt
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+
+  build-deb:
+    needs: [check-upstream, pgo-train, cspgo-train]
+    if: >-
+      ${{ !cancelled() && needs.check-upstream.outputs.should_build == 'true' && (
+        needs.cspgo-train.result == 'success' ||
+        (needs.cspgo-train.result == 'skipped' && (
+          inputs.enable_pgo != true ||
+          inputs.reuse_cspgo_run_id != '' ||
+          (inputs.enable_cspgo != true && (needs.pgo-train.result == 'success' || inputs.reuse_pgo_run_id != ''))
+        ))
+      ) }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare host storage & 12 GB /mnt/swapfile
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /mnt
+          sudo swapoff -a || true
+          sudo rm -f /mnt/swapfile /swapfile
+          sudo fallocate -l 12G /mnt/swapfile || sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=12288 status=none
+          sudo chmod 600 /mnt/swapfile && sudo mkswap /mnt/swapfile && sudo swapon /mnt/swapfile
+          sudo sysctl -w vm.swappiness=10
+          sudo rm -rf /mnt/mesa-work
+          sudo mkdir -p /mnt/mesa-work/pgo-in /mnt/mesa-work/out
+          sudo chmod -R 0777 /mnt/mesa-work
+          df -h / /mnt && free -h
+
+      - name: Download Pass-2 Mesa CS-PGO profile from Job 2
+        if: ${{ needs.cspgo-train.result == 'success' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: mesa-cspgo-profile
+          path: /mnt/mesa-work/pgo-in
+
+      - name: Download Pass-2 Mesa CS-PGO profile from previous run (reuse)
+        if: ${{ inputs.enable_pgo == true && inputs.reuse_cspgo_run_id != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REUSE_RUN_ID: ${{ inputs.reuse_cspgo_run_id }}
+        run: |
+          CLEAN_RUN_ID="$(echo "$REUSE_RUN_ID" | tr -d '[:space:]')"
+          gh run download "$CLEAN_RUN_ID" \
+            -R "${GITHUB_REPOSITORY}" \
+            -n mesa-cspgo-profile \
+            -D /mnt/mesa-work/pgo-in
+
+      - name: Download Pass-1 Mesa IR-PGO profile from Job 1 (when CS-PGO disabled)
+        if: ${{ needs.cspgo-train.result == 'skipped' && needs.pgo-train.result == 'success' && inputs.reuse_cspgo_run_id == '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: mesa-pgo-profile
+          path: /mnt/mesa-work/pgo-in
+
+      - name: Download Pass-1 Mesa IR-PGO profile from previous run (when CS-PGO disabled)
+        if: ${{ inputs.enable_pgo == true && inputs.enable_cspgo != true && inputs.reuse_cspgo_run_id == '' && inputs.reuse_pgo_run_id != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REUSE_RUN_ID: ${{ inputs.reuse_pgo_run_id }}
+        run: |
+          CLEAN_RUN_ID="$(echo "$REUSE_RUN_ID" | tr -d '[:space:]')"
+          gh run download "$CLEAN_RUN_ID" \
+            -R "${GITHUB_REPOSITORY}" \
+            -n mesa-pgo-profile \
+            -D /mnt/mesa-work/pgo-in
+
+      - name: Pass 3 — Build & verify Cortex-A76 CS-PGO+FullLTO+BOLT-22 Mesa .debs in debian:trixie
         run: |
           set -euo pipefail
           PIN_VER="${{ inputs.pinned_src_ver || needs.check-upstream.outputs.upstream_ver }}"
@@ -220,7 +347,8 @@ jobs:
             -e PINNED_SRC_VER="${PIN_VER}" \
             -e PKG_VER_SUFFIX="+c0pi5" \
             -e ENABLE_PGO="${{ github.event_name == 'schedule' && '1' || (inputs.enable_pgo == true && '1' || '0') }}" \
-            -e ENABLE_THINLTO="${{ github.event_name == 'schedule' && '1' || (inputs.enable_thinlto == true && '1' || '0') }}" \
+            -e LTO_MODE="${{ github.event_name == 'schedule' && 'full' || inputs.lto_mode }}" \
+            -e ENABLE_BOLT="${{ github.event_name == 'schedule' && '1' || (inputs.enable_bolt == true && '1' || '0') }}" \
             -e ENABLE_V3D_TRANSFER_CACHE="${{ github.event_name == 'schedule' && '1' || (inputs.enable_v3d_transfer_cache == true && '1' || '0') }}" \
             debian:trixie \
             bash -euo pipefail -c '
@@ -244,6 +372,9 @@ jobs:
             /mnt/mesa-work/out/src_ver.txt
             /mnt/mesa-work/out/deb_ver.txt
             /mnt/mesa-work/out/v3d_cache_status.txt
+            /mnt/mesa-work/out/lto_mode.txt
+            /mnt/mesa-work/out/profile_type.txt
+            /mnt/mesa-work/out/bolt_status.txt
           retention-days: 14
           compression-level: 0
           if-no-files-found: error
@@ -269,7 +400,11 @@ jobs:
           TAG="$(echo "${RELEASE_TAG:-mesa-pi5-latest}" | tr -d '[:space:]')"
           [[ -n "$TAG" ]] || TAG="mesa-pi5-latest"
           DEB_VER="$(tr -d '[:space:]' < /tmp/mesa-release/deb_ver.txt)"
+          LTO_M="$(tr -d '[:space:]' < /tmp/mesa-release/lto_mode.txt 2>/dev/null || echo full)"
+          PGO_M="$(tr -d '[:space:]' < /tmp/mesa-release/profile_type.txt 2>/dev/null || echo cspgo)"
+          BOLT_M="$(tr -d '[:space:]' < /tmp/mesa-release/bolt_status.txt 2>/dev/null || echo none)"
 
+          TITLE="Mesa Cortex-A76 ${PGO_M^^}+${LTO_M^^}LTO+BOLT(${BOLT_M}) for Pi 5 (${DEB_VER})"
           if ! gh release view "$TAG" -R "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             CREATED=0
             for attempt in 1 2 3 4 5; do
@@ -277,7 +412,7 @@ jobs:
                 --target "${GITHUB_SHA}" \
                 --prerelease \
                 --latest=false \
-                --title "Mesa Cortex-A76 PGO+ThinLTO (V3D 7.1 / V3DV) for Pi 5 (${DEB_VER})" \
+                --title "$TITLE" \
                 --notes-file /tmp/mesa-release/verification-report.txt; then
                 CREATED=1
                 break
@@ -287,13 +422,13 @@ jobs:
             [[ "$CREATED" -eq 1 ]] || { echo "::error::Failed to create release ${TAG}"; exit 1; }
           else
             gh release edit "$TAG" -R "${GITHUB_REPOSITORY}" \
-              --title "Mesa Cortex-A76 PGO+ThinLTO (V3D 7.1 / V3DV) for Pi 5 (${DEB_VER})" \
+              --title "$TITLE" \
               --notes-file /tmp/mesa-release/verification-report.txt \
               --latest=false || true
           fi
 
           NEW_FILES=()
-          for asset in /tmp/mesa-release/*.deb /tmp/mesa-release/SHA256SUMS.txt /tmp/mesa-release/verification-report.txt /tmp/mesa-release/src_ver.txt /tmp/mesa-release/deb_ver.txt /tmp/mesa-release/v3d_cache_status.txt; do
+          for asset in /tmp/mesa-release/*.deb /tmp/mesa-release/*.txt; do
             [[ -f "$asset" ]] || continue
             bn="$(basename "$asset")"
             bn_gh_tilde="${bn//\~/.}"
