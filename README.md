@@ -6,12 +6,15 @@
 [![Architecture](https://img.shields.io/badge/Architecture-ARM64%20%2F%20aarch64%20(Cortex--A76)-blue?style=flat-square)](https://github.com/GamingTux/lmde-arm64)
 [![Base](https://img.shields.io/badge/Base-Debian%2013%20Trixie%20%2F%20LMDE%207-green?style=flat-square)](https://www.linuxmint.com/)
 [![Display](https://img.shields.io/badge/Display-X11%20%2B%20Optional%20Wayland-5fb336?style=flat-square)](https://www.linuxmint.com/)
-[![Kernel](https://img.shields.io/badge/Kernel-6.18%2B%20(rpi--2712)-8A2BE2?style=flat-square)](https://github.com/raspberrypi/linux)
-[![Filesystem](https://img.shields.io/badge/RootFS-Btrfs%20%2B%20Adaptive%20zstd-orange?style=flat-square)](https://btrfs.readthedocs.io/)
+[![Kernel](https://img.shields.io/badge/Kernel-6.18.65--lmde--pi5%20(ThinLTO)-8A2BE2?style=flat-square)](https://github.com/GamingTux/lmde-arm64/releases/tag/kernel-pi5-latest)
+[![Mesa](https://img.shields.io/badge/Mesa-26.2.8%20BOLT--22%20(V3D%2BV3DV)-00a896?style=flat-square)](https://github.com/GamingTux/lmde-arm64/releases/tag/mesa-pi5-latest)
+[![Filesystem](https://img.shields.io/badge/RootFS-Btrfs%20zstd%3A15%20%E2%86%92%20Adaptive-orange?style=flat-square)](https://btrfs.readthedocs.io/)
 [![License](https://img.shields.io/github/license/GamingTux/lmde-arm64?style=flat-square)](LICENSE)
 
-> **Experience Linux Mint Debian Edition (LMDE 7 "Gigi") on Raspberry Pi 5, Compute Module 5 (CM5) & Raspberry Pi 500.**  
-> An authentic, upstream-faithful **Linux Mint Cinnamon ARM64 (`aarch64`)** desktop (**X11 default** with **Slick Greeter**, plus **optional Cinnamon Wayland**), natively compiled and tuned for the **Broadcom BCM2712 (ARM Cortex-A76)** architecture with **adaptive Btrfs compression**, hardware power profiles, suspend/clamshell support, and a dedicated GPG-signed APT repository.
+> **Experience Linux Mint Debian Edition (LMDE 7 "Gigi") engineered natively for Raspberry Pi 5, Compute Module 5 (CM5) & Raspberry Pi 500.**  
+> An authentic **Linux Mint Cinnamon 6.6 ARM64 (`aarch64`)** desktop powered by a **custom LLVM ThinLTO Pi 5 Kernel (`+74.8%` IPC)**, **CS-PGO Firefox (`+59.2%` Speedometer 3.1)**, **FullLTO + CS-PGO + BOLT-22 Mesa VideoCore VII (`+24.5%` draw calls)**, curated Cortex-A76 system packages, **pre-compressed Btrfs `zstd:15` images (`1.92 GiB`)**, and zero-delay Debian security updates.
+>
+> 🌐 **Project Website & Interactive APT Catalog:** **[gamingtux.github.io/lmde-arm64](https://gamingtux.github.io/lmde-arm64/)**
 
 <p align="center">
   <img src="assets/screenshot.jpg" alt="LMDE 7 (Linux Mint Debian Edition) Cinnamon Desktop running on Raspberry Pi 5 with Fastfetch and Mint-Y theme" width="900">
@@ -28,11 +31,32 @@
 
 * **🍃 100% Genuine Linux Mint Experience:** Unmodified, authentic Mint experience featuring the official `mint-logo` Plymouth boot splash, `slick-greeter` login screen, `Mint-Y` dark and light themes, icons, `mint-artwork` wallpapers, `debian-system-adjustments`, and the complete Linux Mint XApps suite.
 * **🖥️ Rock-Solid X11 Default + Optional Wayland:** Boots straight into the proven, fully compatible **Cinnamon X11** session via `slick-greeter` and the `vc4` modesetting driver (with `touchegg` gesture support), while keeping **Cinnamon Wayland** selectable right from the login screen.
-* **⚡ Native Cortex-A76 Optimization:** Includes a dedicated GPG-signed APT repository featuring **280+ natively compiled desktop, multimedia, and system packages** built for ARMv8.2-A with Crypto, FP16, and Dot Product extensions (`-mcpu=cortex-a76+crypto`), paired with official Raspberry Pi OS (`+rpt`) kernel, Mesa VideoCore VII, glibc, and PipeWire packages for maximum stability.
-* **🏎️ Deep Pi 5 / CM5 System Tuning (`lmde-pi-default-settings`):** Ships with a dedicated tuning package for ultra-snappy desktop responsiveness (~5 s boot to login): 0.5 ms `schedutil` CPU ramp-up, MGLRU working-set protection, ARM64 multi-core IRQ & RPS/RFS balancing, dynamic `zstd` ZRAM (up to 8 GB), `earlyoom` crash protection, TCP BBR, and PipeWire native multi-rate audio.
+* **⚡ Full-Stack Pi 5 Performance:** Combines a custom **LLVM ThinLTO Cortex-A76 Pi 5 Kernel** (`6.18.65-lmde-pi5`, 16 KB pages, `kpti=off` with KASLR, V3D Superpages, isolated `os_prefix=lmde-pi5/` boot slot), **BOLT-22 Mesa VideoCore VII** (`V3D` + `V3DV`), **3-Pass CS-PGO Firefox** (`162.0+c0pi5` + Pi 5 X11 Canvas2D fix), and a GPG-signed APT repository of benchmark-verified Cortex-A76 system packages — built on official `+rpt` & Debian 13 sources with zero-delay security updates.
+* **🏎️ Deep Pi 5 / CM5 System Tuning (`lmde-pi-default-settings`):** Ultra-snappy desktop responsiveness (~5 s boot): 0.5 ms `schedutil` CPU ramp-up, MGLRU working-set protection, ARM64 multi-core IRQ & RPS/RFS balancing, dynamic `zstd` ZRAM (up to 8 GB), `earlyoom` crash protection, TCP BBR, PipeWire native multi-rate audio, and our Pi 5 Firefox X11 Canvas2D fix (`+97%` MotionMark).
 * **🔋 Laptop & Power Management Ready:** Pre-installs `rpi-power-profiles` (`power-saver`, `balanced`, `performance` via standard UPower D-Bus API) and `rpi-suspend` (hardware S2RAM & userspace standby, instant `<1 ms` wake, and docked clamshell mode for CM5 laptops such as Argon ONE UP).
 * **🎛️ Native Raspberry Pi Settings GUI (`lmde-pi-settings`):** Mint-Y GTK3/XApp control utility integrated directly into **Cinnamon System Settings → Hardware** in 8 languages (`en`, `de`, `fr`, `es`, `it`, `nl`, `pl`, `pt`) — live SoC/RP1/NVMe/fan/PSU telemetry, instant D-Bus power profiles, Pi 5 `tryboot`-protected CPU clock/undervolt & PCIe Gen 3 controls, PWM fan curves, universal standby settings, ZRAM/EEPROM configuration, and a clean Raspberry Pi Beta-Repo toggle.
-* **🗄️ Adaptive Btrfs Storage & RAM `/tmp`:** Root filesystem formatted with Btrfs featuring storage-adaptive compression (`zstd:1` + `discard=async` on NVMe, `zstd:3` on SD/USB), `space_cache=v2`, RAM-backed `/tmp`, and automatic partition expansion on first boot.
+* **🗄️ Pre-Compressed Btrfs `zstd:15` & Adaptive Storage:** Ships as a compact `1.92 GiB` `.img.xz` with pre-compressed `zstd:15` rootfs extents for fast SD/USB reads, automatically switching at runtime to `zstd:1` + `discard=async` on NVMe or `zstd:3` on SD/USB, paired with RAM `/tmp` and automatic partition expansion on first boot.
+
+---
+
+## 📊 Real-Hardware Performance Highlights (BCM2712)
+
+All flagship measurements were taken bare-metal on a **Compute Module 5 (`2.80 GHz`, `throttled=0x0`)** against official Raspberry Pi OS & Debian 13 Stock:
+
+| Component | Benchmark / Workload | Stock RPi OS / Debian | **LMDE 7 ARM64 Pi 5** | Improvement |
+| :--- | :--- | :---: | :---: | :---: |
+| **Custom Pi 5 Kernel** (`6.18.65-lmde-pi5`) | Pipe Ping-Pong (Context-Switch / IPC) | `6.91 µs` | **`3.95 µs`** | **`+74.8%` faster** (`−42.8%` latency) |
+| **Custom Pi 5 Kernel** (`LLVM ThinLTO`) | Syscall Latency (`getpid`, 5M calls) | `150.8 ns` | **`103.8 ns`** | **`+45.2%` faster** (`−31.1%` latency) |
+| **Firefox v3 CS-PGO** (`162.0+c0pi5`) | Speedometer 3.1 (Web Apps / JS / DOM) | `5.92` *(Chromium: `7.37`)* | **`9.43`** *(Peak `9.57`)* | **`+59.2%`** vs. Stock FF (**`+27.9%`** vs. Chromium) |
+| **Firefox X11 Fix** (`lmde-pi-default-settings`) | MotionMark 1.3.1 (HW WebRender + WebGL2) | `99.8` | **`196.6`** | **`+97.0%`** (`Canvas Arcs 8×`, `Lines 3.7×`) |
+| **Mesa v2 BOLT-22** (`26.2.8+c0pi5`) | 30k Draw-Calls + State Switches (`V3D 7.1`) | `138.8 K/s` | **`172.7 K/s`** *(Peak `175.4 K/s`)* | **`+24.5%` throughput** |
+| **Mesa v2 BOLT-22** (`FullLTO + CS-PGO`) | 48 Cold V3D 7.1 Shader Compile + Link | `151.7 ms` | **`128.9 ms`** *(Peak `122.8 ms`)* | **`+17.7%` to `+23.6%` faster** |
+| **Mesa v2 BOLT-22** (`V3D + V3DV`) | `glmark2-es2 [ideas]` Complex 3D Scene | `814 FPS` | **`949 FPS`** | **`+16.6%` (`+135 FPS`)** · 100% bit-exact |
+
+**Selected Everyday System Package Highlights** *(curated top picks from our empirically tuned Cortex-A76 v6 repository; full catalog on [gamingtux.github.io/lmde-arm64](https://gamingtux.github.io/lmde-arm64/)):*
+`icu +31.7%` · `ffmpeg +31.5%` · `gst-plugins-base +29.0%` · `bash +24.8%` · `coreutils +22.4%` · `sqlite3 +19.0%` · `libzstd +15.4%` · `aom (AV1) +13.3%` · `harfbuzz +12.5%` · `apt +11.8%` · `gtk+3.0 +6.5%` · `glib2.0 +5.8%`
+
+<sub>*Transparency note: Purely GPU-fillrate-bound 3D scenes naturally stay limited by the VideoCore VII clock speed, and Pi 5 hardware video decode covers HEVC/H.265 (AV1/VP9/H.264 use NEON CPU decode). For extreme 2D-canvas vector workloads or 1080p60 video under X11 where Firefox trails Chromium architecturally, Chromium can be installed optionally alongside Firefox.*</sub>
 
 ---
 
@@ -96,11 +120,10 @@ All hardware-specific optimizations are cleanly packaged as native Debian packag
 | **`rpi-suspend`** | Universal userspace suspend, deep standby, instant `<1 ms` wake, and docked laptop clamshell manager for Raspberry Pi 5 / CM5. |
 
 ### ⚡ Cortex-A76 Optimized APT Repository
-Over **280+ desktop, multimedia, and system packages** are natively compiled with targeted optimizations:
-* **Benchmark-Tuned Cortex-A76 Profiles:** Built with `-mcpu=cortex-a76+crypto` (ARMv8.2-A, FP16, DotProd, Crypto) using two Pi 5 L1i-cache-tuned profiles — **Clean `-O3+LTO`** for compute, graphics, media, and compression libraries, and **Cache-Friendly `-O2+LTO`** for branch-heavy desktop, GUI, and system packages (avoiding 64 KB L1i code bloat).
-* **16 KB Memory Page Alignment:** Ensures full compatibility with the Raspberry Pi 5's 16 KB page kernel (`linux-image-rpi-2712`).
-* **Official Pi OS Core Stack:** Relies directly on `archive.raspberrypi.com` (`+rpt`) for the Linux kernel, firmware, Mesa VideoCore VII drivers, glibc, and PipeWire to guarantee seamless upstream hardware support.
-* **2-Pass PGO Hotspots:** `python3.13`, `sqlite3`, and `libzstd` are built with Profile-Guided Optimization (+15–25% speedup for Cinnamon applets, Mint tools, databases, and compression).
+Our GPG-signed repository ships our **Flagship Pi 5 Stack** (custom LLVM ThinLTO kernel, BOLT-22 Mesa VideoCore VII, CS-PGO Firefox) alongside empirically verified Cortex-A76 desktop, multimedia, and system builds:
+* **Empirically Tailored Cortex-A76 Profiles:** Built with `-mcpu=cortex-a76+crypto` (ARMv8.2-A, FP16, DotProd, Crypto), Clang 22 / GCC 14, LTO, Split-PGO / CS-PGO, `DT_RELR`, and LLVM BOLT-22 — aggressive profiles ship only when beating Stock cleanly; all others stay on zero-risk `stock_a76`.
+* **16 KB Memory Page Alignment:** Every ELF binary and shared library is verified for 16 KB `PT_LOAD` alignment on the Pi 5 16 KB kernel.
+* **Upstream-Faithful & Security-First:** Kernel, Mesa, and Firefox build directly from official `archive.raspberrypi.com` (`+rpt`) sources, while firmware, glibc, PipeWire, and all 38 crypto/TLS/SSH/SUID packages remain untouched official Debian/RPi OS Stock.
 
 ### 🗄️ Btrfs Storage Architecture & Adaptive I/O
 * **Storage-Adaptive Compression:** Automatically applies `compress=zstd:1` + `discard=async` on fast NVMe SSDs and `compress=zstd:3` on MicroSD/USB flash (with `space_cache=v2`), saving 40–50% storage space and extending flash life.
@@ -160,8 +183,8 @@ Pin-Priority: 700
 ```
 
 Because all four streams share **Equal-700** priority (keeping Linux Mint's `upstream` layer at exact priority `700` for `mintUpdate`), APT compares exact package versions (`Stock < +b* < +c0pi5 < +deb13u*`):
-1. **`gamingtux.github.io` (Priority 700):** Delivers Cortex-A76 native ARM64 packages (`+c0pi5`) for Cinnamon, Muffin, Slick Greeter, Touchegg, 59 benchmark-proven speedup winners, and our Pi 5 system packages (`lmde-pi-settings`, `lmde-pi-default-settings`, `rpi-power-profiles`, `rpi-suspend`).
-2. **`archive.raspberrypi.com` (Priority 700):** Supplies the official Raspberry Pi kernel (`linux-image-rpi-2712`), bootloader, EEPROM, Mesa VideoCore VII, glibc, PipeWire, and firmware (`+rpt*`).
+1. **`gamingtux.github.io` (Priority 700):** Delivers the Flagship Pi 5 Stack (`linux-image-lmde-pi5`, BOLT-22 `mesa`, CS-PGO `firefox`), native ARM64 Cinnamon/Mint builds, empirically verified Cortex-A76 speedup winners (`+c0pi5`), and our 4 Pi 5 system packages (`lmde-pi-settings`, `lmde-pi-default-settings`, `rpi-power-profiles`, `rpi-suspend`).
+2. **`archive.raspberrypi.com` (Priority 700):** Supplies the bootloader, EEPROM, firmware, glibc, PipeWire, Widevine, and official `+rpt*` stock kernel fallback — newer `+rpt` updates always win immediately until our CI rebuilds them.
 3. **`o=linuxmint` (`*:amd64` Priority -1, `*` Priority 700):** Safely blocks `amd64` binaries while delivering architecture-independent (`Architecture: all`) Mint tools (`mintupdate`, `mintinstall`, `mintsources`, `mint-themes`, `mint-y-icons`) from any Mint mirror.
 4. **`o=Debian` `trixie` / `trixie-security` / `trixie-updates` (Priority 700):** Supplies the complete Debian 13 (Trixie) ARM64 archive with **zero-delay security updates** (`+deb13u*` always beats `+c0pi5`).
 
