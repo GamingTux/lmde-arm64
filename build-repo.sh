@@ -1122,6 +1122,9 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
     PROF_LTO="none"
     export DEB_BUILD_OPTIONS="nocheck noddebs nodoc parallel=$(nproc)"
     export DEB_BUILD_PROFILES="nocheck nodoc noudeb nobiarch"
+  elif [[ "$pkg" == "sratom" ]]; then
+    export DEB_BUILD_OPTIONS="nocheck noddebs nodoc parallel=$(nproc)"
+    export DEB_BUILD_PROFILES="nocheck nodoc"
   else
     export DEB_BUILD_OPTIONS="nocheck noddebs parallel=$(nproc)"
     export DEB_BUILD_PROFILES="nocheck"
@@ -1311,7 +1314,7 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
 
   BUILD_MODE="-b"
   case "$pkg" in
-    xz-utils|imagemagick|python3.13|gdb|gtk+3.0|gtk4) BUILD_MODE="-B" ;;
+    xz-utils|imagemagick|python3.13|gdb) BUILD_MODE="-B" ;;
   esac
 
   # 4. Universelle 2-Pass GCC/Clang/Rust PGO & 3-Pass Clang CS-PGO (saubere Kopie von SRC_DIR -> kein fehleranfälliges rules clean!)
@@ -1525,14 +1528,40 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
           "$PKG_WORK"/locales-all_*.deb \
           "$PKG_WORK"/nscd_*.deb
 
-    # 100% APT-sicherer _all.deb-Pruner: Bei Nicht-Mint-Paketen große arch=all Datenpakete (>= 512 KB) nur dann
-    # weglassen, wenn KEIN arm64-.deb aus diesem Build eine Versions-Abhängigkeit darauf hat (Debian Stock liefert sie).
+    # 100% APT-sicherer _all.deb- & Oversized-dev-Pruner:
+    # 1) Bei Nicht-Mint-Paketen große arch=all Datenpakete (>= 512 KB) nur weglassen, wenn kein arm64-.deb sie versioniert braucht.
+    # 2) Übergroße Nicht-Mint *-dev-Pakete (>= 20 MB, z. B. statische LTO-Archive wie libmozjs-128-dev 165 MB / libpython3.13-dev 73 MB)
+    #    aussparen (GitHub 100-MB-Dateilimit + 1-GB-Pool-Budget; kein Runtime-Paket hängt von ihnen ab).
     if [[ "$TARGET_VER" != *"+gigi"* && "$TARGET_VER" != *"+lmde7"* && "$TARGET_VER" != *"+mint"* ]]; then
       python3 - "$PKG_WORK" << 'PYEOF' || true
 import glob, os, re, subprocess, sys
 wdir = sys.argv[1]
 arm_debs = glob.glob(os.path.join(wdir, "*_arm64.deb"))
 all_debs = glob.glob(os.path.join(wdir, "*_all.deb"))
+
+# 1) Übergroße Nicht-Mint *-dev-Pakete (>= 20 MiB) entfernen, sofern kein Nicht-dev-Paket sie braucht
+non_dev_rels = []
+for d in arm_debs + all_debs:
+    bn = os.path.basename(d)
+    if "-dev_" in bn:
+        continue
+    non_dev_rels.append(subprocess.check_output(
+        ["dpkg-deb", "-f", d, "Depends", "Pre-Depends"], text=True, errors="ignore"
+    ))
+non_dev_rel_str = "\n".join(non_dev_rels)
+kept_arm = []
+for d in arm_debs:
+    bn = os.path.basename(d)
+    sz = os.path.getsize(d)
+    if "-dev_" in bn and sz >= 20 * 1024 * 1024:
+        dpkg = subprocess.check_output(["dpkg-deb", "-f", d, "Package"], text=True, errors="ignore").strip()
+        if dpkg and not re.search(rf"(?:^|[,\s|]){re.escape(dpkg)}(?:[:\s,(]|$)", non_dev_rel_str):
+            os.remove(d)
+            print(f"   🪶 Überspringe übergroßes Debian -dev-Paket {bn} ({sz/1048576:.1f} MB -> LTO-Archiv/Dev-Ballast)")
+            continue
+    kept_arm.append(d)
+arm_debs = kept_arm
+
 if not arm_debs or not all_debs:
     sys.exit(0)
 rel_text = []
