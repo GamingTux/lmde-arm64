@@ -1,0 +1,205 @@
+From: LMDE ARM64 Pi 5 Project <noreply@gamingtux.github.io>
+Subject: [PATCH] v3d: cache per-context tiled transfer staging buffers (64 KiB - 16 MiB)
+
+In v3d_resource_transfer_map(), every tiled texture transfer allocates a
+fresh temporary CPU staging buffer via malloc() and frees it immediately
+in v3d_resource_transfer_unmap().
+
+For 1080p/1440p video playback (e.g. 1920x1080 Y-plane = 2,073,600 bytes,
+or RGBA frames = 8,294,400 bytes), this exceeds standard allocator mmap
+thresholds (glibc / mozjemalloc) on every single frame, triggering kernel
+mmap()/munmap() + page faults + cross-core TLB shootdowns (measured up to
+6 ms stalls per frame on Raspberry Pi 5 BCM2712).
+
+Add a small, strictly single-threaded per-v3d_context 4-slot staging
+buffer cache (64 KiB .. 16 MiB per buffer, capped at 24 MiB total per
+context, 64-byte cacheline-aligned for Cortex-A76 NEON tiling loops) and
+release all cached entries in v3d_context_destroy().
+---
+--- a/src/gallium/drivers/v3d/v3d_context.h
++++ b/src/gallium/drivers/v3d/v3d_context.h
+@@ -574,6 +574,16 @@
+         struct v3d_job_key key;
+ };
+ 
++#define V3D_TRANSFER_CACHE_SLOTS 4
++#define V3D_TRANSFER_CACHE_MIN_SIZE (64u * 1024u)
++#define V3D_TRANSFER_CACHE_MAX_SIZE (16u * 1024u * 1024u)
++#define V3D_TRANSFER_CACHE_MAX_TOTAL (24u * 1024u * 1024u)
++
++struct v3d_transfer_cache_entry {
++        void *ptr;
++        size_t size;
++};
++
+ struct v3d_context {
+         struct pipe_context base;
+ 
+@@ -596,6 +606,8 @@
+         struct hash_table *write_jobs;
+ 
+         struct slab_child_pool transfer_pool;
++        struct v3d_transfer_cache_entry transfer_cache[V3D_TRANSFER_CACHE_SLOTS];
++        size_t transfer_cache_bytes;
+         struct blitter_context *blitter;
+ 
+         /** bitfield of V3D_DIRTY_* */
+--- a/src/gallium/drivers/v3d/v3d_resource.h
++++ b/src/gallium/drivers/v3d/v3d_resource.h
+@@ -33,6 +33,7 @@
+ struct v3d_transfer {
+         struct pipe_transfer base;
+         void *map;
++        size_t map_size;
+ };
+ 
+ struct v3d_resource_slice {
+@@ -122,6 +123,7 @@
+ 
+ void v3d_resource_screen_init(struct pipe_screen *pscreen);
+ void v3d_resource_context_init(struct pipe_context *pctx);
++void v3d_transfer_cache_destroy(struct v3d_context *v3d);
+ struct pipe_resource *v3d_resource_create(struct pipe_screen *pscreen,
+                                           const struct pipe_resource *tmpl);
+ void v3d_update_shadow_texture(struct pipe_context *pctx,
+--- a/src/gallium/drivers/v3d/v3d_context.c
++++ b/src/gallium/drivers/v3d/v3d_context.c
+@@ -336,6 +336,8 @@
+         if (v3d->prim_counts)
+                 pipe_resource_reference(&v3d->prim_counts, NULL);
+ 
++        v3d_transfer_cache_destroy(v3d);
++
+         slab_destroy_child(&v3d->transfer_pool);
+ 
+         util_unreference_framebuffer_state(&v3d->framebuffer);
+--- a/src/gallium/drivers/v3d/v3d_resource.c
++++ b/src/gallium/drivers/v3d/v3d_resource.c
+@@ -22,6 +22,8 @@
+  * IN THE SOFTWARE.
+  */
+ 
++#include <stdlib.h>
++
+ #include "pipe/p_defines.h"
+ #include "util/u_memory.h"
+ #include "util/format/u_format.h"
+@@ -123,6 +125,92 @@
+         }
+ }
+ 
++static void *
++v3d_transfer_map_alloc(struct v3d_context *v3d, size_t size, size_t *out_cap)
++{
++        if (size >= V3D_TRANSFER_CACHE_MIN_SIZE &&
++            size <= V3D_TRANSFER_CACHE_MAX_SIZE) {
++                int best = -1;
++                for (int i = 0; i < V3D_TRANSFER_CACHE_SLOTS; i++) {
++                        size_t esz = v3d->transfer_cache[i].size;
++                        if (!v3d->transfer_cache[i].ptr)
++                                continue;
++                        if (esz >= size && esz <= size * 2) {
++                                if (best < 0 || esz < v3d->transfer_cache[best].size)
++                                        best = i;
++                        }
++                }
++                if (best >= 0) {
++                        void *ptr = v3d->transfer_cache[best].ptr;
++                        size_t cap = v3d->transfer_cache[best].size;
++                        v3d->transfer_cache[best].ptr = NULL;
++                        v3d->transfer_cache[best].size = 0;
++                        v3d->transfer_cache_bytes -= cap;
++                        *out_cap = cap;
++                        return ptr;
++                }
++                size_t aligned_sz = (size + 63u) & ~(size_t)63u;
++                void *ptr = NULL;
++                if (posix_memalign(&ptr, 64, aligned_sz) == 0 && ptr) {
++                        *out_cap = aligned_sz;
++                        return ptr;
++                }
++        }
++        *out_cap = size;
++        return malloc(size);
++}
++
++static void
++v3d_transfer_map_free(struct v3d_context *v3d, void *ptr, size_t cap)
++{
++        if (!ptr)
++                return;
++        if (cap >= V3D_TRANSFER_CACHE_MIN_SIZE &&
++            cap <= V3D_TRANSFER_CACHE_MAX_SIZE) {
++                int empty = -1;
++                int victim = -1;
++                for (int i = 0; i < V3D_TRANSFER_CACHE_SLOTS; i++) {
++                        if (!v3d->transfer_cache[i].ptr) {
++                                if (empty < 0)
++                                        empty = i;
++                        } else if (v3d->transfer_cache[i].size < cap) {
++                                if (victim < 0 ||
++                                    v3d->transfer_cache[i].size < v3d->transfer_cache[victim].size)
++                                        victim = i;
++                        }
++                }
++                if (empty >= 0 &&
++                    v3d->transfer_cache_bytes + cap <= V3D_TRANSFER_CACHE_MAX_TOTAL) {
++                        v3d->transfer_cache[empty].ptr = ptr;
++                        v3d->transfer_cache[empty].size = cap;
++                        v3d->transfer_cache_bytes += cap;
++                        return;
++                }
++                if (victim >= 0 &&
++                    v3d->transfer_cache_bytes - v3d->transfer_cache[victim].size + cap <=
++                    V3D_TRANSFER_CACHE_MAX_TOTAL) {
++                        free(v3d->transfer_cache[victim].ptr);
++                        v3d->transfer_cache_bytes -= v3d->transfer_cache[victim].size;
++                        v3d->transfer_cache[victim].ptr = ptr;
++                        v3d->transfer_cache[victim].size = cap;
++                        v3d->transfer_cache_bytes += cap;
++                        return;
++                }
++        }
++        free(ptr);
++}
++
++void
++v3d_transfer_cache_destroy(struct v3d_context *v3d)
++{
++        for (int i = 0; i < V3D_TRANSFER_CACHE_SLOTS; i++) {
++                free(v3d->transfer_cache[i].ptr);
++                v3d->transfer_cache[i].ptr = NULL;
++                v3d->transfer_cache[i].size = 0;
++        }
++        v3d->transfer_cache_bytes = 0;
++}
++
+ static void
+ v3d_resource_transfer_unmap(struct pipe_context *pctx,
+                             struct pipe_transfer *ptrans)
+@@ -151,7 +239,9 @@
+                                                       &ptrans->box);
+                         }
+                 }
+-                free(trans->map);
++                v3d_transfer_map_free(v3d, trans->map, trans->map_size);
++                trans->map = NULL;
++                trans->map_size = 0;
+         }
+ 
+         pipe_resource_reference(&ptrans->resource, NULL);
+@@ -332,7 +422,13 @@
+                 ptrans->stride = ptrans->box.width * rsc->cpp;
+                 ptrans->layer_stride = ptrans->stride * ptrans->box.height;
+ 
+-                trans->map = malloc(ptrans->layer_stride * ptrans->box.depth);
++                size_t map_size = (size_t)ptrans->layer_stride *
++                                  (size_t)ptrans->box.depth;
++                trans->map = v3d_transfer_map_alloc(v3d, map_size, &trans->map_size);
++                if (!trans->map) {
++                        *pptrans = NULL;
++                        goto fail;
++                }
+ 
+                 if (usage & PIPE_MAP_READ) {
+                         for (int z = 0; z < ptrans->box.depth; z++) {
