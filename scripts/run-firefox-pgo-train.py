@@ -805,23 +805,35 @@ def main():
 
     if args.bolt_mode:
         if args.bolt_fdata_dir:
-            fdir = Path(args.bolt_fdata_dir)
+            fdir = Path(args.bolt_fdata_dir).resolve()
+            fdir_prefix = str(fdir) + os.sep
+            # Give libbolt_rt_instr watchProcess() children at least 2.5s to cross their 1s sleep tick
+            # after Firefox parent/content exit, then wait until ZERO /proc/*/fd/* handles remain open!
+            time.sleep(2.5)
             t0 = time.monotonic()
             prev = None
             stable_since = None
-            while time.monotonic() - t0 < 15.0:
+            while time.monotonic() - t0 < 60.0:
+                busy_writers = 0
+                for fd in glob.glob("/proc/[0-9]*/fd/*"):
+                    try:
+                        if os.path.realpath(fd).startswith(fdir_prefix):
+                            busy_writers += 1
+                    except OSError:
+                        pass
                 snap = tuple(sorted((p, os.path.getsize(p)) for p in glob.glob(str(fdir / "*.fdata*")) if os.path.exists(p)))
-                if snap == prev and snap:
+                if busy_writers == 0 and snap == prev and any(sz > 0 for _, sz in snap):
                     if stable_since is None:
                         stable_since = time.monotonic()
-                    elif time.monotonic() - stable_since >= 1.5:
+                    elif time.monotonic() - stable_since >= 2.0:
                         break
                 else:
                     prev = snap
                     stable_since = None
-                time.sleep(0.25)
+                time.sleep(0.3)
             fdatas = [p for p in glob.glob(str(fdir / "*.fdata*")) if os.path.getsize(p) > 0]
-            print(f"[BOLT] Collected {len(fdatas)} non-empty .fdata files in {fdir}", flush=True)
+            total_mb = sum(os.path.getsize(p) for p in fdatas) / (1024 * 1024)
+            print(f"[BOLT] Collected {len(fdatas)} non-empty .fdata files ({total_mb:.2f} MiB total) in {fdir}", flush=True)
             if not fdatas:
                 raise SystemExit(f"FATAL: No non-empty .fdata files flushed in {fdir}!")
         print("[BOLT] Live Firefox BOLT training completed cleanly!", flush=True)

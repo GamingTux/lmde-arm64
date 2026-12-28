@@ -16,6 +16,10 @@ on:
         description: 'Optional: existing workflow run ID to reuse Pass-1 firefox-pgo-profile (skips Pass 1!)'
         required: false
         default: ''
+      reuse_cspgo_run_id:
+        description: 'Optional: existing workflow run ID to reuse Pass-2 firefox-cspgo-profile (skips Pass 1 & Pass 2!)'
+        required: false
+        default: ''
       sp3_iterations:
         description: 'Speedometer 3.1 PGO/CS-PGO training iterations (default: 10 for full official SP3.1 depth)'
         required: false
@@ -49,7 +53,7 @@ permissions:
 
 jobs:
   pgo-train:
-    if: ${{ inputs.reuse_pgo_run_id == '' }}
+    if: ${{ inputs.reuse_pgo_run_id == '' && inputs.reuse_cspgo_run_id == '' }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 330
     steps:
@@ -124,7 +128,7 @@ jobs:
 
   cspgo-train:
     needs: pgo-train
-    if: ${{ !cancelled() && inputs.enable_cspgo == true && (needs.pgo-train.result == 'success' || (needs.pgo-train.result == 'skipped' && inputs.reuse_pgo_run_id != '')) }}
+    if: ${{ !cancelled() && inputs.enable_cspgo == true && inputs.reuse_cspgo_run_id == '' && (needs.pgo-train.result == 'success' || (needs.pgo-train.result == 'skipped' && inputs.reuse_pgo_run_id != '')) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 330
     steps:
@@ -226,7 +230,7 @@ jobs:
     needs: [pgo-train, cspgo-train]
     if: >-
       ${{ !cancelled() && (
-        (inputs.enable_cspgo == true && needs.cspgo-train.result == 'success') ||
+        (inputs.enable_cspgo == true && (needs.cspgo-train.result == 'success' || (needs.cspgo-train.result == 'skipped' && inputs.reuse_cspgo_run_id != ''))) ||
         (inputs.enable_cspgo != true && (needs.pgo-train.result == 'success' || (needs.pgo-train.result == 'skipped' && inputs.reuse_pgo_run_id != '')))
       ) }}
     runs-on: ubuntu-24.04-arm
@@ -261,12 +265,24 @@ jobs:
           sudo chmod -R 0777 /mnt/ff-work
           df -h / /mnt && free -h
 
-      - name: Download Pass-2 CS-PGO profile
-        if: ${{ inputs.enable_cspgo == true }}
+      - name: Download Pass-2 CS-PGO profile from Job 2
+        if: ${{ inputs.enable_cspgo == true && inputs.reuse_cspgo_run_id == '' }}
         uses: actions/download-artifact@v4
         with:
           name: firefox-cspgo-profile
           path: /mnt/ff-work/pgo-in
+
+      - name: Download Pass-2 CS-PGO profile from previous run (reuse)
+        if: ${{ inputs.enable_cspgo == true && inputs.reuse_cspgo_run_id != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REUSE_RUN_ID: ${{ inputs.reuse_cspgo_run_id }}
+        run: |
+          CLEAN_RUN_ID="$(echo "$REUSE_RUN_ID" | tr -d '[:space:]')"
+          gh run download "$CLEAN_RUN_ID" \
+            -R "${GITHUB_REPOSITORY}" \
+            -n firefox-cspgo-profile \
+            -D /mnt/ff-work/pgo-in
 
       - name: Download Pass-1 IR-PGO profile from Job 1
         if: ${{ inputs.enable_cspgo != true && inputs.reuse_pgo_run_id == '' }}

@@ -326,45 +326,96 @@ EOF
     fi
   fi
 
-  # 5-second live C++ AArch64 .so BOLT-22 sanity probe (verifies libbolt_rt_instr.a, 16KB PT_LOAD, RW GNU_STACK & dlopen!)
+  # 5-second live C++ AArch64 .so BOLT-22 sanity probe (verifies libbolt_rt_instr.a, watchProcess on _exit(0),
+  # --split-eh, --plt=hot, --icf=safe, 16KB PT_LOAD, RW GNU_STACK & dlopen!)
   if [[ "$ENABLE_BOLT" == "1" && -x "$BOLT_BIN" && -x "$MERGE_FDATA_BIN" ]]; then
     cat << 'EOF' > "${PROBE_DIR}/libt.cpp"
+#include <string.h>
+#include <stdexcept>
+static int helper_even(int x) { return x + 1; }
+static int helper_odd(int x) { return x * 3; }
 extern "C" int compute(int n) {
   int s = 0;
-  for (int i = 0; i < n; i++) s += (i & 1) ? i * 3 : i + 1;
+  try {
+    if (n < 0) throw std::runtime_error("neg");
+    for (int i = 0; i < n; i++) s += (i & 1) ? helper_odd(i) : helper_even(i);
+    if (strlen("bolt22") != 6) s = -1;
+  } catch (const std::exception &) {
+    return -2;
+  }
   return s;
 }
 EOF
     cat << 'EOF' > "${PROBE_DIR}/drv.cpp"
 #include <dlfcn.h>
 #include <stdio.h>
+#include <string.h>
+#include <unistd.h>
 int main(int argc, char **argv) {
   void *h = dlopen(argv[1], RTLD_NOW);
   if (!h) { fprintf(stderr, "dlopen fail: %s\n", dlerror()); return 1; }
   auto fn = (int(*)(int))dlsym(h, "compute");
   int r = fn ? fn(1000) : -1;
+  if (r != 1000000) { fprintf(stderr, "compute(1000)=%d expected 1000000\n", r); return 2; }
+  if (argc >= 3 && strcmp(argv[2], "quick") == 0) _exit(0);
   dlclose(h);
-  return (r == 999500) ? 0 : 2;
+  return 0;
 }
 EOF
     mkdir -p "${PROBE_DIR}/bprof"
+    PROBE_LOG="${PROBE_DIR}/bolt_probe.log"
+    : > "$PROBE_LOG"
     if "$CXX_BIN" -shared -fPIC -O3 -mcpu=cortex-a76+crypto -flto=thin -fuse-ld=lld \
          -Wl,--emit-relocs -Wl,--no-relax -Wl,-z,now -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 \
-         "${PROBE_DIR}/libt.cpp" -o "${PROBE_DIR}/libt.so" >/dev/null 2>&1 \
-       && "$CXX_BIN" -O2 "${PROBE_DIR}/drv.cpp" -ldl -o "${PROBE_DIR}/drv" >/dev/null 2>&1 \
+         "${PROBE_DIR}/libt.cpp" -o "${PROBE_DIR}/libt.so" >>"$PROBE_LOG" 2>&1 \
+       && "$CXX_BIN" -O2 "${PROBE_DIR}/drv.cpp" -ldl -o "${PROBE_DIR}/drv" >>"$PROBE_LOG" 2>&1 \
        && "$BOLT_BIN" "${PROBE_DIR}/libt.so" --instrument \
-            --instrumentation-file="${PROBE_DIR}/bprof/p.fdata" --instrumentation-file-append-pid \
+            --instrumentation-file="${PROBE_DIR}/bprof/p.fdata" \
+            --instrumentation-file-append-pid \
+            --instrumentation-sleep-time=600 \
+            --instrumentation-no-counters-clear \
             --align-text=0x4000 --no-huge-pages --thread-count=1 \
-            -o "${PROBE_DIR}/libt.instr.so" >/dev/null 2>&1 \
-       && "${PROBE_DIR}/drv" "${PROBE_DIR}/libt.instr.so" >/dev/null 2>&1 \
-       && "$MERGE_FDATA_BIN" "${PROBE_DIR}"/bprof/p.fdata* -o "${PROBE_DIR}/merged.fdata" >/dev/null 2>&1 \
-       && "$BOLT_BIN" "${PROBE_DIR}/libt.so" -o "${PROBE_DIR}/libt.bolt.so" -data="${PROBE_DIR}/merged.fdata" \
-            --lite=1 --reorder-blocks=ext-tsp --reorder-functions=cdsort --split-functions --icf=safe \
-            --align-text=0x4000 --no-huge-pages --thread-count=1 >/dev/null 2>&1 \
-       && "${PROBE_DIR}/drv" "${PROBE_DIR}/libt.bolt.so" >/dev/null 2>&1; then
-      BOLT_READY=1
-    else
+            -o "${PROBE_DIR}/libt.instr.so" >>"$PROBE_LOG" 2>&1 \
+       && "${PROBE_DIR}/drv" "${PROBE_DIR}/libt.instr.so" quick >>"$PROBE_LOG" 2>&1 \
+       && python3 - "${PROBE_DIR}/bprof" >>"$PROBE_LOG" 2>&1 << 'PYWAIT'
+import glob, os, sys, time
+bdir = os.path.realpath(sys.argv[1])
+t0 = time.monotonic()
+while time.monotonic() - t0 < 10.0:
+    files = [p for p in glob.glob(os.path.join(bdir, "*.fdata*")) if os.path.getsize(p) > 0]
+    busy = False
+    for fd in glob.glob("/proc/[0-9]*/fd/*"):
+        try:
+            if os.path.realpath(fd).startswith(bdir + "/"):
+                busy = True
+                break
+        except OSError:
+            pass
+    if files and not busy:
+        print(f"watchProcess flushed {len(files)} .fdata file(s) after _exit(0) in {time.monotonic()-t0:.2f}s")
+        sys.exit(0)
+    time.sleep(0.2)
+sys.exit("watchProcess did not flush non-empty .fdata after _exit(0) within 10s!")
+PYWAIT
+       then
+      shopt -s nullglob
+      PROBE_FDATAS=("${PROBE_DIR}"/bprof/*.fdata*)
+      shopt -u nullglob
+      if [[ "${#PROBE_FDATAS[@]}" -ge 1 ]] \
+         && "$MERGE_FDATA_BIN" "${PROBE_FDATAS[@]}" -o "${PROBE_DIR}/merged.fdata" >>"$PROBE_LOG" 2>&1 \
+         && "$BOLT_BIN" "${PROBE_DIR}/libt.so" -o "${PROBE_DIR}/libt.bolt.so" -data="${PROBE_DIR}/merged.fdata" \
+              --lite=1 --reorder-blocks=ext-tsp --reorder-functions=cdsort \
+              --split-functions --split-all-cold --split-eh \
+              --icf=safe --plt=hot --dyno-stats \
+              --align-text=0x4000 --no-huge-pages --thread-count=1 >>"$PROBE_LOG" 2>&1 \
+         && "${PROBE_DIR}/drv" "${PROBE_DIR}/libt.bolt.so" >>"$PROBE_LOG" 2>&1 \
+         && readelf -SW "${PROBE_DIR}/libt.bolt.so" | grep -q '\.bolt\.org\.text'; then
+        BOLT_READY=1
+      fi
+    fi
+    if [[ "$BOLT_READY" -ne 1 ]]; then
       log "WARNING: Live C++ .so BOLT-22 sanity probe failed -> falling back cleanly to SMF + Ext-TSP + DT_RELR!"
+      tail -n 40 "$PROBE_LOG" || true
     fi
   fi
   rm -rf "$PROBE_DIR"
@@ -668,16 +719,20 @@ PYSTRIP
     log "Unstripped libxul.so for BOLT-22: $(ls -lh "${BOLT_WORK}/libxul.so.orig")"
 
     run_bolt_pipeline() {
-      log "BOLT Step 1/5: Instrumenting libxul.so (--thread-count=1, --align-text=0x4000, --no-huge-pages)..."
+      log "BOLT Step 1/5: Instrumenting libxul.so (--thread-count=1, watchProcess sleep=600, --align-text=0x4000, --no-huge-pages)..."
+      free -m | awk '/Mem:/{printf "RAM %s/%sMiB ",$3,$2} /Swap:/{printf "Swap %s/%sMiB\n",$3,$2}'
       timeout 1800 "$BOLT_BIN" "${BOLT_WORK}/libxul.so.orig" \
         --instrument \
         --instrumentation-file="${BOLT_WORK}/prof/prof.fdata" \
         --instrumentation-file-append-pid \
+        --instrumentation-sleep-time=600 \
+        --instrumentation-no-counters-clear \
         --align-text=0x4000 \
         --no-huge-pages \
         --thread-count=1 \
         -o "${BOLT_WORK}/libxul.so.instr" || return 1
       test -s "${BOLT_WORK}/libxul.so.instr" || return 1
+      log "Instrumented libxul.so ready: $(ls -lh "${BOLT_WORK}/libxul.so.instr")"
 
       log "BOLT Step 2/5: Live Xvfb Firefox BOLT training (${BOLT_SP3_ITERATIONS}x SP3.1 + Pi 5 extra workload)..."
       cp -f "${BOLT_WORK}/libxul.so.instr" "${SRC_DIR}/build-browser/dist/firefox/libxul.so"
@@ -703,17 +758,15 @@ PYSTRIP
       for f in "${fdatas[@]}"; do
         [[ -s "$f" ]] && nonempty+=("$f")
       done
-      log "Non-empty BOLT .fdata files: ${#nonempty[@]}"
-      [[ "${#nonempty[@]}" -ge 1 ]] || return 1
-      if [[ "${#nonempty[@]}" -eq 1 ]]; then
-        cp -f "${nonempty[0]}" "${BOLT_WORK}/merged.fdata"
-      else
-        timeout 600 "$MERGE_FDATA_BIN" "${nonempty[@]}" -o "${BOLT_WORK}/merged.fdata" || return 1
-      fi
+      log "Non-empty BOLT .fdata files: ${#nonempty[@]} (total ${#fdatas[@]})"
+      [[ "${#nonempty[@]}" -ge 2 ]] || { log "ERROR: Expected >=2 non-empty BOLT .fdata files (Parent + Content processes), got ${#nonempty[@]}!"; return 1; }
+      ls -lhS "${nonempty[@]}" | head -n 20
+      timeout 600 "$MERGE_FDATA_BIN" "${nonempty[@]}" -o "${BOLT_WORK}/merged.fdata" || return 1
       test -s "${BOLT_WORK}/merged.fdata" || return 1
       log "Merged BOLT profile size: $(ls -lh "${BOLT_WORK}/merged.fdata")"
 
-      log "BOLT Step 4/5: Optimizing libxul.so (--lite=1, ext-tsp, cdsort, split-functions, icf=safe, plt=hot)..."
+      log "BOLT Step 4/5: Optimizing libxul.so (--lite=1, ext-tsp, cdsort, split-functions, split-all-cold, split-eh, icf=safe, plt=hot)..."
+      free -m | awk '/Mem:/{printf "RAM %s/%sMiB ",$3,$2} /Swap:/{printf "Swap %s/%sMiB\n",$3,$2}'
       timeout 1800 "$BOLT_BIN" "${BOLT_WORK}/libxul.so.orig" \
         -o "${BOLT_WORK}/libxul.so.bolt" \
         -data="${BOLT_WORK}/merged.fdata" \
@@ -728,6 +781,7 @@ PYSTRIP
         --no-huge-pages \
         --thread-count=2 || return 1
       test -s "${BOLT_WORK}/libxul.so.bolt" || return 1
+      log "BOLT-22 optimized libxul.so ready: $(ls -lh "${BOLT_WORK}/libxul.so.bolt")"
 
       log "BOLT Step 5/5: Running 5 hard validation gates (ELF, 16KB PT_LOAD, RW GNU_STACK, .bolt.org.text, live Xvfb smoke)..."
       python3 - "${BOLT_WORK}/libxul.so.bolt" << 'PYGATE' || return 1
