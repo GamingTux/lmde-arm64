@@ -898,28 +898,13 @@ for d in "$THP"/hugepages-*kB; do
 	w "$d/shmem_enabled" "never"
 done
 
-# Use headroom thresholds (8GB Pi 5 reports ~8.0M kB, 4GB reports ~3.9M kB)
-MEM_KB="$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo 2>/dev/null || echo 0)"
-
-if [ "${MEM_KB:-0}" -ge 6291456 ]; then
-	# 8 GB / 16 GB Pi 5: full 128x contpte (2048kB) TLB reach for all apps!
-	w "$THP/hugepages-64kB/enabled"    "always"
-	w "$THP/hugepages-256kB/enabled"   "always"
-	w "$THP/hugepages-2048kB/enabled"  "always"
-	w "$THP/hugepages-32768kB/enabled" "madvise"
-elif [ "${MEM_KB:-0}" -ge 3145728 ]; then
-	# 4 GB Pi 5: conservative 2048kB madvise to protect against RSS bloat
-	w "$THP/hugepages-64kB/enabled"    "always"
-	w "$THP/hugepages-256kB/enabled"   "always"
-	w "$THP/hugepages-2048kB/enabled"  "madvise"
-	w "$THP/hugepages-32768kB/enabled" "madvise"
-else
-	# 2 GB Pi 5: ultra-lean
-	w "$THP/hugepages-64kB/enabled"    "always"
-	w "$THP/hugepages-256kB/enabled"   "madvise"
-	w "$THP/hugepages-2048kB/enabled"  "madvise"
-	w "$THP/hugepages-32768kB/enabled" "never"
-fi
+# Anonymous mTHP strictly opt-in (madvise) on ALL RAM sizes:
+# Large anon folios defeat numa=fake=8 16K SDRAM-bank interleaving on BCM2712
+# (measured: always -> STREAM -8%, Geekbench 7 SC -6% / MC -11%).
+# Apps requesting MADV_HUGEPAGE still get 64K/2M contpte; V3D shmem superpages stay on.
+w "$THP/hugepages-64kB/enabled"    "madvise"
+w "$THP/hugepages-2048kB/enabled"  "madvise"
+w "$THP/hugepages-32768kB/enabled" "madvise"
 
 # Global shmem (/dev/shm, memfd for Firefox/X11/PipeWire): within_size = zero EOF bloat
 w "$THP/hugepages-64kB/shmem_enabled"   "within_size"
