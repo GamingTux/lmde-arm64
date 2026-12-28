@@ -344,6 +344,7 @@ int main(int argc, char **argv) {
         }
     }
     printf("[V3D-GLES] Compiled & linked %d diverse V3D 7.1 shaders (2D/YUV/PBR/FBM/MRT/Compute)\n", n_progs);
+    fflush(stdout);
 
     /* 2. Create FBOs, Textures, VAOs, VBOs, IBOs, UBOs, SSBOs */
     GLuint fbo[2], rt[3], depth_rb;
@@ -442,6 +443,8 @@ int main(int argc, char **argv) {
     glDisable(GL_SCISSOR_TEST);
     glBindTexture(GL_TEXTURE_2D, rt[0]);
     glGenerateMipmap(GL_TEXTURE_2D);
+    printf("[V3D-GLES] Completed %d draws + compute + mipmap pass\n", draw_iters);
+    fflush(stdout);
 
     /* 4. 1080p YUV420p + RGBA tiled texture upload stress (trains v3d_store_tiled_image + staging cache!) */
     GLuint ytex, utex, vtex, rgbtex;
@@ -513,6 +516,7 @@ int main(int argc, char **argv) {
     eglDestroySurface(dpy, surf);
     eglTerminate(dpy);
     printf("[V3D-GLES] Completed cleanly (draws=%d, video_frames=%d)\n", draw_iters, video_frames);
+    fflush(stdout);
     return 0;
 }
 """
@@ -865,6 +869,7 @@ int main(int argc, char **argv) {
         vkDestroyShaderModule(dev, cmod, NULL);
     }
     printf("[V3DV-VK] Built %d graphics + %d compute V3DV 7.1 pipelines!\n", built_gfx, built_comp);
+    fflush(stdout);
 
     /* Command buffer recording & submission stress (DXVK / Zink hot path!) */
     VkCommandPoolCreateInfo cmdpci = {
@@ -909,20 +914,25 @@ int main(int argc, char **argv) {
             vkCmdDraw(cmd, 3, 1 + (k & 3), 0, 0);
         }
         vkCmdEndRenderPass(cmd);
+        vk_check(vkEndCommandBuffer(cmd), "vkEndCommandBuffer(gfx)");
+        VkSubmitInfo si = {
+            .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
+            .commandBufferCount = 1, .pCommandBuffers = &cmd,
+        };
+        vk_check(vkQueueSubmit(queue, 1, &si, VK_NULL_HANDLE), "vkQueueSubmit(gfx)");
 
         if (built_comp > 0) {
+            vk_check(vkQueueWaitIdle(queue), "vkQueueWaitIdle(gfx)");
+            vk_check(vkResetCommandBuffer(cmd, 0), "vkResetCommandBuffer(comp)");
+            vk_check(vkBeginCommandBuffer(cmd, &cbbi), "vkBeginCommandBuffer(comp)");
             vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, playout, 0, 1, &dset, 0, NULL);
             for (int c = 0; c < built_comp; c++) {
                 vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, comp_pipes[c]);
                 vkCmdDispatch(cmd, 8, 4, 1);
             }
+            vk_check(vkEndCommandBuffer(cmd), "vkEndCommandBuffer(comp)");
+            vk_check(vkQueueSubmit(queue, 1, &si, VK_NULL_HANDLE), "vkQueueSubmit(comp)");
         }
-        vk_check(vkEndCommandBuffer(cmd), "vkEndCommandBuffer");
-        VkSubmitInfo si = {
-            .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
-            .commandBufferCount = 1, .pCommandBuffers = &cmd,
-        };
-        vk_check(vkQueueSubmit(queue, 1, &si, VK_NULL_HANDLE), "vkQueueSubmit");
     }
     vk_check(vkQueueWaitIdle(queue), "vkQueueWaitIdle");
 
@@ -942,6 +952,29 @@ int main(int argc, char **argv) {
     vkDestroyDevice(dev, NULL);
     vkDestroyInstance(inst, NULL);
     printf("[V3DV-VK] Completed cleanly (batches=%d, draws=%d)\n", batches, batches * per_batch);
+    fflush(stdout);
+    return 0;
+}
+"""
+
+# Mesa's libv3d_noop_drm_shim.so stubs DRM_IOCTL_SYNCOBJ_HANDLE_TO_FD as a pure
+# no-op that returns 0 without setting args.fd, leaving fd == -1. Under heavy
+# texture upload throttling (util_throttle_memory_usage), v3d_pipe_flush() then
+# returns *fence = NULL and v3d_fence_wait(NULL) segfaults! Returning a benign
+# /dev/null fd in this test-only LD_PRELOAD helper keeps V3D and V3DV fence
+# creation/wait/close paths 100% functional without modifying shipped Mesa code.
+SYNCOBJ_SHIM_FIX_C = r"""
+#define _GNU_SOURCE
+#include <fcntl.h>
+#include <stdint.h>
+#include <unistd.h>
+
+int drmSyncobjExportSyncFile(int fd, uint32_t handle, int *sync_file_fd) {
+    (void)fd;
+    (void)handle;
+    if (sync_file_fd) {
+        *sync_file_fd = open("/dev/null", O_RDONLY | O_CLOEXEC);
+    }
     return 0;
 }
 """
@@ -1056,6 +1089,15 @@ def main():
     with tempfile.TemporaryDirectory(prefix="mesa-pgo-") as tmp:
         tmp_p = Path(tmp)
 
+        # Build test-only drmSyncobjExportSyncFile fix (prevents NULL fence crash under drm-shim)
+        syncobj_c = tmp_p / "drm_shim_syncobj_fix.c"
+        syncobj_so = tmp_p / "libdrm_shim_syncobj_fix.so"
+        syncobj_c.write_text(SYNCOBJ_SHIM_FIX_C, encoding="utf-8")
+        subprocess.run([
+            args.cc, "-O2", "-shared", "-fPIC", "-Wall", "-Wextra",
+            str(syncobj_c), "-o", str(syncobj_so),
+        ], check=True)
+
         # Build GLES3 + GBM V3D trainer
         gles_c = tmp_p / "v3d_gles_trainer.c"
         gles_bin = tmp_p / "v3d_gles_trainer"
@@ -1074,7 +1116,7 @@ def main():
         if dri_dir.is_dir():
             base_env["LIBGL_DRIVERS_PATH"] = str(dri_dir)
             base_env["GBM_BACKENDS_PATH"] = str(lib_dir / "gbm")
-        base_env["LD_PRELOAD"] = str(shim_so)
+        base_env["LD_PRELOAD"] = f"{syncobj_so}:{shim_so}"
         base_env["V3D_GPU_ID"] = "71"
         base_env["MESA_LOADER_DRIVER_OVERRIDE"] = "v3d"
         base_env["EGL_PLATFORM"] = "surfaceless"
