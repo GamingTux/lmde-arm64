@@ -141,6 +141,22 @@ verify_and_patch_mesa_tree() {
   fi
   printf '%s\n' "$v3d_cache_status" > "${src_dir}/.lmde_v3d_cache_status"
 
+  # Fix upstream Mesa AArch64 inline-asm non-local label `loop64:` in src/util/streaming-load-memcpy.c:
+  # Under -flto=full, LLVM inlines _mesa_streaming_load_memcpy() multiple times into a single ld-temp.o,
+  # failing with "symbol 'loop64' is already defined". Using numeric local label `1:` / `1b` is 100% LTO-safe!
+  if [[ -f src/util/streaming-load-memcpy.c ]] && grep -q '"loop64:\\n"' src/util/streaming-load-memcpy.c; then
+    python3 - << 'PYASM'
+import pathlib
+p = pathlib.Path("src/util/streaming-load-memcpy.c")
+txt = p.read_text(encoding="utf-8")
+old1, new1 = '"loop64:\\n"', '"1:\\n"'
+old2, new2 = '"  b.pl loop64\\n"', '"  b.pl 1b\\n"'
+assert old1 in txt and old2 in txt, "Expected loop64 labels not found in streaming-load-memcpy.c"
+p.write_text(txt.replace(old1, new1).replace(old2, new2), encoding="utf-8")
+print("Patched src/util/streaming-load-memcpy.c: loop64 -> numeric local label 1:/1b (FullLTO-safe).")
+PYASM
+  fi
+
   local effective_lto="$LTO_MODE"
   if [[ -z "$effective_lto" ]]; then
     effective_lto="$([[ "$ENABLE_THINLTO" == "1" ]] && echo thin || echo none)"
