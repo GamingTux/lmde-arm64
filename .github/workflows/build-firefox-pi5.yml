@@ -30,10 +30,10 @@ on:
         type: boolean
         default: true
       enable_bolt:
-        description: 'Enable Post-Link LLVM BOLT-22 on libxul.so (auto-falls back in 10 min to SMF+Ext-TSP+RELR on any issue)'
+        description: 'Experimental: Post-Link LLVM BOLT-22 on libxul.so (disabled by default: AArch64 --instrument unstable on >128 MiB libxul.so; SMF+Ext-TSP+RELR active)'
         required: false
         type: boolean
-        default: true
+        default: false
       lto_mode:
         description: 'LTO mode: thin (Cross-ThinLTO, recommended) or full (experimental Full Cross-LTO)'
         required: false
