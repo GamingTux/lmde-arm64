@@ -57,7 +57,7 @@ configure_rpi_apt_sources
 log "=== 2. Installing Mesa build-deps + Clang-22/LLD-22 toolchain & GL/Vulkan loader runtime ==="
 apt-get install -y --no-install-recommends \
   build-essential devscripts dpkg-dev debhelper fakeroot quilt \
-  ca-certificates curl gnupg zstd tar xz-utils python3 binutils sed pkgconf \
+  ca-certificates curl gnupg zstd tar xz-utils python3 binutils sed pkgconf clang-19 \
   libegl1 libgles2 libgbm1 libvulkan1 libegl-dev libgles-dev libgbm-dev libvulkan-dev libdrm-dev glslang-tools
 
 apt-get build-dep -y mesa
@@ -142,6 +142,30 @@ export AR="/usr/bin/llvm-ar-${LLVM_MAJOR}"
 export RANLIB="/usr/bin/llvm-ranlib-${LLVM_MAJOR}"
 export NM="/usr/bin/llvm-nm-${LLVM_MAJOR}"
 export CARGO_BUILD_JOBS="${MESA_JOBS}"
+
+# Pin Debian Trixie bindgen (0.71 / rust-clang-sys 1.8) strictly to libclang-19!
+# Installing clang-22 pulls libclang1-22, which clang-sys auto-selects in descending
+# version order; LLVM 21/22 AST changes cause bindgen 0.71 to emit 1-byte opaque
+# `{ pub _address: u8 }` structs and fail compiling src/compiler/rust/libcompiler.rlib.
+if [[ -d "/usr/lib/llvm-19/lib" ]]; then
+  export LIBCLANG_PATH="/usr/lib/llvm-19/lib"
+fi
+if [[ -x "/usr/lib/llvm-19/bin/clang" ]]; then
+  export CLANG_PATH="/usr/lib/llvm-19/bin/clang"
+fi
+
+# 0.2s pre-flight guard: verify bindgen emits real _IO_FILE fields (NOT opaque _address: u8)
+if command -v bindgen >/dev/null 2>&1; then
+  printf '#include <stdio.h>\n' > /tmp/bindgen_probe.h
+  BINDGEN_PROBE="$(bindgen /tmp/bindgen_probe.h --allowlist-type _IO_FILE -- -std=c11 2>&1 || true)"
+  rm -f /tmp/bindgen_probe.h
+  if ! grep -q "pub _flags:" <<< "$BINDGEN_PROBE" || grep -q "pub _address: u8" <<< "$BINDGEN_PROBE"; then
+    echo "ERROR: bindgen pre-flight failed (LIBCLANG_PATH=${LIBCLANG_PATH:-<unset>}, CLANG_PATH=${CLANG_PATH:-<unset>}):" >&2
+    printf '%s\n' "$BINDGEN_PROBE" | head -n 40 >&2
+    exit 1
+  fi
+  log "Verified bindgen uses libclang-19 cleanly (LIBCLANG_PATH=${LIBCLANG_PATH:-<unset>})."
+fi
 
 cd "$SRC_DIR"
 
