@@ -696,6 +696,7 @@ def main():
     ap.add_argument("--require-cs", action="store_true", help="Hard-assert CS-PGO counters via llvm-profdata show --showcs")
     ap.add_argument("--bolt-mode", action="store_true", help="BOLT training mode: run SP3+extra workload without profraw/jarlog assertions")
     ap.add_argument("--bolt-fdata-dir", default="", help="Directory where BOLT writes prof.fdata.<pid> files (for flush stabilization)")
+    ap.add_argument("--bolt-preload", default="", help="Optional LD_PRELOAD .so passed ONLY to Firefox in --bolt-mode (flushes BOLT on QuickExit _exit(0))")
     ap.add_argument("--smoke-only", action="store_true", help="Live smoke-test mode: run init + extra Pi 5 workload only (verifies BOLT-rewritten libxul.so)")
     args = ap.parse_args()
 
@@ -762,6 +763,8 @@ def main():
         try:
             # Run 1: Warm up fresh profile (NO MOZ_JAR_LOG_FILE)
             run1_env = base_env.copy()
+            if args.bolt_mode and args.bolt_preload:
+                run1_env["LD_PRELOAD"] = args.bolt_preload
             if not args.bolt_mode and not args.smoke_only:
                 run1_env["LLVM_PROFILE_FILE"] = str(profraw_dir / "prof_r1_%p_%m.profraw")
             run_firefox_stage(
@@ -774,6 +777,8 @@ def main():
             # Run 2: Full Speedometer 3.1 + Pi 5 Media/WebGL/DOM/IDB/Crypto workload
             # (or extra workload directly in --smoke-only mode!)
             run2_env = base_env.copy()
+            if args.bolt_mode and args.bolt_preload:
+                run2_env["LD_PRELOAD"] = args.bolt_preload
             if not args.bolt_mode and not args.smoke_only:
                 run2_env["LLVM_PROFILE_FILE"] = str(profraw_dir / "prof_r2_%p_%m.profraw")
                 run2_env["MOZ_JAR_LOG_FILE"] = str(jarlog_path)

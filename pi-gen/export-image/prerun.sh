@@ -91,7 +91,10 @@ if [ -d "${STAGING}/var/cache/apt/archives" ]; then
 fi
 mkfs.btrfs -f -L rootfs "$ROOT_DEV" > /dev/null
 
-mount -v "$ROOT_DEV" "${ROOTFS_DIR}" -t btrfs -o compress=zstd:1,noatime,nodiratime
+# Write initial image rootfs uncompressed so outer xz -9e (64 MiB LZMA2 dictionary)
+# achieves maximum compression (~1.4-1.6 GiB, well under GitHub's 2 GiB release limit);
+# runtime /etc/fstab + cmdline.txt still mount / with compress=zstd:1 (NVMe) / zstd:3 (SD)!
+mount -v "$ROOT_DEV" "${ROOTFS_DIR}" -t btrfs -o compress=no,noatime,nodiratime
 rsync -aHAXx --numeric-ids "${STAGING}/" "${ROOTFS_DIR}/"
 rm -rf "${STAGING}"
 

@@ -326,8 +326,8 @@ EOF
     fi
   fi
 
-  # 5-second live C++ AArch64 .so BOLT-22 sanity probe (verifies libbolt_rt_instr.a, watchProcess on _exit(0),
-  # --split-eh, --plt=hot, --icf=safe, 16KB PT_LOAD, RW GNU_STACK & dlopen!)
+  # 5-second live C++ AArch64 .so BOLT-22 sanity probe (verifies libbolt_rt_instr.a, LD_PRELOAD QuickExit
+  # _exit(0) flush hook, --split-eh, --plt=hot, --icf=safe, 16KB PT_LOAD, RW GNU_STACK & dlopen!)
   if [[ "$ENABLE_BOLT" == "1" && -x "$BOLT_BIN" && -x "$MERGE_FDATA_BIN" ]]; then
     cat << 'EOF' > "${PROBE_DIR}/libt.cpp"
 #include <string.h>
@@ -362,46 +362,79 @@ int main(int argc, char **argv) {
   return 0;
 }
 EOF
+    cat << 'EOF' > "${PROBE_DIR}/bolt_quickexit_hook.c"
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <link.h>
+#include <stdint.h>
+#include <string.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+
+static volatile int g_bolt_flushed = 0;
+
+static uintptr_t resolve_dyn_ptr(uintptr_t base, uintptr_t val) {
+  return (val >= base) ? val : (base + val);
+}
+
+static int flush_bolt_phdr(struct dl_phdr_info *info, size_t size, void *data) {
+  (void)size; (void)data;
+  if (!info->dlpi_name || (!strstr(info->dlpi_name, "libxul.so") && !strstr(info->dlpi_name, "libt.instr.so")))
+    return 0;
+  uintptr_t fini_addr = 0, fini_arr = 0, fini_arr_sz = 0;
+  for (int i = 0; i < info->dlpi_phnum; i++) {
+    if (info->dlpi_phdr[i].p_type != PT_DYNAMIC) continue;
+    const ElfW(Dyn) *dyn = (const ElfW(Dyn) *)(info->dlpi_addr + info->dlpi_phdr[i].p_vaddr);
+    for (; dyn->d_tag != DT_NULL; dyn++) {
+      if (dyn->d_tag == DT_FINI) fini_addr = dyn->d_un.d_ptr;
+      else if (dyn->d_tag == DT_FINI_ARRAY) fini_arr = dyn->d_un.d_ptr;
+      else if (dyn->d_tag == DT_FINI_ARRAYSZ) fini_arr_sz = dyn->d_un.d_val;
+    }
+  }
+  if (fini_addr) {
+    ((void (*)(void))resolve_dyn_ptr(info->dlpi_addr, fini_addr))();
+  } else if (fini_arr && fini_arr_sz >= sizeof(void *)) {
+    void (**arr)(void) = (void (**)(void))resolve_dyn_ptr(info->dlpi_addr, fini_arr);
+    if (arr[0]) arr[0]();
+  }
+  return 0;
+}
+
+__attribute__((destructor))
+static void mark_normal_exit_flushed(void) {
+  __sync_lock_test_and_set(&g_bolt_flushed, 1);
+}
+
+void _exit(int status) {
+  if (status == 0 && __sync_bool_compare_and_swap(&g_bolt_flushed, 0, 1)) {
+    dl_iterate_phdr(flush_bolt_phdr, NULL);
+  }
+  syscall(SYS_exit_group, status);
+  __builtin_unreachable();
+}
+
+void _Exit(int status) {
+  _exit(status);
+}
+EOF
     mkdir -p "${PROBE_DIR}/bprof"
     PROBE_LOG="${PROBE_DIR}/bolt_probe.log"
     : > "$PROBE_LOG"
-    if "$CXX_BIN" -shared -fPIC -O3 -mcpu=cortex-a76+crypto -flto=thin -fuse-ld=lld \
+    if "$CC_BIN" -shared -fPIC -O2 "${PROBE_DIR}/bolt_quickexit_hook.c" -ldl -o "${PROBE_DIR}/bolt_quickexit_hook.so" >>"$PROBE_LOG" 2>&1 \
+       && "$CXX_BIN" -shared -fPIC -O3 -mcpu=cortex-a76+crypto -flto=thin -fuse-ld=lld \
          -Wl,--emit-relocs -Wl,--no-relax -Wl,-z,now -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 \
          "${PROBE_DIR}/libt.cpp" -o "${PROBE_DIR}/libt.so" >>"$PROBE_LOG" 2>&1 \
        && "$CXX_BIN" -O2 "${PROBE_DIR}/drv.cpp" -ldl -o "${PROBE_DIR}/drv" >>"$PROBE_LOG" 2>&1 \
        && "$BOLT_BIN" "${PROBE_DIR}/libt.so" --instrument \
             --instrumentation-file="${PROBE_DIR}/bprof/p.fdata" \
             --instrumentation-file-append-pid \
-            --instrumentation-sleep-time=600 \
-            --instrumentation-no-counters-clear \
             --align-text=0x4000 --no-huge-pages --thread-count=1 \
             -o "${PROBE_DIR}/libt.instr.so" >>"$PROBE_LOG" 2>&1 \
-       && "${PROBE_DIR}/drv" "${PROBE_DIR}/libt.instr.so" quick >>"$PROBE_LOG" 2>&1 \
-       && python3 - "${PROBE_DIR}/bprof" >>"$PROBE_LOG" 2>&1 << 'PYWAIT'
-import glob, os, sys, time
-bdir = os.path.realpath(sys.argv[1])
-t0 = time.monotonic()
-while time.monotonic() - t0 < 10.0:
-    files = [p for p in glob.glob(os.path.join(bdir, "*.fdata*")) if os.path.getsize(p) > 0]
-    busy = False
-    for fd in glob.glob("/proc/[0-9]*/fd/*"):
-        try:
-            if os.path.realpath(fd).startswith(bdir + "/"):
-                busy = True
-                break
-        except OSError:
-            pass
-    if files and not busy:
-        print(f"watchProcess flushed {len(files)} .fdata file(s) after _exit(0) in {time.monotonic()-t0:.2f}s")
-        sys.exit(0)
-    time.sleep(0.2)
-sys.exit("watchProcess did not flush non-empty .fdata after _exit(0) within 10s!")
-PYWAIT
-       then
+       && LD_PRELOAD="${PROBE_DIR}/bolt_quickexit_hook.so" "${PROBE_DIR}/drv" "${PROBE_DIR}/libt.instr.so" quick >>"$PROBE_LOG" 2>&1; then
       shopt -s nullglob
       PROBE_FDATAS=("${PROBE_DIR}"/bprof/*.fdata*)
       shopt -u nullglob
-      if [[ "${#PROBE_FDATAS[@]}" -ge 1 ]] \
+      if [[ "${#PROBE_FDATAS[@]}" -ge 1 && -s "${PROBE_FDATAS[0]}" ]] \
          && "$MERGE_FDATA_BIN" "${PROBE_FDATAS[@]}" -o "${PROBE_DIR}/merged.fdata" >>"$PROBE_LOG" 2>&1 \
          && "$BOLT_BIN" "${PROBE_DIR}/libt.so" -o "${PROBE_DIR}/libt.bolt.so" -data="${PROBE_DIR}/merged.fdata" \
               --lite=1 --reorder-blocks=ext-tsp --reorder-functions=cdsort \
@@ -719,14 +752,12 @@ PYSTRIP
     log "Unstripped libxul.so for BOLT-22: $(ls -lh "${BOLT_WORK}/libxul.so.orig")"
 
     run_bolt_pipeline() {
-      log "BOLT Step 1/5: Instrumenting libxul.so (--thread-count=1, watchProcess sleep=600, --align-text=0x4000, --no-huge-pages)..."
+      log "BOLT Step 1/5: Instrumenting libxul.so (--thread-count=1, --instrumentation-file-append-pid, --align-text=0x4000, --no-huge-pages)..."
       free -m | awk '/Mem:/{printf "RAM %s/%sMiB ",$3,$2} /Swap:/{printf "Swap %s/%sMiB\n",$3,$2}'
       timeout 1800 "$BOLT_BIN" "${BOLT_WORK}/libxul.so.orig" \
         --instrument \
         --instrumentation-file="${BOLT_WORK}/prof/prof.fdata" \
         --instrumentation-file-append-pid \
-        --instrumentation-sleep-time=600 \
-        --instrumentation-no-counters-clear \
         --align-text=0x4000 \
         --no-huge-pages \
         --thread-count=1 \
@@ -734,7 +765,66 @@ PYSTRIP
       test -s "${BOLT_WORK}/libxul.so.instr" || return 1
       log "Instrumented libxul.so ready: $(ls -lh "${BOLT_WORK}/libxul.so.instr")"
 
-      log "BOLT Step 2/5: Live Xvfb Firefox BOLT training (${BOLT_SP3_ITERATIONS}x SP3.1 + Pi 5 extra workload)..."
+      # Build tiny LD_PRELOAD hook so Firefox Content/RDD/Utility child processes flush
+      # BOLT .fdata even when ProcessChild::QuickExit() terminates via _exit(0)!
+      cat << 'EOF' > "${BOLT_WORK}/bolt_quickexit_hook.c"
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <link.h>
+#include <stdint.h>
+#include <string.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+
+static volatile int g_bolt_flushed = 0;
+
+static uintptr_t resolve_dyn_ptr(uintptr_t base, uintptr_t val) {
+  return (val >= base) ? val : (base + val);
+}
+
+static int flush_bolt_phdr(struct dl_phdr_info *info, size_t size, void *data) {
+  (void)size; (void)data;
+  if (!info->dlpi_name || !strstr(info->dlpi_name, "libxul.so"))
+    return 0;
+  uintptr_t fini_addr = 0, fini_arr = 0, fini_arr_sz = 0;
+  for (int i = 0; i < info->dlpi_phnum; i++) {
+    if (info->dlpi_phdr[i].p_type != PT_DYNAMIC) continue;
+    const ElfW(Dyn) *dyn = (const ElfW(Dyn) *)(info->dlpi_addr + info->dlpi_phdr[i].p_vaddr);
+    for (; dyn->d_tag != DT_NULL; dyn++) {
+      if (dyn->d_tag == DT_FINI) fini_addr = dyn->d_un.d_ptr;
+      else if (dyn->d_tag == DT_FINI_ARRAY) fini_arr = dyn->d_un.d_ptr;
+      else if (dyn->d_tag == DT_FINI_ARRAYSZ) fini_arr_sz = dyn->d_un.d_val;
+    }
+  }
+  if (fini_addr) {
+    ((void (*)(void))resolve_dyn_ptr(info->dlpi_addr, fini_addr))();
+  } else if (fini_arr && fini_arr_sz >= sizeof(void *)) {
+    void (**arr)(void) = (void (**)(void))resolve_dyn_ptr(info->dlpi_addr, fini_arr);
+    if (arr[0]) arr[0]();
+  }
+  return 0;
+}
+
+__attribute__((destructor))
+static void mark_normal_exit_flushed(void) {
+  __sync_lock_test_and_set(&g_bolt_flushed, 1);
+}
+
+void _exit(int status) {
+  if (status == 0 && __sync_bool_compare_and_swap(&g_bolt_flushed, 0, 1)) {
+    dl_iterate_phdr(flush_bolt_phdr, NULL);
+  }
+  syscall(SYS_exit_group, status);
+  __builtin_unreachable();
+}
+
+void _Exit(int status) {
+  _exit(status);
+}
+EOF
+      "$CC_BIN" -shared -fPIC -O2 "${BOLT_WORK}/bolt_quickexit_hook.c" -ldl -o "${BOLT_WORK}/bolt_quickexit_hook.so" || return 1
+
+      log "BOLT Step 2/5: Live Xvfb Firefox BOLT training (${BOLT_SP3_ITERATIONS}x SP3.1 + Pi 5 extra workload, QuickExit hook active)..."
       cp -f "${BOLT_WORK}/libxul.so.instr" "${SRC_DIR}/build-browser/dist/firefox/libxul.so"
       chmod 0755 "${SRC_DIR}/build-browser/dist/firefox/libxul.so"
       locate_sp3_dir
@@ -748,7 +838,8 @@ PYSTRIP
         --sp3-iterations "${BOLT_SP3_ITERATIONS}" \
         --timeout 1800 \
         --bolt-mode \
-        --bolt-fdata-dir "${BOLT_WORK}/prof" || return 1
+        --bolt-fdata-dir "${BOLT_WORK}/prof" \
+        --bolt-preload "${BOLT_WORK}/bolt_quickexit_hook.so" || return 1
 
       log "BOLT Step 3/5: Merging per-PID .fdata profiles via merge-fdata-${LLVM_MAJOR}..."
       shopt -s nullglob
