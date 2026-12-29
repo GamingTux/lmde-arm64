@@ -18665,6 +18665,19 @@
       "ts": 1798393488,
       "ver": "0.5.9-1",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798520873,
+      "ver": "0.5.9-1",
+      "winner": "stock_a76"
     }
   ],
   "libpsl": [
