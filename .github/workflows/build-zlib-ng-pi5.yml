@@ -22,8 +22,8 @@ on:
         type: boolean
         default: true
   schedule:
-    # Weekly Monday 04:00 UTC check: rebuilds ONLY if Debian Trixie zlib1g version changed!
-    - cron: '0 4 * * 1'
+    # Daily 02:30 UTC lightweight check: rebuilds ONLY if Debian Trixie zlib1g version changed!
+    - cron: '30 2 * * *'
 
 concurrency:
   group: build-zlib-ng-pi5
@@ -34,7 +34,67 @@ permissions:
   actions: write
 
 jobs:
+  check-upstream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      should_build: ${{ steps.chk.outputs.should_build }}
+      upstream_ver: ${{ steps.chk.outputs.upstream_ver }}
+    steps:
+      - id: chk
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          UP_VER="$(python3 - << 'PY'
+          import lzma, re, subprocess, urllib.request
+          urls = [
+              "http://deb.debian.org/debian/dists/trixie/main/binary-arm64/Packages.xz",
+              "http://deb.debian.org/debian/dists/trixie-updates/main/binary-arm64/Packages.xz",
+              "http://deb.debian.org/debian-security/dists/trixie-security/main/binary-arm64/Packages.xz",
+          ]
+          vers = []
+          for url in urls:
+              try:
+                  req = urllib.request.Request(url, headers={"User-Agent": "lmde-pi5-check/1.0"})
+                  txt = lzma.decompress(urllib.request.urlopen(req, timeout=20).read()).decode("utf-8", "ignore")
+                  for st in txt.split("\n\n"):
+                      if re.search(r"^Package:\s*zlib1g$", st, re.M):
+                          m = re.search(r"^Version:\s*(\S+)", st, re.M)
+                          if m:
+                              vers.append(m.group(1))
+              except Exception:
+                  pass
+          best = ""
+          for v in vers:
+              if not best or subprocess.run(["dpkg", "--compare-versions", v, "gt", best]).returncode == 0:
+                  best = v
+          print(best)
+          PY
+          )"
+          ZTAG="${{ inputs.zlib_ng_tag || '2.2.5' }}"
+          echo "upstream_ver=${UP_VER}" >> "$GITHUB_OUTPUT"
+          if [[ "${{ github.event_name }}" != "schedule" ]]; then
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ -z "$UP_VER" ]]; then
+            echo "::warning::Konnte Debian Trixie zlib1g-Version nicht abrufen — überspringe Cron-Build."
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CUR_VER="$(gh release view zlib-ng-pi5-latest -R "${GITHUB_REPOSITORY}" --json name --jq '.name' 2>/dev/null || echo '')"
+          if [[ "$CUR_VER" == *"zlib-ng ${ZTAG} "* && "$CUR_VER" == *"(${UP_VER}+c0pi5)"* ]]; then
+            echo "✅ zlib-ng ${ZTAG} (${UP_VER}+c0pi5) ist bereits aktuell — überspringe Cron-Build."
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "🔔 Neue Debian zlib1g-Version erkannt: ${UP_VER} (aktuell: ${CUR_VER:-keine}) -> starte Build!"
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build-and-publish:
+    needs: check-upstream
+    if: ${{ !cancelled() && needs.check-upstream.outputs.should_build == 'true' }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     steps:

@@ -14,7 +14,7 @@ on:
         type: boolean
         default: false
       sync_releases_only:
-        description: 'Nur fertige GitHub-Releases (firefox-pi5-latest + kernel-pi5-latest + mesa-pi5-latest) ins APT-Repo syncen, neu signieren & deployen (~45s)'
+        description: 'Nur fertige GitHub-Releases (firefox-pi5-latest + kernel-pi5-latest + mesa-pi5-latest + zlib-ng-pi5-latest) ins APT-Repo syncen, neu signieren & deployen (~45s)'
         required: false
         type: boolean
         default: false
@@ -794,7 +794,7 @@ jobs:
             python3 - "$REPO_DIR/pool/main" ./packages.txt ./packages << 'PYEOF'
           import glob, gzip, os, re, subprocess, sys, urllib.request
           pool, ptxt, ldir = sys.argv[1], sys.argv[2], sys.argv[3]
-          allowed = {"firefox", "linux-lmde-pi5", "mesa"}
+          allowed = {"firefox", "linux-lmde-pi5", "mesa", "zlib"}
           for l in open(ptxt):
               p = l.split("#", 1)[0].strip()
               if p:

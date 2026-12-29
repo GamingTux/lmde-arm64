@@ -42,6 +42,9 @@ on:
           - thin
           - full
         default: 'thin'
+  schedule:
+    # Daily 03:00 UTC lightweight upstream check: builds ONLY if archive.raspberrypi.com has a newer Firefox!
+    - cron: '0 3 * * *'
 
 concurrency:
   group: build-firefox-pi5
@@ -52,8 +55,58 @@ permissions:
   actions: read
 
 jobs:
+  check-upstream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      should_build: ${{ steps.chk.outputs.should_build }}
+      upstream_ver: ${{ steps.chk.outputs.upstream_ver }}
+    steps:
+      - id: chk
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          UP_VER="$(python3 - << 'PY'
+          import gzip, re, subprocess, urllib.request
+          url = "http://archive.raspberrypi.com/debian/dists/trixie/main/source/Sources.gz"
+          req = urllib.request.Request(url, headers={"User-Agent": "lmde-pi5-check/1.0"})
+          txt = gzip.decompress(urllib.request.urlopen(req, timeout=20).read()).decode("utf-8", "ignore")
+          vers = []
+          for st in txt.split("\n\n"):
+              if re.search(r"^Package:\s*firefox$", st, re.M):
+                  m = re.search(r"^Version:\s*(\S+)", st, re.M)
+                  if m:
+                      vers.append(m.group(1))
+          best = ""
+          for v in vers:
+              if not best or subprocess.run(["dpkg", "--compare-versions", v, "gt", best]).returncode == 0:
+                  best = v
+          print(best)
+          PY
+          )"
+          echo "upstream_ver=${UP_VER}" >> "$GITHUB_OUTPUT"
+          if [[ "${{ github.event_name }}" != "schedule" ]]; then
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ -z "$UP_VER" ]]; then
+            echo "::warning::Konnte RPi OS Firefox-Version nicht abrufen — überspringe Cron-Build."
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CUR_VER="$(gh release view firefox-pi5-latest -R "${GITHUB_REPOSITORY}" --json name --jq '.name' 2>/dev/null || echo '')"
+          if [[ "$CUR_VER" == *"(${UP_VER}+c0pi5)"* ]]; then
+            echo "✅ Firefox ${UP_VER}+c0pi5 ist bereits aktuell — überspringe Cron-Build."
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "🔔 Neue RPi OS Firefox-Version erkannt: ${UP_VER} (aktuell: ${CUR_VER:-keine}) -> starte Build!"
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          fi
+
   pgo-train:
-    if: ${{ inputs.reuse_pgo_run_id == '' && inputs.reuse_cspgo_run_id == '' }}
+    needs: check-upstream
+    if: ${{ !cancelled() && needs.check-upstream.outputs.should_build == 'true' && (github.event_name == 'schedule' || (inputs.reuse_pgo_run_id == '' && inputs.reuse_cspgo_run_id == '')) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 330
     steps:
@@ -97,6 +150,7 @@ jobs:
             --shm-size=2g \
             -v /mnt/ff-work:/work \
             -v "${GITHUB_WORKSPACE}:/repo:ro" \
+            -e PINNED_SRC_VER="${{ needs.check-upstream.outputs.upstream_ver }}" \
             -e MOZ_PARALLEL_BUILD=4 \
             -e CARGO_BUILD_JOBS=4 \
             -e CARGO_PROFILE_RELEASE_DEBUG=0 \
@@ -127,8 +181,8 @@ jobs:
           if-no-files-found: error
 
   cspgo-train:
-    needs: pgo-train
-    if: ${{ !cancelled() && inputs.enable_cspgo == true && inputs.reuse_cspgo_run_id == '' && (needs.pgo-train.result == 'success' || (needs.pgo-train.result == 'skipped' && inputs.reuse_pgo_run_id != '')) }}
+    needs: [check-upstream, pgo-train]
+    if: ${{ !cancelled() && needs.check-upstream.outputs.should_build == 'true' && (github.event_name == 'schedule' || (inputs.enable_cspgo == true && inputs.reuse_cspgo_run_id == '')) && (needs.pgo-train.result == 'success' || (needs.pgo-train.result == 'skipped' && inputs.reuse_pgo_run_id != '')) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 330
     steps:
@@ -162,7 +216,7 @@ jobs:
           df -h / /mnt && free -h
 
       - name: Download Pass-1 PGO profile from Job 1
-        if: ${{ inputs.reuse_pgo_run_id == '' }}
+        if: ${{ github.event_name == 'schedule' || inputs.reuse_pgo_run_id == '' }}
         uses: actions/download-artifact@v4
         with:
           name: firefox-pgo-profile
@@ -227,11 +281,12 @@ jobs:
           if-no-files-found: error
 
   build-deb:
-    needs: [pgo-train, cspgo-train]
+    needs: [check-upstream, pgo-train, cspgo-train]
     if: >-
-      ${{ !cancelled() && (
-        (inputs.enable_cspgo == true && (needs.cspgo-train.result == 'success' || (needs.cspgo-train.result == 'skipped' && inputs.reuse_cspgo_run_id != ''))) ||
-        (inputs.enable_cspgo != true && (needs.pgo-train.result == 'success' || (needs.pgo-train.result == 'skipped' && inputs.reuse_pgo_run_id != '')))
+      ${{ !cancelled() && needs.check-upstream.outputs.should_build == 'true' && (
+        (github.event_name == 'schedule' && needs.cspgo-train.result == 'success') ||
+        (github.event_name != 'schedule' && inputs.enable_cspgo == true && (needs.cspgo-train.result == 'success' || (needs.cspgo-train.result == 'skipped' && inputs.reuse_cspgo_run_id != ''))) ||
+        (github.event_name != 'schedule' && inputs.enable_cspgo != true && (needs.pgo-train.result == 'success' || (needs.pgo-train.result == 'skipped' && inputs.reuse_pgo_run_id != '')))
       ) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 330
@@ -266,14 +321,14 @@ jobs:
           df -h / /mnt && free -h
 
       - name: Download Pass-2 CS-PGO profile from Job 2
-        if: ${{ inputs.enable_cspgo == true && inputs.reuse_cspgo_run_id == '' }}
+        if: ${{ (github.event_name == 'schedule' || inputs.enable_cspgo == true) && inputs.reuse_cspgo_run_id == '' }}
         uses: actions/download-artifact@v4
         with:
           name: firefox-cspgo-profile
           path: /mnt/ff-work/pgo-in
 
       - name: Download Pass-2 CS-PGO profile from previous run (reuse)
-        if: ${{ inputs.enable_cspgo == true && inputs.reuse_cspgo_run_id != '' }}
+        if: ${{ github.event_name != 'schedule' && inputs.enable_cspgo == true && inputs.reuse_cspgo_run_id != '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REUSE_RUN_ID: ${{ inputs.reuse_cspgo_run_id }}
@@ -285,14 +340,14 @@ jobs:
             -D /mnt/ff-work/pgo-in
 
       - name: Download Pass-1 IR-PGO profile from Job 1
-        if: ${{ inputs.enable_cspgo != true && inputs.reuse_pgo_run_id == '' }}
+        if: ${{ github.event_name != 'schedule' && inputs.enable_cspgo != true && inputs.reuse_pgo_run_id == '' }}
         uses: actions/download-artifact@v4
         with:
           name: firefox-pgo-profile
           path: /mnt/ff-work/pgo-in
 
       - name: Download Pass-1 IR-PGO profile from previous run (reuse)
-        if: ${{ inputs.enable_cspgo != true && inputs.reuse_pgo_run_id != '' }}
+        if: ${{ github.event_name != 'schedule' && inputs.enable_cspgo != true && inputs.reuse_pgo_run_id != '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REUSE_RUN_ID: ${{ inputs.reuse_pgo_run_id }}
@@ -353,7 +408,7 @@ jobs:
   publish-release:
     # Dedicated fast job guarantees a fresh GITHUB_TOKEN even when build-deb runs >60 min!
     needs: build-deb
-    if: ${{ !cancelled() && needs.build-deb.result == 'success' && inputs.publish_release == true }}
+    if: ${{ !cancelled() && needs.build-deb.result == 'success' && (github.event_name == 'schedule' || inputs.publish_release == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

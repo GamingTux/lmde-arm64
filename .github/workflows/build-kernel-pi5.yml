@@ -20,6 +20,9 @@ on:
         description: 'Package revision suffix appended to upstream version'
         required: false
         default: '+lmde1'
+  schedule:
+    # Daily 02:40 UTC lightweight upstream check: builds ONLY if archive.raspberrypi.com has a newer rpi-2712 kernel!
+    - cron: '40 2 * * *'
 
 concurrency:
   group: build-kernel-pi5
@@ -30,7 +33,68 @@ permissions:
   actions: write
 
 jobs:
+  check-upstream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      should_build: ${{ steps.chk.outputs.should_build }}
+      upstream_ver: ${{ steps.chk.outputs.upstream_ver }}
+      clean_ver: ${{ steps.chk.outputs.clean_ver }}
+    steps:
+      - id: chk
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          UP_VER="$(python3 - << 'PY'
+          import gzip, re, subprocess, urllib.request
+          url = "http://archive.raspberrypi.com/debian/dists/trixie/main/binary-arm64/Packages.gz"
+          req = urllib.request.Request(url, headers={"User-Agent": "lmde-pi5-check/1.0"})
+          txt = gzip.decompress(urllib.request.urlopen(req, timeout=20).read()).decode("utf-8", "ignore")
+          meta_dep = ""
+          pkg_vers = {}
+          for st in txt.split("\n\n"):
+              m_pkg = re.search(r"^Package:\s*(\S+)", st, re.M)
+              m_ver = re.search(r"^Version:\s*(\S+)", st, re.M)
+              if not (m_pkg and m_ver):
+                  continue
+              p, v = m_pkg.group(1), m_ver.group(1)
+              pkg_vers.setdefault(p, []).append(v)
+              if p == "linux-image-rpi-2712":
+                  m_dep = re.search(r"^Depends:.*?(linux-image-[0-9][^\s,]+)", st, re.M)
+                  if m_dep:
+                      meta_dep = m_dep.group(1)
+          best = ""
+          for v in pkg_vers.get(meta_dep, []):
+              if not best or subprocess.run(["dpkg", "--compare-versions", v, "gt", best]).returncode == 0:
+                  best = v
+          print(best)
+          PY
+          )"
+          CLEAN_VER="${UP_VER#*:}"
+          echo "upstream_ver=${UP_VER}" >> "$GITHUB_OUTPUT"
+          echo "clean_ver=${CLEAN_VER}" >> "$GITHUB_OUTPUT"
+          if [[ "${{ github.event_name }}" != "schedule" ]]; then
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ -z "$CLEAN_VER" ]]; then
+            echo "::warning::Konnte RPi OS Kernel-Version nicht abrufen — überspringe Cron-Build."
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CUR_VER="$(gh release view kernel-pi5-latest -R "${GITHUB_REPOSITORY}" --json name --jq '.name' 2>/dev/null || echo '')"
+          if [[ "$CUR_VER" == *"/ ${CLEAN_VER}+lmde"* ]]; then
+            echo "✅ Kernel ${CLEAN_VER}+lmde* ist bereits aktuell (${CUR_VER}) — überspringe Cron-Build."
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "🔔 Neue RPi OS Kernel-Version erkannt: ${UP_VER} (aktuell: ${CUR_VER:-keine}) -> starte Build!"
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build-kernel:
+    needs: check-upstream
+    if: ${{ !cancelled() && needs.check-upstream.outputs.should_build == 'true' }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 240
     steps:
@@ -98,8 +162,8 @@ jobs:
 
       - name: Build, package & DKMS-smoke-test Pi 5 kernel in debian:trixie (Clang-19 ThinLTO)
         env:
-          PINNED_SRC_VER: ${{ inputs.pinned_src_ver }}
-          PKG_REV_SUFFIX: ${{ inputs.pkg_rev_suffix }}
+          PINNED_SRC_VER: ${{ inputs.pinned_src_ver || needs.check-upstream.outputs.upstream_ver }}
+          PKG_REV_SUFFIX: ${{ inputs.pkg_rev_suffix || '+lmde1' }}
         run: |
           set -euo pipefail
           docker pull debian:trixie
@@ -156,7 +220,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish to dedicated GitHub Release (never touches gh-pages or latest image tag)
-        if: ${{ inputs.publish_release == true }}
+        if: ${{ github.event_name == 'schedule' || inputs.publish_release == true }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ inputs.release_tag }}
