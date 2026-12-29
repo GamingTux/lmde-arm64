@@ -32436,6 +32436,19 @@
       "ts": 1798391481,
       "ver": "3.4.16+gigi",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798518104,
+      "ver": "3.4.16+gigi",
+      "winner": "stock_a76"
     }
   ],
   "xviewer-plugins": [
