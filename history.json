@@ -14895,6 +14895,19 @@
       "ts": 1798393467,
       "ver": "3:1.329.3-3",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798520569,
+      "ver": "3:1.329.3-3",
+      "winner": "stock_a76"
     }
   ],
   "libglvnd": [
