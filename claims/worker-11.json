@@ -1,6 +1,6 @@
 {
-  "worker": 11,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798520037,
+  "claimed_utc": "2026-12-29 04:53:57 UTC",
+  "package": "dash",
+  "worker": 11
 }
