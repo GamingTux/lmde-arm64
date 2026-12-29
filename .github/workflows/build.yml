@@ -338,6 +338,10 @@ jobs:
             done
           fi
 
+          if [[ -f "./scripts/prune-old-debs.py" ]]; then
+            python3 ./scripts/prune-old-debs.py "$REPO_DIR/pool/main" || true
+          fi
+
           cd "$REPO_DIR"
           apt-ftparchive packages pool/main > "dists/${SUITE}/main/binary-arm64/Packages"
           gzip -k -f "dists/${SUITE}/main/binary-arm64/Packages"
@@ -837,6 +841,11 @@ jobs:
           if [[ -f "./scripts/sync-release-debs.sh" ]]; then
             chmod +x ./scripts/sync-release-debs.sh
             ./scripts/sync-release-debs.sh "$REPO_DIR/pool/main"
+          fi
+
+          # 4c. Duplicate-Version-Cleaner (entfernt ältere .deb-Duplikate pro Package+Arch, z. B. +c0pi5 nach +c0pi51)
+          if [[ -f "./scripts/prune-old-debs.py" ]]; then
+            python3 ./scripts/prune-old-debs.py "$REPO_DIR/pool/main" || true
           fi
 
           # 5. APT-Index & GPG-Signatur erzeugen

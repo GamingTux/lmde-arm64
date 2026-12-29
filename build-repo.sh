@@ -494,6 +494,9 @@ finalize_and_sign_repo() {
 
   cd "$REPO_DIR"
   if compgen -G "pool/main/*.deb" > /dev/null; then
+    if [[ -f "$ROOT_DIR/scripts/prune-old-debs.py" ]]; then
+      python3 "$ROOT_DIR/scripts/prune-old-debs.py" "$REPO_DIR/pool/main" || true
+    fi
     update_local_apt_repo
 
     echo "[$(date -u '+%H:%M:%S')] 📦 Generiere APT-Repository-Index und GPG-Signaturen..."
@@ -1331,7 +1334,7 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
   mkdir -p "$PKG_WORK"
   cd "$PKG_WORK"
 
-  if ! (apt-get source "${SRC_NAME}=${UPSTREAM_VER}" < /dev/null >> "$LOG_FILE" 2>&1 || apt-get source "$QUERY_PKG" < /dev/null >> "$LOG_FILE" 2>&1); then
+  if ! (apt-get source --only-source "${SRC_NAME}=${UPSTREAM_VER}" < /dev/null >> "$LOG_FILE" 2>&1 || apt-get source "${SRC_NAME}=${UPSTREAM_VER}" < /dev/null >> "$LOG_FILE" 2>&1 || apt-get source "$QUERY_PKG" < /dev/null >> "$LOG_FILE" 2>&1); then
     STEP_OK=0
   fi
 
