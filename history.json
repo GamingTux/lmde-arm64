@@ -9901,6 +9901,19 @@
       "ts": 1798391619,
       "ver": "0.27-1",
       "winner": "gcc_o3_lto_bsym_ipapta"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798515944,
+      "ver": "0.27-1",
+      "winner": "gcc_o2_lto_bsym_vcheap"
     }
   ],
   "iw": [
