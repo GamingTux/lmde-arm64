@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 04:21:03 UTC
+- **Updated:** 2026-12-29 04:21:08 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:68 · W4:46 · W5:55 · W6:94 · W7:120 · W8:120 · W9:91 · W10:118 · W11:124 · W12:112 · W13:135 · W14:134 · W15:106 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:mate-panel · W4:python3.13 · W5:diffutils · W6:liburcu · W8:jq · W9:gzip · W10:rsync · W11:opus · W12:libusb-1.0 · W13:hunspell · W14:libcdio-paranoia · W15:lame · W18:gtk4`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:68 · W4:46 · W5:55 · W6:94 · W7:120 · W8:121 · W9:91 · W10:118 · W11:124 · W12:112 · W13:135 · W14:134 · W15:106 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
+- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:mate-panel · W4:python3.13 · W5:diffutils · W6:liburcu · W7:alsa-utils · W9:gzip · W10:rsync · W11:opus · W12:libusb-1.0 · W13:hunspell · W14:libcdio-paranoia · W15:lame · W18:gtk4`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 86
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 273
 - **Keep Mandatory Mint/LMDE ARM64:** 40
@@ -19,7 +19,7 @@
 | Package | Winner | vs Stock | Multi-Run Med | vs Current LMDE | Stock (s) | Winner (s) | `.text` (KB) | Method / PGO |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | `nghttp2` | `clang_o2_thinlto_bsym_pgo_smf` | **+41.3%** | +4.3% (4×) | **+40.7%** | 0.0312 | 0.0182 | 1409.4 | custom-bench (custom_split) |
-| `jq` | `clang_o2_thinlto_bsym_pgo_smf` | **+32.3%** | +31.6% (5×) | **-3.1%** | 0.2983 | 0.2004 | 246.2 | custom-bench (custom_split) |
+| `jq` | `clang_o2_thinlto_bsym_pgo_smf` | **+32.8%** | +31.9% (6×) | **-5.6%** | 0.2819 | 0.188 | 246.2 | custom-bench (custom_split) |
 | `libical3` | `clang_o2_thinlto_bsym` | **+31.9%** | +37.8% (4×) | n/a | 2.3703 | 1.5634 | 770.0 | testsuite |
 | `coreutils` | `clang_o2_thinlto_bsym_pgo_smf` | **+30.5%** | +41.3% (8×) | **+4.2%** | 0.1429 | 0.0811 | 2608.2 | custom-bench (custom_split) |
 | `icu` | `clang_o2_thinlto_cspgo_smf` | **+30.2%** | +30.4% (7×) | **-14.1%** | 0.7081 | 0.496 | 3039.2 | custom-bench (cspgo_split) |
