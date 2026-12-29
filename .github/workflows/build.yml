@@ -19,7 +19,7 @@ on:
         type: boolean
         default: false
       shards:
-        description: 'Parallele ARM64-Builder (1 = normaler Delta/Cron-Lauf, 6-10 = paralleler Vollbau)'
+        description: 'Parallele ARM64-Builder (1 = normaler Delta/Cron-Lauf, 4-15 = paralleler Vollbau)'
         required: false
         type: choice
         options:
@@ -28,6 +28,7 @@ on:
           - '6'
           - '8'
           - '10'
+          - '15'
         default: '1'
       reuse_shards_run_id:
         description: 'Optional: Workflow-Run-ID mit fertigen repo-shard-* Artefakten direkt mergen & publishen (überspringt Build)'
