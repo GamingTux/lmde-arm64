@@ -112,19 +112,23 @@ def check_elf_hardening(so_path):
 def run_smoke_tests(new_lib_dir):
     env = os.environ.copy()
     env["LD_LIBRARY_PATH"] = f"{new_lib_dir}:{env.get('LD_LIBRARY_PATH', '')}".rstrip(":")
-    py_smoke = (
-        "import gzip, io, zipfile, zlib; "
-        "assert zlib.crc32(b'123456789') == 0xcbf43926, 'RFC CRC32 mismatch'; "
-        "assert zlib.adler32(b'Wikipedia') == 0x11e60398, 'RFC Adler32 mismatch'; "
-        "data = (b'LMDE7-Pi5-CortexA76-zlib-ng-' * 4000) + bytes(range(256)) * 200; "
-        "for lvl in (1, 3, 6, 9): "
-        "  c = zlib.compress(data, lvl); assert zlib.decompress(c) == data; "
-        "g = gzip.compress(data, compresslevel=6); assert gzip.decompress(g) == data; "
-        "buf = io.BytesIO(); "
-        "with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf: zf.writestr('a.bin', data); "
-        "with zipfile.ZipFile(buf, 'r') as zf: assert zf.read('a.bin') == data; "
-        "print('PY_SMOKE_OK')"
-    )
+    py_smoke = "\n".join([
+        "import gzip, io, zipfile, zlib",
+        "assert zlib.crc32(b'123456789') == 0xcbf43926, 'RFC CRC32 mismatch'",
+        "assert zlib.adler32(b'Wikipedia') == 0x11e60398, 'RFC Adler32 mismatch'",
+        "data = (b'LMDE7-Pi5-CortexA76-zlib-ng-' * 4000) + bytes(range(256)) * 200",
+        "for lvl in (1, 3, 6, 9):",
+        "    c = zlib.compress(data, lvl)",
+        "    assert zlib.decompress(c) == data",
+        "g = gzip.compress(data, compresslevel=6)",
+        "assert gzip.decompress(g) == data",
+        "buf = io.BytesIO()",
+        "with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:",
+        "    zf.writestr('a.bin', data)",
+        "with zipfile.ZipFile(buf, 'r') as zf:",
+        "    assert zf.read('a.bin') == data",
+        "print('PY_SMOKE_OK')",
+    ])
     rc, out = run(["python3", "-c", py_smoke], env=env)
     assert rc == 0 and "PY_SMOKE_OK" in out, f"Python zlib smoke failed: {out}"
 
