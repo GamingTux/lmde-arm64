@@ -5332,6 +5332,33 @@
       "ts": 1798403026,
       "ver": "1.5.0+ds-2",
       "winner": "clang_o2_thinlto_bolt"
+    },
+    {
+      "bhash": "a34ccd4fef5c",
+      "cand_speedups": {
+        "clang_o2_thinlto": 14.45,
+        "clang_o2_thinlto_pgo_smf": 13.95,
+        "clang_o3_fulllto": 14.53,
+        "clang_o3_fulllto_bolt": 14.56,
+        "clang_o3_fulllto_pgo_smf": 13.35,
+        "clang_o3_thinlto": 14.34,
+        "gcc_o2_lto": 13.29,
+        "gcc_o2_lto_ipapta": 13.8,
+        "gcc_o2_lto_ipapta_pgo": 14.03,
+        "gcc_o3_lto_part1": 12.53,
+        "gcc_o3_lto_part1_pgo": 12.82,
+        "gcc_o3_lto_unroll": 12.53,
+        "stock_a76": 0.14
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 13.35,
+      "ts": 1798516632,
+      "ver": "1.5.0+ds-2",
+      "winner": "clang_o3_fulllto_pgo_smf"
     }
   ],
   "flashrom": [
