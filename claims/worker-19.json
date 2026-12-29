@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798516026,
-  "claimed_utc": "2026-12-29 03:47:06 UTC",
-  "package": "btrfs-progs",
-  "worker": 19
+  "worker": 19,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
