@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 05:00:55 UTC
+- **Updated:** 2026-12-29 05:01:06 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:72 · W4:68 · W5:61 · W6:101 · W7:131 · W8:132 · W9:102 · W10:130 · W11:136 · W12:126 · W13:153 · W14:152 · W15:113 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (16 active):** `W1:imagemagick · W2:qpdf · W3:libfido2 · W4:gupnp-igd · W5:gdisk · W6:pygobject · W7:wayland · W8:bzip2 · W9:lcms2 · W10:libglib-perl · W11:iputils · W12:openfec · W13:rubberband · W15:lz4 · W18:gtk4 · W21:pillow`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:72 · W4:68 · W5:61 · W6:101 · W7:131 · W8:132 · W9:102 · W10:130 · W11:136 · W12:126 · W13:153 · W14:152 · W15:114 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
+- **Currently Building (16 active):** `W1:imagemagick · W2:qpdf · W3:libfido2 · W4:gupnp-igd · W5:gdisk · W6:pygobject · W7:wayland · W8:bzip2 · W9:lcms2 · W10:libglib-perl · W11:iputils · W12:openfec · W13:rubberband · W14:jbigkit · W18:gtk4 · W21:pillow`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 87
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 274
 - **Keep Mandatory Mint/LMDE ARM64:** 40
@@ -113,7 +113,6 @@
 | `ffmpeg` | **+31.49%** | 0.8998 | 0.6458 | 21854.6 | custom-bench |
 | `device-tree-compiler` | **+3.10%** | 2.6824 | 2.5569 | 195.2 | testsuite |
 | `python3.13` | **+2.31%** | 0.4129 | 0.4056 | 7404.0 | custom-bench |
-| `lz4` | **+1.94%** | 0.5278 | 0.5196 | 170.3 | custom-bench |
 | `libxml2` | **+1.55%** | 0.1618 | 0.1593 | 1333.4 | custom-bench |
 | `gstreamer1.0` | **+1.54%** | 0.517 | 0.512 | 2001.8 | custom-bench |
 | `x265` | **+1.42%** | 0.4299 | 0.4233 | 7274.4 | custom-bench |
@@ -130,6 +129,7 @@
 | `gtk4` | **+0.42%** | 0.2537 | 0.2571 | 9937.1 | custom-bench |
 | `cairo` | **+0.18%** | 0.2161 | 0.2162 | 938.3 | custom-bench |
 | `babeltrace` | **+0.16%** | 2.1802 | 2.1812 | 315.2 | testsuite |
+| `lz4` | **+0.15%** | 0.799 | 0.7978 | 170.3 | custom-bench |
 | `gegl` | **+0.07%** | 14.0306 | 14.0546 | 1893.7 | testsuite |
 | `zbar` | **+0.05%** | 14.2774 | 14.2683 | 309.1 | testsuite |
 | `libcap-ng` | **+0.03%** | 3.1972 | 3.1954 | 40.8 | testsuite |
