@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 04:40:59 UTC
+- **Updated:** 2026-12-29 04:41:10 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:70 · W4:51 · W5:57 · W6:99 · W7:122 · W8:127 · W9:97 · W10:121 · W11:129 · W12:115 · W13:145 · W14:140 · W15:108 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libcdio · W4:libcap-ng · W5:libnice · W6:qrencode · W7:pocketsphinx · W8:lsof · W9:fstrm · W10:gupnp · W11:libavif · W12:snappy · W13:logrotate · W14:libsamplerate · W18:gtk4`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:70 · W4:52 · W5:57 · W6:99 · W7:122 · W8:127 · W9:97 · W10:121 · W11:129 · W12:115 · W13:145 · W14:140 · W15:108 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
+- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libcdio · W5:libnice · W6:qrencode · W7:pocketsphinx · W8:lsof · W9:fstrm · W10:gupnp · W11:libavif · W12:snappy · W13:logrotate · W14:libsamplerate · W15:msgraph · W18:gtk4`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 86
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 275
 - **Keep Mandatory Mint/LMDE ARM64:** 40
@@ -132,8 +132,8 @@
 | `babeltrace` | **+0.16%** | 2.1802 | 2.1812 | 315.2 | testsuite |
 | `gegl` | **+0.07%** | 14.0306 | 14.0546 | 1893.7 | testsuite |
 | `zbar` | **+0.05%** | 14.2774 | 14.2683 | 309.1 | testsuite |
+| `libcap-ng` | **+0.03%** | 3.1972 | 3.1954 | 40.8 | testsuite |
 | `libfido2` | **+0.01%** | 10.0882 | 10.0872 | 190.2 | testsuite |
-| `libcap-ng` | **-0.01%** | 3.3348 | 3.3367 | 40.8 | testsuite |
 | `mpclib3` | **-0.03%** | 6.0895 | 6.0931 | 85.0 | testsuite |
 | `gtk-layer-shell` | **-0.13%** | 5.8202 | 5.827 | 94.3 | testsuite |
 | `libtasn1-6` | **-0.45%** | 0.6754 | 0.673 | 58.1 | testsuite |
