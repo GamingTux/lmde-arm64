@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 02:43:32 UTC
+- **Updated:** 2026-12-29 02:44:24 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:80 · W3:65 · W4:46 · W5:50 · W6:89 · W7:108 · W8:113 · W9:85 · W10:109 · W11:119 · W12:103 · W13:125 · W14:129 · W15:96 · W16:47 · W17:46 · W18:63 · W19:50 · W20:35`
-- **Currently Building (19 active):** `W1:imagemagick · W2:gimp · W3:zsh · W4:python3.13 · W5:mkvtoolnix · W6:mozjs128 · W7:libunistring · W8:git · W9:bash · W10:lxml · W11:libsdl2 · W12:libgdata · W13:glibmm2.68 · W14:aom · W15:libvpx · W16:gst-plugins-bad1.0 · W17:gst-plugins-good1.0 · W18:gtk4 · W20:gst-plugins-base1.0`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:80 · W3:65 · W4:46 · W5:50 · W6:89 · W7:108 · W8:113 · W9:85 · W10:109 · W11:119 · W12:103 · W13:125 · W14:129 · W15:96 · W16:47 · W17:47 · W18:63 · W19:50 · W20:35`
+- **Currently Building (19 active):** `W1:imagemagick · W2:gimp · W3:zsh · W4:python3.13 · W5:mkvtoolnix · W6:mozjs128 · W7:libunistring · W8:git · W9:bash · W10:lxml · W11:libsdl2 · W12:libgdata · W13:glibmm2.68 · W14:aom · W15:libvpx · W16:gst-plugins-bad1.0 · W18:gtk4 · W19:rust-rav1e · W20:gst-plugins-base1.0`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 71
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 277
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -106,7 +106,7 @@
 | `zlib` | **+0.92%** | 0.6927 | 0.6856 | 102.2 | custom-bench |
 | `gmp` | **+0.86%** | 6.2753 | 6.2216 | 360.1 | testsuite |
 | `libidn` | **+0.71%** | 0.5831 | 0.5792 | 29.1 | testsuite |
-| `gst-plugins-good1.0` | **+0.64%** | 1.1975 | 1.1927 | 3754.7 | custom-bench |
+| `gst-plugins-good1.0` | **+0.64%** | 1.195 | 1.1864 | 3754.7 | custom-bench |
 | `wavpack` | **+0.60%** | 0.1348 | 0.1328 | 237.2 | custom-bench |
 | `yyjson` | **+0.55%** | 0.6602 | 0.6552 | 153.1 | testsuite |
 | `xz-utils` | **+0.47%** | 1.3973 | 1.517 | 204.4 | custom-bench |
