@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798514337,
-  "claimed_utc": "2026-12-29 03:18:57 UTC",
-  "package": "pillow",
-  "worker": 10
+  "worker": 10,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
