@@ -30476,6 +30476,23 @@
       "ts": 1798403522,
       "ver": "0.7.1-9",
       "winner": "rust_fatlto_a76"
+    },
+    {
+      "bhash": "65d4e90de747",
+      "cand_speedups": {
+        "rust_fatlto_a76": -0.3,
+        "rust_fatlto_a76_pgo": 0.68,
+        "stock_a76": -1.46
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "rust_split",
+      "rec": "drop_use_stock",
+      "schema": 6,
+      "speedup_vs_stock_pct": 0.68,
+      "ts": 1798522761,
+      "ver": "0.7.1-9",
+      "winner": "rust_fatlto_a76_pgo"
     }
   ],
   "rust-zram-generator": [

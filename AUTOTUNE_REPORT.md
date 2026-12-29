@@ -1,18 +1,18 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 05:38:32 UTC
+- **Updated:** 2026-12-29 05:39:22 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:15 · W2:82 · W3:74 · W4:75 · W5:62 · W6:104 · W7:135 · W8:137 · W9:102 · W10:136 · W11:140 · W12:129 · W13:154 · W14:154 · W15:118 · W16:51 · W17:49 · W18:64 · W19:54 · W20:51`
-- **Currently Building (3 active):** `W10:ffmpeg · W15:librsvg · W21:rust-rav1e`
+- **Dynamic Pool (21 workers):** `W1:15 · W2:82 · W3:74 · W4:75 · W5:62 · W6:104 · W7:135 · W8:137 · W9:102 · W10:136 · W11:140 · W12:129 · W13:154 · W14:154 · W15:118 · W16:51 · W17:49 · W18:64 · W19:54 · W20:51 · W21:3`
+- **Currently Building (2 active):** `W10:ffmpeg · W15:librsvg`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 89
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 277
 - **Keep Mandatory Mint/LMDE ARM64:** 40
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
-- **Drop → Debian Stock:** 10
+- **Drop → Debian Stock:** 11
 - **Legacy Stock (v4 unmeasured):** 342
-- **Failed:** 4
+- **Failed:** 3
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
 
@@ -152,6 +152,7 @@
 | `xxhash` | `gcc_o3_lto_unroll` | +1.1% | 0.1758 | 0.1738 | custom-bench |
 | `kms++` | `gcc_o2_lto` | +0.6% | 0.3286 | 0.3265 | testsuite |
 | `brotli` | `clang_o2_thinlto` | +0.6% | 0.6764 | 0.6743 | custom-bench |
+| `rust-rav1e` | `rust_fatlto_a76_pgo` | +0.6% | 4.3902 | 4.3609 | custom-bench |
 | `libcamera` | `clang_o3_thinlto` | +0.2% | 10.0058 | 10.0035 | testsuite |
 | `pthreadpool` | `gcc_o2_lto_part1_vcheap` | +0.1% | 1.6502 | 1.6173 | testsuite |
 | `zenoty` | `gcc_o2_lto_ipapta` | +0.1% | 0.3044 | 0.3041 | testsuite |
@@ -213,5 +214,4 @@
 
 - `cjs`: 0_current: bench-failed(rc=240): 
 - `libcaca`: 0_stock: no-custom-bench
-- `rust-rav1e`: exception: name 'rust_merged' is not defined
 - `vulkan-tools`: 0_stock: no-custom-bench
