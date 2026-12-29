@@ -50,7 +50,7 @@ NO_BSYM_PKGS = {
 # Packages where Clang is known incompatible or proven 100% GCC-only / pure-Rust in v4 telemetry
 SKIP_CLANG_PKGS = {"glibc", "systemd", "libgcrypt20", "fftw3", "python3.13", "gmp", "openssl", "ffmpeg"}
 PLAN_NO_CLANG_PKGS = SKIP_CLANG_PKGS | {
-    "perl", "zsh", "7zip", "gimp", "x264", "x265", "libunwind", "libimagequant", "rust-rav1e",
+    "perl", "gimp", "libunwind", "rust-rav1e",
 }
 
 # Packages skipped from Phase-5 PGO (matches autotune-worker.py SKIP_PGO_PKGS)
@@ -82,7 +82,11 @@ MINT_MANDATORY = [
 V6_NEW_DESKTOP_BENCH_PKGS = [
     "pango1.0", "gdk-pixbuf", "gst-plugins-bad1.0", "gst-plugins-good1.0",
     "gtk4", "apt", "harfbuzz", "pixman", "btrfs-progs", "fontconfig",
-    "rust-rav1e", "librsvg", "imagemagick", "xauth",
+    "rust-rav1e", "librsvg", "imagemagick",
+    "gstreamer1.0", "pygobject", "python-apt", "pillow",
+    "libheif", "libavif", "libyuv", "zimg", "highway", "exiv2", "libde265",
+    "libsoup3", "gtksourceview4", "gtksourceview5", "ffmpegthumbnailer",
+    "rust-zram-generator", "e2fsprogs",
 ]
 
 # C++ / mixed-C++ packages outside cpp_heavyweight where GNU ld `-Wl,-Bsymbolic-functions`
@@ -104,7 +108,10 @@ CPP_MIXED_PKGS = {
 # Top 7 I-cache monsters eligible for instrumented llvm-bolt-22 post-link optimization
 BOLT_ELIGIBLE_PKGS = {
     "mozjs128", "sqlite3", "bash", "vim", "icu", "python3.13", "perl",
-    "apt", "harfbuzz", "libzstd", "zsh", "qpdf",
+    "apt", "harfbuzz", "libzstd", "zsh", "qpdf", "glib2.0", "gtk+3.0",
+    "pango1.0", "ffmpeg", "xz-utils", "lz4", "wavpack", "libpng1.6",
+    "mpg123", "dav1d", "jpeg-xl", "cjs", "ghostscript", "shaderc",
+    "mpv", "nghttp2", "dpkg", "gstreamer1.0", "libheif", "libavif",
 }
 
 # Explicit domain archetype overrides (grounded in code structure & Cortex-A76 bottlenecks)

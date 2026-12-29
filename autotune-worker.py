@@ -649,50 +649,65 @@ def update_history(history, pkg, res):
         }
         res["candidate_history_medians"] = cand_medians
 
-        # Pick multi-run median winner among candidates that built ok in the current run
+        # Pick multi-run median winner among candidates with >= 2 historical runs that built ok in current run
         eligible = []
         for cid, c in cands.items():
             if cid in ("0_stock", "0_current") or not isinstance(c, dict) or not c.get("ok"):
                 continue
-            if cid in cand_medians:
-                eligible.append((cand_medians[cid]["median_pct"], cand_medians[cid]["runs"], cid, c))
+            if cid in cand_medians and cand_medians[cid]["runs"] >= 2:
+                vals = per_cand.get(cid, [])
+                med_v = cand_medians[cid]["median_pct"]
+                inter_mad = round(1.4826 * statistics.median([abs(v - med_v) for v in vals]), 2) if len(vals) >= 3 else 0.0
+                eligible.append((med_v, cand_medians[cid]["runs"], cid, c, inter_mad))
         if eligible:
             best_med = max(x[0] for x in eligible)
             # v5: If pure non-destructive stock_a76 is within 1.0 pp of best aggressive variant, prefer stock_a76!
             stock_a76_entry = next((x for x in eligible if x[2] == "stock_a76"), None)
             if stock_a76_entry is not None and (best_med - stock_a76_entry[0]) <= 1.0 and stock_a76_entry[0] >= -1.0:
-                chosen_med, chosen_runs, chosen_id, chosen_c = stock_a76_entry
+                chosen_med, chosen_runs, chosen_id, chosen_c, chosen_imad = stock_a76_entry
             else:
-                # Same 1.5 percentage-point L1i .text tiebreaker as single-run selection
+                # Prefer non-BOLT on ties; require >= +0.8 pp net gain over best non-BOLT to justify BOLT!
                 near_best = [x for x in eligible if x[0] >= best_med - 1.5]
-                chosen_med, chosen_runs, chosen_id, chosen_c = min(
+                chosen_med, chosen_runs, chosen_id, chosen_c, chosen_imad = min(
                     near_best,
                     key=lambda x: (
                         0 if x[2] == "stock_a76" else 1,
+                        0 if not x[3].get("bolt") else 1,
                         x[3].get("text_kb", 999999),
                         0 if x[3].get("compiler") == "gcc" else 1,
                         -x[0],
                     ),
                 )
+                if chosen_c.get("bolt"):
+                    non_bolt = [x for x in eligible if not x[3].get("bolt")]
+                    if non_bolt:
+                        best_nb = max(non_bolt, key=lambda x: x[0])
+                        if (chosen_med - best_nb[0]) < 0.8:
+                            chosen_med, chosen_runs, chosen_id, chosen_c, chosen_imad = best_nb
             res["winner"] = _pack_winner_dict(chosen_id, chosen_c)
             res["speedup_vs_stock_pct"] = chosen_med
             res["winner_source"] = f"multi-run-median({chosen_runs}x)"
             if not res.get("mandatory_arm64"):
                 base_gate = 1.0 if method == "custom-bench" else 1.5
-                cur_mad = float(res.get("paired_mad_pct") or 0.0)
-                min_agg = round(max(base_gate, 1.8 * cur_mad), 2)
+                # Use inter-run MAD across historical runs (NOT a single noisy run's paired_mad_pct!)
+                min_agg = round(max(base_gate, 1.2 * chosen_imad), 2)
                 if chosen_id == "stock_a76":
                     res["recommendation"] = "keep_stock_a76" if chosen_med >= -1.0 else "drop_use_stock"
                 elif chosen_med >= min_agg:
                     res["recommendation"] = "keep_faster"
                 elif stock_a76_entry is not None and stock_a76_entry[0] >= -1.0:
-                    s_med, s_runs, s_id, s_c = stock_a76_entry
+                    s_med, s_runs, s_id, s_c, _ = stock_a76_entry
                     res["winner"] = _pack_winner_dict(s_id, s_c)
                     res["speedup_vs_stock_pct"] = s_med
                     res["winner_source"] = f"multi-run-median({s_runs}x)"
                     res["recommendation"] = "keep_stock_a76"
                 else:
                     res["recommendation"] = "drop_use_stock"
+            # Recompute speedup_vs_current_pct to match final chosen winner
+            curr_c = cands.get("0_current")
+            final_c = cands.get((res.get("winner") or {}).get("id", ""))
+            if curr_c and final_c and isinstance(curr_c.get("median_s"), (int, float)) and isinstance(final_c.get("median_s"), (int, float)) and final_c["median_s"] > 0:
+                res["speedup_vs_current_pct"] = round(((curr_c["median_s"] - final_c["median_s"]) / curr_c["median_s"]) * 100.0, 2)
     return history
 
 
@@ -1086,7 +1101,7 @@ def measure_elf_text_kb(root_dir):
             if rc == 0:
                 for line in out.splitlines():
                     parts = line.split()
-                    if len(parts) >= 2 and parts[0] == ".text":
+                    if len(parts) >= 2 and (parts[0] == ".text" or parts[0].startswith(".text.") or parts[0].startswith(".bolt")):
                         try:
                             total_bytes += int(parts[1])
                         except ValueError:
@@ -1116,12 +1131,14 @@ def verify_clang_build(src_dir, vdir):
             if magic == b"BC\xc0\xde":
                 return True
             if magic == b"\x7fELF":
-                checked_o += 1
                 rc, out = run_cmd(["readelf", "-p", ".comment", fp], timeout=10)
                 if rc == 0 and "clang" in out.lower():
                     return True
-                if checked_o >= 12:
-                    return False
+                # Skip pure assembly (.S) objects that have no .comment section
+                if rc == 0 and out.strip():
+                    checked_o += 1
+                    if checked_o >= 60:
+                        return False
     if checked_o > 0:
         return False
     return os.path.exists(os.path.join(vdir, ".clang_invoked"))
@@ -1569,18 +1586,47 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None, mod
 
     if pkg == "libzstd":
         b = find_bin(root_dir, "usr/bin/zstd")
-        if b:
-            if split == "train":
-                cmd = f'"{b}" -2 -f "{corpus}" -o "{bench_tmp}/t2.zst" && "{b}" -5 -f "{corpus}" -o "{bench_tmp}/t5.zst" && "{b}" -9 -f "{corpus}" -o "{bench_tmp}/t9.zst" && "{b}" -d -f "{bench_tmp}/t5.zst" -o "{bench_tmp}/t5.out" && cmp -s "{corpus}" "{bench_tmp}/t5.out"'
-            else:
-                cmd = f'for i in 1 2 3; do "{b}" -1 -f "{corpus}" -o "{bench_tmp}/t1.zst" && "{b}" -3 -f "{corpus}" -o "{bench_tmp}/t3.zst" && "{b}" -6 -f "{corpus}" -o "{bench_tmp}/t6.zst" && "{b}" -d -f "{bench_tmp}/t3.zst" -o "{bench_tmp}/t3.out"; done && cmp -s "{corpus}" "{bench_tmp}/t3.out"'
+        h = None
+        if has_shared_lib(root_dir, "libzstd.so*"):
+            h = compile_c_harness(
+                bench_tmp, "zstd_lib_bench_v6",
+                '#include <zstd.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n'
+                'int main(int argc, char **argv){\n'
+                '  if(argc<3) return 1;\n'
+                '  int is_train = (strcmp(argv[2],"train")==0);\n'
+                '  FILE *f=fopen(argv[1],"rb"); if(!f) return 2;\n'
+                '  fseek(f,0,SEEK_END); size_t sz=(size_t)ftell(f); fseek(f,0,SEEK_SET);\n'
+                '  if(sz>4194304) sz=4194304;\n'
+                '  void *src=malloc(sz); if(!src||fread(src,1,sz,f)!=sz){fclose(f);return 3;} fclose(f);\n'
+                '  size_t cap=ZSTD_compressBound(sz); void *dst=malloc(cap), *out=malloc(sz);\n'
+                '  ZSTD_CCtx *cc=ZSTD_createCCtx(); ZSTD_DCtx *dc=ZSTD_createDCtx();\n'
+                '  int lvls[3]={is_train?2:1, is_train?5:3, is_train?7:6};\n'
+                '  int reps = is_train ? 2 : 3;\n'
+                '  for(int r=0;r<reps;r++) for(int k=0;k<3;k++){\n'
+                '    size_t csz=ZSTD_compressCCtx(cc,dst,cap,src,sz,lvls[k]);\n'
+                '    if(ZSTD_isError(csz)) return 4;\n'
+                '    size_t dsz=ZSTD_decompressDCtx(dc,out,sz,dst,csz);\n'
+                '    if(ZSTD_isError(dsz)||dsz!=sz) return 5;\n'
+                '  }\n'
+                '  int ok = (memcmp(src,out,sz)==0);\n'
+                '  ZSTD_freeCCtx(cc); ZSTD_freeDCtx(dc); free(src); free(dst); free(out);\n'
+                '  return ok ? 0 : 6;\n}\n',
+                pkg_config_libs=["libzstd"],
+            )
+        if h and b and split == "train":
+            cmd = f'"{h}" "{corpus}" train && "{b}" -3 -f "{corpus}" -o "{bench_tmp}/t3.zst" && "{b}" -d -f "{bench_tmp}/t3.zst" -o "{bench_tmp}/t3.out"'
+        elif h:
+            cmd = f'"{h}" "{corpus}" {split}'
+        elif b:
+            cmd = f'for i in 1 2 3 4; do "{b}" -1 -f "{corpus}" -o "{bench_tmp}/t1.zst" && "{b}" -3 -f "{corpus}" -o "{bench_tmp}/t3.zst" && "{b}" -6 -f "{corpus}" -o "{bench_tmp}/t6.zst" && "{b}" -d -f "{bench_tmp}/t3.zst" -o "{bench_tmp}/t3.out"; done && cmp -s "{corpus}" "{bench_tmp}/t3.out"'
     elif pkg == "lz4":
         b = find_bin(root_dir, "usr/bin/lz4")
         if b:
-            if split == "train":
-                cmd = f'for i in $(seq 1 6); do "{b}" -3 -f "{corpus}" "{bench_tmp}/t.lz4" >/dev/null 2>&1 && "{b}" -d -f "{bench_tmp}/t.lz4" "{bench_tmp}/t.out" >/dev/null 2>&1; done && cmp -s "{corpus}" "{bench_tmp}/t.out"'
-            else:
-                cmd = f'for i in $(seq 1 16); do "{b}" -1 -f "{corpus}" "{bench_tmp}/t.lz4" >/dev/null 2>&1 && "{b}" -d -f "{bench_tmp}/t.lz4" "{bench_tmp}/t.out" >/dev/null 2>&1; done && cmp -s "{corpus}" "{bench_tmp}/t.out"'
+            big = os.path.join(bench_tmp, f"lz4_big_{split}.bin")
+            if not os.path.exists(big):
+                run_cmd(f'for i in $(seq 1 8); do cat "{corpus}"; done > "{big}"', timeout=30)
+            lvl = "-3" if split == "train" else "-1"
+            cmd = f'for i in 1 2 3; do "{b}" {lvl} -f "{big}" "{bench_tmp}/t.lz4" >/dev/null 2>&1 && "{b}" -d -f "{bench_tmp}/t.lz4" "{bench_tmp}/t.out" >/dev/null 2>&1; done && cmp -s "{big}" "{bench_tmp}/t.out"'
     elif pkg == "xz-utils":
         b = find_bin(root_dir, "usr/bin/xz")
         if b:
@@ -1595,17 +1641,17 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None, mod
         b = find_bin(root_dir, "usr/bin/brotli")
         if b:
             lvl = "-4" if split == "train" else "-5"
-            cmd = f'head -c 3145728 "{corpus}" > "{bench_tmp}/in.bin" && "{b}" {lvl} -f "{bench_tmp}/in.bin" -o "{bench_tmp}/t.br" && "{b}" -d -f "{bench_tmp}/t.br" -o "{bench_tmp}/out.bin" && cmp -s "{bench_tmp}/in.bin" "{bench_tmp}/out.bin"'
+            cmd = f'head -c 3145728 "{corpus}" > "{bench_tmp}/in.bin" && for i in $(seq 1 6); do "{b}" {lvl} -f "{bench_tmp}/in.bin" -o "{bench_tmp}/t.br" && "{b}" -d -f "{bench_tmp}/t.br" -o "{bench_tmp}/out.bin"; done && cmp -s "{bench_tmp}/in.bin" "{bench_tmp}/out.bin"'
     elif pkg == "gzip":
         b = find_bin(root_dir, "usr/bin/gzip", "bin/gzip")
         if b:
             lvl = "-5" if split == "train" else "-6"
-            cmd = f'for i in 1 2; do "{b}" {lvl} -c "{corpus}" > "{bench_tmp}/t.gz" && "{b}" -dc "{bench_tmp}/t.gz" > "{bench_tmp}/out.bin"; done && cmp -s "{corpus}" "{bench_tmp}/out.bin"'
+            cmd = f'for i in 1 2 3; do "{b}" {lvl} -c "{corpus}" > "{bench_tmp}/t.gz" && "{b}" -dc "{bench_tmp}/t.gz" > "{bench_tmp}/out.bin"; done && cmp -s "{corpus}" "{bench_tmp}/out.bin"'
     elif pkg == "libdeflate":
         b = find_bin(root_dir, "usr/bin/libdeflate-gzip")
         if b:
             lvl = "-5" if split == "train" else "-6"
-            cmd = f'for i in 1 2 3; do "{b}" {lvl} -c "{corpus}" > "{bench_tmp}/t.gz" && "{b}" -dc "{bench_tmp}/t.gz" > "{bench_tmp}/out.bin"; done && cmp -s "{corpus}" "{bench_tmp}/out.bin"'
+            cmd = f'for i in $(seq 1 8); do "{b}" {lvl} -c "{corpus}" > "{bench_tmp}/t.gz" && "{b}" -dc "{bench_tmp}/t.gz" > "{bench_tmp}/out.bin"; done && cmp -s "{corpus}" "{bench_tmp}/out.bin"'
     elif pkg == "7zip":
         b = find_bin(root_dir, "usr/lib/7zip/7z", "usr/bin/7z")
         if b:
@@ -1614,13 +1660,23 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None, mod
     elif pkg == "libarchive":
         b = find_bin(root_dir, "usr/bin/bsdtar")
         if b:
-            cname = os.path.basename(corpus)
-            cmd = f'mkdir -p "{bench_tmp}/arc_out" && for i in 1 2; do "{b}" -czf "{bench_tmp}/t.tar.gz" -C "{work_dir}" "{cname}" && "{b}" -xzf "{bench_tmp}/t.tar.gz" -C "{bench_tmp}/arc_out"; done && cmp -s "{corpus}" "{bench_tmp}/arc_out/{cname}"'
+            atree = os.path.join(bench_tmp, f"arc_tree_{split}")
+            if not os.path.exists(atree):
+                os.makedirs(atree, exist_ok=True)
+                for i in range(2500):
+                    sub = os.path.join(atree, f"d_{i%25}")
+                    os.makedirs(sub, exist_ok=True)
+                    with open(os.path.join(sub, f"f_{i:04d}.txt"), "wb") as af:
+                        af.write((f"archive-entry-{split}-{i}\n" * 16).encode())
+            cmd = f'mkdir -p "{bench_tmp}/arc_out" && for i in 1 2 3; do "{b}" --format=pax -cf "{bench_tmp}/t.tar" -C "{atree}" . && "{b}" -xf "{bench_tmp}/t.tar" -C "{bench_tmp}/arc_out"; done'
     elif pkg == "xxhash":
         b = find_bin(root_dir, "usr/bin/xxhsum")
         if b:
+            big = os.path.join(bench_tmp, f"xxh_big_{split}.bin")
+            if not os.path.exists(big):
+                run_cmd(f'for i in $(seq 1 16); do cat "{corpus}"; done > "{big}"', timeout=30)
             flag = "-H1" if split == "train" else "-H3"
-            cmd = f'for i in $(seq 1 140); do "{b}" {flag} "{corpus}" >/dev/null; done'
+            cmd = f'for i in $(seq 1 12); do "{b}" {flag} "{big}" >/dev/null; done'
     elif pkg == "sqlite3":
         b = find_bin(root_dir, "usr/bin/sqlite3")
         if b:
@@ -1807,9 +1863,9 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None, mod
         b = find_bin(root_dir, "usr/bin/qpdf")
         if b:
             pdf = ensure_pdf(bench_tmp, pages=22 if split == "train" else 30, split=split)
-            cmd = f'for i in $(seq 1 12); do "{b}" --linearize --object-streams=generate --compression-level=9 "{pdf}" "{bench_tmp}/qout.pdf" && "{b}" --check "{bench_tmp}/qout.pdf" >/dev/null; done'
+            cmd = f'for i in $(seq 1 32); do "{b}" --linearize --object-streams=generate --compression-level=9 "{pdf}" "{bench_tmp}/qout.pdf" && "{b}" --check "{bench_tmp}/qout.pdf" >/dev/null; done'
     elif pkg == "mpg123":
-        b = find_bin(root_dir, "usr/bin/mpg123")
+        b = find_bin(root_dir, "usr/bin/mpg123.bin", "usr/bin/mpg123")
         if b and shutil.which("ffmpeg"):
             mp3f = os.path.join(bench_tmp, f"sine_{split}.mp3")
             if not os.path.exists(mp3f):
@@ -1818,7 +1874,7 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None, mod
                 run_cmd(f'ffmpeg -y -f lavfi -i "sine=frequency={freq}:duration=25" -b:a {br} "{mp3f}"', timeout=30)
             if os.path.exists(mp3f):
                 cmd = (
-                    f'for i in 1 2 3; do "{b}" -q -w "{bench_tmp}/out.wav" "{mp3f}"; done && '
+                    f'for i in $(seq 1 12); do "{b}" -q -w "{bench_tmp}/out.wav" "{mp3f}"; done && '
                     f'python3 -c \'import wave,struct; w=wave.open("{bench_tmp}/out.wav"); d=w.readframes(44100); '
                     f's=struct.unpack("<"+str(len(d)//2)+"h", d); rms=(sum(x*x for x in s)/len(s))**0.5; '
                     f'assert 1500 < rms < 25000, f"bad rms={{rms}}"\''
@@ -1828,20 +1884,20 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None, mod
         if b:
             wavf = ensure_wav(bench_tmp, duration_s=10, split=split)
             lvl = "-6" if split == "train" else "-8"
-            cmd = f'for i in 1 2 3 4; do "{b}" -s -f {lvl} "{wavf}" -o "{bench_tmp}/t.flac" && "{b}" -s -f -d "{bench_tmp}/t.flac" -o "{bench_tmp}/out.wav"; done && cmp -s "{wavf}" "{bench_tmp}/out.wav"'
+            cmd = f'for i in $(seq 1 12); do "{b}" -s -f {lvl} "{wavf}" -o "{bench_tmp}/t.flac" && "{b}" -s -f -d "{bench_tmp}/t.flac" -o "{bench_tmp}/out.wav"; done && cmp -s "{wavf}" "{bench_tmp}/out.wav"'
     elif pkg == "wavpack":
         b_enc = find_bin(root_dir, "usr/bin/wavpack")
         b_dec = find_bin(root_dir, "usr/bin/wvunpack")
         if b_enc and b_dec:
             wavf = ensure_wav(bench_tmp, duration_s=10, split=split)
             flag = "-f" if split == "train" else "-h"
-            cmd = f'for i in 1 2 3; do "{b_enc}" -q {flag} -y "{wavf}" -o "{bench_tmp}/t.wv" && "{b_dec}" -q -y "{bench_tmp}/t.wv" -o "{bench_tmp}/out.wav"; done && cmp -s "{wavf}" "{bench_tmp}/out.wav"'
+            cmd = f'for i in $(seq 1 15); do "{b_enc}" -q {flag} -y "{wavf}" -o "{bench_tmp}/t.wv" && "{b_dec}" -q -y "{bench_tmp}/t.wv" -o "{bench_tmp}/out.wav"; done && cmp -s "{wavf}" "{bench_tmp}/out.wav"'
     elif pkg == "lame":
         b = find_bin(root_dir, "usr/bin/lame")
         if b:
             wavf = ensure_wav(bench_tmp, duration_s=10, split=split)
             v_arg = "-V 4" if split == "train" else "-V 2"
-            cmd = f'for i in 1 2 3 4; do "{b}" --silent {v_arg} "{wavf}" "{bench_tmp}/t.mp3"; done'
+            cmd = f'for i in $(seq 1 10); do "{b}" --silent {v_arg} "{wavf}" "{bench_tmp}/t.mp3"; done'
     elif pkg == "ffmpeg":
         b = find_bin(root_dir, "usr/bin/ffmpeg")
         if b:
@@ -2076,7 +2132,7 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None, mod
                 '  if(FT_Init_FreeType(&lib)) return 1;\n'
                 '  if(FT_New_Face(lib, argv[1], 0, &face)) return 2;\n'
                 '  unsigned long acc=0;\n'
-                '  int reps = is_train ? 10 : 12;\n'
+                '  int reps = is_train ? 50 : 70;\n'
                 '  int sz0 = is_train ? 9 : 10, sz1 = is_train ? 51 : 46, step = is_train ? 4 : 3;\n'
                 '  unsigned long c0 = is_train ? 48 : 32, c1 = is_train ? 320 : 250;\n'
                 '  for(int r=0;r<reps;r++){\n'
@@ -2096,31 +2152,43 @@ def run_custom_benchmark(pkg, root_dir, work_dir, repeats=3, extra_env=None, mod
     elif pkg == "glib2.0":
         if has_shared_lib(root_dir, "libglib-2.0.so*"):
             h = compile_c_harness(
-                bench_tmp, "glib_bench_v4",
-                '#include <glib.h>\n#include <stdio.h>\n#include <string.h>\n'
+                bench_tmp, "glib_gobject_bench_v6",
+                '#include <glib.h>\n#include <glib-object.h>\n#include <gio/gio.h>\n#include <stdio.h>\n#include <string.h>\n'
+                'typedef struct { GObject parent; gint val; } BenchObj;\n'
+                'typedef struct { GObjectClass parent_class; } BenchObjClass;\n'
+                'G_DEFINE_TYPE(BenchObj, bench_obj, G_TYPE_OBJECT)\n'
+                'static guint sig_id = 0;\n'
+                'static void bench_obj_class_init(BenchObjClass *k){\n'
+                '  sig_id = g_signal_new("ping", G_TYPE_FROM_CLASS(k), G_SIGNAL_RUN_LAST, 0, NULL, NULL, NULL, G_TYPE_NONE, 1, G_TYPE_INT);\n'
+                '}\n'
+                'static void bench_obj_init(BenchObj *o){ o->val = 0; }\n'
+                'static void on_ping(BenchObj *o, gint v, gpointer u){ o->val += v; (void)u; }\n'
                 'int main(int argc, char **argv){\n'
                 '  int is_train = (argc > 1 && strcmp(argv[1], "train") == 0);\n'
                 '  GHashTable *ht=g_hash_table_new_full(g_str_hash,g_str_equal,g_free,NULL);\n'
-                '  int n = is_train ? 120000 : 150000;\n'
+                '  int n = is_train ? 180000 : 240000;\n'
                 '  const char *fmt = is_train ? "tr_%d_%d" : "key_%d_%d";\n'
-                '  for(int i=0;i<n;i++){\n'
-                '    gchar *k=g_strdup_printf(fmt,i%50000,i);\n'
-                '    g_hash_table_insert(ht,k,GINT_TO_POINTER(i+1));\n'
-                '  }\n'
+                '  for(int i=0;i<n;i++){ g_hash_table_insert(ht,g_strdup_printf(fmt,i%50000,i),GINT_TO_POINTER(i+1)); }\n'
                 '  long sum=0;\n'
-                '  for(int i=0;i<n;i++){\n'
-                '    gchar buf[64]; g_snprintf(buf,sizeof(buf),fmt,i%50000,i);\n'
-                '    sum += GPOINTER_TO_INT(g_hash_table_lookup(ht,buf));\n'
-                '  }\n'
+                '  for(int i=0;i<n;i++){ gchar buf[64]; g_snprintf(buf,sizeof(buf),fmt,i%50000,i); sum += GPOINTER_TO_INT(g_hash_table_lookup(ht,buf)); }\n'
                 '  GRegex *re=g_regex_new(is_train ? "([a-z0-9]+)-([0-9]+)" : "([a-z]+)_([0-9]+)",0,0,NULL);\n'
                 '  const char *sample = is_train ? "Debian13-Trixie-ÄÖÜ-98765" : "LMDE7_CortexA76_Ümlaut_12345";\n'
-                '  for(int i=0;i<40000;i++){\n'
-                '    gchar *cf=g_utf8_casefold(sample,-1);\n'
-                '    if(g_regex_match(re,cf,0,NULL)) sum++;\n'
-                '    g_free(cf);\n'
+                '  for(int i=0;i<60000;i++){ gchar *cf=g_utf8_casefold(sample,-1); if(g_regex_match(re,cf,0,NULL)) sum++; g_free(cf); }\n'
+                '  /* Hot libgobject-2.0 path: GObject create/ref/unref + g_signal_emit */\n'
+                '  BenchObj *obj = g_object_new(bench_obj_get_type(), NULL);\n'
+                '  g_signal_connect(obj, "ping", G_CALLBACK(on_ping), NULL);\n'
+                '  int sig_n = is_train ? 400000 : 600000;\n'
+                '  for(int i=0;i<sig_n;i++){ g_signal_emit(obj, sig_id, 0, i & 7); }\n'
+                '  sum += obj->val; g_object_unref(obj);\n'
+                '  int obj_n = is_train ? 120000 : 180000;\n'
+                '  for(int i=0;i<obj_n;i++){ GObject *o = g_object_new(bench_obj_get_type(), NULL); g_object_ref(o); g_object_unref(o); g_object_unref(o); }\n'
+                '  /* GVariant serialize/parse */\n'
+                '  for(int i=0;i<80000;i++){\n'
+                '    GVariant *v = g_variant_new("(sis)", "lmde-pi5", i, "cinnamon");\n'
+                '    gchar *s = g_variant_print(v, FALSE); sum += (long)strlen(s); g_free(s); g_variant_unref(v);\n'
                 '  }\n'
                 '  g_regex_unref(re); g_hash_table_destroy(ht); return sum>0 ? 0 : 1;\n}\n',
-                pkg_config_libs=["glib-2.0"],
+                pkg_config_libs=["glib-2.0", "gobject-2.0", "gio-2.0"],
             )
             if h:
                 cmd = f'"{h}" {split}'
@@ -2730,28 +2798,28 @@ int main(int argc, char **argv) {
                 f'"{b_btrfs}" inspect-internal dump-tree "{img}" >/dev/null; done'
             )
     elif pkg == "fontconfig":
-        b_cache = find_bin(root_dir, "usr/bin/fc-cache")
-        b_match = find_bin(root_dir, "usr/bin/fc-match")
-        b_list = find_bin(root_dir, "usr/bin/fc-list")
-        if b_cache and b_match and b_list:
-            fc_dir = os.path.join(bench_tmp, f"fc_cfg_{split}")
-            fc_conf = os.path.join(fc_dir, "fonts.conf")
-            if not os.path.exists(fc_conf):
-                os.makedirs(os.path.join(fc_dir, "cache"), exist_ok=True)
-                font_root = "/usr/share/fonts/truetype/dejavu" if os.path.isdir("/usr/share/fonts/truetype/dejavu") else "/usr/share/fonts"
-                with open(fc_conf, "w", encoding="utf-8") as ff:
-                    ff.write(
-                        f'<?xml version="1.0"?>\n<fontconfig>\n'
-                        f'  <dir>{font_root}</dir>\n  <cachedir>{fc_dir}/cache</cachedir>\n'
-                        f'  <alias><family>sans-serif</family><prefer><family>DejaVu Sans</family></prefer></alias>\n'
-                        f'</fontconfig>\n'
-                    )
-            env["FONTCONFIG_FILE"] = fc_conf
-            q = "DejaVu Sans:bold:size=12" if split == "train" else "sans-serif:italic:weight=medium"
-            cmd = (
-                f'"{b_cache}" -f >/dev/null && "{b_list}" >/dev/null && '
-                f'for i in $(seq 1 30); do "{b_match}" "{q}" >/dev/null; done'
+        if has_shared_lib(root_dir, "libfontconfig.so*"):
+            h = compile_c_harness(
+                bench_tmp, "fc_inproc_bench_v6",
+                '#include <fontconfig/fontconfig.h>\n#include <stdio.h>\n#include <string.h>\n'
+                'int main(int argc, char **argv){\n'
+                '  int is_train = (argc > 1 && strcmp(argv[1],"train")==0);\n'
+                '  FcConfig *cfg = FcInitLoadConfigAndFonts(); if(!cfg) return 1;\n'
+                '  const char *fams[4] = {"sans-serif","serif","monospace","DejaVu Sans"};\n'
+                '  int n = is_train ? 18000 : 25000; long hits = 0;\n'
+                '  for(int i=0;i<n;i++){\n'
+                '    FcPattern *pat = FcPatternBuild(NULL, FC_FAMILY, FcTypeString, fams[i&3], FC_WEIGHT, FcTypeInteger, (i&4)?FC_WEIGHT_BOLD:FC_WEIGHT_REGULAR, FC_PIXEL_SIZE, FcTypeDouble, 12.0+(i%8), (char*)0);\n'
+                '    FcConfigSubstitute(cfg, pat, FcMatchPattern);\n'
+                '    FcDefaultSubstitute(pat);\n'
+                '    FcResult res; FcPattern *m = FcFontMatch(cfg, pat, &res);\n'
+                '    if(m){ hits++; FcPatternDestroy(m); }\n'
+                '    FcPatternDestroy(pat);\n'
+                '  }\n'
+                '  FcConfigDestroy(cfg); return hits>0 ? 0 : 2;\n}\n',
+                pkg_config_libs=["fontconfig"],
             )
+            if h:
+                cmd = f'"{h}" {split}'
     elif pkg == "rust-rav1e":
         b = find_bin(root_dir, "usr/bin/rav1e")
         if b:
@@ -2759,6 +2827,209 @@ int main(int argc, char **argv) {
             y4m = ensure_y4m(bench_tmp, frames=nf, split=split)
             spd = "9" if split == "train" else "8"
             cmd = f'"{b}" -s {spd} --threads 2 --limit {nf} -y -o "{bench_tmp}/rav1e_{split}.ivf" "{y4m}" >/dev/null 2>&1'
+    elif pkg == "dav1d":
+        b = find_bin(root_dir, "usr/bin/dav1d")
+        if b and shutil.which("ffmpeg"):
+            av1 = os.path.join(bench_tmp, f"av1_{split}.ivf")
+            if not os.path.exists(av1):
+                src = "smptebars=size=1280x720:rate=30:duration=2" if split == "train" else "testsrc2=size=1280x720:rate=30:duration=2"
+                run_cmd(f'ffmpeg -y -loglevel error -f lavfi -i "{src}" -c:v libaom-av1 -cpu-used 8 -b:v 800k "{av1}"', timeout=60)
+            if os.path.exists(av1):
+                cmd = f'for i in 1 2 3 4; do "{b}" -i "{av1}" -o /dev/null --threads 2 --framethreads 1 >/dev/null 2>&1; done'
+    elif pkg == "libgav1":
+        b = find_bin(root_dir, "usr/bin/gav1_decode")
+        if b and shutil.which("ffmpeg"):
+            av1 = os.path.join(bench_tmp, f"av1_{split}.ivf")
+            if not os.path.exists(av1):
+                src = "smptebars=size=1280x720:rate=30:duration=2" if split == "train" else "testsrc2=size=1280x720:rate=30:duration=2"
+                run_cmd(f'ffmpeg -y -loglevel error -f lavfi -i "{src}" -c:v libaom-av1 -cpu-used 8 -b:v 800k "{av1}"', timeout=60)
+            if os.path.exists(av1):
+                cmd = f'for i in 1 2 3; do "{b}" --threads 2 "{av1}" -o /dev/null >/dev/null 2>&1; done'
+    elif pkg == "jpeg-xl":
+        b_enc = find_bin(root_dir, "usr/bin/cjxl")
+        b_dec = find_bin(root_dir, "usr/bin/djxl")
+        if b_enc and b_dec:
+            ppm = ensure_ppm(bench_tmp, split=split)
+            eff = "4" if split == "train" else "5"
+            cmd = f'for i in 1 2; do "{b_enc}" -e {eff} -d 1.5 --num_threads=2 "{ppm}" "{bench_tmp}/out.jxl" >/dev/null 2>&1 && "{b_dec}" --num_threads=2 "{bench_tmp}/out.jxl" "{bench_tmp}/out.ppm" >/dev/null 2>&1; done'
+    elif pkg == "cjs":
+        b = find_bin(root_dir, "usr/bin/cjs")
+        if b:
+            js = os.path.join(bench_tmp, f"cjs_bench_{split}.js")
+            if not os.path.exists(js):
+                n_it = 120000 if split == "train" else 180000
+                with open(js, "w", encoding="utf-8") as jf:
+                    jf.write(
+                        "const GLib = imports.gi.GLib;\n"
+                        "const GObject = imports.gi.GObject;\n"
+                        f"let acc = 0;\n"
+                        f"for (let i = 0; i < {n_it}; i++) {{\n"
+                        "  const v = new GLib.Variant('(sis)', ['lmde-pi5', i, 'cinnamon']);\n"
+                        "  acc += v.deepUnpack()[1] & 7;\n"
+                        "  acc += GLib.compute_checksum_for_string(GLib.ChecksumType.MD5, 'k_' + (i & 255), -1).length;\n"
+                        "}\n"
+                        "if (acc <= 0) throw new Error('bad');\n"
+                    )
+            cmd = f'"{b}" "{js}"'
+    elif pkg == "ghostscript":
+        b = find_bin(root_dir, "usr/bin/gs")
+        if b:
+            pdf = ensure_pdf(bench_tmp, pages=12 if split == "train" else 18, split=split)
+            cmd = f'"{b}" -q -dNOPAUSE -dBATCH -sDEVICE=ppmraw -r150 -sOutputFile=/dev/null "{pdf}"'
+    elif pkg == "dpkg":
+        b_deb = find_bin(root_dir, "usr/bin/dpkg-deb")
+        b_qry = find_bin(root_dir, "usr/bin/dpkg-query")
+        if b_deb and b_qry:
+            adm = os.path.join(bench_tmp, f"dpkg_adm_{split}")
+            if not os.path.exists(os.path.join(adm, "status")):
+                os.makedirs(os.path.join(adm, "updates"), exist_ok=True)
+                with open(os.path.join(adm, "status"), "w", encoding="utf-8") as sf:
+                    for i in range(4000):
+                        sf.write(f"Package: lmde-pkg-{i:04d}\nStatus: install ok installed\nPriority: optional\nSection: utils\nInstalled-Size: {100+(i%900)}\nMaintainer: LMDE\nArchitecture: arm64\nVersion: 1.{i%50}.{i%10}-1+c0pi5\nDescription: Synthetic pkg {i}\n\n")
+            cmd = f'for i in $(seq 1 8); do "{b_qry}" --admindir="{adm}" -W -f=\'${{Package}} ${{Version}}\\n\' >/dev/null; done'
+    elif pkg == "mpv":
+        b = find_bin(root_dir, "usr/bin/mpv")
+        if b and shutil.which("ffmpeg"):
+            mp4 = os.path.join(bench_tmp, f"mpv_{split}.mp4")
+            if not os.path.exists(mp4):
+                src = "smptebars=size=1280x720:rate=30:duration=4" if split == "train" else "testsrc2=size=1280x720:rate=30:duration=4"
+                run_cmd(f'ffmpeg -y -loglevel error -f lavfi -i "{src}" -c:v mpeg4 -q:v 4 "{mp4}"', timeout=30)
+            if os.path.exists(mp4):
+                cmd = f'"{b}" --no-config --vo=null --ao=null --untimed --vf=scale=960:540,format=rgb24 "{mp4}" >/dev/null 2>&1'
+    elif pkg == "shaderc":
+        b = find_bin(root_dir, "usr/bin/glslc")
+        if b:
+            sh = os.path.join(bench_tmp, f"sh_{split}.comp")
+            if not os.path.exists(sh):
+                lines = ["#version 450", "layout(local_size_x=64) in;", "layout(binding=0) buffer B { float d[]; };", "void main(){ uint i=gl_GlobalInvocationID.x; float x=d[i];"]
+                for k in range(120):
+                    lines.append(f"  x = sin(x + {k}.0*0.01) * cos(x - {k}.0*0.02) + x*0.99;")
+                lines.append("  d[i] = x; }")
+                with open(sh, "w", encoding="utf-8") as sf:
+                    sf.write("\n".join(lines) + "\n")
+            cmd = f'for i in $(seq 1 25); do "{b}" -O "{sh}" -o "{bench_tmp}/out.spv"; done'
+    elif pkg == "nghttp2":
+        if has_shared_lib(root_dir, "libnghttp2.so*"):
+            h = compile_c_harness(
+                bench_tmp, "nghttp2_hpack_v6",
+                '#include <nghttp2/nghttp2.h>\n#include <string.h>\n'
+                'int main(int argc, char **argv){\n'
+                '  int is_train=(argc>1 && strcmp(argv[1],"train")==0);\n'
+                '  nghttp2_hd_deflater *def; nghttp2_hd_inflater *inf;\n'
+                '  if(nghttp2_hd_deflate_new(&def, 4096)!=0 || nghttp2_hd_inflate_new(&inf)!=0) return 1;\n'
+                '  nghttp2_nv nva[] = {\n'
+                '    {(uint8_t*)":method",(uint8_t*)"GET",7,3,0},{(uint8_t*)":path",(uint8_t*)"/lmde-arm64/dists/gigi/main/binary-arm64/Packages",49,5,0},\n'
+                '    {(uint8_t*)":scheme",(uint8_t*)"https",7,5,0},{(uint8_t*)"user-agent",(uint8_t*)"LMDE7-Pi5/1.0",10,13,0}\n'
+                '  };\n'
+                '  uint8_t buf[2048]; int n = is_train ? 80000 : 120000; long tot = 0;\n'
+                '  for(int i=0;i<n;i++){\n'
+                '    ssize_t rv = nghttp2_hd_deflate_hd(def, buf, sizeof(buf), nva, 4); if(rv<0) return 2;\n'
+                '    nghttp2_nv out; int fl=0; size_t off=0;\n'
+                '    while(off < (size_t)rv){\n'
+                '      ssize_t r2 = nghttp2_hd_inflate_hd2(inf, &out, &fl, buf+off, (size_t)rv-off, 1);\n'
+                '      if(r2<0) return 3; off += (size_t)r2; if(fl & NGHTTP2_HD_INFLATE_FINAL) break;\n'
+                '    }\n'
+                '    nghttp2_hd_inflate_end_headers(inf); tot += rv;\n'
+                '  }\n'
+                '  nghttp2_hd_deflate_del(def); nghttp2_hd_inflate_del(inf); return tot>0?0:4;\n}\n',
+                pkg_config_libs=["libnghttp2"],
+            )
+            if h:
+                cmd = f'"{h}" {split}'
+    elif pkg == "libpng1.6":
+        if has_shared_lib(root_dir, "libpng16.so*"):
+            h = compile_c_harness(
+                bench_tmp, "libpng_bench_v6",
+                '#include <png.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n'
+                'int main(int argc, char **argv){\n'
+                '  if(argc<3) return 1;\n'
+                '  int is_train=(strcmp(argv[2],"train")==0);\n'
+                '  int W=1024, H=768; unsigned char *buf=malloc((size_t)W*H*3);\n'
+                '  for(int y=0;y<H;y++) for(int x=0;x<W;x++){ size_t p=(size_t)(y*W+x)*3; buf[p]=(x*3+y)&255; buf[p+1]=(y*5+x)&255; buf[p+2]=((x^y)*7)&255; }\n'
+                '  png_bytep *rows=malloc(sizeof(png_bytep)*H); for(int y=0;y<H;y++) rows[y]=buf+(size_t)y*W*3;\n'
+                '  int reps = is_train ? 4 : 6;\n'
+                '  for(int r=0;r<reps;r++){\n'
+                '    FILE *fp=fopen(argv[1],"wb"); if(!fp) return 2;\n'
+                '    png_structp pw=png_create_write_struct(PNG_LIBPNG_VER_STRING,NULL,NULL,NULL);\n'
+                '    png_infop pi=png_create_info_struct(pw); png_init_io(pw,fp);\n'
+                '    png_set_compression_level(pw, is_train ? 5 : 6);\n'
+                '    png_set_IHDR(pw,pi,W,H,8,PNG_COLOR_TYPE_RGB,PNG_INTERLACE_NONE,PNG_COMPRESSION_TYPE_BASE,PNG_FILTER_TYPE_BASE);\n'
+                '    png_write_info(pw,pi); png_write_image(pw,rows); png_write_end(pw,NULL);\n'
+                '    png_destroy_write_struct(&pw,&pi); fclose(fp);\n'
+                '    fp=fopen(argv[1],"rb"); if(!fp) return 3;\n'
+                '    png_structp pr=png_create_read_struct(PNG_LIBPNG_VER_STRING,NULL,NULL,NULL);\n'
+                '    png_infop pri=png_create_info_struct(pr); png_init_io(pr,fp);\n'
+                '    png_read_info(pr,pri); png_read_image(pr,rows); png_read_end(pr,NULL);\n'
+                '    png_destroy_read_struct(&pr,&pri,NULL); fclose(fp);\n'
+                '  }\n'
+                '  free(rows); free(buf); return 0;\n}\n',
+                pkg_config_libs=["libpng"],
+            )
+            if h:
+                cmd = f'"{h}" "{bench_tmp}/png_test.png" {split}'
+    elif pkg == "tar":
+        b = find_bin(root_dir, "usr/bin/tar", "bin/tar")
+        if b:
+            ttree = os.path.join(bench_tmp, f"tar_tree_{split}")
+            if not os.path.exists(ttree):
+                os.makedirs(ttree, exist_ok=True)
+                for i in range(2500):
+                    sub = os.path.join(ttree, f"d_{i%25}")
+                    os.makedirs(sub, exist_ok=True)
+                    with open(os.path.join(sub, f"f_{i:04d}.txt"), "wb") as tf:
+                        tf.write((f"tar-entry-{split}-{i}\n" * 16).encode())
+            cmd = f'mkdir -p "{bench_tmp}/tar_out" && for i in 1 2 3; do "{b}" -cf "{bench_tmp}/t.tar" -C "{ttree}" . && "{b}" -xf "{bench_tmp}/t.tar" -C "{bench_tmp}/tar_out"; done'
+    elif pkg == "gstreamer1.0":
+        b = find_bin(root_dir, "usr/bin/gst-launch-1.0") or shutil.which("gst-launch-1.0")
+        if b and has_shared_lib(root_dir, "libgstreamer-1.0.so*"):
+            nbuf = 200000 if split == "train" else 300000
+            cmd = f'"{b}" -q fakesrc num-buffers={nbuf} sizetype=2 sizemax=256 ! identity ! queue ! fakesink'
+    elif pkg == "pillow":
+        if glob.glob(os.path.join(root_dir, "usr/lib/python3/dist-packages/PIL/_imaging*.so")):
+            py_p = os.path.join(root_dir, "usr/lib/python3/dist-packages")
+            env["PYTHONPATH"] = f"{py_p}:{env.get('PYTHONPATH', '')}".rstrip(":")
+            reps = 6 if split == "train" else 9
+            cmd = (
+                f'python3 -c "from PIL import Image, ImageFilter; '
+                f'im=Image.effect_noise((1024,768),64).convert(\'RGB\'); '
+                f'for _ in range({reps}): '
+                f'r=im.resize((1280,960),Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(2)); '
+                f'r.save(\'{bench_tmp}/pil.jpg\',quality=85); Image.open(\'{bench_tmp}/pil.jpg\').load()"'
+            )
+    elif pkg == "pygobject":
+        if glob.glob(os.path.join(root_dir, "usr/lib/python3/dist-packages/gi/_gi*.so")):
+            py_p = os.path.join(root_dir, "usr/lib/python3/dist-packages")
+            env["PYTHONPATH"] = f"{py_p}:{env.get('PYTHONPATH', '')}".rstrip(":")
+            n_it = 180000 if split == "train" else 260000
+            cmd = (
+                f'python3 -c "import gi; from gi.repository import GLib; '
+                f'acc=0; '
+                f'for i in range({n_it}): v=GLib.Variant(\'(sis)\',(\'lmde\',i,\'pi5\')); acc+=v.unpack()[1]&7; '
+                f'assert acc>0"'
+            )
+    elif pkg == "python-apt":
+        if glob.glob(os.path.join(root_dir, "usr/lib/python3/dist-packages/apt_pkg*.so")):
+            py_p = os.path.join(root_dir, "usr/lib/python3/dist-packages")
+            env["PYTHONPATH"] = f"{py_p}:{env.get('PYTHONPATH', '')}".rstrip(":")
+            n_it = 200000 if split == "train" else 320000
+            cmd = (
+                f'python3 -c "import apt_pkg; apt_pkg.init_system(); '
+                f'acc=0; '
+                f'for i in range({n_it}): acc+=apt_pkg.version_compare(f\'1.{{i%90}}.2-1+deb13u1\',f\'1.{{i%90}}.2-1+c0pi5\'); '
+                f'assert acc!=0"'
+            )
+    elif pkg == "libheif":
+        b_enc = find_bin(root_dir, "usr/bin/heif-enc")
+        b_dec = find_bin(root_dir, "usr/bin/heif-dec", "usr/bin/heif-convert")
+        if b_enc and b_dec:
+            ppm = ensure_ppm(bench_tmp, split=split)
+            cmd = f'"{b_enc}" -q 65 "{ppm}" -o "{bench_tmp}/t.heif" >/dev/null 2>&1 && "{b_dec}" "{bench_tmp}/t.heif" "{bench_tmp}/t.ppm" >/dev/null 2>&1'
+    elif pkg == "libavif":
+        b_enc = find_bin(root_dir, "usr/bin/avifenc")
+        b_dec = find_bin(root_dir, "usr/bin/avifdec")
+        if b_enc and b_dec:
+            ppm = ensure_ppm(bench_tmp, split=split)
+            cmd = f'"{b_enc}" -s 8 -j 2 "{ppm}" "{bench_tmp}/t.avif" >/dev/null 2>&1 && "{b_dec}" -j 2 "{bench_tmp}/t.avif" "{bench_tmp}/t.png" >/dev/null 2>&1'
 
     if not cmd:
         return False, False, None, "no-custom-bench"
@@ -2918,13 +3189,18 @@ def build_variant(
     if cp_rc != 0:
         return {"ok": False, "build_s": 0.0, "error": f"cp -a failed: {cp_out[-200:]}", "src_dir": src_copy, "vdir": vdir}
 
-    # Global debian/rules safety patch (prevent strict symbol-check aborts on C++/Clang builds)
-    rules_path = os.path.join(src_copy, "debian", "rules")
-    if os.path.isfile(rules_path):
-        run_cmd(["sed", "-i", "s/DPKG_GENSYMBOLS_CHECK_LEVEL = 2/DPKG_GENSYMBOLS_CHECK_LEVEL = 0/g", rules_path], timeout=10)
-        # For mozjs128, inject -C target-cpu=cortex-a76 cleanly alongside its upstream RUSTFLAGS += -Clto=thin
-        if pkg == "mozjs128":
-            run_cmd(["sed", "-i", "s/RUSTFLAGS += -Clto=thin/RUSTFLAGS += -Clto=thin -C target-cpu=cortex-a76/g", rules_path], timeout=10)
+    def _patch_src_copy(target_src):
+        rules_p = os.path.join(target_src, "debian", "rules")
+        if os.path.isfile(rules_p):
+            run_cmd(["sed", "-i", "s/DPKG_GENSYMBOLS_CHECK_LEVEL = 2/DPKG_GENSYMBOLS_CHECK_LEVEL = 0/g", rules_p], timeout=10)
+            if pkg == "mozjs128":
+                run_cmd(["sed", "-i", "s/RUSTFLAGS += -Clto=thin/RUSTFLAGS += -Clto=thin -C target-cpu=cortex-a76/g", rules_p], timeout=10)
+        if pkg in ("mint-info-gigi", "mint-info"):
+            ctrl_p = os.path.join(target_src, "debian", "control")
+            if os.path.isfile(ctrl_p):
+                run_cmd(["sed", "-i", "s/^Architecture: amd64$/Architecture: arm64/g", ctrl_p], timeout=10)
+
+    _patch_src_copy(src_copy)
 
     env = os.environ.copy()
     # Unset CI / GITHUB_ACTIONS (fixes re2 Bazel-CI trigger & strict upstream CI hooks)
@@ -2946,10 +3222,17 @@ def build_variant(
 
     # Multi-language Cortex-A76 targeting (Rust / Go / Fortran)
     if pkg in RUST_CARGO_ENV_SAFE_PKGS:
-        # Keep -C link-arg=-Wl,-z,relro so overriding dh-cargo's config.toml never drops RELRO hardening!
-        rf_parts = ["-C target-cpu=cortex-a76", "-C link-arg=-Wl,-z,relro"]
+        # Keep -C link-arg=-Wl,-z,relro + 16KB PT_LOAD (+ RELR when not BOLT-prepared)!
+        rf_parts = [
+            "-C target-cpu=cortex-a76",
+            "-C link-arg=-Wl,-z,relro",
+            "-C link-arg=-Wl,-z,max-page-size=16384",
+            "-C link-arg=-Wl,-z,common-page-size=16384",
+        ]
         if bolt_prepare:
             rf_parts.append("-C link-arg=-Wl,--emit-relocs -C link-arg=-Wl,--no-relax -C link-arg=-Wl,-z,now")
+        else:
+            rf_parts.append("-C link-arg=-Wl,-z,pack-relative-relocs")
         if rust_pgo_mode == "generate" and rust_pgo_dir:
             rf_parts.append(f"-C profile-generate={rust_pgo_dir}")
         elif rust_pgo_mode == "use" and rust_pgo_use_file:
@@ -3002,7 +3285,7 @@ def build_variant(
         opt_flags = CLANG_O3_FLAGS if variant["opt"] == "o3" else CLANG_O2_FLAGS
         if pkg in NO_NOSEMANTIC_PKGS:
             opt_flags = opt_flags.replace("-fno-semantic-interposition", "")
-        if variant.get("dsp_math"):
+        if variant.get("dsp_math") and pkg in FAST_MATH_DSP_PKGS:
             opt_flags = f"{opt_flags} {DSP_MATH_FLAGS}"
 
         lto_mode = variant.get("lto_mode") or ("thin" if variant.get("lto") else "none")
@@ -3038,6 +3321,8 @@ def build_variant(
             pgo_file = pgo_use_file or os.path.join(pgo_dir, "merged.profdata")
             pgo_c = f"-fprofile-use={pgo_file} -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date"
             ld_pgo_parts = []
+            if lto_mode in ("thin", "full") and (str(variant.get("pgo") or "").startswith("cspgo") or "merged_cs" in os.path.basename(pgo_file)):
+                ld_pgo_parts.append(f"-Wl,--lto-cs-profile-file={pgo_file}")
             if variant.get("split_mf"):
                 pgo_c = f"{pgo_c} {CLANG_SPLIT_MF_FLAG}"
                 if lto_mode in ("thin", "full"):
@@ -3066,7 +3351,7 @@ def build_variant(
             opt_flags = opt_flags.replace("-fno-semantic-interposition", "")
         if pkg == "libgcrypt20":
             opt_flags = "-fomit-frame-pointer -g0"
-        if variant.get("dsp_math"):
+        if variant.get("dsp_math") and pkg in FAST_MATH_DSP_PKGS:
             opt_flags = f"{opt_flags} {DSP_MATH_FLAGS}"
         if variant.get("unroll") and variant["opt"] == "o3":
             opt_flags = f"{opt_flags} {GCC_UNROLL_FLAG}"
@@ -3085,6 +3370,8 @@ def build_variant(
             # v6 CRITICAL FIX: -fprofile-partial-training prevents -Os regressions on unbenchmarked cold functions!
             pgo_c = f"-fprofile-use={pgo_dir} -fprofile-partial-training -fprofile-correction -Wno-error=missing-profile"
             pgo_l = f"-fprofile-use={pgo_dir} -fprofile-partial-training -fprofile-correction"
+        if bolt_prepare:
+            opt_flags = f"{opt_flags} -fno-reorder-blocks-and-partition"
         cflags = f"{ARCH_FLAGS} {opt_flags} {lto_flags} {pgo_c}".strip()
         ldflags = " ".join(x for x in (lto_flags, bsym_ld, link_flags, bolt_ld, compat_ld, pgo_l) if x).strip()
         strip_val = "-g -mbranch-protection=standard" if pkg == "libgcrypt20" else STRIP_FLAGS
@@ -3114,12 +3401,15 @@ def build_variant(
                 os.remove(stale_deb)
             except OSError:
                 pass
-        shutil.copytree(src_dir, src_copy, symlinks=True)
+        try:
+            os.remove(os.path.join(vdir, ".clang_invoked"))
+        except OSError:
+            pass
+        run_cmd(["cp", "-a", src_dir_orig, src_copy], timeout=120)
+        _patch_src_copy(src_copy)
         gnuld_flags = env.get("DEB_LDFLAGS_APPEND", "")
-        for tok in CLANG_LLD_BASE_FLAGS.split():
+        for tok in CLANG_LLD_BASE_FLAGS.split() + [LLD_BSYM_FLAG]:
             gnuld_flags = gnuld_flags.replace(tok, "")
-        if LLD_BSYM_FLAG in gnuld_flags:
-            gnuld_flags = gnuld_flags.replace(LLD_BSYM_FLAG, GNU_BSYM_FLAG)
         env["DEB_LDFLAGS_APPEND"] = " ".join(gnuld_flags.split())
         t1 = time.perf_counter()
         rc, out = run_cmd(["dpkg-buildpackage", "-us", "-uc", build_mode, f"-j{nproc}"], cwd=src_copy, env=env, timeout=timeout_s)
@@ -3177,22 +3467,30 @@ BOLT_TARGET_ELFS = {
     "icu": ["usr/lib/aarch64-linux-gnu/libicui18n.so.*", "usr/lib/aarch64-linux-gnu/libicuuc.so.*"],
     "sqlite3": ["usr/lib/aarch64-linux-gnu/libsqlite3.so.*"],
     "mozjs128": ["usr/lib/aarch64-linux-gnu/libmozjs-128.so*"],
-    "python3.13": ["usr/bin/python3.13"],
+    "python3.13": ["usr/bin/python3.13", "usr/lib/aarch64-linux-gnu/libpython3.13.so.*"],
     "perl": ["usr/bin/perl", "usr/bin/perl5.*"],
     "apt": ["usr/lib/aarch64-linux-gnu/libapt-pkg.so.*"],
     "harfbuzz": ["usr/lib/aarch64-linux-gnu/libharfbuzz.so.*"],
-    "libzstd": ["usr/bin/zstd"],
+    "libzstd": ["usr/lib/aarch64-linux-gnu/libzstd.so.*", "usr/bin/zstd"],
     "zsh": ["usr/bin/zsh", "bin/zsh"],
     "qpdf": ["usr/lib/aarch64-linux-gnu/libqpdf.so.*"],
-    "gtk+3.0": ["usr/lib/aarch64-linux-gnu/libgtk-3.so.*"],
+    "gtk+3.0": ["usr/lib/aarch64-linux-gnu/libgtk-3.so.*", "usr/lib/aarch64-linux-gnu/libgdk-3.so.*"],
     "gtk4": ["usr/lib/aarch64-linux-gnu/libgtk-4.so.*"],
-    "glib2.0": ["usr/lib/aarch64-linux-gnu/libglib-2.0.so.*"],
+    "glib2.0": [
+        "usr/lib/aarch64-linux-gnu/libglib-2.0.so.*",
+        "usr/lib/aarch64-linux-gnu/libgobject-2.0.so.*",
+        "usr/lib/aarch64-linux-gnu/libgio-2.0.so.*",
+    ],
     "freetype": ["usr/lib/aarch64-linux-gnu/libfreetype.so.*"],
-    "pango1.0": ["usr/lib/aarch64-linux-gnu/libpango-1.0.so.*"],
+    "pango1.0": ["usr/lib/aarch64-linux-gnu/libpango-1.0.so.*", "usr/lib/aarch64-linux-gnu/libpangocairo-1.0.so.*"],
     "librsvg": ["usr/lib/aarch64-linux-gnu/librsvg-2.so.*"],
     "poppler": ["usr/lib/aarch64-linux-gnu/libpoppler.so.*"],
     "libxml2": ["usr/lib/aarch64-linux-gnu/libxml2.so.*"],
-    "ffmpeg": ["usr/lib/aarch64-linux-gnu/libavcodec.so.*"],
+    "ffmpeg": [
+        "usr/lib/aarch64-linux-gnu/libavcodec.so.*",
+        "usr/lib/aarch64-linux-gnu/libswscale.so.*",
+        "usr/lib/aarch64-linux-gnu/libavfilter.so.*",
+    ],
     "aom": ["usr/lib/aarch64-linux-gnu/libaom.so.*"],
     "svt-av1": ["usr/lib/aarch64-linux-gnu/libSvtAv1Enc.so.*"],
     "libvpx": ["usr/lib/aarch64-linux-gnu/libvpx.so.*"],
@@ -3210,6 +3508,34 @@ BOLT_TARGET_ELFS = {
     "7zip": ["usr/lib/7zip/7z.so"],
     "mkvtoolnix": ["usr/bin/mkvmerge"],
     "imagemagick": ["usr/lib/aarch64-linux-gnu/libMagickCore-*.so.*"],
+    "xz-utils": ["usr/lib/aarch64-linux-gnu/liblzma.so.*", "usr/bin/xz"],
+    "lz4": ["usr/lib/aarch64-linux-gnu/liblz4.so.*", "usr/bin/lz4"],
+    "jq": ["usr/lib/aarch64-linux-gnu/libjq.so.*", "usr/bin/jq"],
+    "wavpack": ["usr/lib/aarch64-linux-gnu/libwavpack.so.*"],
+    "fontconfig": ["usr/lib/aarch64-linux-gnu/libfontconfig.so.*"],
+    "gdk-pixbuf": ["usr/lib/aarch64-linux-gnu/libgdk_pixbuf-2.0.so.*"],
+    "grep": ["usr/bin/grep", "bin/grep"],
+    "dash": ["usr/bin/dash", "bin/dash"],
+    "libsoxr": ["usr/lib/aarch64-linux-gnu/libsoxr.so.*"],
+    "libjpeg-turbo": ["usr/lib/aarch64-linux-gnu/libturbojpeg.so.*", "usr/lib/aarch64-linux-gnu/libjpeg.so.*"],
+    "brotli": ["usr/lib/aarch64-linux-gnu/libbrotlienc.so.*", "usr/lib/aarch64-linux-gnu/libbrotlidec.so.*"],
+    "libpng1.6": ["usr/lib/aarch64-linux-gnu/libpng16.so.*"],
+    "x264": ["usr/lib/aarch64-linux-gnu/libx264.so.*"],
+    "x265": ["usr/lib/aarch64-linux-gnu/libx265.so.*"],
+    "spirv-tools": ["usr/lib/aarch64-linux-gnu/libSPIRV-Tools-opt.so.*", "usr/lib/aarch64-linux-gnu/libSPIRV-Tools.so.*"],
+    "mpg123": ["usr/lib/aarch64-linux-gnu/libmpg123.so.*"],
+    "dav1d": ["usr/lib/aarch64-linux-gnu/libdav1d.so.*"],
+    "jpeg-xl": ["usr/lib/aarch64-linux-gnu/libjxl.so.*"],
+    "ghostscript": ["usr/lib/aarch64-linux-gnu/libgs.so.*"],
+    "cjs": ["usr/lib/aarch64-linux-gnu/libcjs.so.*"],
+    "shaderc": ["usr/lib/aarch64-linux-gnu/libshaderc_shared.so.*", "usr/bin/glslc"],
+    "mpv": ["usr/lib/aarch64-linux-gnu/libmpv.so.*", "usr/bin/mpv"],
+    "nghttp2": ["usr/lib/aarch64-linux-gnu/libnghttp2.so.*"],
+    "dpkg": ["usr/bin/dpkg", "usr/bin/dpkg-deb"],
+    "gstreamer1.0": ["usr/lib/aarch64-linux-gnu/libgstreamer-1.0.so.*"],
+    "libheif": ["usr/lib/aarch64-linux-gnu/libheif.so.*"],
+    "libavif": ["usr/lib/aarch64-linux-gnu/libavif.so.*"],
+    "rust-rav1e": ["usr/bin/rav1e"],
 }
 
 
@@ -3230,15 +3556,18 @@ def _elf_text_bytes(elf_path):
     return 0
 
 
-def select_bolt_target_elf(pkg, root_dir):
+def select_bolt_target_elfs(pkg, root_dir, max_elfs=4):
     """
-    Pick the exact hot ELF binary/DSO to optimize with BOLT-22 (shared by autotune-worker.py & build-repo.sh!).
-    Prefers explicit BOLT_TARGET_ELFS patterns (avoiding bash-static, vim.gtk3, libicudata.so, sqlite3_analyzer),
-    then falls back to ranking non-static ELFs strictly by .text section bytes.
+    Pick up to max_elfs hot ELF binaries/DSOs to optimize with Multi-DSO BOLT-22
+    (shared by autotune-worker.py & build-repo.sh!).
+    Collects the best .text >= 64KB match for EACH distinct pattern in BOLT_TARGET_ELFS[pkg],
+    falling back to top non-static ELFs with .text >= 128KB ranked by .text bytes.
     """
     import fnmatch
 
     patterns = BOLT_TARGET_ELFS.get(pkg) or []
+    selected = []
+    seen_real = set()
     if patterns:
         for pat in patterns:
             matches = []
@@ -3258,7 +3587,14 @@ def select_bolt_target_elf(pkg, root_dir):
             if matches:
                 matches.sort(reverse=True)
                 if matches[0][0] >= 64 * 1024:
-                    return matches[0][1]
+                    rp = os.path.realpath(matches[0][1])
+                    if rp not in seen_real:
+                        seen_real.add(rp)
+                        selected.append(matches[0][1])
+                        if len(selected) >= max_elfs:
+                            break
+        if selected:
+            return selected
 
     # Fallback: rank by actual .text size (NEVER raw file size!), skip data/static binaries
     elfs = []
@@ -3270,7 +3606,7 @@ def select_bolt_target_elf(pkg, root_dir):
             if os.path.islink(fp) or not os.path.isfile(fp):
                 continue
             try:
-                if os.path.getsize(fp) < 512 * 1024:
+                if os.path.getsize(fp) < 128 * 1024:
                     continue
                 with open(fp, "rb") as fh:
                     if fh.read(4) != b"\x7fELF":
@@ -3278,16 +3614,25 @@ def select_bolt_target_elf(pkg, root_dir):
             except OSError:
                 continue
             tbytes = _elf_text_bytes(fp)
-            if tbytes >= 256 * 1024:
+            if tbytes >= 128 * 1024:
                 elfs.append((tbytes, fp))
-    if not elfs:
-        return None
     elfs.sort(reverse=True)
-    return elfs[0][1]
+    for _, fp in elfs[: min(2, max_elfs)]:
+        rp = os.path.realpath(fp)
+        if rp not in seen_real:
+            seen_real.add(rp)
+            selected.append(fp)
+    return selected
+
+
+def select_bolt_target_elf(pkg, root_dir):
+    """Backward-compatible single-ELF selector returning the primary BOLT target."""
+    elfs = select_bolt_target_elfs(pkg, root_dir, max_elfs=1)
+    return elfs[0] if elfs else None
 
 
 def verify_elf_16k_load_align(elf_path):
-    """Strictly verify EVERY PT_LOAD segment in elf_path has Align >= 0x4000 (required on Pi 5 16KB kernel)."""
+    """Strictly verify EVERY PT_LOAD segment has Align >= 0x4000 AND GNU_STACK is non-executable (no RWE)."""
     rc, out = run_cmd(["readelf", "-lW", elf_path], timeout=15)
     if rc != 0:
         return False, "readelf -lW failed"
@@ -3304,91 +3649,116 @@ def verify_elf_16k_load_align(elf_path):
             checked += 1
             if align_val < 0x4000:
                 return False, f"PT_LOAD align {hex(align_val)} < 0x4000"
+        elif s.startswith("GNU_STACK "):
+            toks = s.split()
+            if len(toks) >= 2 and "E" in toks[-2]:
+                return False, f"executable GNU_STACK ({toks[-2]})"
     if checked == 0:
         return False, "no PT_LOAD segments found"
-    return True, f"{checked} PT_LOAD >= 0x4000"
+    return True, f"{checked} PT_LOAD >= 0x4000, GNU_STACK=RW"
 
 
-def apply_instrumented_bolt(pkg, root_dir, work_dir):
+def apply_instrumented_bolt_multi(pkg, root_dir, work_dir, train_modes=("train",)):
     """
-    Apply instrumented llvm-bolt-22 (--align-text=0x4000 --no-huge-pages) to the exact hot ELF binary/DSO
-    in root_dir (Top-5 I-cache monsters only). Returns (ok: bool, detail: str).
+    Apply instrumented llvm-bolt-22 (--lite=1 --align-text=0x4000 --no-huge-pages) to ALL hot ELF
+    binaries/DSOs in root_dir in ONE shared training pass.
+    Returns (ok: bool, detail: str, optimized_rel_paths: list[str]).
     """
     bolt_bin, merge_bin = detect_bolt_tools()
     if not bolt_bin or not merge_bin:
-        return False, "llvm-bolt-22 not installed"
+        return False, "llvm-bolt-22 not installed", []
 
-    target_elf = select_bolt_target_elf(pkg, root_dir)
-    if not target_elf:
-        return False, "no eligible hot ELF (.text >= 256KB)"
-    orig_mode = os.stat(target_elf).st_mode
+    target_elfs = select_bolt_target_elfs(pkg, root_dir, max_elfs=4)
+    if not target_elfs:
+        return False, "no eligible hot ELF (.text >= 128KB)", []
 
     bolt_dir = os.path.join(work_dir, "bolt_work")
     shutil.rmtree(bolt_dir, ignore_errors=True)
     os.makedirs(bolt_dir, exist_ok=True)
     os.chmod(bolt_dir, 0o777)
 
-    orig_bak = os.path.join(bolt_dir, "orig.elf")
-    instr_elf = os.path.join(bolt_dir, "instr.elf")
-    opt_elf = os.path.join(bolt_dir, "opt.elf")
-    shutil.copy2(target_elf, orig_bak)
+    entries = []
+    try:
+        for idx, elf_path in enumerate(target_elfs):
+            orig_mode = os.stat(elf_path).st_mode
+            orig_bak = os.path.join(bolt_dir, f"orig_{idx}.elf")
+            instr_elf = os.path.join(bolt_dir, f"instr_{idx}.elf")
+            opt_elf = os.path.join(bolt_dir, f"opt_{idx}.elf")
+            fdata_prefix = os.path.join(bolt_dir, f"prof_{idx}.fdata")
+            shutil.copy2(elf_path, orig_bak)
+            rc_i, _ = run_cmd([
+                bolt_bin, orig_bak, "--instrument",
+                f"--instrumentation-file={fdata_prefix}",
+                "--instrumentation-file-append-pid",
+                "-o", instr_elf,
+            ], timeout=600)
+            if rc_i == 0 and os.path.isfile(instr_elf):
+                shutil.copy2(instr_elf, elf_path)
+                os.chmod(elf_path, orig_mode)
+                entries.append({
+                    "idx": idx, "path": elf_path, "rel": os.path.relpath(elf_path, root_dir),
+                    "mode": orig_mode, "orig": orig_bak, "opt": opt_elf, "prefix": fdata_prefix,
+                })
+        if not entries:
+            return False, "bolt-instrument failed for all target ELFs", []
 
-    # 1. Instrument ELF (600s timeout for heavy binaries like libmozjs-128.so)
-    fdata_prefix = os.path.join(bolt_dir, "prof.fdata")
-    rc_i, out_i = run_cmd([
-        bolt_bin, orig_bak, "--instrument",
-        f"--instrumentation-file={fdata_prefix}",
-        "--instrumentation-file-append-pid",
-        "-o", instr_elf,
-    ], timeout=600)
-    if rc_i != 0 or not os.path.isfile(instr_elf):
-        return False, f"bolt-instrument failed: {extract_error_summary(out_i, 180)}"
+        for tmode in train_modes:
+            run_custom_benchmark(pkg, root_dir, work_dir, repeats=1, mode=tmode, warmup=False)
 
-    # 2. Train on strict train split!
-    shutil.copy2(instr_elf, target_elf)
-    os.chmod(target_elf, orig_mode)
-    _, tr_ok, _, tr_det = run_custom_benchmark(pkg, root_dir, work_dir, repeats=1, mode="train")
-    shutil.copy2(orig_bak, target_elf)
-    os.chmod(target_elf, orig_mode)
-    fdatas = sorted(f for f in glob.glob(f"{fdata_prefix}*") if os.path.getsize(f) > 0)
-    if not tr_ok or not fdatas:
-        return False, f"bolt-train failed ({tr_det}, fdatas={len(fdatas)})"
+        for e in entries:
+            shutil.copy2(e["orig"], e["path"])
+            os.chmod(e["path"], e["mode"])
 
-    merged_fdata = os.path.join(bolt_dir, "merged.fdata")
-    if len(fdatas) == 1:
-        shutil.copy2(fdatas[0], merged_fdata)
-    else:
-        rc_m, out_m = run_cmd([merge_bin, *fdatas, "-o", merged_fdata], timeout=180)
-        if rc_m != 0 or not os.path.isfile(merged_fdata):
-            return False, f"merge-fdata failed: {extract_error_summary(out_m, 140)}"
+        optimized_rels = []
+        details = []
+        for e in entries:
+            fdatas = sorted(f for f in glob.glob(f"{e['prefix']}*") if os.path.isfile(f) and os.path.getsize(f) > 0)
+            if not fdatas:
+                continue
+            merged_fdata = os.path.join(bolt_dir, f"merged_{e['idx']}.fdata")
+            if len(fdatas) == 1:
+                shutil.copy2(fdatas[0], merged_fdata)
+            else:
+                rc_m, _ = run_cmd([merge_bin, *fdatas, "-o", merged_fdata], timeout=180)
+                if rc_m != 0 or not os.path.isfile(merged_fdata):
+                    continue
+            rc_d, out_d = run_cmd(["readelf", "-d", e["orig"]], timeout=30)
+            has_dt_flags = rc_d == 0 and ("(FLAGS)" in out_d or "(FLAGS_1)" in out_d)
+            bolt_opt_cmd = [
+                bolt_bin, e["orig"], "-o", e["opt"],
+                f"-data={merged_fdata}",
+                "--lite=1",
+                "--reorder-blocks=ext-tsp",
+                "--reorder-functions=cdsort",
+                "--split-functions", "--split-all-cold",
+                "--icf=safe",
+                "--align-text=0x4000", "--no-huge-pages",
+                "--dyno-stats",
+            ]
+            if has_dt_flags:
+                bolt_opt_cmd.append("--plt=hot")
+            rc_o, _ = run_cmd(bolt_opt_cmd, timeout=600)
+            if rc_o != 0 or not os.path.isfile(e["opt"]):
+                continue
+            ok_align, _ = verify_elf_16k_load_align(e["opt"])
+            if not ok_align:
+                continue
+            shutil.copy2(e["opt"], e["path"])
+            os.chmod(e["path"], e["mode"])
+            optimized_rels.append(e["rel"])
+            details.append(f"{os.path.basename(e['path'])}({len(fdatas)}fd)")
 
-    # 3. Optimize with mandatory Pi 5 16KB page alignment (--align-text=0x4000 --no-huge-pages)!
-    # Gate --plt=hot on DT_FLAGS/DT_FLAGS_1 presence (BOLT aborts on non-PIE ET_EXEC binaries lacking DT_FLAGS/DT_FLAGS_1!)
-    rc_d, out_d = run_cmd(["readelf", "-d", orig_bak], timeout=30)
-    has_dt_flags = rc_d == 0 and ("(FLAGS)" in out_d or "(FLAGS_1)" in out_d)
-    bolt_opt_cmd = [
-        bolt_bin, orig_bak, "-o", opt_elf,
-        f"-data={merged_fdata}",
-        "--reorder-blocks=ext-tsp",
-        "--reorder-functions=cdsort",
-        "--split-functions", "--split-all-cold",
-        "--icf=safe",
-        "--align-text=0x4000", "--no-huge-pages",
-    ]
-    if has_dt_flags:
-        bolt_opt_cmd.append("--plt=hot")
-    rc_o, out_o = run_cmd(bolt_opt_cmd, timeout=600)
-    if rc_o != 0 or not os.path.isfile(opt_elf):
-        return False, f"bolt-opt failed: {extract_error_summary(out_o, 180)}"
+        if not optimized_rels:
+            return False, "no target ELF produced valid BOLT fdata/output", []
+        return True, f"bolt22-multi({', '.join(details)})", optimized_rels
+    finally:
+        shutil.rmtree(bolt_dir, ignore_errors=True)
 
-    # 4. Strictly verify EVERY PT_LOAD alignment >= 0x4000 on Pi 5 16KB kernel!
-    ok_align, align_det = verify_elf_16k_load_align(opt_elf)
-    if not ok_align:
-        return False, f"bolt-align rejected: {align_det}"
 
-    shutil.copy2(opt_elf, target_elf)
-    os.chmod(target_elf, orig_mode)
-    return True, f"bolt22({os.path.basename(target_elf)}, {len(fdatas)} fdata, {align_det})"
+def apply_instrumented_bolt(pkg, root_dir, work_dir):
+    """Apply Multi-DSO instrumented llvm-bolt-22. Returns (ok: bool, detail: str)."""
+    ok, detail, _ = apply_instrumented_bolt_multi(pkg, root_dir, work_dir, train_modes=("train",))
+    return ok, detail
 
 
 def run_interleaved_custom_shootout(pkg, roots_map, work_dir, rounds=5, warmup=True):
@@ -3640,6 +4010,11 @@ def detect_working_testsuite(src_dir, env):
 def _eval_candidate(pkg, res, method, work_dir, testsuite_cmd=None, stock_root=None, stock_ld_effective=None):
     """Evaluate a newly built candidate using the package's active benchmark method (strict test split!)."""
     if method == "custom-bench":
+        if stock_root and os.path.isdir(stock_root):
+            sh_res = run_interleaved_custom_shootout(pkg, {"0_stock": stock_root, "cand": res["root_dir"]}, work_dir, rounds=2, warmup=True)
+            cd = sh_res.get("cand") or {}
+            if cd.get("ok"):
+                return True, cd.get("median_s"), cd.get("detail", ""), cd.get("paired_speedup_pct"), cd.get("mad_pct", 0.0), cd.get("wins", 0), cd.get("rounds", 0)
         _, ok, med, det = run_custom_benchmark(pkg, res["root_dir"], work_dir, repeats=2, mode="test", warmup=True)
         return ok, med, det, None, 0.0, 0, 0
     if method == "testsuite":
@@ -4178,7 +4553,7 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
         if clang_ok:
             best_clang = min(clang_ok, key=_cand_score_key)
             gap_c = _pct_gap(overall_best, best_clang) if overall_best else 0.0
-            if best_clang.get("lto_mode") == "thin" and gap_c <= 3.0 and (best_clang.get("build_s") or 999) <= 120 and (best_clang.get("text_kb") or 0) <= 3600:
+            if best_clang.get("lto_mode") == "thin" and gap_c <= 3.0 and (best_clang.get("build_s") or 999) <= 200 and (best_clang.get("text_kb") or 0) <= 3600:
                 flto_id = best_clang["id"].replace("_thinlto", "_fulllto")
                 flto_spec = dict(best_clang, id=flto_id, lto=True, lto_mode="full")
                 log(f"  🔬 Testing Clang Full-LTO (-flto=full) on top of {best_clang['id']}...")
@@ -4273,7 +4648,7 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
                     best_cpgo_id, cs_parent, cs_base_spec, cs_pgo_gain, cs_merged_prof, cs_use_smf = min(
                         clang_pgo_entries, key=lambda item: _cand_score_key(candidates_out[item[0]])
                     )
-                    if cs_pgo_gain >= 0.015 and (cs_parent.get("build_s") or 999) <= 240:
+                    if cs_pgo_gain >= 0.015 and (cs_parent.get("build_s") or 999) <= 360:
                         cspgo_dir = os.path.join(work_dir, f"cspgo_clang_{cs_parent['id']}")
                         os.makedirs(cspgo_dir, exist_ok=True)
                         os.chmod(cspgo_dir, 0o777)
@@ -4368,6 +4743,7 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
                                     "median_s": rm, "paired_speedup_pct": rsp, "mad_pct": rmad, "wins": rw, "rounds": rr,
                                     "detail": f"rust-pgo({len(rraw)} profraw) {rd}",
                                 }
+                                pgo_profile_map[rpgo_spec["id"]] = {"rust_pgo_use_file": rust_merged}
                                 log(f"  🦀✨ {rpgo_spec['id']}: {rd} (text={ruse['text_kb']}KB)")
                                 _stash_root_and_clean(rpgo_spec["id"], ruse, keep_src=False)
                             else:
@@ -4389,12 +4765,17 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
             bolt_pgo_dir = None
             bolt_pgo_mode = None
             bolt_pgo_use = None
+            bolt_rpgo_mode = None
+            bolt_rpgo_use = None
             if bp_pgo != "none":
                 pinfo = pgo_profile_map.get(bparent["id"])
                 if pinfo:
                     pdir = pinfo.get("pgo_dir")
                     pfile = pinfo.get("pgo_use_file")
-                    if bparent.get("compiler") == "clang" and pfile and os.path.isfile(pfile):
+                    rfile = pinfo.get("rust_pgo_use_file")
+                    if rfile and os.path.isfile(rfile):
+                        bolt_rpgo_mode, bolt_rpgo_use = "use", rfile
+                    elif bparent.get("compiler") == "clang" and pfile and os.path.isfile(pfile):
                         bolt_pgo_dir, bolt_pgo_mode, bolt_pgo_use = pdir, "use", pfile
                     elif bparent.get("compiler") == "gcc" and pdir and os.path.isdir(pdir):
                         bolt_pgo_dir, bolt_pgo_mode = pdir, "use"
@@ -4415,6 +4796,7 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
             bres = build_variant(
                 pkg, src_dir, bolt_spec, work_dir,
                 pgo_dir=bolt_pgo_dir, pgo_mode=bolt_pgo_mode, pgo_use_file=bolt_pgo_use,
+                rust_pgo_mode=bolt_rpgo_mode, rust_pgo_use_file=bolt_rpgo_use,
                 aarch64_compat_syms=aarch64_compat_syms, bolt_prepare=True,
             )
             if bres["ok"]:
@@ -4487,6 +4869,50 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
                         grand_final_vids.add(vid)
                     log(f"  🥇 {vid}: {fdata['detail']}")
 
+            # Auto-Extend (+4 extra rounds -> N=9) if top finalist has >= 2.5% gain & >= 4/5 wins yet failed 1.5*MAD due to cloud jitter!
+            gf_cands = [
+                (vid, candidates_out[vid]) for vid in grand_final_vids
+                if vid != "stock_a76" and isinstance(candidates_out[vid].get("paired_speedup_pct"), (int, float))
+            ]
+            if gf_cands and "0_stock" in final_roots:
+                top_vid, top_c = max(gf_cands, key=lambda kv: kv[1]["paired_speedup_pct"])
+                top_sp = float(top_c["paired_speedup_pct"])
+                top_mad = float(top_c.get("mad_pct") or 0.0)
+                if top_sp >= 2.5 and top_c.get("wins", 0) >= 4 and top_sp < max(1.0, 1.5 * top_mad):
+                    ext_roots = {"0_stock": final_roots["0_stock"]}
+                    if "stock_a76" in final_roots:
+                        ext_roots["stock_a76"] = final_roots["stock_a76"]
+                    for ev, _ in sorted(gf_cands, key=lambda kv: -kv[1]["paired_speedup_pct"])[:3]:
+                        if ev in final_roots:
+                            ext_roots[ev] = final_roots[ev]
+                    log(f"  🔁 Cloud jitter detected on {top_vid} ({top_sp:+.2f}% ± {top_mad:.2f}%) -> auto-extending +4 interleaved rounds (N=9)...")
+                    if heartbeat_cb:
+                        heartbeat_cb()
+                    ext_res = run_interleaved_custom_shootout(pkg, ext_roots, work_dir, rounds=4, warmup=False)
+                    s_runs_all = list((final_res.get("0_stock") or {}).get("runs") or []) + list((ext_res.get("0_stock") or {}).get("runs") or [])
+                    if len(s_runs_all) >= 6:
+                        s_med_all = round(statistics.median(s_runs_all), 4)
+                        s_mad_all = round(1.4826 * statistics.median([abs(x - s_med_all) / s_med_all * 100.0 for x in s_runs_all]), 2) if s_med_all > 0 else 0.0
+                        candidates_out["0_stock"]["median_s"] = s_med_all
+                        candidates_out["0_stock"]["stock_mad_pct"] = s_mad_all
+                        for ev in ext_roots:
+                            if ev == "0_stock" or not (ext_res.get(ev) or {}).get("ok"):
+                                continue
+                            c_runs_all = list((final_res.get(ev) or {}).get("runs") or []) + list((ext_res.get(ev) or {}).get("runs") or [])
+                            if len(c_runs_all) == len(s_runs_all):
+                                diffs = [((s - c) / s) * 100.0 for s, c in zip(s_runs_all, c_runs_all) if s > 0]
+                                p_sp = round(statistics.median(diffs), 2)
+                                p_mad = round(1.4826 * statistics.median([abs(d - p_sp) for d in diffs]), 2)
+                                p_wins = sum(1 for d in diffs if d > 0)
+                                candidates_out[ev]["median_s"] = round(statistics.median(c_runs_all), 4)
+                                candidates_out[ev]["paired_speedup_pct"] = p_sp
+                                candidates_out[ev]["mad_pct"] = p_mad
+                                candidates_out[ev]["stock_mad_pct"] = s_mad_all
+                                candidates_out[ev]["wins"] = p_wins
+                                candidates_out[ev]["rounds"] = len(diffs)
+                                candidates_out[ev]["detail"] = f"interleaved({len(diffs)}x) paired={p_sp:+.2f}%±{p_mad:.2f}% ({p_wins}/{len(diffs)})"
+                                log(f"  🥇 [N={len(diffs)}] {ev}: {candidates_out[ev]['detail']}")
+
     # 6. Select Winner (v6: strictly among Grand Finalists when Phase 5z ran! + calibrated 1.8*MAD noise floor)
     total_build_s = round(time.perf_counter() - pkg_t0, 1)
     if grand_final_vids:
@@ -4523,48 +4949,96 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
 
     stock_a76_speedup_pct = _cand_speedup_vs_stock(stock_a76_cand) if stock_a76_cand else None
 
+    base_gate = 1.0 if method == "custom-bench" else 1.5
+
+    def _cand_eff_gate(c):
+        n_r = int(c.get("rounds") or 0)
+        mad_mult = 1.1 if n_r >= 8 else 1.5
+        c_mad = float(c.get("mad_pct") or (stock_cand or {}).get("stock_mad_pct") or 0.0)
+        return round(max(base_gate, mad_mult * c_mad), 2)
+
+    def _cand_wins_ok(c):
+        w_r = int(c.get("rounds") or 0)
+        w_w = int(c.get("wins") or 0)
+        if w_r >= 8:
+            return w_w >= 6
+        if w_r >= 5:
+            return w_w >= 4
+        if w_r in (2, 3, 4):
+            return w_w >= 2
+        if grand_final_vids and stock_cand and isinstance(stock_cand.get("median_s"), (int, float)) and w_r == 0:
+            return False
+        return True
+
+    def _pick_from_pool(pool):
+        scored_p = [(c, _cand_speedup_vs_stock(c)) for c in pool]
+        if all(sp is not None for _, sp in scored_p):
+            best_sp = max(sp for _, sp in scored_p)
+            sa_in_pool = next((c for c, _ in scored_p if c.get("id") == "stock_a76"), None)
+            if sa_in_pool and stock_a76_speedup_pct is not None and (best_sp - stock_a76_speedup_pct) <= 1.0:
+                return sa_in_pool
+            near_best = [c for c, sp in scored_p if sp >= best_sp - 1.5]
+            chosen = min(
+                near_best,
+                key=lambda c: (
+                    0 if c.get("id") == "stock_a76" else 1,
+                    0 if not c.get("bolt") else 1,
+                    c.get("text_kb", 999999),
+                    0 if c.get("compiler") == "gcc" else 1,
+                    -(_cand_speedup_vs_stock(c) or -999),
+                ),
+            )
+            # Require real >= +0.8 pp net gain over best non-BOLT candidate to justify BOLT!
+            if chosen.get("bolt"):
+                non_bolt_p = [(c, sp) for c, sp in scored_p if not c.get("bolt")]
+                if non_bolt_p:
+                    best_nb, best_nb_sp = max(non_bolt_p, key=lambda kv: kv[1])
+                    if ((_cand_speedup_vs_stock(chosen) or -999) - best_nb_sp) < 0.8:
+                        chosen = best_nb
+            return chosen
+        best_time = min(c["median_s"] for c in pool)
+        sa_in_pool = next((c for c in pool if c.get("id") == "stock_a76"), None)
+        if sa_in_pool and isinstance(sa_in_pool.get("median_s"), (int, float)) and sa_in_pool["median_s"] <= best_time * 1.010:
+            return sa_in_pool
+        near_best = [c for c in pool if c["median_s"] <= best_time * 1.015]
+        return min(
+            near_best,
+            key=lambda c: (
+                0 if c.get("id") == "stock_a76" else 1,
+                0 if not c.get("bolt") else 1,
+                c.get("text_kb", 999999),
+                0 if c.get("compiler") == "gcc" else 1,
+                c["median_s"],
+            ),
+        )
+
     if method in ("custom-bench", "testsuite"):
         timed = [c for c in valid_built if isinstance(c.get("median_s"), (int, float))]
         if not timed:
             winner = stock_a76_cand or valid_built[0]
         else:
-            scored = [(c, _cand_speedup_vs_stock(c)) for c in timed]
-            if all(sp is not None for _, sp in scored):
-                best_sp = max(sp for _, sp in scored)
-                if stock_a76_cand and stock_a76_speedup_pct is not None and (best_sp - stock_a76_speedup_pct) <= 1.0:
-                    winner = stock_a76_cand
-                else:
-                    near_best = [c for c, sp in scored if sp >= best_sp - 1.5]
-                    winner = min(near_best, key=lambda c: (0 if c.get("id") == "stock_a76" else 1, c.get("text_kb", 999999), 0 if c.get("compiler") == "gcc" else 1, -(_cand_speedup_vs_stock(c) or -999)))
+            # Apply MAD + wins_ok gate BEFORE tiebreaking so one noisy finalist never discards a clean passing finalist!
+            passing_agg = [
+                c for c in timed
+                if c.get("id") != "stock_a76"
+                and _cand_speedup_vs_stock(c) is not None
+                and _cand_speedup_vs_stock(c) >= _cand_eff_gate(c)
+                and _cand_wins_ok(c)
+            ]
+            if passing_agg:
+                pool = list(passing_agg)
+                if stock_a76_cand and stock_a76_cand in timed:
+                    pool.append(stock_a76_cand)
+                winner = _pick_from_pool(pool)
             else:
-                best_time = min(c["median_s"] for c in timed)
-                if stock_a76_cand and isinstance(stock_a76_cand.get("median_s"), (int, float)) and stock_a76_cand["median_s"] <= best_time * 1.010:
-                    winner = stock_a76_cand
-                else:
-                    near_best = [c for c in timed if c["median_s"] <= best_time * 1.015]
-                    winner = min(near_best, key=lambda c: (0 if c.get("id") == "stock_a76" else 1, c.get("text_kb", 999999), 0 if c.get("compiler") == "gcc" else 1, c["median_s"]))
+                winner = _pick_from_pool(timed)
     else:
         winner = stock_a76_cand or min(valid_built, key=lambda c: (0 if c.get("lto") else 1, c.get("text_kb", 999999), 0 if c.get("compiler") == "gcc" else 1))
 
     speedup_pct = _cand_speedup_vs_stock(winner)
-    curr_cand = candidates_out.get("0_current")
-    speedup_curr_pct = None
-    if curr_cand and isinstance(curr_cand.get("median_s"), (int, float)) and isinstance(winner.get("median_s"), (int, float)) and winner["median_s"] > 0:
-        speedup_curr_pct = round(((curr_cand["median_s"] - winner["median_s"]) / curr_cand["median_s"]) * 100.0, 2)
-
-    # Calibrated dynamic MAD noise-floor gate (1.8 * MAD for 5-round median, NO artificial cap letting 10% noise slip!)
-    base_gate = 1.0 if method == "custom-bench" else 1.5
     noise_mad = float(winner.get("mad_pct") or (stock_cand or {}).get("stock_mad_pct") or 0.0)
-    eff_gate = round(max(base_gate, 1.8 * noise_mad), 2)
-    wins_ok = True
-    w_rounds = winner.get("rounds", 0)
-    w_wins = winner.get("wins", 0)
-    if w_rounds >= 5 and w_wins < 4:
-        wins_ok = False
-    elif w_rounds in (2, 3, 4) and w_wins < 2:
-        wins_ok = False
-    elif grand_final_vids and stock_cand and isinstance(stock_cand.get("median_s"), (int, float)) and w_rounds == 0:
-        wins_ok = False
+    eff_gate = _cand_eff_gate(winner)
+    wins_ok = _cand_wins_ok(winner)
 
     speedup_vs_stock_a76_pct = None
     if is_mint:
@@ -4593,7 +5067,7 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
         else:
             vs_sa = round(((stock_a76_cand["median_s"] - winner["median_s"]) / stock_a76_cand["median_s"]) * 100.0, 2)
             unpaired_mad = max(float(winner.get("mad_pct") or 0.0), float(stock_a76_cand.get("mad_pct") or 0.0))
-            unpaired_gate = round(max(2.5 if method == "testsuite" else 1.5, 1.8 * unpaired_mad), 2)
+            unpaired_gate = round(max(2.5 if method == "testsuite" else 1.5, 1.5 * unpaired_mad), 2)
             if vs_sa >= unpaired_gate:
                 speedup_vs_stock_a76_pct = vs_sa
                 recommendation = "keep_faster"
@@ -4605,6 +5079,14 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
         recommendation = "keep_stock_a76"
     else:
         recommendation = "review_drop_stock"
+
+    # Recompute speedup_curr_pct & noise_mad AFTER any demotion so JSON always matches final winner!
+    noise_mad = float(winner.get("mad_pct") or (stock_cand or {}).get("stock_mad_pct") or 0.0)
+    eff_gate = _cand_eff_gate(winner)
+    curr_cand = candidates_out.get("0_current")
+    speedup_curr_pct = None
+    if curr_cand and isinstance(curr_cand.get("median_s"), (int, float)) and isinstance(winner.get("median_s"), (int, float)) and winner["median_s"] > 0:
+        speedup_curr_pct = round(((curr_cand["median_s"] - winner["median_s"]) / curr_cand["median_s"]) * 100.0, 2)
 
     log(
         f"🏆 {pkg} WINNER [{archetype}]: {winner['id']} | rec={recommendation} | vs_stock={speedup_pct}% "

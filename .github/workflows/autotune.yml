@@ -8,9 +8,9 @@ on:
         required: false
         default: 'all'
       total_workers:
-        description: 'Gesamtanzahl paralleler Worker im dynamischen Pool (Standard: 20)'
+        description: 'Gesamtanzahl paralleler Worker im dynamischen Pool (Standard: 15)'
         required: false
-        default: '20'
+        default: '15'
       mode:
         description: 'Modus: "incremental" (nur neue/geänderte Pakete & Benchmarks) oder "full" (alle auf v6 inkl. Tailored Matrix, RELR & BOLT-22)'
         required: false
@@ -80,7 +80,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TOTAL_WORKERS="${{ inputs.total_workers || '20' }}"
+          TOTAL_WORKERS="${{ inputs.total_workers || '15' }}"
           MODE="${{ inputs.mode || 'incremental' }}"
           PKG_FILE="${{ inputs.packages_file || 'packages-autotune-v6.txt' }}"
           STATE_BRANCH="${{ inputs.state_branch || 'autotune' }}"
@@ -174,27 +174,29 @@ jobs:
           if [[ "$RUN_TS" == "0" && ( -n "$ONLY_PKGS" || "$MODE" == "full" ) ]]; then
             RUN_TS="$(date +%s)"
           fi
-          if [[ -n "$ONLY_PKGS" && "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            python3 - << PYCLR
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.worker }}" == "all" ]]; then
+            ACTIVE_OTR="$(gh run list --workflow=autotune.yml --status in_progress --json databaseId --jq '[.[] | select(.databaseId != '"${GITHUB_RUN_ID}"')] | length' 2>/dev/null || echo 1)"
+            if [[ -n "$ONLY_PKGS" || "$ACTIVE_OTR" == "0" ]]; then
+              python3 - << PYCLR
           import glob, json
-          targets = {p.strip() for p in "${ONLY_PKGS}".split(",") if p.strip()}
-          changed = False
+          only_raw = "${ONLY_PKGS}".strip()
+          targets = {p.strip() for p in only_raw.split(",") if p.strip()} if only_raw else None
           for cf in glob.glob("${WORK_DIR}/claims/worker-*.json"):
               try:
                   cd = json.load(open(cf))
-                  if cd.get("package") in targets:
+                  if cd.get("package") and (targets is None or cd.get("package") in targets):
                       cd["package"] = None
                       cd["claimed_ts"] = 0
                       cd["claimed_utc"] = ""
                       json.dump(cd, open(cf, "w"), indent=2)
-                      changed = True
               except Exception:
                   pass
           PYCLR
-            git -C "$WORK_DIR" add claims 2>/dev/null || true
-            if ! git -C "$WORK_DIR" diff --cached --quiet; then
-              git -C "$WORK_DIR" commit -m "chore(autotune): clear stale claims before targeted --only retest"
-              git -C "$WORK_DIR" push origin "HEAD:${STATE_BRANCH}" || true
+              git -C "$WORK_DIR" add claims 2>/dev/null || true
+              if ! git -C "$WORK_DIR" diff --cached --quiet; then
+                git -C "$WORK_DIR" commit -m "chore(autotune): clear stale claims before worker=all dispatch"
+                git -C "$WORK_DIR" push origin "HEAD:${STATE_BRANCH}" || true
+              fi
             fi
           fi
 
@@ -436,7 +438,7 @@ jobs:
             libncurses6 \
             fonts-dejavu-core
 
-          BENCH_DEPS=(zlib1g-dev libcairo2-dev libfreetype-dev libglib2.0-dev libsoxr-dev libimagequant-dev libfftw3-dev gjs xvfb xauth python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gtk-4.0 gstreamer1.0-tools gstreamer1.0-plugins-good gstreamer1.0-plugins-bad libharfbuzz-dev libpixman-1-dev libgdk-pixbuf-2.0-dev libpango1.0-dev btrfs-progs fontconfig)
+          BENCH_DEPS=(zlib1g-dev libzstd-dev libfontconfig-dev libpng-dev libnghttp2-dev libomp-22-dev python3-pil python3-apt libcairo2-dev libfreetype-dev libglib2.0-dev libsoxr-dev libimagequant-dev libfftw3-dev gjs xvfb xauth python3-gi-cairo gir1.2-gtk-3.0 gir1.2-gtk-4.0 gstreamer1.0-tools gstreamer1.0-plugins-good gstreamer1.0-plugins-bad libharfbuzz-dev libpixman-1-dev libgdk-pixbuf-2.0-dev libpango1.0-dev btrfs-progs fontconfig)
           if ! apt-get install -y --no-install-recommends "${BENCH_DEPS[@]}"; then
             for p in "${BENCH_DEPS[@]}"; do
               apt-get install -y --no-install-recommends "$p" || true
@@ -526,6 +528,13 @@ jobs:
           exec /usr/bin/dh_makeshlibs.distrib "${args[@]}"
           WRAP
             chmod +x /usr/bin/dh_makeshlibs
+          fi
+
+          # Debhelper dh_dwz Bypass-Wrapper (entblockt Clang-Builds bei lz4/snappy/fribidi unter compat 13)
+          if [[ -x /usr/bin/dh_dwz && ! -f /usr/bin/dh_dwz.distrib ]]; then
+            dpkg-divert --local --rename --add /usr/bin/dh_dwz >/dev/null
+            printf '#!/bin/sh\nexit 0\n' > /usr/bin/dh_dwz
+            chmod +x /usr/bin/dh_dwz
           fi
 
       - name: Run dynamic work-stealing autotune worker (v6)

@@ -115,12 +115,8 @@ if [[ "${LMDE_BUILD_LIB_ONLY:-0}" != "1" ]]; then
     HAVE_CLANG=1
     _smf_tmp="$(mktemp -d)"
     printf 'int f(int x){ return x > 10 ? x * 3 : x + 1; }\nint main(void){ return f(5) == 6 ? 0 : 1; }\n' > "$_smf_tmp/p.c"
-    if clang -mcpu=cortex-a76 -O2 -flto=thin -fuse-ld=lld "$CLANG_SPLIT_MF_FLAG" "$CLANG_LD_SPLIT_MF_FLAG" "$_smf_tmp/p.c" -o "$_smf_tmp/p1" >/dev/null 2>&1 && [[ -f "$_smf_tmp/p1" ]]; then
-      HAVE_SPLIT_MF=1
-    fi
-    if clang -mcpu=cortex-a76 -O2 -flto=thin -fuse-ld=lld -mllvm -enable-ext-tsp-block-placement=1 "$CLANG_LD_EXTTSP_FLAG" "$_smf_tmp/p.c" -o "$_smf_tmp/p2" >/dev/null 2>&1 && [[ -f "$_smf_tmp/p2" ]]; then
-      HAVE_EXTTSP=1
-    fi
+    _smf_err="$(clang -mcpu=cortex-a76 -O2 -flto=thin -fuse-ld=lld "$CLANG_SPLIT_MF_FLAG" "$CLANG_LD_SPLIT_MF_FLAG" "$_smf_tmp/p.c" -o "$_smf_tmp/p1" 2>&1)" && [[ -f "$_smf_tmp/p1" ]] && ! echo "$_smf_err" | grep -qiE 'unsupported|ignored|unknown command line' && HAVE_SPLIT_MF=1 || true
+    _ext_err="$(clang -mcpu=cortex-a76 -O2 -flto=thin -fuse-ld=lld -mllvm -enable-ext-tsp-block-placement=1 "$CLANG_LD_EXTTSP_FLAG" "$_smf_tmp/p.c" -o "$_smf_tmp/p2" 2>&1)" && [[ -f "$_smf_tmp/p2" ]] && ! echo "$_ext_err" | grep -qiE 'unsupported|ignored|unknown command line' && HAVE_EXTTSP=1 || true
     rm -rf "$_smf_tmp"
   fi
   if (command -v llvm-bolt-22 >/dev/null 2>&1 || command -v llvm-bolt >/dev/null 2>&1) && (command -v merge-fdata-22 >/dev/null 2>&1 || command -v merge-fdata >/dev/null 2>&1); then
@@ -207,6 +203,13 @@ done
 exec /usr/bin/dh_makeshlibs.distrib "${args[@]}"
 EOF
   chmod +x /usr/bin/dh_makeshlibs
+fi
+
+# Globaler Debhelper dh_dwz Bypass-Wrapper (entblockt Clang-Builds bei lz4/snappy/fribidi unter compat 13)
+if [[ -x /usr/bin/dh_dwz && ! -f /usr/bin/dh_dwz.distrib ]]; then
+  dpkg-divert --local --rename --add /usr/bin/dh_dwz >/dev/null
+  printf '#!/bin/sh\nexit 0\n' > /usr/bin/dh_dwz
+  chmod +x /usr/bin/dh_dwz
 fi
 
 # Unnötige Dokumentations-, Debug-, Source-, Cross-Compile- und entfernte Alt-Pakete sofort aus bestehendem Pool bereinigen
@@ -656,9 +659,11 @@ configure_build_flags() {
   # Multi-Language Cortex-A76 Targeting (Rust / Go / Fortran)
   case "$pkg_name" in
     librsvg|rust-rav1e|rust-zram-generator|gstreamer1.0)
-      local rf="-C target-cpu=cortex-a76 -C link-arg=-Wl,-z,relro"
+      local rf="-C target-cpu=cortex-a76 -C link-arg=-Wl,-z,relro -C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384"
       if [[ "$bolt_prepare" == "1" ]]; then
         rf="${rf} -C link-arg=-Wl,--emit-relocs -C link-arg=-Wl,--no-relax -C link-arg=-Wl,-z,now"
+      else
+        rf="${rf} -C link-arg=-Wl,-z,pack-relative-relocs"
       fi
       if [[ "$pgo_mode" == "rust_generate" && -n "$pgo_arg1" ]]; then
         rf="${rf} -C profile-generate=${pgo_arg1}"
@@ -749,6 +754,9 @@ configure_build_flags() {
     esac
     [[ "$dsp" == "1" ]] && opt_f="${opt_f} ${DSP_MATH_FLAGS}"
 
+    if [[ "$bolt_prepare" == "1" ]]; then
+      opt_f="${opt_f} -fno-reorder-blocks-and-partition"
+    fi
     local lto_f="" ld_extra=""
     if [[ "$lto_mode" == "full" ]]; then
       lto_f="$CLANG_FULLLTO_FLAGS"
@@ -768,7 +776,7 @@ configure_build_flags() {
 
     if _has_extra "bsym" && [[ "$bsym_allowed" -eq 1 ]]; then
       if [[ "$lto_mode" == "none" && "${LMDE_CLANG_NO_LLD:-0}" == "1" ]]; then
-        ld_extra="${ld_extra}${GNU_BSYM_FLAG} "
+        : # Drop LLD-only -Bsymbolic-non-weak-functions on GNU ld fallback (never downgrade to GNU -Bsymbolic-functions on C++!)
       else
         ld_extra="${ld_extra}${LLD_BSYM_FLAG} "
       fi
@@ -788,6 +796,11 @@ configure_build_flags() {
       pgo_l="-fcs-profile-generate=${pgo_arg1}"
     elif [[ "$pgo_mode" == "use" ]]; then
       pgo_c="-fprofile-use=${pgo_arg1} -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date"
+      if [[ "$lto_mode" == "thin" || "$lto_mode" == "full" ]]; then
+        if [[ "${PROF_PGO:-}" == cspgo* || "$(basename "${pgo_arg1:-}")" == *merged_cs* ]]; then
+          pgo_l="${pgo_l} -Wl,--lto-cs-profile-file=${pgo_arg1}"
+        fi
+      fi
       if [[ "$bolt_prepare" != "1" ]]; then
         if _has_extra "splitmf" && [[ "$HAVE_SPLIT_MF" -eq 1 ]]; then
           pgo_c="${pgo_c} ${CLANG_SPLIT_MF_FLAG}"
@@ -826,6 +839,9 @@ configure_build_flags() {
     fi
     _has_extra "ipapta" && opt_f="${opt_f} ${GCC_IPA_PTA_FLAG}"
 
+    if [[ "$bolt_prepare" == "1" ]]; then
+      opt_f="${opt_f} -fno-reorder-blocks-and-partition"
+    fi
     local lto_f=""
     if [[ "$lto_mode" != "none" && "$lto_mode" != "0" ]]; then
       lto_f="$GCC_LTO_FLAGS"
@@ -974,45 +990,44 @@ try:
     root_dir = os.path.join(bolt_stage, "root")
     aw.extract_debs(debs, root_dir)
 
-    target_elf = aw.select_bolt_target_elf(pkg, root_dir)
-    if not target_elf:
-        print("BOLT: no eligible hot ELF found via select_bolt_target_elf")
+    ok, detail, opt_rels = aw.apply_instrumented_bolt_multi(pkg, root_dir, bolt_stage, train_modes=("train", "test"))
+    print(f"BOLT multi-DSO apply on {pkg}: ok={ok} ({detail}) rels={opt_rels}")
+    if not ok or not opt_rels:
         sys.exit(1)
-    elf_rel = os.path.relpath(target_elf, root_dir)
 
-    # Exact path-column match in dpkg-deb -c (prevents ./usr/bin/bash matching ./usr/bin/bash-static and skips -nopie_!)
-    owner_deb = None
-    for d in eligible_debs:
-        if "-nopie_" in os.path.basename(d):
-            continue
-        listing = subprocess.check_output(["dpkg-deb", "-c", d], text=True, errors="ignore")
-        for line in listing.splitlines():
-            parts = line.split()
-            if len(parts) < 6:
+    # Map every optimized ELF to its owning .deb (handles multiple ELFs across multiple .debs!)
+    deb_to_rels = {}
+    for elf_rel in opt_rels:
+        for d in eligible_debs:
+            if "-nopie_" in os.path.basename(d):
                 continue
-            path_tok = parts[5]
-            if path_tok.startswith("./"):
-                path_tok = path_tok[2:]
-            if path_tok == elf_rel and " -> " not in line:
-                owner_deb = d
+            listing = subprocess.check_output(["dpkg-deb", "-c", d], text=True, errors="ignore")
+            found = False
+            for line in listing.splitlines():
+                parts = line.split()
+                if len(parts) < 6:
+                    continue
+                path_tok = parts[5]
+                if path_tok.startswith("./"):
+                    path_tok = path_tok[2:]
+                if path_tok == elf_rel and " -> " not in line:
+                    deb_to_rels.setdefault(d, set()).add(elf_rel)
+                    found = True
+                    break
+            if found:
                 break
-        if owner_deb:
-            break
-    if not owner_deb:
-        print(f"BOLT: could not locate owning .deb for {elf_rel}")
+    if not deb_to_rels:
+        print(f"BOLT: could not locate owning .debs for {opt_rels}")
         sys.exit(1)
 
-    ok, detail = aw.apply_instrumented_bolt(pkg, root_dir, bolt_stage)
-    print(f"BOLT apply on {os.path.basename(owner_deb)} ({elf_rel}): ok={ok} ({detail})")
-    if not ok:
-        sys.exit(1)
-
-    # Repack owning .deb (preserve st_mode, strip sibling ELFs, regenerate DEBIAN/md5sums)
-    # AND strip all other runtime .debs built under nostrip so repo size stays lean!
-    for idx, d in enumerate(eligible_debs):
+    # Repack owning .debs (preserving st_mode, skipping strip ONLY on BOLT-optimized ELFs)
+    # AND strip all other runtime & -dev .debs built under nostrip so repo size stays lean!
+    all_repack_debs = list(eligible_debs) + [d for d in debs if d not in eligible_debs and "-dev_" in os.path.basename(d)]
+    for idx, d in enumerate(all_repack_debs):
         repack_dir = os.path.join(bolt_stage, f"repack_{idx}")
         subprocess.run(["dpkg-deb", "-R", d, repack_dir], check=True)
-        if d == owner_deb:
+        owned_rels = deb_to_rels.get(d, set())
+        for elf_rel in owned_rels:
             dst_elf = os.path.join(repack_dir, elf_rel)
             if not os.path.isfile(dst_elf):
                 print(f"BOLT: target {dst_elf} not found inside unpacked deb")
@@ -1020,16 +1035,33 @@ try:
             orig_mode = os.stat(dst_elf).st_mode
             shutil.copy2(os.path.join(root_dir, elf_rel), dst_elf)
             os.chmod(dst_elf, orig_mode)
-            n_st = strip_non_bolt_elfs(repack_dir, skip_rel=elf_rel)
-        else:
-            n_st = strip_non_bolt_elfs(repack_dir, skip_rel=None)
-            if n_st == 0:
+        n_st = 0
+        for dp, _, fns in os.walk(repack_dir):
+            if os.path.relpath(dp, repack_dir).startswith("DEBIAN"):
                 continue
+            for fn in fns:
+                fp = os.path.join(dp, fn)
+                if os.path.islink(fp) or not os.path.isfile(fp):
+                    continue
+                rel = os.path.relpath(fp, repack_dir)
+                if rel in owned_rels:
+                    continue
+                try:
+                    with open(fp, "rb") as fh:
+                        if fh.read(4) != b"\x7fELF":
+                            continue
+                except OSError:
+                    continue
+                r = subprocess.run(["strip", "--strip-unneeded", fp], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                if r.returncode == 0:
+                    n_st += 1
+        if not owned_rels and n_st == 0:
+            continue
         regen_md5sums(repack_dir)
         tmp_out = d + ".bolt.tmp"
         subprocess.run(["dpkg-deb", "--root-owner-group", "-b", repack_dir, tmp_out], check=True)
         os.replace(tmp_out, d)
-        print(f"BOLT: repacked {os.path.basename(d)} (owner={d == owner_deb}, stripped_siblings={n_st}, md5sums=updated)")
+        print(f"BOLT: repacked {os.path.basename(d)} (bolted={len(owned_rels)}, stripped_siblings={n_st}, md5sums=updated)")
     sys.exit(0)
 finally:
     shutil.rmtree(bolt_stage, ignore_errors=True)
@@ -1395,7 +1427,7 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
       RUST_PD="$(detect_rust_llvm_profdata || true)"
       if [[ -n "$RUST_PD" ]]; then
         echo "   🦀 [$CURRENT/$TOTAL] Rust PGO Pass 1 (${PROF_PGO}/${PROF_EXTRAS}, $(basename "$RUST_PD")) für $pkg..."
-        configure_build_flags "$pkg" "$PROF_COMP" "$PROF_OPT" "$PROF_LTO" "$PROF_DSP" "$PROF_EXTRAS" "rust_generate" "$PGO_DIR" "" "" "0"
+        configure_build_flags "$pkg" "$PROF_COMP" "$PROF_OPT" "$PROF_LTO" "$PROF_DSP" "$PROF_EXTRAS" "rust_generate" "$PGO_DIR" "" "$SHIM_DIR" "0"
         cd "$PGO_PASS1_SRC"
         if LMDE_FAST_DEB=1 run_dpkg_build_with_heartbeat "${pkg}[rust-pgo-1]" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
           # Compile-time build.rs / proc-macro .profraw-Dateien vor dem echten Training entfernen!
@@ -1462,7 +1494,21 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
         echo "   🚀 [$CURRENT/$TOTAL] CS-PGO Pass 2 für $pkg..."
         configure_build_flags "$pkg" "clang" "$PROF_OPT" "$PROF_LTO" "$PROF_DSP" "$PROF_EXTRAS" "cs_generate" "$CSPGO_DIR" "$FINAL_PGO_ARG" "$SHIM_DIR" "0"
         cd "$PGO_PASS2_SRC"
+        PGO2_BUILD_OK=0
         if LMDE_FAST_DEB=1 run_dpkg_build_with_heartbeat "${pkg}[cspgo-2]" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
+          PGO2_BUILD_OK=1
+        elif [[ "$PROF_LTO" == "none" && "${LMDE_CLANG_NO_LLD:-0}" == "0" ]]; then
+          echo "   🔄 [$CURRENT/$TOTAL] Non-LTO Clang CS-PGO Pass 2 mit ld.lld fehlgeschlagen – wiederhole mit GNU ld..."
+          LMDE_CLANG_NO_LLD=1
+          rm -rf "$PGO_PASS2_WORK" && mkdir -p "$PGO_PASS2_WORK"
+          cp -a "$SRC_DIR" "$PGO_PASS2_SRC"
+          configure_build_flags "$pkg" "clang" "$PROF_OPT" "$PROF_LTO" "$PROF_DSP" "$PROF_EXTRAS" "cs_generate" "$CSPGO_DIR" "$FINAL_PGO_ARG" "$SHIM_DIR" "0"
+          cd "$PGO_PASS2_SRC"
+          if LMDE_FAST_DEB=1 run_dpkg_build_with_heartbeat "${pkg}[cspgo-2-gnuld]" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
+            PGO2_BUILD_OK=1
+          fi
+        fi
+        if [[ "$PGO2_BUILD_OK" -eq 1 ]]; then
           if run_pgo_training_workload "$pkg" "$PROF_PGO" "$PGO_PASS2_SRC" "$PGO_PASS2_WORK" "$CSPGO_DIR" "clang" "$LOG_FILE"; then
             mapfile -t CSRAWS < <(find "$CSPGO_DIR" -name '*.profraw' 2>/dev/null)
             if [[ ${#CSRAWS[@]} -gt 0 ]] && llvm-profdata merge -output "$CSPGO_DIR/merged_cs.profdata" "$FINAL_PGO_ARG" "${CSRAWS[@]}" >> "$LOG_FILE" 2>&1 && [[ -s "$CSPGO_DIR/merged_cs.profdata" ]]; then
