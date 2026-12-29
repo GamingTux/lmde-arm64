@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 04:53:15 UTC
+- **Updated:** 2026-12-29 04:53:19 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:72 · W4:62 · W5:57 · W6:101 · W7:128 · W8:128 · W9:102 · W10:124 · W11:131 · W12:119 · W13:153 · W14:142 · W15:111 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libfido2 · W4:gst-libav1.0 · W5:libnice · W6:pygobject · W7:wavpack · W8:xcb-util-image · W9:lcms2 · W10:libcloudproviders · W11:gtk-layer-shell · W12:libvdpau · W13:rubberband · W14:shaderc · W18:gtk4`
+- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libfido2 · W4:gst-libav1.0 · W5:libnice · W6:pygobject · W7:wavpack · W8:xcb-util-image · W9:lcms2 · W10:libcloudproviders · W12:libvdpau · W13:rubberband · W14:shaderc · W15:dosfstools · W18:gtk4`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 85
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 277
 - **Keep Mandatory Mint/LMDE ARM64:** 40
@@ -134,7 +134,7 @@
 | `libcap-ng` | **+0.03%** | 3.1972 | 3.1954 | 40.8 | testsuite |
 | `libfido2` | **+0.01%** | 10.0882 | 10.0872 | 190.2 | testsuite |
 | `mpclib3` | **-0.03%** | 6.0895 | 6.0931 | 85.0 | testsuite |
-| `gtk-layer-shell` | **-0.13%** | 5.8202 | 5.827 | 94.3 | testsuite |
+| `gtk-layer-shell` | **-0.04%** | 6.0121 | 6.0146 | 94.3 | testsuite |
 | `libtasn1-6` | **-0.45%** | 0.6754 | 0.673 | 58.1 | testsuite |
 | `fftw3` | **-0.53%** | 0.2539 | 0.2595 | 3301.2 | custom-bench |
 | `libnvme` | **-0.72%** | 1.0594 | 1.0671 | 235.7 | testsuite |
