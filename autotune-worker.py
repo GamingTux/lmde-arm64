@@ -4761,7 +4761,7 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
                                     "median_s": rm, "paired_speedup_pct": rsp, "mad_pct": rmad, "wins": rw, "rounds": rr,
                                     "detail": f"rust-pgo({len(rraw)} profraw) {rd}",
                                 }
-                                pgo_profile_map[rpgo_spec["id"]] = {"rust_pgo_use_file": rust_merged}
+                                pgo_profile_map[rpgo_spec["id"]] = {"rust_pgo_use_file": rmerged}
                                 log(f"  🦀✨ {rpgo_spec['id']}: {rd} (text={ruse['text_kb']}KB)")
                                 _stash_root_and_clean(rpgo_spec["id"], ruse, keep_src=False)
                             else:
