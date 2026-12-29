@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798519327,
-  "claimed_utc": "2026-12-29 04:42:07 UTC",
-  "package": "libnetfilter-conntrack",
-  "worker": 6
+  "worker": 6,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
