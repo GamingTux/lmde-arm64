@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798518485,
-  "claimed_utc": "2026-12-29 04:28:05 UTC",
-  "package": "file-roller",
-  "worker": 12
+  "worker": 12,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
