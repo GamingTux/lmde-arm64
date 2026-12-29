@@ -20157,6 +20157,19 @@
       "ts": 1798392593,
       "ver": "2.22.0+ds1-2",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798519558,
+      "ver": "2.22.0+ds1-2",
+      "winner": "stock_a76"
     }
   ],
   "libvdpau": [
