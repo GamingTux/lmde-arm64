@@ -15091,6 +15091,19 @@
       "ts": 1798390370,
       "ver": "1.28.1-1+rpt1+deb13u1",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798517963,
+      "ver": "1.28.1-1+rpt1+deb13u1",
+      "winner": "stock_a76"
     }
   ],
   "libinstpatch": [

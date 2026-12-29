@@ -6725,6 +6725,88 @@
         "text_kb": 41.1
       }
     },
+    "libinput": {
+      "aarch64_abi_compat_syms": [],
+      "archetype": "desktop_c_lib",
+      "bench_hash": "",
+      "candidates": {
+        "0_current": {
+          "detail": "no-custom-bench",
+          "id": "0_current",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 546.8,
+          "version": "1.28.1-1+rpt1+deb13u1+c0pi5"
+        },
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 564.8
+        },
+        "stock_a76": {
+          "bsym": false,
+          "build_s": 26.3,
+          "compiler": "stock",
+          "detail": "build+size",
+          "dsp_math": false,
+          "exttsp": false,
+          "id": "stock_a76",
+          "ipa_pta": false,
+          "lto": false,
+          "lto_mode": "none",
+          "median_s": null,
+          "ok": true,
+          "opt": "upstream",
+          "part1": false,
+          "pgo": "none",
+          "rust_fat": false,
+          "split_mf": false,
+          "text_kb": 546.8,
+          "unroll": false,
+          "vcheap": false,
+          "wpd": false
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "paired_mad_pct": 0.0,
+      "paired_wins": "",
+      "recommendation": "keep_stock_a76",
+      "schema_version": 6,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "libinput",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_a76_pct": null,
+      "speedup_vs_stock_pct": null,
+      "stock_a76_speedup_vs_stock_pct": null,
+      "tested_ts": 1798517963,
+      "total_build_s": 65.1,
+      "version": "1.28.1-1+rpt1+deb13u1",
+      "winner": {
+        "bolt": false,
+        "bsym": false,
+        "compiler": "stock",
+        "dsp_math": false,
+        "exttsp": false,
+        "id": "stock_a76",
+        "ipa_pta": false,
+        "lto": false,
+        "lto_mode": "none",
+        "median_s": null,
+        "opt": "upstream",
+        "part1": false,
+        "pgo": "none",
+        "rust_fat": false,
+        "split_mf": false,
+        "text_kb": 546.8,
+        "unroll": false,
+        "vcheap": false,
+        "wpd": false
+      }
+    },
     "libmbim": {
       "aarch64_abi_compat_syms": [],
       "archetype": "desktop_c_lib",
@@ -15082,6 +15164,6 @@
   },
   "schema_version": 6,
   "total_workers": 20,
-  "updated_utc": "2026-12-29 04:18:15 UTC",
+  "updated_utc": "2026-12-29 04:19:24 UTC",
   "worker": 6
 }
