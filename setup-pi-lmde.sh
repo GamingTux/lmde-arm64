@@ -138,6 +138,7 @@ apt-get install -y \
   xreader \
   pix \
   celluloid \
+  gamemode \
   hypnotix \
   drawing \
   warpinator \
@@ -308,6 +309,7 @@ done
 plymouth-set-default-theme -R mint-logo || plymouth-set-default-theme mint-logo || true
 
 systemctl enable lightdm debian-system-adjustments.service mintsystem.service || true
+systemctl disable blueman-mechanism.service 2>/dev/null || true
 systemctl set-default graphical.target
 
 echo ">>> Installation completed successfully! Please reboot your Raspberry Pi (sudo reboot)."

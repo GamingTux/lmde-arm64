@@ -8,3 +8,6 @@ pref("gfx.canvas.accelerated", false);
 
 // Enable PipeWire camera portal for WebRTC (replaces rpi-firefox-mods without Pi OS branding)
 pref("media.webrtc.camera.allow-pipewire", true);
+
+// Gracefully unload idle background tabs under critical memory pressure (protects 4 GB Pi 5)
+pref("browser.tabs.unloadOnLowMemory", true);

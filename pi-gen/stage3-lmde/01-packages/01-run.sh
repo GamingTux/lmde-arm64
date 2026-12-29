@@ -270,10 +270,11 @@ disable systemd-firstboot.service
 disable e2scrub_reap.service
 disable e2scrub_all.timer
 disable apt-listchanges.timer
+disable blueman-mechanism.service
 EOF_PRESET
 
-	systemctl enable lightdm rpi-eeprom-update.timer blueman-mechanism.service fstrim.timer bluetooth.service debian-system-adjustments.service mintsystem.service earlyoom.service || true
-	systemctl disable rpi-eeprom-update.service ssh.service ssh.socket ModemManager.service e2scrub_reap.service e2scrub_all.timer 2>/dev/null || true
+	systemctl enable lightdm rpi-eeprom-update.timer fstrim.timer bluetooth.service debian-system-adjustments.service mintsystem.service earlyoom.service || true
+	systemctl disable rpi-eeprom-update.service ssh.service ssh.socket ModemManager.service blueman-mechanism.service e2scrub_reap.service e2scrub_all.timer 2>/dev/null || true
 	systemctl mask NetworkManager-wait-online.service systemd-networkd-wait-online.service rpi-resize.service systemd-firstboot.service 2>/dev/null || true
 	systemctl set-default graphical.target
 EOF

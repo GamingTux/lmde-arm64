@@ -1,6 +1,8 @@
 #!/bin/bash
 set -e
 
+chmod 755 /usr/libexec/rpi-suspend-init 2>/dev/null || true
+
 # Remove obsolete Raspberry Pi OS nosuspend drop-in and legacy sleep.conf drop-ins
 rm -f /etc/systemd/sleep.conf.d/nosuspend.conf 2>/dev/null || true
 rm -f /etc/systemd/sleep.conf.d/99-rpi-suspend.conf 2>/dev/null || true

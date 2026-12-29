@@ -89,7 +89,7 @@ fi
 if [ -d "${STAGING}/var/cache/apt/archives" ]; then
 	find "${STAGING}/var/cache/apt/archives" -mindepth 1 -delete
 fi
-mkfs.btrfs -f -L rootfs "$ROOT_DEV" > /dev/null
+mkfs.btrfs -f -L rootfs -O block-group-tree "$ROOT_DEV" > /dev/null
 
 # Write initial image rootfs with max-ratio Btrfs zstd:15 so every preinstalled
 # system file ships maximally pre-compressed on SD/USB/NVMe (full-speed Zstd

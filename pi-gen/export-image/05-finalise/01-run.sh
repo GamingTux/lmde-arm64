@@ -74,7 +74,15 @@ rm -f "${ROOTFS_DIR}"/var/lib/dpkg/*-old
 rm -rf "${ROOTFS_DIR}"/var/lib/apt/lists/*
 rm -rf "${ROOTFS_DIR}"/var/cache/apt/archives/*.deb
 
-rm -f "${ROOTFS_DIR}"/usr/share/icons/*/icon-theme.cache
+on_chroot <<- 'EOF_ICONS'
+	if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+		for icon_dir in /usr/share/icons/*; do
+			if [ -f "$icon_dir/index.theme" ]; then
+				gtk-update-icon-cache -q -f -i "$icon_dir" 2>/dev/null || true
+			fi
+		done
+	fi
+EOF_ICONS
 
 rm -f "${ROOTFS_DIR}/var/lib/dbus/machine-id"
 

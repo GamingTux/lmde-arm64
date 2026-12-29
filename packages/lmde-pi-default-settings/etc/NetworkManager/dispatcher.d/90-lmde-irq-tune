@@ -1,0 +1,13 @@
+#!/bin/sh
+iface="${1:-}"
+action="${2:-}"
+case "$action" in
+    up)
+        case "$iface" in
+            eth*|en*|wlan*|wl*)
+                [ -x /usr/sbin/lmde-runtime-tune ] && /usr/sbin/lmde-runtime-tune >/dev/null 2>&1 || true
+                ;;
+        esac
+        ;;
+esac
+exit 0

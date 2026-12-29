@@ -1,0 +1,30 @@
+#!/bin/sh
+set -eu
+FAKE_FILE="/run/fake_power_state"
+
+if grep -q " /sys/power/state " /proc/mounts 2>/dev/null && grep -q "fake_power_state" /proc/mounts 2>/dev/null; then
+    umount /sys/power/state 2>/dev/null || true
+fi
+
+has_mem=0
+has_deep=0
+if [ -r /sys/power/state ] && [ -r /sys/power/mem_sleep ]; then
+    case " $(cat /sys/power/state 2>/dev/null) " in
+        *" mem "*) has_mem=1 ;;
+    esac
+    ms="$(tr -d '[]' < /sys/power/mem_sleep 2>/dev/null || true)"
+    case " $ms " in
+        *" deep "*) has_deep=1 ;;
+    esac
+fi
+
+if [ "$has_mem" -eq 1 ] && [ "$has_deep" -eq 1 ]; then
+    rm -f "$FAKE_FILE" 2>/dev/null || true
+    exit 0
+fi
+
+printf 'mem freeze\n' > "$FAKE_FILE"
+if [ -e /sys/power/state ]; then
+    mount --bind "$FAKE_FILE" /sys/power/state 2>/dev/null || true
+fi
+exit 0

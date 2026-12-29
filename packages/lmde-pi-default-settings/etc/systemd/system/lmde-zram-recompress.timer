@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodically recompress idle ZRAM pages with zstd
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=10min
+RandomizedDelaySec=60s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

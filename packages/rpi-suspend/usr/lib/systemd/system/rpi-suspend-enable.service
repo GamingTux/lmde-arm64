@@ -7,7 +7,7 @@ Before=systemd-logind.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/bin/rpi-suspend init-power-state
+ExecStart=/usr/libexec/rpi-suspend-init
 ExecStop=/bin/sh -c 'grep -q " /sys/power/state " /proc/mounts && grep -q "fake_power_state" /proc/mounts && umount /sys/power/state 2>/dev/null || true'
 
 [Install]

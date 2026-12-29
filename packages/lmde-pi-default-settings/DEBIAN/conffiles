@@ -17,3 +17,11 @@
 /etc/chromium.d/99-lmde-flags
 /etc/firefox/lmde-pi5.js
 /etc/skel/.config/chromium-flags.conf
+/etc/mpv/mpv.conf
+/etc/systemd/system/lmde-zram-recompress.timer
+/etc/systemd/system/lmde-zram-recompress.service
+/etc/NetworkManager/dispatcher.d/90-lmde-irq-tune
+/etc/wireplumber/wireplumber.conf.d/51-lmde-hdmi-nosuspend.conf
+/etc/security/limits.d/95-lmde-audio.conf
+/etc/initramfs-tools/conf.d/99-lmde-initramfs.conf
+/etc/gamemode.ini

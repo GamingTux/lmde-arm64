@@ -1102,7 +1102,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         ram_str = GLib.format_size_full(s["ram_total_bytes"], GLib.FormatSizeFlags.IEC_UNITS) if s["ram_total_bytes"] else "—"
         z_str = GLib.format_size_full(s["zram_total_bytes"], GLib.FormatSizeFlags.IEC_UNITS) if s["zram_total_bytes"] else f"{self.zram_mib // 1024} GiB"
         ratio_str = f", {fmt_float(s['zram_ratio'], 1)}×" if s["zram_ratio"] else ""
-        self.ov_ram_lbl.set_text(f"{ram_str} RAM · {z_str} ZRAM (zstd{ratio_str})")
+        self.ov_ram_lbl.set_text(f"{ram_str} RAM · {z_str} ZRAM ({s.get('zram_algo', 'zstd')}{ratio_str})")
 
         # Rootfs summary
         comp = self.storage["btrfs_compress"]

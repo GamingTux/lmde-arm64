@@ -2,7 +2,9 @@
 set -e
 
 chmod 755 /usr/sbin/lmde-runtime-tune 2>/dev/null || true
+chmod 755 /usr/sbin/lmde-zram-recompress 2>/dev/null || true
 chmod 755 /etc/kernel/postinst.d/zz-lmde-kernel 2>/dev/null || true
+chmod 755 /etc/NetworkManager/dispatcher.d/90-lmde-irq-tune 2>/dev/null || true
 
 # Determine whether this is a fresh install or upgrade from legacy < 1.0.3
 IS_INITIAL_OR_LEGACY=0
@@ -74,11 +76,38 @@ if [ -f /etc/rpi/swap.conf ]; then
     sed -i 's/^#*Mechanism=.*/Mechanism=zram/' /etc/rpi/swap.conf 2>/dev/null || true
 fi
 
-# Ensure MESA_DISK_CACHE_SINGLE_FILE=1 is in /etc/environment (also inside chroot/pi-gen!)
+# Ensure Mesa cache tuning is in /etc/environment (also inside chroot/pi-gen!)
 touch /etc/environment 2>/dev/null || true
 if [ -f /etc/environment ] && ! grep -q '^MESA_DISK_CACHE_SINGLE_FILE=' /etc/environment 2>/dev/null; then
     echo "MESA_DISK_CACHE_SINGLE_FILE=1" >> /etc/environment
 fi
+if [ -f /etc/environment ] && ! grep -q '^MESA_SHADER_CACHE_MAX_SIZE=' /etc/environment 2>/dev/null; then
+    echo "MESA_SHADER_CACHE_MAX_SIZE=2G" >> /etc/environment
+fi
+
+# Compile GSettings schemas (activates Celluloid HEVC HW-decode override)
+if command -v glib-compile-schemas >/dev/null 2>&1; then
+    glib-compile-schemas /usr/share/glib-2.0/schemas 2>/dev/null || true
+fi
+
+# Self-heal missing GTK icon-theme.cache files (compact --index-only)
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    for icon_dir in /usr/share/icons/*; do
+        if [ -f "$icon_dir/index.theme" ] && [ ! -f "$icon_dir/icon-theme.cache" ]; then
+            gtk-update-icon-cache -q -f -i "$icon_dir" 2>/dev/null || true
+        fi
+    done
+fi
+
+# Add existing desktop users (UID >= 1000 with /home/*) to gamemode group if present
+if getent group gamemode >/dev/null 2>&1; then
+    awk -F: '$3 >= 1000 && $3 < 65534 && $6 ~ /^\/home\// {print $1}' /etc/passwd | while read -r desk_user; do
+        usermod -aG gamemode "$desk_user" 2>/dev/null || true
+    done
+fi
+
+# Enable ZRAM idle recompression timer (both chroot & live)
+systemctl enable lmde-zram-recompress.timer 2>/dev/null || true
 
 # One-time initial hardware/service defaults (never clobber user overrides on >= 1.0.3 upgrades)
 if [ "$IS_INITIAL_OR_LEGACY" -eq 1 ]; then
@@ -128,12 +157,12 @@ if ! ischroot 2>/dev/null; then
         runuser -u "$uname" -- env \
             XDG_RUNTIME_DIR="$uid_dir" \
             DBUS_SESSION_BUS_ADDRESS="unix:path=$bus_sock" \
-            systemctl --user try-restart pipewire.service >/dev/null 2>&1 || true
+            systemctl --user try-restart pipewire.service wireplumber.service >/dev/null 2>&1 || true
     done
 
-    # 7. Reload ZRAM cleanly ONLY if zstd is not yet active and swap is unused
+    # 7. Reload ZRAM cleanly ONLY if lz4 primary is not yet active and swap is unused
     # (uses stop + reset-failed + settle + start to avoid systemd BindsTo EBUSY / start-limit-hit)
-    if systemctl is-active --quiet dev-zram0.swap 2>/dev/null && ! grep -q '\[zstd\]' /sys/block/zram0/comp_algorithm 2>/dev/null; then
+    if systemctl is-active --quiet dev-zram0.swap 2>/dev/null && ! grep -q '\[lz4\]' /sys/block/zram0/comp_algorithm 2>/dev/null; then
         cur_used="$(swapon --noheadings --show=USED /dev/zram0 2>/dev/null | xargs || true)"
         if [ "$cur_used" = "0B" ] || [ -z "$cur_used" ]; then
             systemctl stop dev-zram0.swap >/dev/null 2>&1 || true
@@ -142,6 +171,7 @@ if ! ischroot 2>/dev/null; then
             systemctl start dev-zram0.swap >/dev/null 2>&1 || true
         fi
     fi
+    systemctl start lmde-zram-recompress.timer >/dev/null 2>&1 || true
 
     # 8. Sync kernel hook if needed
     if [ -x /etc/kernel/postinst.d/zz-lmde-kernel ]; then

@@ -353,7 +353,7 @@ if [ "$NEW_USER" != "$FIRST_USER" ] && getent passwd "$FIRST_USER" >/dev/null; t
     fi
 fi
 printf '%s:%s\n' "$NEW_USER" "$PASS1" | chpasswd
-for grp in sudo adm dialout cdrom audio users video plugdev input netdev render i2c; do
+for grp in sudo adm dialout cdrom audio users video plugdev input netdev render i2c gamemode; do
     usermod -aG "$grp" "$NEW_USER" 2>/dev/null || true
 done
 

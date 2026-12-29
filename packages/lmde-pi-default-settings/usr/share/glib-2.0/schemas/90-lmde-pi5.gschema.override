@@ -1,0 +1,2 @@
+[io.github.celluloid-player.Celluloid]
+mpv-options='hwdec=drm-copy hwdec-codecs=hevc'

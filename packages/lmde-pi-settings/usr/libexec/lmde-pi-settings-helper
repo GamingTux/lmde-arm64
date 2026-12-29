@@ -734,7 +734,7 @@ def action_apply_zram(req):
     zram_gen_txt = (
         "[zram0]\n"
         f"zram-size = min(ram, {max_mib})\n"
-        "compression-algorithm = zstd\n"
+        "compression-algorithm = lz4 zstd(level=3)\n"
     )
     atomic_write_ext(RPI_SWAP_CONF, rpi_swap_txt, mode=0o644)
     atomic_write_ext(ZRAM_GEN_CONF, zram_gen_txt, mode=0o644)

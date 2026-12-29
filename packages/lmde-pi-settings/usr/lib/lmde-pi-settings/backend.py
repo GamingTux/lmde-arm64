@@ -153,6 +153,7 @@ def get_live_sensors():
         "zram_orig_bytes": 0,
         "zram_compr_bytes": 0,
         "zram_ratio": None,
+        "zram_algo": "zstd",
     }
 
     # SoC temperature (prefer cpu-thermal)
@@ -216,6 +217,15 @@ def get_live_sensors():
         data["zram_compr_bytes"] = compr
         if compr > 0 and orig > 0:
             data["zram_ratio"] = orig / float(compr)
+    comp_raw = _read_text("/sys/block/zram0/comp_algorithm")
+    m_algo = re.search(r"\[([^\]]+)\]", comp_raw)
+    if m_algo:
+        primary_algo = m_algo.group(1).strip()
+        recomp_raw = _read_text("/sys/block/zram0/recomp_algorithm")
+        if primary_algo == "lz4" and "zstd" in recomp_raw:
+            data["zram_algo"] = "lz4+zstd"
+        else:
+            data["zram_algo"] = primary_algo
 
     return data
 
