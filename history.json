@@ -30178,6 +30178,19 @@
       "ts": 1798393106,
       "ver": "3.3.0+dfsg-2",
       "winner": "clang_o3_thinlto_dsp_pgo_smf"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798520835,
+      "ver": "3.3.0+dfsg-2",
+      "winner": "gcc_o3_lto_dsp"
     }
   ],
   "rust-rav1e": [
