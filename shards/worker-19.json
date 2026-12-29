@@ -9792,6 +9792,20 @@
       },
       "winner_source": "multi-run-median(2x)"
     },
+    "rust-rav1e": {
+      "bench_hash": "65d4e90de747",
+      "candidates": {},
+      "compiler_sig": "gcc14+clang22",
+      "error": "exception: name 'rust_merged' is not defined",
+      "mandatory_arm64": false,
+      "method": "none",
+      "recommendation": "failed",
+      "schema_version": 6,
+      "source": "rust-rav1e",
+      "tested_ts": 1798513229,
+      "total_build_s": 0.0,
+      "version": ""
+    },
     "srt": {
       "aarch64_abi_compat_syms": [],
       "archetype": "cpp_heavyweight",
@@ -10746,6 +10760,6 @@
   },
   "schema_version": 6,
   "total_workers": 20,
-  "updated_utc": "2026-12-29 02:43:32 UTC",
+  "updated_utc": "2026-12-29 03:00:30 UTC",
   "worker": 19
 }

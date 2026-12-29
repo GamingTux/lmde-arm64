@@ -620,7 +620,7 @@
       "speedup_vs_stock_pct": 14.76,
       "ts": 1798512212,
       "ver": "3.0.4",
-      "winner": "clang_o3_thinlto_wpd_cspgo_bolt"
+      "winner": "clang_o3_thinlto_wpd_cspgo_smf"
     }
   ],
   "aptitude": [
