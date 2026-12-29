@@ -1,12 +1,12 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 03:21:48 UTC
+- **Updated:** 2026-12-29 03:22:27 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:81 · W3:66 · W4:46 · W5:52 · W6:89 · W7:111 · W8:114 · W9:86 · W10:112 · W11:120 · W12:107 · W13:127 · W14:130 · W15:98 · W16:47 · W17:47 · W18:63 · W19:51 · W20:40`
-- **Currently Building (19 active):** `W1:imagemagick · W2:ghostscript · W3:sqlite3 · W4:python3.13 · W5:libical3 · W6:mozjs128 · W7:libnvme · W8:libplist · W10:pillow · W11:pcre2 · W12:babeltrace · W13:zeromq3 · W14:srt · W15:libarchive · W16:nghttp2 · W17:dpkg · W18:gtk4 · W19:zbar · W20:libsoup3`
-- **Keep Optimized (provably beats Stock & `stock_a76`):** 72
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 279
+- **Dynamic Pool (20 workers):** `W1:14 · W2:81 · W3:66 · W4:46 · W5:52 · W6:89 · W7:111 · W8:114 · W9:86 · W10:112 · W11:120 · W12:107 · W13:127 · W14:130 · W15:98 · W16:48 · W17:47 · W18:63 · W19:51 · W20:40`
+- **Currently Building (19 active):** `W1:imagemagick · W2:ghostscript · W3:sqlite3 · W4:python3.13 · W5:libical3 · W6:mozjs128 · W7:libnvme · W8:libplist · W9:fontconfig · W10:pillow · W11:pcre2 · W12:babeltrace · W13:zeromq3 · W14:srt · W15:libarchive · W17:dpkg · W18:gtk4 · W19:zbar · W20:libsoup3`
+- **Keep Optimized (provably beats Stock & `stock_a76`):** 73
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 278
 - **Keep Mandatory Mint/LMDE ARM64:** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
@@ -18,6 +18,7 @@
 
 | Package | Winner | vs Stock | Multi-Run Med | vs Current LMDE | Stock (s) | Winner (s) | `.text` (KB) | Method / PGO |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `nghttp2` | `clang_o2_thinlto_bsym_pgo_smf` | **+41.3%** | +4.3% (4×) | **+40.7%** | 0.0312 | 0.0182 | 1409.4 | custom-bench (custom_split) |
 | `libical3` | `clang_o3_fulllto_bsym_pgo_smf` | **+37.4%** | +38.1% (3×) | n/a | 2.91 | 1.8417 | 585.0 | testsuite (check_unsplit) |
 | `jq` | `clang_o2_thinlto_bsym_pgo_smf` | **+32.3%** | +31.6% (5×) | **-3.1%** | 0.2983 | 0.2004 | 246.2 | custom-bench (custom_split) |
 | `coreutils` | `clang_o2_thinlto_bsym_pgo_smf` | **+30.5%** | +41.3% (8×) | **+4.2%** | 0.1429 | 0.0811 | 2608.2 | custom-bench (custom_split) |
@@ -91,7 +92,7 @@
 | `libdeflate` | `clang_o3_thinlto_pgo_smf` | **+2.4%** | +2.4% (3×) | n/a | 0.3049 | 0.2974 | 78.5 | custom-bench (custom_split) |
 | `7zip` | `gcc_o2_lto` | **+1.7%** | -0.1% (6×) | **+1.0%** | 0.4077 | 0.3961 | 6319.8 | custom-bench |
 
-## 🧱 `stock_a76` Base System (279 packages — 32 measured, 247 build-verified)
+## 🧱 `stock_a76` Base System (278 packages — 32 measured, 246 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
