@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798520511,
-  "claimed_utc": "2026-12-29 05:01:51 UTC",
-  "package": "xdg-desktop-portal-wlr",
-  "worker": 7
+  "worker": 7,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
