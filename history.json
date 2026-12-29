@@ -4512,6 +4512,19 @@
       "ts": 1798314174,
       "ver": "0.28.5+dfsg-1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798517826,
+      "ver": "0.28.5+dfsg-1",
+      "winner": "stock_a76"
     }
   ],
   "expat": [
