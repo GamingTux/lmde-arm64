@@ -649,16 +649,30 @@ def update_history(history, pkg, res):
         }
         res["candidate_history_medians"] = cand_medians
 
-        # Pick multi-run median winner among candidates with >= 2 historical runs that built ok in current run
+        # Pick winner among candidates with >= 2 historical runs OR verified 1x v6 interleaved finalists (rounds>=5, wins>=4)
         eligible = []
         for cid, c in cands.items():
             if cid in ("0_stock", "0_current") or not isinstance(c, dict) or not c.get("ok"):
                 continue
-            if cid in cand_medians and cand_medians[cid]["runs"] >= 2:
+            if cid not in cand_medians:
+                continue
+            c_runs = cand_medians[cid]["runs"]
+            is_verified_1x = (
+                c_runs == 1
+                and (
+                    (int(c.get("rounds") or 0) >= 5 and int(c.get("wins") or 0) >= 4)
+                    or (method == "testsuite" and isinstance(c.get("median_s"), (int, float)))
+                )
+            )
+            if c_runs >= 2 or is_verified_1x:
                 vals = per_cand.get(cid, [])
                 med_v = cand_medians[cid]["median_pct"]
-                inter_mad = round(1.4826 * statistics.median([abs(v - med_v) for v in vals]), 2) if len(vals) >= 3 else 0.0
-                eligible.append((med_v, cand_medians[cid]["runs"], cid, c, inter_mad))
+                inter_mad = (
+                    round(1.4826 * statistics.median([abs(v - med_v) for v in vals]), 2)
+                    if len(vals) >= 3
+                    else round(float(c.get("mad_pct") or 0.0), 2)
+                )
+                eligible.append((med_v, c_runs, cid, c, inter_mad))
         if eligible:
             best_med = max(x[0] for x in eligible)
             # v5: If pure non-destructive stock_a76 is within 1.0 pp of best aggressive variant, prefer stock_a76!
@@ -666,27 +680,31 @@ def update_history(history, pkg, res):
             if stock_a76_entry is not None and (best_med - stock_a76_entry[0]) <= 1.0 and stock_a76_entry[0] >= -1.0:
                 chosen_med, chosen_runs, chosen_id, chosen_c, chosen_imad = stock_a76_entry
             else:
-                # Prefer non-BOLT on ties; require >= +0.8 pp net gain over best non-BOLT to justify BOLT!
-                near_best = [x for x in eligible if x[0] >= best_med - 1.5]
-                chosen_med, chosen_runs, chosen_id, chosen_c, chosen_imad = min(
-                    near_best,
-                    key=lambda x: (
-                        0 if x[2] == "stock_a76" else 1,
-                        0 if not x[3].get("bolt") else 1,
-                        x[3].get("text_kb", 999999),
-                        0 if x[3].get("compiler") == "gcc" else 1,
-                        -x[0],
-                    ),
-                )
-                if chosen_c.get("bolt"):
-                    non_bolt = [x for x in eligible if not x[3].get("bolt")]
-                    if non_bolt:
-                        best_nb = max(non_bolt, key=lambda x: x[0])
-                        if (chosen_med - best_nb[0]) < 0.8:
-                            chosen_med, chosen_runs, chosen_id, chosen_c, chosen_imad = best_nb
+                def _pick_tied(group):
+                    g_best = max(x[0] for x in group)
+                    tied = [x for x in group if x[0] >= g_best - 0.5]
+                    return min(
+                        tied,
+                        key=lambda x: (
+                            0 if x[2] == "stock_a76" else 1,
+                            x[3].get("text_kb", 999999),
+                            0 if x[3].get("compiler") == "gcc" else 1,
+                            -x[0],
+                        ),
+                    )
+                non_bolt = [x for x in eligible if not x[3].get("bolt")]
+                bolt_list = [x for x in eligible if x[3].get("bolt")]
+                best_nb = _pick_tied(non_bolt) if non_bolt else None
+                max_nb_sp = max(x[0] for x in non_bolt) if non_bolt else None
+                best_bolt = _pick_tied(bolt_list) if bolt_list else None
+                # Require genuine >= +0.8 pp net gain over fastest non-BOLT to justify BOLT!
+                if best_bolt is not None and (best_nb is None or (best_bolt[0] - max_nb_sp) >= 0.8):
+                    chosen_med, chosen_runs, chosen_id, chosen_c, chosen_imad = best_bolt
+                else:
+                    chosen_med, chosen_runs, chosen_id, chosen_c, chosen_imad = best_nb
             res["winner"] = _pack_winner_dict(chosen_id, chosen_c)
             res["speedup_vs_stock_pct"] = chosen_med
-            res["winner_source"] = f"multi-run-median({chosen_runs}x)"
+            res["winner_source"] = f"multi-run-median({chosen_runs}x)" if chosen_runs >= 2 else "v6-interleaved(1x)"
             if not res.get("mandatory_arm64"):
                 base_gate = 1.0 if method == "custom-bench" else 1.5
                 # Use inter-run MAD across historical runs (NOT a single noisy run's paired_mad_pct!)
@@ -4977,40 +4995,51 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
             sa_in_pool = next((c for c, _ in scored_p if c.get("id") == "stock_a76"), None)
             if sa_in_pool and stock_a76_speedup_pct is not None and (best_sp - stock_a76_speedup_pct) <= 1.0:
                 return sa_in_pool
-            near_best = [c for c, sp in scored_p if sp >= best_sp - 1.5]
-            chosen = min(
-                near_best,
-                key=lambda c: (
-                    0 if c.get("id") == "stock_a76" else 1,
-                    0 if not c.get("bolt") else 1,
-                    c.get("text_kb", 999999),
-                    0 if c.get("compiler") == "gcc" else 1,
-                    -(_cand_speedup_vs_stock(c) or -999),
-                ),
-            )
-            # Require real >= +0.8 pp net gain over best non-BOLT candidate to justify BOLT!
-            if chosen.get("bolt"):
-                non_bolt_p = [(c, sp) for c, sp in scored_p if not c.get("bolt")]
-                if non_bolt_p:
-                    best_nb, best_nb_sp = max(non_bolt_p, key=lambda kv: kv[1])
-                    if ((_cand_speedup_vs_stock(chosen) or -999) - best_nb_sp) < 0.8:
-                        chosen = best_nb
-            return chosen
+            def _pick_tied_sp(group):
+                g_best = max(sp for _, sp in group)
+                tied = [(c, sp) for c, sp in group if sp >= g_best - 0.5]
+                return min(
+                    tied,
+                    key=lambda kv: (
+                        0 if kv[0].get("id") == "stock_a76" else 1,
+                        kv[0].get("text_kb", 999999),
+                        0 if kv[0].get("compiler") == "gcc" else 1,
+                        -kv[1],
+                    ),
+                )
+            non_bolt_p = [(c, sp) for c, sp in scored_p if not c.get("bolt")]
+            bolt_p = [(c, sp) for c, sp in scored_p if c.get("bolt")]
+            best_nb, _ = _pick_tied_sp(non_bolt_p) if non_bolt_p else (None, None)
+            max_nb_sp = max(sp for _, sp in non_bolt_p) if non_bolt_p else None
+            best_bolt, best_bolt_sp = _pick_tied_sp(bolt_p) if bolt_p else (None, None)
+            # Require genuine >= +0.8 pp net gain over fastest non-BOLT candidate to justify BOLT!
+            if best_bolt is not None and (best_nb is None or (best_bolt_sp - max_nb_sp) >= 0.8):
+                return best_bolt
+            return best_nb
         best_time = min(c["median_s"] for c in pool)
         sa_in_pool = next((c for c in pool if c.get("id") == "stock_a76"), None)
         if sa_in_pool and isinstance(sa_in_pool.get("median_s"), (int, float)) and sa_in_pool["median_s"] <= best_time * 1.010:
             return sa_in_pool
-        near_best = [c for c in pool if c["median_s"] <= best_time * 1.015]
-        return min(
-            near_best,
-            key=lambda c: (
-                0 if c.get("id") == "stock_a76" else 1,
-                0 if not c.get("bolt") else 1,
-                c.get("text_kb", 999999),
-                0 if c.get("compiler") == "gcc" else 1,
-                c["median_s"],
-            ),
-        )
+        def _pick_tied_t(group):
+            g_best = min(c["median_s"] for c in group)
+            tied = [c for c in group if c["median_s"] <= g_best * 1.005]
+            return min(
+                tied,
+                key=lambda c: (
+                    0 if c.get("id") == "stock_a76" else 1,
+                    c.get("text_kb", 999999),
+                    0 if c.get("compiler") == "gcc" else 1,
+                    c["median_s"],
+                ),
+            )
+        non_bolt_t = [c for c in pool if not c.get("bolt")]
+        bolt_t = [c for c in pool if c.get("bolt")]
+        best_nb_t = _pick_tied_t(non_bolt_t) if non_bolt_t else None
+        min_nb_time = min(c["median_s"] for c in non_bolt_t) if non_bolt_t else None
+        best_bolt_t = _pick_tied_t(bolt_t) if bolt_t else None
+        if best_bolt_t is not None and (best_nb_t is None or best_bolt_t["median_s"] <= min_nb_time * 0.992):
+            return best_bolt_t
+        return best_nb_t
 
     if method in ("custom-bench", "testsuite"):
         timed = [c for c in valid_built if isinstance(c.get("median_s"), (int, float))]
