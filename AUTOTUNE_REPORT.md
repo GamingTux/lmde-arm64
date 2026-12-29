@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 02:30:01 UTC
+- **Updated:** 2026-12-29 02:30:47 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:80 · W3:64 · W4:46 · W5:50 · W6:89 · W7:108 · W8:113 · W9:85 · W10:109 · W11:119 · W12:102 · W13:124 · W14:128 · W15:96 · W16:47 · W17:46 · W18:63 · W19:49 · W20:35`
-- **Currently Building (19 active):** `W1:imagemagick · W2:gimp · W3:gettext · W4:python3.13 · W5:mkvtoolnix · W6:mozjs128 · W8:git · W9:bash · W10:lxml · W11:libsdl2 · W12:coreutils · W13:x265 · W14:lua5.4 · W15:libvpx · W16:gst-plugins-bad1.0 · W17:gst-plugins-good1.0 · W18:gtk4 · W19:apt · W20:gst-plugins-base1.0`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:80 · W3:65 · W4:46 · W5:50 · W6:89 · W7:108 · W8:113 · W9:85 · W10:109 · W11:119 · W12:102 · W13:124 · W14:128 · W15:96 · W16:47 · W17:46 · W18:63 · W19:49 · W20:35`
+- **Currently Building (19 active):** `W1:imagemagick · W2:gimp · W4:python3.13 · W5:mkvtoolnix · W6:mozjs128 · W7:libunistring · W8:git · W9:bash · W10:lxml · W11:libsdl2 · W12:coreutils · W13:x265 · W14:lua5.4 · W15:libvpx · W16:gst-plugins-bad1.0 · W17:gst-plugins-good1.0 · W18:gtk4 · W19:apt · W20:gst-plugins-base1.0`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 73
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 275
 - **Keep Mandatory Mint/LMDE ARM64:** 41
