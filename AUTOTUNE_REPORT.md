@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 05:00:12 UTC
+- **Updated:** 2026-12-29 05:00:19 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:72 · W4:68 · W5:61 · W6:101 · W7:131 · W8:132 · W9:102 · W10:130 · W11:135 · W12:126 · W13:153 · W14:149 · W15:113 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (16 active):** `W1:imagemagick · W2:qpdf · W3:libfido2 · W4:gupnp-igd · W5:gdisk · W6:pygobject · W7:wayland · W8:bzip2 · W9:lcms2 · W10:libglib-perl · W12:openfec · W13:rubberband · W14:xxhash · W15:lz4 · W18:gtk4 · W21:pillow`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:72 · W4:68 · W5:61 · W6:101 · W7:131 · W8:132 · W9:102 · W10:130 · W11:135 · W12:126 · W13:153 · W14:150 · W15:113 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
+- **Currently Building (16 active):** `W1:imagemagick · W2:qpdf · W3:libfido2 · W4:gupnp-igd · W5:gdisk · W6:pygobject · W7:wayland · W8:bzip2 · W9:lcms2 · W10:libglib-perl · W11:nemo-share · W12:openfec · W13:rubberband · W15:lz4 · W18:gtk4 · W21:pillow`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 87
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 274
 - **Keep Mandatory Mint/LMDE ARM64:** 40
@@ -145,7 +145,7 @@
 
 | Package | Best Built Variant | vs Stock | Stock (s) | Best Built (s) | Method |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| `xxhash` | `gcc_o3_lto_unroll` | +1.9% | 0.1812 | 0.178 | custom-bench |
+| `xxhash` | `gcc_o3_lto_unroll` | +1.1% | 0.1758 | 0.1738 | custom-bench |
 | `kms++` | `gcc_o2_lto` | +0.6% | 0.3286 | 0.3265 | testsuite |
 | `brotli` | `clang_o2_thinlto` | +0.6% | 0.6764 | 0.6743 | custom-bench |
 | `libcamera` | `clang_o3_thinlto` | +0.2% | 10.0058 | 10.0035 | testsuite |

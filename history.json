@@ -34960,6 +34960,28 @@
       "ts": 1798393628,
       "ver": "0.8.3-2",
       "winner": "gcc_o3_lto_unroll"
+    },
+    {
+      "bhash": "a6acb5635054",
+      "cand_speedups": {
+        "clang_o2_thinlto": -9.1,
+        "clang_o3_thinlto": -9.49,
+        "gcc_o2_lto": -1.94,
+        "gcc_o3_lto_part1": -2.9,
+        "gcc_o3_lto_unroll": 1.14,
+        "gcc_o3_lto_unroll_ipapta": -4.38,
+        "gcc_o3_lto_unroll_pgo": 0.74,
+        "stock_a76": -3.7
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "drop_use_stock",
+      "schema": 6,
+      "speedup_vs_stock_pct": 1.14,
+      "ts": 1798520418,
+      "ver": "0.8.3-2",
+      "winner": "gcc_o3_lto_unroll"
     }
   ],
   "xz-utils": [
