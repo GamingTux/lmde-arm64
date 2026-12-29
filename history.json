@@ -26749,6 +26749,28 @@
       "ts": 1798402777,
       "ver": "2025.1~rc1-1",
       "winner": "gcc_o2_lto_bolt"
+    },
+    {
+      "bhash": "680d9cc553f7",
+      "cand_speedups": {
+        "clang_o2_thinlto_wpd": -10.42,
+        "clang_o3_thinlto_wpd": -8.27,
+        "gcc_o2_lto": -5.52,
+        "gcc_o2_lto_pgo": -7.97,
+        "gcc_o3_lto": -4.27,
+        "gcc_o3_lto_bolt": 5.96,
+        "gcc_o3_lto_pgo": -4.44,
+        "stock_a76": -6.34
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 5.96,
+      "ts": 1798510933,
+      "ver": "2025.1~rc1-1",
+      "winner": "gcc_o3_lto_bolt"
     }
   ],
   "sqlite3": [
