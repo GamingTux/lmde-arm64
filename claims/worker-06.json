@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798517060,
-  "claimed_utc": "2026-12-29 04:04:20 UTC",
-  "package": "libunwind",
-  "worker": 6
+  "worker": 6,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
