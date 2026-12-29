@@ -1,12 +1,12 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 04:54:12 UTC
+- **Updated:** 2026-12-29 04:54:18 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:72 · W4:62 · W5:58 · W6:101 · W7:128 · W8:130 · W9:102 · W10:125 · W11:132 · W12:120 · W13:153 · W14:142 · W15:112 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libfido2 · W4:gst-libav1.0 · W5:rtkit · W6:pygobject · W7:wavpack · W9:lcms2 · W10:malcontent · W11:dash · W12:ossp-uuid · W13:rubberband · W14:shaderc · W15:lilv · W18:gtk4`
-- **Keep Optimized (provably beats Stock & `stock_a76`):** 85
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 277
+- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:72 · W4:62 · W5:58 · W6:101 · W7:129 · W8:130 · W9:102 · W10:125 · W11:132 · W12:120 · W13:153 · W14:142 · W15:112 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
+- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libfido2 · W4:gst-libav1.0 · W5:rtkit · W6:pygobject · W8:libmaxminddb · W9:lcms2 · W10:malcontent · W11:dash · W12:ossp-uuid · W13:rubberband · W14:shaderc · W15:lilv · W18:gtk4`
+- **Keep Optimized (provably beats Stock & `stock_a76`):** 86
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 276
 - **Keep Mandatory Mint/LMDE ARM64:** 40
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
@@ -67,6 +67,7 @@
 | `libpng1.6` | `gcc_o3_lto_unroll_pgo` | **+6.8%** | +5.0% (5×) | **-0.3%** | 0.1907 | 0.1778 | 320.1 | custom-bench (custom_split) |
 | `mpv` | `clang_o2_fulllto` | **+6.5%** | +0.6% (4×) | **+5.6%** | 0.3104 | 0.2893 | 3408.6 | custom-bench |
 | `mkvtoolnix` | `clang_o2_thinlto_pgo_smf` | **+6.2%** | +6.9% (3×) | **-3.3%** | 0.2308 | 0.218 | 8561.8 | custom-bench (custom_split) |
+| `wavpack` | `clang_o2_thinlto_pgo_smf` | **+6.2%** | +4.8% (5×) | **+5.3%** | 0.6581 | 0.6199 | 264.9 | custom-bench (custom_split) |
 | `libzstd` | `clang_o2_thinlto_pgo_smf` | **+6.1%** | +14.8% (7×) | **+1.1%** | 0.3206 | 0.3006 | 1741.2 | custom-bench (custom_split) |
 | `mozjs128` | `clang_o2_pgo_smf` | **+5.8%** | +5.6% (2×) | **+1.3%** | 0.2242 | 0.211 | 9705.9 | custom-bench (custom_split) |
 | `yajl` | `gcc_o2_lto_bsym_vcheap_ipapta` | **+5.7%** (vs a76) | -0.2% (2×) | n/a | None | 2.1086 | 23.9 | testsuite |
@@ -104,7 +105,7 @@
 | `libjpeg-turbo` | `clang_o3_noltoextra_bolt` | **+2.1%** | +2.0% (6×) | **+4.6%** | 0.1367 | 0.1341 | 1073.1 | custom-bench |
 | `7zip` | `gcc_o2_lto` | **+1.7%** | -0.1% (6×) | **+1.0%** | 0.4077 | 0.3961 | 6319.8 | custom-bench |
 
-## 🧱 `stock_a76` Base System (277 packages — 31 measured, 246 build-verified)
+## 🧱 `stock_a76` Base System (276 packages — 30 measured, 246 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -124,7 +125,6 @@
 | `x264` | **+0.70%** | 0.1967 | 0.1955 | 1151.7 | custom-bench |
 | `gst-plugins-good1.0` | **+0.64%** | 1.195 | 1.1864 | 3754.7 | custom-bench |
 | `libdrm` | **+0.60%** | 0.527 | 0.5301 | 215.0 | testsuite |
-| `wavpack` | **+0.60%** | 0.1348 | 0.1328 | 237.2 | custom-bench |
 | `gmp` | **+0.58%** | 4.645 | 4.631 | 360.1 | testsuite |
 | `gtk4` | **+0.42%** | 0.2537 | 0.2571 | 9937.1 | custom-bench |
 | `cairo` | **+0.18%** | 0.2161 | 0.2162 | 938.3 | custom-bench |
