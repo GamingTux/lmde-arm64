@@ -29034,6 +29034,33 @@
       "ts": 1798323791,
       "ver": "3.50.0-4",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "bhash": "9eda6cb3f283",
+      "cand_speedups": {
+        "clang_o2_thinlto": -1.09,
+        "clang_o2_thinlto_pgo_smf": 5.09,
+        "clang_o3_fulllto": -1.22,
+        "clang_o3_thinlto": 0.68,
+        "clang_o3_thinlto_cspgo_smf": 4.67,
+        "clang_o3_thinlto_pgo_bolt": 5.9,
+        "clang_o3_thinlto_pgo_smf": 4.4,
+        "gcc_o2_lto_part1_vcheap": 0.6,
+        "gcc_o2_lto_part1_vcheap_pgo": -0.35,
+        "gcc_o3_lto_part1": 0.4,
+        "gcc_o3_lto_part1_ipapta": 0.56,
+        "gcc_o3_lto_part1_pgo": 0.82,
+        "stock_a76": -1.25
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 5.9,
+      "ts": 1798520724,
+      "ver": "3.50.0-4",
+      "winner": "clang_o3_thinlto_pgo_bolt"
     }
   ],
   "pyparted": [
