@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 04:58:51 UTC
+- **Updated:** 2026-12-29 04:58:57 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:72 · W4:67 · W5:61 · W6:101 · W7:131 · W8:132 · W9:102 · W10:128 · W11:133 · W12:124 · W13:153 · W14:148 · W15:113 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (16 active):** `W1:imagemagick · W2:qpdf · W3:libfido2 · W4:glib-networking · W5:gdisk · W6:pygobject · W7:wayland · W8:bzip2 · W9:lcms2 · W10:libdeflate · W12:gsound · W13:rubberband · W14:usbutils · W15:lz4 · W18:gtk4 · W21:pillow`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:72 · W4:67 · W5:61 · W6:101 · W7:131 · W8:132 · W9:102 · W10:129 · W11:133 · W12:124 · W13:153 · W14:148 · W15:113 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
+- **Currently Building (16 active):** `W1:imagemagick · W2:qpdf · W3:libfido2 · W4:glib-networking · W5:gdisk · W6:pygobject · W7:wayland · W8:bzip2 · W9:lcms2 · W11:liblc3 · W12:gsound · W13:rubberband · W14:usbutils · W15:lz4 · W18:gtk4 · W21:pillow`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 87
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 274
 - **Keep Mandatory Mint/LMDE ARM64:** 40
@@ -101,8 +101,8 @@
 | `btrfs-progs` | `clang_o2_thinlto_bsym_pgo_smf` | **+2.7%** | +0.1% (3×) | **+0.1%** | 0.2085 | 0.209 | 3373.2 | custom-bench (custom_split) |
 | `jansson` | `gcc_o3_lto_bsym` | **+2.7%** (vs a76) | +1.1% (2×) | n/a | None | 1.1144 | 49.7 | testsuite |
 | `gzip` | `gcc_o3_lto_part1_ipapta` | **+2.6%** | +2.8% (6×) | **-0.1%** | 0.9797 | 0.9546 | 74.3 | custom-bench |
-| `libdeflate` | `clang_o3_thinlto_pgo_smf` | **+2.4%** | +2.4% (3×) | n/a | 0.3049 | 0.2974 | 78.5 | custom-bench (custom_split) |
 | `libjpeg-turbo` | `clang_o3_noltoextra_bolt` | **+2.1%** | +2.0% (6×) | **+4.6%** | 0.1367 | 0.1341 | 1073.1 | custom-bench |
+| `libdeflate` | `clang_o3_fulllto_pgo_smf` | **+1.8%** | +2.1% (4×) | **+1.5%** | 0.7113 | 0.6969 | 79.8 | custom-bench (custom_split) |
 | `7zip` | `gcc_o2_lto` | **+1.7%** | -0.1% (6×) | **+1.0%** | 0.4077 | 0.3961 | 6319.8 | custom-bench |
 | `shaderc` | `clang_o3_thinlto_wpd_pgo_smf` | **+1.4%** | +0.1% (3×) | **-1.8%** | 1.5861 | 1.5609 | 5597.1 | custom-bench (custom_split) |
 
