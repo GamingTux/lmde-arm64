@@ -26935,6 +26935,19 @@
       "ts": 1798390403,
       "ver": "0.8+5prealpha+1-15",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798519359,
+      "ver": "0.8+5prealpha+1-15",
+      "winner": "gcc_o3_lto_unroll_pgo"
     }
   ],
   "policykit-1": [
