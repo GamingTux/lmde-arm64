@@ -81511,12 +81511,12 @@
           "id": "0_current",
           "median_s": null,
           "ok": true,
-          "text_kb": 1577.4,
+          "text_kb": 1493.0,
           "version": "3.4.10+gigi+c0pi5"
         },
         "stock_a76": {
           "bsym": false,
-          "build_s": 55.4,
+          "build_s": 54.0,
           "compiler": "stock",
           "detail": "build+size",
           "dsp_math": false,
@@ -81551,8 +81551,8 @@
       "speedup_vs_stock_a76_pct": null,
       "speedup_vs_stock_pct": null,
       "stock_a76_speedup_vs_stock_pct": null,
-      "tested_ts": 1798388542,
-      "total_build_s": 80.2,
+      "tested_ts": 1798513503,
+      "total_build_s": 78.7,
       "version": "3.4.10+gigi",
       "winner": {
         "bolt": false,
@@ -105985,7 +105985,7 @@
     }
   },
   "schema_version": 6,
-  "updated_utc": "2026-12-29 03:03:40 UTC",
+  "updated_utc": "2026-12-29 03:05:03 UTC",
   "worker_counts": {
     "01": 14,
     "02": 81,
@@ -105996,7 +105996,7 @@
     "07": 108,
     "08": 113,
     "09": 85,
-    "10": 110,
+    "10": 111,
     "11": 119,
     "12": 106,
     "13": 127,
