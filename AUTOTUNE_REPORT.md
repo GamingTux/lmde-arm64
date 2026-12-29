@@ -1,18 +1,18 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 05:13:23 UTC
+- **Updated:** 2026-12-29 05:14:02 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:74 · W4:75 · W5:62 · W6:104 · W7:134 · W8:137 · W9:102 · W10:136 · W11:140 · W12:129 · W13:154 · W14:154 · W15:118 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (7 active):** `W1:imagemagick · W2:qpdf · W7:librist · W10:ffmpeg · W15:librsvg · W18:gtk4 · W21:pillow`
-- **Keep Optimized (provably beats Stock & `stock_a76`):** 88
+- **Dynamic Pool (21 workers):** `W1:14 · W2:82 · W3:74 · W4:75 · W5:62 · W6:104 · W7:134 · W8:137 · W9:102 · W10:136 · W11:140 · W12:129 · W13:154 · W14:154 · W15:118 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51 · W21:1`
+- **Currently Building (6 active):** `W1:imagemagick · W2:qpdf · W7:librist · W10:ffmpeg · W15:librsvg · W18:gtk4`
+- **Keep Optimized (provably beats Stock & `stock_a76`):** 89
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 276
 - **Keep Mandatory Mint/LMDE ARM64:** 40
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
 - **Drop → Debian Stock:** 10
 - **Legacy Stock (v4 unmeasured):** 342
-- **Failed:** 6
+- **Failed:** 5
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
 
@@ -57,6 +57,7 @@
 | `qpdf` | `clang_o2_thinlto_pgo_bolt` | **+8.8%** | +8.2% (6×) | **+7.0%** | 0.2434 | 0.2222 | 710.1 | custom-bench (custom_split) |
 | `libgav1` | `clang_o3_fulllto_pgo_smf` | **+8.3%** | +6.3% (2×) | **+7.4%** | 0.5091 | 0.4694 | 1393.5 | custom-bench (custom_split) |
 | `patch` | `gcc_o3_lto_bsym_ipapta_pgo` | **+8.1%** (vs a76) | +3.1% (2×) | n/a | None | 1.2191 | 123.5 | testsuite (check_unsplit) |
+| `pillow` | `clang_o2_fulllto_pgo_smf` | **+7.8%** | - | n/a | 0.576 | 0.5299 | 274.9 | custom-bench (custom_split) |
 | `libvpx` | `clang_o2_thinlto_pgo_smf` | **+7.7%** | +8.5% (8×) | **-0.9%** | 1.1474 | 1.05 | 2329.1 | custom-bench (custom_split) |
 | `mpfr4` | `clang_o2_fulllto` | **+7.7%** | +11.3% (6×) | n/a | 6.0486 | 5.5778 | 456.8 | testsuite |
 | `perl` | `gcc_o3_lto_bsym_pgo_bolt` | **+7.6%** | +7.5% (3×) | **+1.4%** | 0.2629 | 0.2431 | 10217.9 | custom-bench (custom_split) |
@@ -212,6 +213,5 @@
 - `cjs`: 0_current: bench-failed(rc=240): 
 - `libavif`: 0_stock: bench-failed(rc=1): 
 - `libcaca`: 0_stock: no-custom-bench
-- `pillow`: 0_stock: bench-failed(rc=1): tmp/lmde-autotune-v6-w10-cq7f_xrz/pillow/bench_tmp_test/pil.jpg',quality=85); Image.open('/tmp/lmde-autotune-v6-w10-cq7f_xrz/pillow/bench_tmp_test/pil.jpg').load() |                          
 - `rust-rav1e`: exception: name 'rust_merged' is not defined
 - `vulkan-tools`: 0_stock: no-custom-bench
