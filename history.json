@@ -12652,6 +12652,19 @@
       "ts": 1798322761,
       "ver": "1.1.3-0+deb13u1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798517608,
+      "ver": "1.1.3-0+deb13u1",
+      "winner": "stock_a76"
     }
   ],
   "libdecor-0": [
