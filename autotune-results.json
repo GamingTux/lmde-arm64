@@ -17123,7 +17123,7 @@
         },
         "stock_a76": {
           "bsym": false,
-          "build_s": 2.0,
+          "build_s": 3.1,
           "compiler": "stock",
           "detail": "build+size",
           "dsp_math": false,
@@ -17158,8 +17158,8 @@
       "speedup_vs_stock_a76_pct": null,
       "speedup_vs_stock_pct": null,
       "stock_a76_speedup_vs_stock_pct": null,
-      "tested_ts": 1798393586,
-      "total_build_s": 10.7,
+      "tested_ts": 1798520718,
+      "total_build_s": 16.6,
       "version": "1.1.1+lmde7",
       "winner": {
         "bolt": false,
@@ -111741,7 +111741,7 @@
     }
   },
   "schema_version": 6,
-  "updated_utc": "2026-12-29 05:05:11 UTC",
+  "updated_utc": "2026-12-29 05:05:19 UTC",
   "worker_counts": {
     "01": 14,
     "02": 82,
@@ -111753,7 +111753,7 @@
     "08": 136,
     "09": 102,
     "10": 136,
-    "11": 138,
+    "11": 139,
     "12": 126,
     "13": 153,
     "14": 152,
