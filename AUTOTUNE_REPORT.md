@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 05:33:38 UTC
+- **Updated:** 2026-12-29 05:38:32 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:74 · W4:75 · W5:62 · W6:104 · W7:135 · W8:137 · W9:102 · W10:136 · W11:140 · W12:129 · W13:154 · W14:154 · W15:118 · W16:51 · W17:49 · W18:64 · W19:54 · W20:51`
-- **Currently Building (4 active):** `W1:imagemagick · W10:ffmpeg · W15:librsvg · W21:rust-rav1e`
+- **Dynamic Pool (20 workers):** `W1:15 · W2:82 · W3:74 · W4:75 · W5:62 · W6:104 · W7:135 · W8:137 · W9:102 · W10:136 · W11:140 · W12:129 · W13:154 · W14:154 · W15:118 · W16:51 · W17:49 · W18:64 · W19:54 · W20:51`
+- **Currently Building (3 active):** `W10:ffmpeg · W15:librsvg · W21:rust-rav1e`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 89
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 277
 - **Keep Mandatory Mint/LMDE ARM64:** 40
@@ -71,8 +71,8 @@
 | `wavpack` | `clang_o2_thinlto_pgo_smf` | **+6.2%** | +4.8% (5×) | **+5.3%** | 0.6581 | 0.6199 | 264.9 | custom-bench (custom_split) |
 | `libzstd` | `clang_o2_thinlto_pgo_smf` | **+6.1%** | +14.8% (7×) | **+1.1%** | 0.3206 | 0.3006 | 1741.2 | custom-bench (custom_split) |
 | `pygobject` | `clang_o3_thinlto_pgo_bolt` | **+5.9%** | - | n/a | 7.671 | 7.2488 | 302.8 | custom-bench (custom_split) |
+| `imagemagick` | `gcc_o3_lto_unroll` | **+5.8%** | +5.8% (3×) | **+0.7%** | 1.1995 | 1.1097 | 13224.9 | custom-bench |
 | `mozjs128` | `clang_o2_pgo_smf` | **+5.8%** | +5.6% (2×) | **+1.3%** | 0.2242 | 0.211 | 9705.9 | custom-bench (custom_split) |
-| `imagemagick` | `gcc_o3_lto_unroll` | **+5.6%** | +5.6% (2×) | n/a | 0.9343 | 0.8955 | 13224.9 | custom-bench |
 | `snappy` | `clang_o3_fulllto` | **+5.4%** | +3.5% (5×) | n/a | 3.3824 | 3.3772 | 23.2 | testsuite |
 | `xz-utils` | `clang_o3_fulllto` | **+5.4%** | +7.2% (7×) | **+3.0%** | 1.132 | 1.1007 | 261.8 | custom-bench |
 | `pango1.0` | `clang_o2_thinlto_bsym_pgo_smf` | **+5.2%** | +4.5% (6×) | **-1.2%** | 0.1842 | 0.1781 | 399.3 | custom-bench (custom_split) |
