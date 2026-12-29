@@ -22151,6 +22151,28 @@
       "ts": 1798393656,
       "ver": "128.14.0-1~deb13u1",
       "winner": "gcc_o2_lto_bolt"
+    },
+    {
+      "bhash": "12cc346262ae",
+      "cand_speedups": {
+        "clang_o2": -1.29,
+        "clang_o2_pgo_bolt": 6.69,
+        "clang_o2_pgo_smf": 5.66,
+        "clang_o3": -1.59,
+        "gcc_o2_lto": 3.56,
+        "gcc_o2_lto_pgo": 0.22,
+        "gcc_o3_lto": 2.73,
+        "stock_a76": 1.69
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 5.66,
+      "ts": 1798516287,
+      "ver": "128.14.0-1~deb13u1",
+      "winner": "clang_o2_pgo_smf"
     }
   ],
   "mpclib3": [
