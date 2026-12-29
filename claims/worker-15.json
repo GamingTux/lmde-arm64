@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798513648,
-  "claimed_utc": "2026-12-29 03:07:28 UTC",
-  "package": "man-db",
-  "worker": 15
+  "worker": 15,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
