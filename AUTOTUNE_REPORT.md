@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 04:50:08 UTC
+- **Updated:** 2026-12-29 04:50:14 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:71 · W4:58 · W5:57 · W6:101 · W7:127 · W8:127 · W9:102 · W10:121 · W11:131 · W12:118 · W13:150 · W14:141 · W15:110 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libva · W4:libvorbis · W5:libnice · W6:pygobject · W8:lsof · W9:lcms2 · W10:touchegg · W11:gtk-layer-shell · W12:shared-mime-info · W13:libdca · W14:kmod · W15:gssdp · W18:gtk4`
+- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libva · W5:libnice · W6:pygobject · W7:libgudev · W8:lsof · W9:lcms2 · W10:touchegg · W11:gtk-layer-shell · W12:shared-mime-info · W13:libdca · W14:kmod · W15:gssdp · W18:gtk4`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 85
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 277
 - **Keep Mandatory Mint/LMDE ARM64:** 40
@@ -39,9 +39,9 @@
 | `libwebp` | `clang_o3_fulllto` | **+14.6%** | +14.2% (6×) | **+0.7%** | 0.5788 | 0.4934 | 838.7 | custom-bench |
 | `ghostscript` | `clang_o3_thinlto_bsym_pgo_bolt` | **+14.4%** | +0.9% (4×) | n/a | 0.0862 | 0.0744 | 5321.7 | custom-bench (custom_split) |
 | `libsoxr` | `clang_o3_thinlto_dsp_pgo_smf` | **+14.4%** | +14.0% (4×) | **-1.4%** | 0.088 | 0.0753 | 112.0 | custom-bench (custom_split) |
+| `libvorbis` | `clang_o2_fulllto_pgo_smf` | **+13.8%** (vs a76) | +8.2% (2×) | n/a | None | 1.891 | 158.0 | testsuite (check_unsplit) |
 | `vim` | `gcc_o3_lto_bsym_pgo` | **+13.5%** | +19.8% (3×) | **-2.7%** | 0.1794 | 0.1539 | 20710.1 | custom-bench (custom_split) |
 | `flac` | `clang_o3_fulllto_pgo_smf` | **+13.3%** | +12.8% (7×) | **-1.2%** | 0.7261 | 0.6295 | 328.4 | custom-bench (custom_split) |
-| `libvorbis` | `clang_o2_fulllto` | **+13.0%** (vs a76) | +8.2% (2×) | n/a | None | 1.9114 | 158.5 | testsuite |
 | `aom` | `clang_o2_thinlto_cspgo_smf` | **+12.8%** | +13.3% (7×) | **-0.7%** | 0.6369 | 0.5555 | 4654.9 | custom-bench (cspgo_split) |
 | `sed` | `clang_o3_thinlto_bsym_pgo_smf` | **+12.6%** | +12.5% (6×) | **-0.1%** | 0.3319 | 0.2902 | 80.0 | custom-bench (custom_split) |
 | `harfbuzz` | `clang_o2_thinlto_wpd_bolt` | **+12.5%** | +9.7% (8×) | **+0.2%** | 0.2363 | 0.2069 | 2354.4 | custom-bench |
