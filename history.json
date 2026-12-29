@@ -6542,6 +6542,19 @@
       "ts": 1798386531,
       "ver": "2.84.0-1",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798512727,
+      "ver": "2.84.0-1",
+      "winner": "stock_a76"
     }
   ],
   "glslang": [
@@ -29309,13 +29322,13 @@
       },
       "csig": "gcc14+clang22",
       "method": "custom-bench",
-      "pgo": "cspgo_split",
-      "rec": "keep_faster",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
       "schema": 6,
       "speedup_vs_stock_pct": 10.69,
       "ts": 1798511772,
       "ver": "4.1-2",
-      "winner": "clang_o3_thinlto_cspgo_smf"
+      "winner": "stock_a76"
     }
   ],
   "xapian-core": [
