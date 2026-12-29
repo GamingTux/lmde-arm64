@@ -9385,6 +9385,19 @@
       "ts": 1798394132,
       "ver": "1.6.8-2",
       "winner": "clang_o3_fulllto_bsym"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798519759,
+      "ver": "1.6.8-2",
+      "winner": "stock_a76"
     }
   ],
   "gupnp-igd": [
