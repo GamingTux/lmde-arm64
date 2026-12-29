@@ -1,17 +1,17 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 03:10:47 UTC
+- **Updated:** 2026-12-29 03:12:07 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:81 · W3:65 · W4:46 · W5:51 · W6:89 · W7:108 · W8:113 · W9:85 · W10:111 · W11:120 · W12:107 · W13:127 · W14:130 · W15:97 · W16:47 · W17:47 · W18:63 · W19:51 · W20:38`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:81 · W3:65 · W4:46 · W5:51 · W6:89 · W7:108 · W8:114 · W9:85 · W10:111 · W11:120 · W12:107 · W13:127 · W14:130 · W15:97 · W16:47 · W17:47 · W18:63 · W19:51 · W20:38`
 - **Currently Building (19 active):** `W1:imagemagick · W2:ghostscript · W3:zsh · W4:python3.13 · W5:libidn2 · W6:mozjs128 · W7:svt-av1 · W9:appstream · W10:libzstd · W11:pcre2 · W12:groff · W13:zeromq3 · W14:srt · W15:man-db · W16:nghttp2 · W17:dpkg · W18:gtk4 · W19:zbar · W20:xz-utils`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 70
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 278
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 279
 - **Keep Mandatory Mint/LMDE ARM64:** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
 - **Drop → Debian Stock:** 12
-- **Legacy Stock (v4 unmeasured):** 358
+- **Legacy Stock (v4 unmeasured):** 357
 - **Failed:** 3
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
@@ -89,7 +89,7 @@
 | `libdeflate` | `clang_o3_thinlto_pgo_smf` | **+2.4%** | +2.4% (3×) | n/a | 0.3049 | 0.2974 | 78.5 | custom-bench (custom_split) |
 | `7zip` | `gcc_o2_lto` | **+1.7%** | -0.1% (6×) | **+1.0%** | 0.4077 | 0.3961 | 6319.8 | custom-bench |
 
-## 🧱 `stock_a76` Base System (278 packages — 33 measured, 245 build-verified)
+## 🧱 `stock_a76` Base System (279 packages — 33 measured, 246 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -192,7 +192,7 @@
 
 ## 📦 Debian Stock (No Automated CPU Benchmark Yet)
 
-358 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
+357 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
 
 ## ❌ Failed Packages
 

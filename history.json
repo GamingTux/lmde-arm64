@@ -3763,6 +3763,19 @@
       "ts": 1798318417,
       "ver": "1.47.2-3",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798513926,
+      "ver": "1.47.2-3",
+      "winner": "stock_a76"
     }
   ],
   "earlyoom": [
