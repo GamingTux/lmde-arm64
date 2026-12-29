@@ -6295,6 +6295,27 @@
       "ts": 1798406207,
       "ver": "1:2.47.3-0+deb13u1",
       "winner": "clang_o3_thinlto_bsym_pgo_smf"
+    },
+    {
+      "bhash": "5f9e5f5d5a74",
+      "cand_speedups": {
+        "clang_o2_thinlto_bsym": -1.38,
+        "clang_o2_thinlto_bsym_pgo_smf": 1.6,
+        "clang_o3_thinlto_bsym": -1.42,
+        "gcc_o2_lto_bsym_vcheap": 0.1,
+        "gcc_o2_lto_bsym_vcheap_pgo": -0.1,
+        "gcc_o3_lto_bsym": -1.44,
+        "stock_a76": -0.7
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": -0.7,
+      "ts": 1798513755,
+      "ver": "1:2.47.3-0+deb13u1",
+      "winner": "clang_o2_thinlto_bsym_pgo_smf"
     }
   ],
   "glib-networking": [
