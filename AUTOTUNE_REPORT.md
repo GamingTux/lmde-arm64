@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 04:35:30 UTC
+- **Updated:** 2026-12-29 04:35:44 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:69 · W4:49 · W5:57 · W6:95 · W7:122 · W8:125 · W9:96 · W10:121 · W11:127 · W12:115 · W13:141 · W14:140 · W15:106 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libbluray · W4:libwebp · W5:libnice · W6:libpng1.6 · W7:pocketsphinx · W9:libxslt · W10:gupnp · W11:libgweather4 · W12:snappy · W13:mpv · W14:libsamplerate · W15:mpclib3 · W18:gtk4`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:69 · W4:50 · W5:57 · W6:95 · W7:122 · W8:125 · W9:96 · W10:121 · W11:127 · W12:115 · W13:141 · W14:140 · W15:106 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
+- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libbluray · W5:libnice · W6:libpng1.6 · W7:pocketsphinx · W8:libsigc++-2.0 · W9:libxslt · W10:gupnp · W11:libgweather4 · W12:snappy · W13:mpv · W14:libsamplerate · W15:mpclib3 · W18:gtk4`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 86
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 274
 - **Keep Mandatory Mint/LMDE ARM64:** 40
@@ -36,7 +36,7 @@
 | `dash` | `clang_o3_fulllto_bsym` | **+17.8%** | +17.9% (4×) | **+0.3%** | 0.318 | 0.2614 | 126.7 | custom-bench |
 | `isl` | `gcc_o2_lto_bsym_vcheap` | **+17.6%** (vs a76) | +10.0% (2×) | n/a | None | 9.7538 | 1626.2 | testsuite |
 | `zsh` | `gcc_o3_lto_bsym_bolt` | **+16.3%** | +10.4% (6×) | **-0.3%** | 0.1696 | 0.1424 | 3912.8 | custom-bench |
-| `libwebp` | `clang_o3_fulllto_bolt` | **+14.7%** | +14.1% (5×) | **-0.4%** | 0.5733 | 0.4897 | 473.5 | custom-bench |
+| `libwebp` | `clang_o3_fulllto` | **+14.6%** | +14.2% (6×) | **+0.7%** | 0.5788 | 0.4934 | 838.7 | custom-bench |
 | `ghostscript` | `clang_o3_thinlto_bsym_pgo_bolt` | **+14.4%** | +0.9% (4×) | n/a | 0.0862 | 0.0744 | 5321.7 | custom-bench (custom_split) |
 | `libsoxr` | `clang_o3_thinlto_dsp_pgo_smf` | **+14.4%** | +14.0% (4×) | **-1.4%** | 0.088 | 0.0753 | 112.0 | custom-bench (custom_split) |
 | `vim` | `gcc_o3_lto_bsym_pgo` | **+13.5%** | +19.8% (3×) | **-2.7%** | 0.1794 | 0.1539 | 20710.1 | custom-bench (custom_split) |
