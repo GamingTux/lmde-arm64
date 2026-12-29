@@ -28965,6 +28965,32 @@
       "ts": 1798390316,
       "ver": "1.35+dfsg-3.1",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "21ed79aee15e",
+      "cand_speedups": {
+        "clang_o2_fulllto_bsym": 1.54,
+        "clang_o2_thinlto_bsym": 1.38,
+        "clang_o2_thinlto_bsym_pgo_bolt": 2.01,
+        "clang_o2_thinlto_bsym_pgo_smf": 2.8,
+        "clang_o3_thinlto_bsym": 1.43,
+        "clang_o3_thinlto_bsym_pgo_smf": 2.29,
+        "gcc_o2_lto_bsym_vcheap": 1.24,
+        "gcc_o2_lto_bsym_vcheap_pgo": 0.06,
+        "gcc_o3_lto_bsym": 1.43,
+        "gcc_o3_lto_bsym_ipapta": 1.36,
+        "gcc_o3_lto_bsym_pgo": 0.39,
+        "stock_a76": 0.84
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 2.8,
+      "ts": 1798516891,
+      "ver": "1.35+dfsg-3.1",
+      "winner": "clang_o2_thinlto_bsym_pgo_smf"
     }
   ],
   "tcp-wrappers": [
