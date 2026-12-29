@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798517828,
-  "claimed_utc": "2026-12-29 04:17:08 UTC",
-  "package": "mate-panel",
-  "worker": 3
+  "worker": 3,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
