@@ -5231,6 +5231,17 @@ def claim_next_package(
                 upstream_versions=upstream_versions, compiler_sig=compiler_sig,
             )
         ]
+        # Priority ordering: brand-new/untested packages FIRST (catch surprises early),
+        # then longest actual total_build_s descending (true LPT), then static queue order.
+        queue_rank = {p: idx for idx, p in enumerate(queue_packages)}
+
+        def _claim_priority(p):
+            ent = pkgs_map.get(p)
+            is_new = (not isinstance(ent, dict)) or (int(ent.get("tested_ts") or 0) == 0)
+            tot_s = float(ent.get("total_build_s") or 0.0) if isinstance(ent, dict) else 0.0
+            return (0 if is_new else 1, -tot_s, queue_rank.get(p, 999999))
+
+        available.sort(key=_claim_priority)
         total_done = sum(
             1 for p in queue_packages
             if not package_needs_work(
