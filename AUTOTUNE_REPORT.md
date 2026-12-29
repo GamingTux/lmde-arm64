@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 05:24:44 UTC
+- **Updated:** 2026-12-29 05:33:38 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:74 · W4:75 · W5:62 · W6:104 · W7:135 · W8:137 · W9:102 · W10:136 · W11:140 · W12:129 · W13:154 · W14:154 · W15:118 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (5 active):** `W1:imagemagick · W10:ffmpeg · W15:librsvg · W18:gtk4 · W21:rust-rav1e`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:74 · W4:75 · W5:62 · W6:104 · W7:135 · W8:137 · W9:102 · W10:136 · W11:140 · W12:129 · W13:154 · W14:154 · W15:118 · W16:51 · W17:49 · W18:64 · W19:54 · W20:51`
+- **Currently Building (4 active):** `W1:imagemagick · W10:ffmpeg · W15:librsvg · W21:rust-rav1e`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 89
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 277
 - **Keep Mandatory Mint/LMDE ARM64:** 40
@@ -129,7 +129,6 @@
 | `gst-plugins-good1.0` | **+0.64%** | 1.195 | 1.1864 | 3754.7 | custom-bench |
 | `libdrm` | **+0.60%** | 0.527 | 0.5301 | 215.0 | testsuite |
 | `gmp` | **+0.58%** | 4.645 | 4.631 | 360.1 | testsuite |
-| `gtk4` | **+0.42%** | 0.2537 | 0.2571 | 9937.1 | custom-bench |
 | `cairo` | **+0.18%** | 0.2161 | 0.2162 | 938.3 | custom-bench |
 | `babeltrace` | **+0.16%** | 2.1802 | 2.1812 | 315.2 | testsuite |
 | `lz4` | **+0.15%** | 0.799 | 0.7978 | 170.3 | custom-bench |
@@ -138,6 +137,7 @@
 | `libcap-ng` | **+0.03%** | 3.1972 | 3.1954 | 40.8 | testsuite |
 | `libfido2` | **+0.03%** | 10.1324 | 10.1287 | 190.2 | testsuite |
 | `mpclib3` | **-0.03%** | 6.0895 | 6.0931 | 85.0 | testsuite |
+| `gtk4` | **-0.04%** | 0.2438 | 0.2458 | 9937.1 | custom-bench |
 | `gtk-layer-shell` | **-0.04%** | 6.0121 | 6.0146 | 94.3 | testsuite |
 | `libtasn1-6` | **-0.45%** | 0.6754 | 0.673 | 58.1 | testsuite |
 | `libavif` | **-0.49%** | 0.0836 | 0.0841 | 432.2 | custom-bench |
