@@ -30270,6 +30270,26 @@
       "ts": 1798402713,
       "ver": "2:0.164.3108+git31e19f9-2",
       "winner": "gcc_o3_lto_part1_ipapta_bolt"
+    },
+    {
+      "bhash": "8f5c4dbbd4e9",
+      "cand_speedups": {
+        "gcc_o2_lto": -12.53,
+        "gcc_o3_lto_part1": 0.61,
+        "gcc_o3_lto_unroll": 1.07,
+        "gcc_o3_lto_unroll_pgo": 0.81,
+        "gcc_o3_lto_unroll_pgo_bolt": 7.94,
+        "stock_a76": 0.66
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 7.94,
+      "ts": 1798515937,
+      "ver": "2:0.164.3108+git31e19f9-2",
+      "winner": "gcc_o3_lto_unroll_pgo_bolt"
     }
   ],
   "x265": [
