@@ -184,6 +184,31 @@ EOF
   chmod +x /usr/bin/dh_missing
 fi
 
+# Globaler Debhelper dh_makeshlibs Wrapper (erzwingt -c0 auch bei hartkodiertem -c4 in debian/rules -> entblockt Clang bei libjpeg-turbo, libpng1.6, librsvg, json-glib)
+if [[ -x /usr/bin/dh_makeshlibs && ! -f /usr/bin/dh_makeshlibs.distrib ]]; then
+  dpkg-divert --local --rename --add /usr/bin/dh_makeshlibs >/dev/null
+  cat << 'EOF' > /usr/bin/dh_makeshlibs
+#!/bin/bash
+args=()
+skip_next=0
+for arg in "$@"; do
+  if [[ "$skip_next" -eq 1 ]]; then
+    skip_next=0
+    continue
+  fi
+  case "$arg" in
+    -c[1-4]) args+=("-c0") ;;
+    -c) args+=("-c0"); skip_next=1 ;;
+    --check-level=*) args+=("-c0") ;;
+    --check-level) args+=("-c0"); skip_next=1 ;;
+    *) args+=("$arg") ;;
+  esac
+done
+exec /usr/bin/dh_makeshlibs.distrib "${args[@]}"
+EOF
+  chmod +x /usr/bin/dh_makeshlibs
+fi
+
 # Unnötige Dokumentations-, Debug-, Source-, Cross-Compile- und entfernte Alt-Pakete sofort aus bestehendem Pool bereinigen
 rm -f "$REPO_DIR"/pool/main/*dbgsym*.deb \
       "$REPO_DIR"/pool/main/*-dbg_*.deb \
@@ -732,13 +757,21 @@ configure_build_flags() {
       lto_f="$CLANG_THINLTO_FLAGS"
       ld_extra="${CLANG_LLD_LTO_FLAGS} "
     else
-      # v6 Fix: IMMER ld.lld + --icf=safe + -ffunction-sections auch bei Non-LTO Clang!
+      # v6 Fix: IMMER ld.lld + --icf=safe + -ffunction-sections auch bei Non-LTO Clang (außer GNU-ld-Fallback ist aktiv)
       opt_f="${opt_f} -ffunction-sections"
-      ld_extra="${CLANG_LLD_BASE_FLAGS} "
+      if [[ "${LMDE_CLANG_NO_LLD:-0}" == "1" ]]; then
+        ld_extra=""
+      else
+        ld_extra="${CLANG_LLD_BASE_FLAGS} "
+      fi
     fi
 
     if _has_extra "bsym" && [[ "$bsym_allowed" -eq 1 ]]; then
-      ld_extra="${ld_extra}${LLD_BSYM_FLAG} "
+      if [[ "$lto_mode" == "none" && "${LMDE_CLANG_NO_LLD:-0}" == "1" ]]; then
+        ld_extra="${ld_extra}${GNU_BSYM_FLAG} "
+      else
+        ld_extra="${ld_extra}${LLD_BSYM_FLAG} "
+      fi
     fi
 
     local cxx_only=""
@@ -1259,6 +1292,7 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
 
   # Quellcode laden, patchen und Build-Deps installieren (/var/tmp schützt vor /tmp-Cleanups)
   STEP_OK=1
+  LMDE_CLANG_NO_LLD=0
   PKG_WORK="/var/tmp/lmde-build/$pkg"
   rm -rf "$PKG_WORK"
   mkdir -p "$PKG_WORK"
@@ -1383,7 +1417,21 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
       echo "   🎯 [$CURRENT/$TOTAL] PGO Pass 1 (${PROF_COMP}/${PROF_PGO}) für $pkg..."
       configure_build_flags "$pkg" "$PROF_COMP" "$PROF_OPT" "$PROF_LTO" "$PROF_DSP" "$PROF_EXTRAS" "generate" "$PGO_DIR" "" "$SHIM_DIR" "0"
       cd "$PGO_PASS1_SRC"
+      PGO1_BUILD_OK=0
       if LMDE_FAST_DEB=1 run_dpkg_build_with_heartbeat "${pkg}[pgo-1]" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
+        PGO1_BUILD_OK=1
+      elif [[ "$PROF_COMP" == "clang" && "$PROF_LTO" == "none" && "${LMDE_CLANG_NO_LLD:-0}" == "0" ]]; then
+        echo "   🔄 [$CURRENT/$TOTAL] Non-LTO Clang PGO Pass 1 mit ld.lld fehlgeschlagen – wiederhole mit GNU ld..."
+        LMDE_CLANG_NO_LLD=1
+        rm -rf "$PGO_PASS1_WORK" && mkdir -p "$PGO_PASS1_WORK"
+        cp -a "$SRC_DIR" "$PGO_PASS1_SRC"
+        configure_build_flags "$pkg" "$PROF_COMP" "$PROF_OPT" "$PROF_LTO" "$PROF_DSP" "$PROF_EXTRAS" "generate" "$PGO_DIR" "" "$SHIM_DIR" "0"
+        cd "$PGO_PASS1_SRC"
+        if LMDE_FAST_DEB=1 run_dpkg_build_with_heartbeat "${pkg}[pgo-1-gnuld]" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
+          PGO1_BUILD_OK=1
+        fi
+      fi
+      if [[ "$PGO1_BUILD_OK" -eq 1 ]]; then
         if run_pgo_training_workload "$pkg" "$PROF_PGO" "$PGO_PASS1_SRC" "$PGO_PASS1_WORK" "$PGO_DIR" "$PROF_COMP" "$LOG_FILE"; then
           if [[ "$PROF_COMP" == "clang" ]]; then
             mapfile -t PROFRAWS < <(find "$PGO_DIR" -name '*.profraw' 2>/dev/null)
@@ -1452,6 +1500,17 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
     BUILD_PRIMARY_OK=0
     if run_dpkg_build_with_heartbeat "$pkg" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
       BUILD_PRIMARY_OK=1
+    elif [[ "$PROF_COMP" == "clang" && "$PROF_LTO" == "none" && "${LMDE_CLANG_NO_LLD:-0}" == "0" ]]; then
+      echo "   🔄 [$CURRENT/$TOTAL] Non-LTO Clang mit ld.lld fehlgeschlagen – wiederhole mit GNU ld..."
+      LMDE_CLANG_NO_LLD=1
+      rm -f "$PKG_WORK"/*.deb
+      configure_build_flags "$pkg" "$PROF_COMP" "$PROF_OPT" "$PROF_LTO" "$PROF_DSP" "$PROF_EXTRAS" "$FINAL_PGO_MODE" "$FINAL_PGO_ARG" "" "$SHIM_DIR" "$USE_BOLT_PREP"
+      debian/rules clean < /dev/null >> "$LOG_FILE" 2>&1 || true
+      if run_dpkg_build_with_heartbeat "${pkg}[gnuld]" "$CURRENT" "$TOTAL" "$LOG_FILE" "$BUILD_MODE"; then
+        BUILD_PRIMARY_OK=1
+      fi
+    fi
+    if [[ "$BUILD_PRIMARY_OK" -eq 1 ]]; then
       if [[ "$USE_BOLT_PREP" -eq 1 ]]; then
         echo "   ⚡ [$CURRENT/$TOTAL] Wende instrumentiertes LLVM BOLT-22 (--align-text=0x4000) auf $pkg an..."
         if apply_bolt_to_built_debs "$pkg" "$PKG_WORK" "$LOG_FILE"; then

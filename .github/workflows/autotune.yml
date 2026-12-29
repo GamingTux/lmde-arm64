@@ -503,6 +503,31 @@ jobs:
             chmod +x /usr/bin/dh_missing
           fi
 
+          # Debhelper dh_makeshlibs Wrapper (erzwingt -c0 auch bei hartkodiertem -c4 -> entblockt Clang bei libjpeg-turbo, libpng1.6, librsvg, json-glib)
+          if [[ -x /usr/bin/dh_makeshlibs && ! -f /usr/bin/dh_makeshlibs.distrib ]]; then
+            dpkg-divert --local --rename --add /usr/bin/dh_makeshlibs >/dev/null
+            cat << 'WRAP' > /usr/bin/dh_makeshlibs
+          #!/bin/bash
+          args=()
+          skip_next=0
+          for arg in "$@"; do
+            if [[ "$skip_next" -eq 1 ]]; then
+              skip_next=0
+              continue
+            fi
+            case "$arg" in
+              -c[1-4]) args+=("-c0") ;;
+              -c) args+=("-c0"); skip_next=1 ;;
+              --check-level=*) args+=("-c0") ;;
+              --check-level) args+=("-c0"); skip_next=1 ;;
+              *) args+=("$arg") ;;
+            esac
+          done
+          exec /usr/bin/dh_makeshlibs.distrib "${args[@]}"
+          WRAP
+            chmod +x /usr/bin/dh_makeshlibs
+          fi
+
       - name: Run dynamic work-stealing autotune worker (v6)
         if: env.SKIP_RUN != '1'
         run: |

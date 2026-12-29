@@ -2938,10 +2938,10 @@ def build_variant(
     nproc = str(os.cpu_count() or 4)
     extra_bo = " nostrip" if bolt_prepare else ""
     if pkg == "python3.13":
-        env["DEB_BUILD_OPTIONS"] = f"nocheck nobench nodoc{extra_bo} parallel={nproc}"
+        env["DEB_BUILD_OPTIONS"] = f"nocheck noddebs nobench nodoc{extra_bo} parallel={nproc}"
         env["DEB_BUILD_PROFILES"] = "nocheck"
     else:
-        env["DEB_BUILD_OPTIONS"] = f"nocheck{extra_bo} parallel={nproc}"
+        env["DEB_BUILD_OPTIONS"] = f"nocheck noddebs{extra_bo} parallel={nproc}"
         env["DEB_BUILD_PROFILES"] = "nocheck"
 
     # Multi-language Cortex-A76 targeting (Rust / Go / Fortran)
@@ -3104,6 +3104,26 @@ def build_variant(
     t0 = time.perf_counter()
     rc, out = run_cmd(["dpkg-buildpackage", "-us", "-uc", build_mode, f"-j{nproc}"], cwd=src_copy, env=env, timeout=timeout_s)
     dt = round(time.perf_counter() - t0, 1)
+
+    # Automatic GNU ld fallback for Non-LTO Clang when upstream linker scripts reject ld.lld (e.g. libxml2, lame)
+    if rc != 0 and variant["compiler"] == "clang" and lto_mode == "none" and not variant.get("no_lld"):
+        log(f"  🔄 {pkg} ({variant['id']}): Non-LTO Clang with ld.lld failed ({dt}s) -> retrying with GNU ld")
+        shutil.rmtree(src_copy, ignore_errors=True)
+        for stale_deb in glob.glob(os.path.join(vdir, "*.deb")):
+            try:
+                os.remove(stale_deb)
+            except OSError:
+                pass
+        shutil.copytree(src_dir, src_copy, symlinks=True)
+        gnuld_flags = env.get("DEB_LDFLAGS_APPEND", "")
+        for tok in CLANG_LLD_BASE_FLAGS.split():
+            gnuld_flags = gnuld_flags.replace(tok, "")
+        if LLD_BSYM_FLAG in gnuld_flags:
+            gnuld_flags = gnuld_flags.replace(LLD_BSYM_FLAG, GNU_BSYM_FLAG)
+        env["DEB_LDFLAGS_APPEND"] = " ".join(gnuld_flags.split())
+        t1 = time.perf_counter()
+        rc, out = run_cmd(["dpkg-buildpackage", "-us", "-uc", build_mode, f"-j{nproc}"], cwd=src_copy, env=env, timeout=timeout_s)
+        dt = round(dt + (time.perf_counter() - t1), 1)
 
     if rc != 0:
         return {"ok": False, "build_s": dt, "error": extract_error_summary(out, 500), "src_dir": src_copy, "vdir": vdir}
@@ -3938,7 +3958,7 @@ def autotune_package(pkg, work_root, compiler_sig="", heartbeat_cb=None, allow_b
                 # Graceful fallback 2: drop LTO completely
                 log(f"  ⚠️ {spec['id']} failed ({res['build_s']}s) -> retrying without LTO")
                 shutil.rmtree(res.get("vdir", ""), ignore_errors=True)
-                fb2_id = spec["id"].replace("_thinlto", "").replace("_lto", "")
+                fb2_id = spec["id"].replace("_thinlto", "").replace("_fulllto", "").replace("_lto", "")
                 if fb2_id == spec["id"]:
                     fb2_id = f"{spec['id']}_nolto"
                 fb2 = dict(spec, id=fb2_id, lto=False, lto_mode="none", wpd=False, part1=False)
