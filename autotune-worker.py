@@ -2853,7 +2853,7 @@ int main(int argc, char **argv) {
                 src = "smptebars=size=1280x720:rate=30:duration=2" if split == "train" else "testsrc2=size=1280x720:rate=30:duration=2"
                 run_cmd(f'ffmpeg -y -loglevel error -f lavfi -i "{src}" -c:v libaom-av1 -cpu-used 8 -b:v 800k "{av1}"', timeout=60)
             if os.path.exists(av1):
-                cmd = f'for i in 1 2 3 4; do "{b}" -i "{av1}" -o /dev/null --threads 2 --framethreads 1 >/dev/null 2>&1; done'
+                cmd = f'for i in 1 2 3 4; do "{b}" -i "{av1}" --muxer null --threads 2 >/dev/null; done'
     elif pkg == "libgav1":
         b = find_bin(root_dir, "usr/bin/gav1_decode")
         if b and shutil.which("ffmpeg"):
