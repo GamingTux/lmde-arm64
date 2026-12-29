@@ -395,3 +395,7 @@ libqrtr-glib                     # keep_stock_a76 (stock_a76)
 xviewer-plugins                  # keep_mandatory_mint (stock_a76)
 libglib-perl                     # keep_stock_a76 (stock_a76)
 cinnamon-session                 # keep_mandatory_mint (stock_a76)
+
+# Added from Autotune v6 winners
+pillow
+pygobject

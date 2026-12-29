@@ -230,11 +230,9 @@ jobs:
               if not uv:
                   pending.append(f"{p}(missing-src)")
                   continue
-              target = uv + "+c0pi5"
+              target = uv + "+c0pi51"
               vers = existing.get(p, set()) | existing.get(q, set())
               ok_vers = {target, target + "1"}
-              if q not in binnmu_srcs:
-                  ok_vers.update({uv + "+0pi5", uv + "+0pi51"})
               if not has_profiles:
                   ok_vers.add(uv + "+pi5r2")
               if not (vers & ok_vers):

@@ -75,8 +75,8 @@ DSP_MATH_FLAGS="-fassociative-math -freciprocal-math -fno-signed-zeros"
 LINK_FLAGS_16K="-Wl,-O3 -Wl,--as-needed -Wl,--hash-style=gnu -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 ${RELR_LINK_FLAG}"
 LINK_FLAGS_4K="-Wl,-O3 -Wl,--as-needed -Wl,--hash-style=gnu"
 
-# Sicheres Versions-Suffix (+b* binNMU < +c0pi5 < +deb13u1 Security-Update!)
-PKG_VER_SUFFIX="+c0pi5"
+# Sicheres Versions-Suffix (+b* binNMU < +c0pi5 < +c0pi51 < +deb13u1 Security-Update!)
+PKG_VER_SUFFIX="+c0pi51"
 
 SCRIPT_START_TIME="$(date +%s)"
 # 4h 45m (17100s) Zeitbudget pro GitHub-Actions-Lauf (Sicherheitsabstand zum 6h-Hard-Limit)
@@ -1250,7 +1250,8 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
   fi
 
   TARGET_VER="${UPSTREAM_VER}${PKG_VER_SUFFIX}"
-  LEGACY_SAFE_VER="${UPSTREAM_VER}+0pi5"
+  LEGACY_SAFE_VER=""
+  [[ "$PKG_VER_SUFFIX" == "+c0pi5" ]] && LEGACY_SAFE_VER="${UPSTREAM_VER}+0pi5"
 
   # Prüfe ob Debian/Pi-OS für dieses Quellpaket eine +b* binNMU hat (die +0pi5 übertrumpft, +c0pi5 aber nicht!)
   # glslang benötigt ebenfalls zwingend +c0pi5 (GCC fat-LTO statt Clang-Bitcode in libglslang.a für ffmpeg!)
