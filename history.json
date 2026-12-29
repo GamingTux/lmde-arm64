@@ -9721,6 +9721,19 @@
       "ts": 1798393599,
       "ver": "1.6.0-4",
       "winner": "clang_o2_thinlto_bsym"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798520575,
+      "ver": "1.6.0-4",
+      "winner": "stock_a76"
     }
   ],
   "gvfs": [
