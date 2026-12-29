@@ -10229,6 +10229,19 @@
       "ts": 1798393547,
       "ver": "2.8.8-7",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798520232,
+      "ver": "2.8.8-7",
+      "winner": "stock_a76"
     }
   ],
   "i2c-tools": [
