@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 04:42:45 UTC
+- **Updated:** 2026-12-29 04:42:50 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:70 · W4:55 · W5:57 · W6:101 · W7:123 · W8:127 · W9:97 · W10:121 · W11:130 · W12:115 · W13:145 · W14:140 · W15:109 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libcdio · W5:libnice · W6:pygobject · W7:mesa-demos · W8:lsof · W9:fstrm · W10:gupnp · W11:libxml++2.6 · W12:snappy · W13:logrotate · W14:libsamplerate · W15:librest · W18:gtk4`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:70 · W4:55 · W5:57 · W6:101 · W7:123 · W8:127 · W9:97 · W10:121 · W11:131 · W12:115 · W13:145 · W14:140 · W15:109 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
+- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libcdio · W4:html2text · W5:libnice · W6:pygobject · W7:mesa-demos · W8:lsof · W9:fstrm · W10:gupnp · W12:snappy · W13:logrotate · W14:libsamplerate · W15:librest · W18:gtk4`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 87
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 274
 - **Keep Mandatory Mint/LMDE ARM64:** 40
