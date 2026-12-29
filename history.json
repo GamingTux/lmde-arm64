@@ -27712,6 +27712,19 @@
       "ts": 1798391247,
       "ver": "2.3.3-5",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798516895,
+      "ver": "2.3.3-5",
+      "winner": "stock_a76"
     }
   ],
   "slick-greeter": [
