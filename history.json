@@ -22596,6 +22596,19 @@
       "ts": 1798389716,
       "ver": "6.6.3+gigi",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798515766,
+      "ver": "6.6.3+gigi",
+      "winner": "stock_a76"
     }
   ],
   "nemo-filename-repairer": [
