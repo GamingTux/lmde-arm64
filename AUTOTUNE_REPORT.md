@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 03:28:55 UTC
+- **Updated:** 2026-12-29 03:32:08 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:14 · W2:81 · W3:66 · W4:46 · W5:53 · W6:89 · W7:111 · W8:115 · W9:86 · W10:113 · W11:120 · W12:107 · W13:129 · W14:130 · W15:98 · W16:48 · W17:47 · W18:63 · W19:52 · W20:44`
-- **Currently Building (19 active):** `W1:imagemagick · W2:ghostscript · W3:sqlite3 · W4:python3.13 · W6:mozjs128 · W7:libnvme · W8:isl · W9:fontconfig · W10:cairo · W11:pcre2 · W12:findutils · W13:grep · W14:expat · W15:libarchive · W16:freetype · W17:mpfr4 · W18:gtk4 · W19:libgav1 · W20:ngtcp2`
+- **Currently Building (19 active):** `W1:imagemagick · W2:ghostscript · W3:sqlite3 · W4:python3.13 · W5:libxml2 · W6:mozjs128 · W7:libnvme · W8:isl · W9:fontconfig · W10:cairo · W12:findutils · W13:grep · W14:expat · W15:libarchive · W16:freetype · W17:mpfr4 · W18:gtk4 · W19:libgav1 · W20:ngtcp2`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 74
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 278
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -104,8 +104,8 @@
 | `gstreamer1.0` | **+1.54%** | 0.517 | 0.512 | 2001.8 | custom-bench |
 | `x265` | **+1.42%** | 0.4299 | 0.4233 | 7274.4 | custom-bench |
 | `libdrm` | **+1.38%** | 0.7957 | 0.7951 | 215.0 | testsuite |
+| `pcre2` | **+1.23%** | 9.399 | 9.3188 | 1251.5 | testsuite |
 | `libxml2` | **+1.12%** | 0.2377 | 0.2352 | 1333.4 | custom-bench |
-| `pcre2` | **+1.10%** | 9.8964 | 9.7872 | 1251.5 | testsuite |
 | `zlib` | **+0.92%** | 0.6927 | 0.6856 | 102.2 | custom-bench |
 | `gimp` | **+0.90%** | 16.7944 | 16.6193 | 9007.1 | testsuite |
 | `libsdl2` | **+0.79%** | 51.514 | 50.69 | 1078.2 | testsuite |
