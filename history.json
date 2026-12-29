@@ -31258,6 +31258,26 @@
       "ts": 1798390068,
       "ver": "0.23.93-8",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {
+        "gcc_o2_lto": 0.07,
+        "gcc_o3_lto_part1": 0.28,
+        "gcc_o3_lto_part1_ipapta": 0.12,
+        "gcc_o3_lto_part1_pgo": 0.18,
+        "gcc_o3_lto_unroll": 0.06,
+        "stock_a76": 0.06
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": 0.06,
+      "ts": 1798514580,
+      "ver": "0.23.93-8",
+      "winner": "stock_a76"
     }
   ],
   "zenity": [
