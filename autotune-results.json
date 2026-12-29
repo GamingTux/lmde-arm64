@@ -7531,8 +7531,8 @@
           "id": "0_current",
           "median_s": null,
           "ok": true,
-          "text_kb": 43.9,
-          "version": "1.5.1-7+0pi5"
+          "text_kb": 53.4,
+          "version": "1.5.1-7+c0pi5"
         },
         "0_stock": {
           "detail": "no-custom-bench",
@@ -7543,7 +7543,7 @@
         },
         "stock_a76": {
           "bsym": false,
-          "build_s": 18.7,
+          "build_s": 16.7,
           "compiler": "stock",
           "detail": "build+size",
           "dsp_math": false,
@@ -7580,8 +7580,8 @@
       "speedup_vs_stock_a76_pct": null,
       "speedup_vs_stock_pct": null,
       "stock_a76_speedup_vs_stock_pct": null,
-      "tested_ts": 1798391816,
-      "total_build_s": 43.0,
+      "tested_ts": 1798518005,
+      "total_build_s": 37.1,
       "version": "1.5.1-7",
       "winner": {
         "bolt": false,
@@ -108982,7 +108982,7 @@
     }
   },
   "schema_version": 6,
-  "updated_utc": "2026-12-29 04:19:24 UTC",
+  "updated_utc": "2026-12-29 04:20:05 UTC",
   "worker_counts": {
     "01": 14,
     "02": 82,
