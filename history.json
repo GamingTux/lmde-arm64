@@ -26629,6 +26629,19 @@
       "ts": 1798392119,
       "ver": "2.0.16-6",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798516924,
+      "ver": "2.0.16-6",
+      "winner": "gcc_o3_lto_bsym"
     }
   ],
   "raqm": [
