@@ -14348,13 +14348,13 @@
       },
       "csig": "gcc14+clang22",
       "method": "testsuite",
-      "pgo": "check_unsplit",
+      "pgo": "none",
       "rec": "keep_faster",
       "schema": 6,
       "speedup_vs_stock_pct": 37.16,
       "ts": 1798514934,
       "ver": "3.0.20-1",
-      "winner": "clang_o2_thinlto_bsym_pgo_smf"
+      "winner": "clang_o2_thinlto_bsym"
     }
   ],
   "libice": [
@@ -20196,6 +20196,31 @@
       "ts": 1798402324,
       "ver": "2.12.7+dfsg+really2.9.14-2.1+deb13u3",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "4c96c4177814",
+      "cand_speedups": {
+        "clang_o2": -0.67,
+        "clang_o2_pgo_smf": 8.17,
+        "clang_o3": -0.21,
+        "clang_o3_pgo_bolt": 9.17,
+        "clang_o3_pgo_smf": 9.91,
+        "gcc_o2_lto_bsym_vcheap": 1.98,
+        "gcc_o2_lto_bsym_vcheap_pgo": 0.67,
+        "gcc_o3_lto_bsym": 1.61,
+        "gcc_o3_lto_bsym_ipapta": 0.0,
+        "gcc_o3_lto_bsym_pgo": 0.06,
+        "stock_a76": 1.55
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 9.91,
+      "ts": 1798516562,
+      "ver": "2.12.7+dfsg+really2.9.14-2.1+deb13u3",
+      "winner": "clang_o3_pgo_smf"
     }
   ],
   "libxmlb": [

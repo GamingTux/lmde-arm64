@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 03:55:35 UTC
+- **Updated:** 2026-12-29 03:56:03 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:66 · W4:46 · W5:53 · W6:89 · W7:117 · W8:117 · W9:87 · W10:115 · W11:124 · W12:108 · W13:132 · W14:130 · W15:101 · W16:50 · W17:48 · W18:63 · W19:53 · W20:51`
-- **Currently Building (17 active):** `W1:imagemagick · W2:qpdf · W3:sqlite3 · W4:python3.13 · W5:libxml2 · W6:cwidget · W8:libsoup2.4 · W9:flac · W10:tar · W12:zvbi · W13:slang2 · W14:pthreadpool · W15:raptor2 · W16:pango1.0 · W17:libxt · W18:gtk4 · W19:btrfs-progs`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:66 · W4:46 · W5:54 · W6:89 · W7:117 · W8:117 · W9:87 · W10:115 · W11:124 · W12:108 · W13:132 · W14:130 · W15:101 · W16:50 · W17:48 · W18:63 · W19:53 · W20:51`
+- **Currently Building (17 active):** `W1:imagemagick · W2:qpdf · W3:sqlite3 · W4:python3.13 · W6:cwidget · W7:v4l-utils · W8:libsoup2.4 · W9:flac · W10:tar · W12:zvbi · W13:slang2 · W14:pthreadpool · W15:raptor2 · W16:pango1.0 · W17:libxt · W18:gtk4 · W19:btrfs-progs`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 79
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 275
 - **Keep Mandatory Mint/LMDE ARM64:** 40
@@ -105,11 +105,11 @@
 | `ffmpeg` | **+31.49%** | 0.8998 | 0.6458 | 21854.6 | custom-bench |
 | `device-tree-compiler` | **+2.16%** | 2.8505 | 2.7924 | 195.2 | testsuite |
 | `lz4` | **+1.94%** | 0.5278 | 0.5196 | 170.3 | custom-bench |
+| `libxml2` | **+1.55%** | 0.1618 | 0.1593 | 1333.4 | custom-bench |
 | `gstreamer1.0` | **+1.54%** | 0.517 | 0.512 | 2001.8 | custom-bench |
 | `x265` | **+1.42%** | 0.4299 | 0.4233 | 7274.4 | custom-bench |
 | `libdrm` | **+1.38%** | 0.7957 | 0.7951 | 215.0 | testsuite |
 | `pcre2` | **+1.23%** | 9.399 | 9.3188 | 1251.5 | testsuite |
-| `libxml2` | **+1.12%** | 0.2377 | 0.2352 | 1333.4 | custom-bench |
 | `grep` | **+0.96%** | 0.1279 | 0.1284 | 135.6 | custom-bench |
 | `zlib` | **+0.92%** | 0.6927 | 0.6856 | 102.2 | custom-bench |
 | `gimp` | **+0.90%** | 16.7944 | 16.6193 | 9007.1 | testsuite |
