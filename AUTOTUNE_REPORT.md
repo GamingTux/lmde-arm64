@@ -1,18 +1,18 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 05:08:16 UTC
+- **Updated:** 2026-12-29 05:08:35 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:74 · W4:75 · W5:61 · W6:104 · W7:134 · W8:137 · W9:102 · W10:136 · W11:140 · W12:129 · W13:154 · W14:154 · W15:118 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (10 active):** `W1:imagemagick · W2:qpdf · W5:gdisk · W7:librist · W9:lcms2 · W10:ffmpeg · W15:librsvg · W18:gtk4 · W21:pillow · W22:dav1d`
+- **Dynamic Pool (22 workers):** `W1:14 · W2:82 · W3:74 · W4:75 · W5:61 · W6:104 · W7:134 · W8:137 · W9:102 · W10:136 · W11:140 · W12:129 · W13:154 · W14:154 · W15:118 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51 · W21:0 · W22:1`
+- **Currently Building (9 active):** `W1:imagemagick · W2:qpdf · W5:gdisk · W7:librist · W9:lcms2 · W10:ffmpeg · W15:librsvg · W18:gtk4 · W21:pillow`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 88
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 275
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 276
 - **Keep Mandatory Mint/LMDE ARM64:** 40
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
 - **Drop → Debian Stock:** 10
 - **Legacy Stock (v4 unmeasured):** 342
-- **Failed:** 7
+- **Failed:** 6
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
 
@@ -107,7 +107,7 @@
 | `7zip` | `gcc_o2_lto` | **+1.7%** | -0.1% (6×) | **+1.0%** | 0.4077 | 0.3961 | 6319.8 | custom-bench |
 | `shaderc` | `clang_o3_thinlto_wpd_pgo_smf` | **+1.4%** | +0.1% (3×) | **-1.8%** | 1.5861 | 1.5609 | 5597.1 | custom-bench (custom_split) |
 
-## 🧱 `stock_a76` Base System (275 packages — 30 measured, 245 build-verified)
+## 🧱 `stock_a76` Base System (276 packages — 31 measured, 245 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -121,6 +121,7 @@
 | `grep` | **+0.96%** | 0.1279 | 0.1284 | 135.6 | custom-bench |
 | `zlib` | **+0.92%** | 0.6927 | 0.6856 | 102.2 | custom-bench |
 | `gimp` | **+0.90%** | 16.7944 | 16.6193 | 9007.1 | testsuite |
+| `dav1d` | **+0.86%** | 0.3268 | 0.3238 | 533.2 | custom-bench |
 | `libsdl2` | **+0.79%** | 51.514 | 50.69 | 1078.2 | testsuite |
 | `libidn` | **+0.71%** | 0.5831 | 0.5792 | 29.1 | testsuite |
 | `x264` | **+0.70%** | 0.1967 | 0.1955 | 1151.7 | custom-bench |
@@ -209,7 +210,6 @@
 ## ❌ Failed Packages
 
 - `cjs`: 0_current: bench-failed(rc=240): 
-- `dav1d`: 0_current: bench-failed(rc=1): 
 - `libavif`: 0_stock: bench-failed(rc=1): 
 - `libcaca`: 0_stock: no-custom-bench
 - `pillow`: 0_stock: bench-failed(rc=1): tmp/lmde-autotune-v6-w10-cq7f_xrz/pillow/bench_tmp_test/pil.jpg',quality=85); Image.open('/tmp/lmde-autotune-v6-w10-cq7f_xrz/pillow/bench_tmp_test/pil.jpg').load() |                          
