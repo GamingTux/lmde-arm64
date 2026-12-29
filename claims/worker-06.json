@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798518430,
-  "claimed_utc": "2026-12-29 04:27:10 UTC",
-  "package": "yelp",
-  "worker": 6
+  "worker": 6,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
