@@ -3007,35 +3007,54 @@ int main(int argc, char **argv) {
             py_p = os.path.join(root_dir, "usr/lib/python3/dist-packages")
             env["PYTHONPATH"] = f"{py_p}:{env.get('PYTHONPATH', '')}".rstrip(":")
             reps = 6 if split == "train" else 9
-            cmd = (
-                f'python3 -c "from PIL import Image, ImageFilter; '
-                f'im=Image.effect_noise((1024,768),64).convert(\'RGB\'); '
-                f'for _ in range({reps}): '
-                f'r=im.resize((1280,960),Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(2)); '
-                f'r.save(\'{bench_tmp}/pil.jpg\',quality=85); Image.open(\'{bench_tmp}/pil.jpg\').load()"'
-            )
+            py_script = os.path.join(bench_tmp, f"bench_pillow_{split}.py")
+            pil_jpg = os.path.join(bench_tmp, "pil.jpg")
+            if not os.path.exists(py_script):
+                with open(py_script, "w", encoding="utf-8") as fh:
+                    fh.write(
+                        "from PIL import Image, ImageFilter\n"
+                        'im = Image.effect_noise((1024, 768), 64).convert("RGB")\n'
+                        f"for _ in range({reps}):\n"
+                        "    r = im.resize((1280, 960), Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(2))\n"
+                        f"    r.save({pil_jpg!r}, quality=85)\n"
+                        f"    Image.open({pil_jpg!r}).load()\n"
+                    )
+            cmd = f'python3 "{py_script}"'
     elif pkg == "pygobject":
         if glob.glob(os.path.join(root_dir, "usr/lib/python3/dist-packages/gi/_gi*.so")):
             py_p = os.path.join(root_dir, "usr/lib/python3/dist-packages")
             env["PYTHONPATH"] = f"{py_p}:{env.get('PYTHONPATH', '')}".rstrip(":")
             n_it = 180000 if split == "train" else 260000
-            cmd = (
-                f'python3 -c "import gi; from gi.repository import GLib; '
-                f'acc=0; '
-                f'for i in range({n_it}): v=GLib.Variant(\'(sis)\',(\'lmde\',i,\'pi5\')); acc+=v.unpack()[1]&7; '
-                f'assert acc>0"'
-            )
+            py_script = os.path.join(bench_tmp, f"bench_pygobject_{split}.py")
+            if not os.path.exists(py_script):
+                with open(py_script, "w", encoding="utf-8") as fh:
+                    fh.write(
+                        "import gi\n"
+                        "from gi.repository import GLib\n"
+                        "acc = 0\n"
+                        f"for i in range({n_it}):\n"
+                        '    v = GLib.Variant("(sis)", ("lmde", i, "pi5"))\n'
+                        "    acc += v.unpack()[1] & 7\n"
+                        "assert acc > 0\n"
+                    )
+            cmd = f'python3 "{py_script}"'
     elif pkg == "python-apt":
         if glob.glob(os.path.join(root_dir, "usr/lib/python3/dist-packages/apt_pkg*.so")):
             py_p = os.path.join(root_dir, "usr/lib/python3/dist-packages")
             env["PYTHONPATH"] = f"{py_p}:{env.get('PYTHONPATH', '')}".rstrip(":")
             n_it = 200000 if split == "train" else 320000
-            cmd = (
-                f'python3 -c "import apt_pkg; apt_pkg.init_system(); '
-                f'acc=0; '
-                f'for i in range({n_it}): acc+=apt_pkg.version_compare(f\'1.{{i%90}}.2-1+deb13u1\',f\'1.{{i%90}}.2-1+c0pi5\'); '
-                f'assert acc!=0"'
-            )
+            py_script = os.path.join(bench_tmp, f"bench_python_apt_{split}.py")
+            if not os.path.exists(py_script):
+                with open(py_script, "w", encoding="utf-8") as fh:
+                    fh.write(
+                        "import apt_pkg\n"
+                        "apt_pkg.init_system()\n"
+                        "acc = 0\n"
+                        f"for i in range({n_it}):\n"
+                        '    acc += apt_pkg.version_compare(f"1.{i % 90}.2-1+deb13u1", f"1.{i % 90}.2-1+c0pi5")\n'
+                        "assert acc != 0\n"
+                    )
+            cmd = f'python3 "{py_script}"'
     elif pkg == "libheif":
         b_enc = find_bin(root_dir, "usr/bin/heif-enc")
         b_dec = find_bin(root_dir, "usr/bin/heif-dec", "usr/bin/heif-convert")
