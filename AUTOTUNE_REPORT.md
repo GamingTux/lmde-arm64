@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 04:18:20 UTC
+- **Updated:** 2026-12-29 04:18:36 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:68 · W4:46 · W5:55 · W6:92 · W7:119 · W8:120 · W9:91 · W10:118 · W11:124 · W12:112 · W13:135 · W14:133 · W15:105 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:mate-panel · W4:python3.13 · W5:diffutils · W6:libinput · W7:brotli · W8:jq · W9:gzip · W10:rsync · W11:opus · W12:xawtv · W13:hunspell · W15:device-tree-compiler · W18:gtk4`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:68 · W4:46 · W5:55 · W6:92 · W7:119 · W8:120 · W9:91 · W10:118 · W11:124 · W12:112 · W13:135 · W14:133 · W15:106 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
+- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:mate-panel · W4:python3.13 · W5:diffutils · W6:libinput · W7:brotli · W8:jq · W9:gzip · W10:rsync · W11:opus · W12:xawtv · W13:hunspell · W14:cairomm1.16 · W18:gtk4`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 86
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 274
 - **Keep Mandatory Mint/LMDE ARM64:** 40
@@ -110,7 +110,7 @@
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | `ffmpeg` | **+31.49%** | 0.8998 | 0.6458 | 21854.6 | custom-bench |
-| `device-tree-compiler` | **+2.16%** | 2.8505 | 2.7924 | 195.2 | testsuite |
+| `device-tree-compiler` | **+3.10%** | 2.6824 | 2.5569 | 195.2 | testsuite |
 | `lz4` | **+1.94%** | 0.5278 | 0.5196 | 170.3 | custom-bench |
 | `libxml2` | **+1.55%** | 0.1618 | 0.1593 | 1333.4 | custom-bench |
 | `gstreamer1.0` | **+1.54%** | 0.517 | 0.512 | 2001.8 | custom-bench |
