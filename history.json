@@ -18197,6 +18197,29 @@
       "ts": 1798391485,
       "ver": "4.20.0-2+deb13u1",
       "winner": "gcc_o2_lto_bsym_vcheap"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {
+        "clang_o2_thinlto_bsym": 0.79,
+        "clang_o3_fulllto_bsym": 1.25,
+        "clang_o3_thinlto_bsym": 1.31,
+        "clang_o3_thinlto_bsym_pgo_smf": 4.48,
+        "gcc_o2_lto_bsym_vcheap": 1.32,
+        "gcc_o3_lto_bsym": 1.7,
+        "gcc_o3_lto_bsym_ipapta": 1.56,
+        "gcc_o3_lto_bsym_pgo": 0.79,
+        "stock_a76": 0.36
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": 1.7,
+      "ts": 1798517149,
+      "ver": "4.20.0-2+deb13u1",
+      "winner": "stock_a76"
     }
   ],
   "libteam": [
