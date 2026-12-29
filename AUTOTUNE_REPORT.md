@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 02:06:07 UTC
+- **Updated:** 2026-12-29 02:09:58 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:79 · W3:64 · W4:46 · W5:50 · W6:89 · W7:107 · W8:113 · W9:85 · W10:108 · W11:118 · W12:101 · W13:123 · W14:128 · W15:95 · W16:45 · W17:46 · W18:63 · W19:48 · W20:34`
-- **Currently Building (19 active):** `W1:imagemagick · W2:glib2.0 · W3:gettext · W4:python3.13 · W5:mkvtoolnix · W6:mozjs128 · W7:vte2.91 · W8:perl · W10:7zip · W11:libidn · W12:vim · W13:gtk+3.0 · W14:poppler · W15:jpeg-xl · W16:icu · W17:gst-plugins-good1.0 · W18:gtk4 · W19:libadwaita-1 · W20:spirv-tools`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:79 · W3:64 · W4:46 · W5:50 · W6:89 · W7:107 · W8:113 · W9:85 · W10:108 · W11:118 · W12:101 · W13:123 · W14:128 · W15:95 · W16:45 · W17:46 · W18:63 · W19:49 · W20:34`
+- **Currently Building (19 active):** `W1:imagemagick · W2:glib2.0 · W3:gettext · W4:python3.13 · W5:mkvtoolnix · W6:mozjs128 · W7:vte2.91 · W8:perl · W9:bash · W10:7zip · W11:libidn · W12:vim · W13:gtk+3.0 · W14:poppler · W15:jpeg-xl · W16:icu · W17:gst-plugins-good1.0 · W18:gtk4 · W20:spirv-tools`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 72
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 276
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -165,7 +165,7 @@
 | `gnome-screenshot` | `stock_a76` | 19.7 | build+size |
 | `gnome-terminal` | `stock_a76` | 303.6 | build+size |
 | `libadapta-1` | `stock_a76` | 646.7 | build+size |
-| `libadwaita-1` | `gcc_o3_lto_bsym_pgo` | 950.6 | testsuite |
+| `libadwaita-1` | `gcc_o2_lto_bsym_vcheap_pgo` | 812.2 | testsuite |
 | `mint-info` | `stock_a76` | 0.0 | build+size |
 | `muffin` | `stock_a76` | 1955.7 | build+size |
 | `nemo` | `stock_a76` | 2978.6 | build+size |
