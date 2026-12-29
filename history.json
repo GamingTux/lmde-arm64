@@ -28000,6 +28000,19 @@
       "ts": 1798392909,
       "ver": "4.1.1-2",
       "winner": "clang_o2_thinlto"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798519322,
+      "ver": "4.1.1-2",
+      "winner": "clang_o2_thinlto"
     }
   ],
   "raptor2": [
