@@ -23899,6 +23899,19 @@
       "ts": 1798390447,
       "ver": "1:2022.10.3-5+deb13u3",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798517090,
+      "ver": "1:2022.10.3-5+deb13u3",
+      "winner": "stock_a76"
     }
   ],
   "numactl": [
