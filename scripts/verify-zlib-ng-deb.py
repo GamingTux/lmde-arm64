@@ -60,6 +60,10 @@ def get_exported_symbols(so_path):
         if bind not in ("GLOBAL", "WEAK") or ndx == "UND":
             continue
         raw_name = parts[7]
+        # GNU ld emits redundant ABS dummy symbols for version labels (e.g. ZLIB_1.2.0@ZLIB_1.2.0);
+        # real version-node parity is strictly verified via get_verdefs() + versioned symbols!
+        if ndx == "ABS" and raw_name.startswith("ZLIB_"):
+            continue
         if "@" in raw_name:
             base, ver = raw_name.split("@", 1)
             ver = ver.lstrip("@")
