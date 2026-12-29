@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 03:10:16 UTC
+- **Updated:** 2026-12-29 03:10:47 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:14 · W2:81 · W3:65 · W4:46 · W5:51 · W6:89 · W7:108 · W8:113 · W9:85 · W10:111 · W11:120 · W12:107 · W13:127 · W14:130 · W15:97 · W16:47 · W17:47 · W18:63 · W19:51 · W20:38`
-- **Currently Building (19 active):** `W1:imagemagick · W2:ghostscript · W3:zsh · W4:python3.13 · W5:libidn2 · W6:mozjs128 · W7:svt-av1 · W8:exempi · W9:appstream · W10:libzstd · W12:groff · W13:zeromq3 · W14:srt · W15:man-db · W16:nghttp2 · W17:dpkg · W18:gtk4 · W19:zbar · W20:xz-utils`
+- **Currently Building (19 active):** `W1:imagemagick · W2:ghostscript · W3:zsh · W4:python3.13 · W5:libidn2 · W6:mozjs128 · W7:svt-av1 · W9:appstream · W10:libzstd · W11:pcre2 · W12:groff · W13:zeromq3 · W14:srt · W15:man-db · W16:nghttp2 · W17:dpkg · W18:gtk4 · W19:zbar · W20:xz-utils`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 70
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 278
 - **Keep Mandatory Mint/LMDE ARM64:** 41
