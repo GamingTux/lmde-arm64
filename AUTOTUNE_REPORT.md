@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 04:39:02 UTC
+- **Updated:** 2026-12-29 04:39:10 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:69 · W4:51 · W5:57 · W6:98 · W7:122 · W8:126 · W9:96 · W10:121 · W11:127 · W12:115 · W13:143 · W14:140 · W15:106 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libbluray · W5:libnice · W6:ocl-icd · W7:pocketsphinx · W8:json-glib · W9:libxslt · W10:gupnp · W11:libgweather4 · W12:snappy · W13:a52dec · W14:libsamplerate · W15:mpclib3 · W18:gtk4`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:69 · W4:51 · W5:57 · W6:98 · W7:122 · W8:126 · W9:96 · W10:121 · W11:127 · W12:115 · W13:143 · W14:140 · W15:107 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
+- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libbluray · W4:libcap-ng · W5:libnice · W6:ocl-icd · W7:pocketsphinx · W8:json-glib · W9:libxslt · W10:gupnp · W11:libgweather4 · W12:snappy · W13:a52dec · W14:libsamplerate · W18:gtk4`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 87
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 274
 - **Keep Mandatory Mint/LMDE ARM64:** 40
@@ -135,7 +135,7 @@
 | `zbar` | **+0.05%** | 14.2774 | 14.2683 | 309.1 | testsuite |
 | `libfido2` | **+0.01%** | 10.0882 | 10.0872 | 190.2 | testsuite |
 | `libcap-ng` | **-0.01%** | 3.3348 | 3.3367 | 40.8 | testsuite |
-| `mpclib3` | **-0.01%** | 6.1257 | 6.1291 | 85.0 | testsuite |
+| `mpclib3` | **-0.03%** | 6.0895 | 6.0931 | 85.0 | testsuite |
 | `gtk-layer-shell` | **-0.13%** | 5.8202 | 5.827 | 94.3 | testsuite |
 | `libtasn1-6` | **-0.45%** | 0.6754 | 0.673 | 58.1 | testsuite |
 | `fftw3` | **-0.53%** | 0.2539 | 0.2595 | 3301.2 | custom-bench |
