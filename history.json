@@ -4917,6 +4917,19 @@
       "ts": 1798392897,
       "ver": "0~git20190513.0d859a8-3",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798519532,
+      "ver": "0~git20190513.0d859a8-3",
+      "winner": "stock_a76"
     }
   ],
   "fastfetch": [

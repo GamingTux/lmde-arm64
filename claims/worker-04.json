@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798519517,
-  "claimed_utc": "2026-12-29 04:45:17 UTC",
-  "package": "farmhash",
-  "worker": 4
+  "worker": 4,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
