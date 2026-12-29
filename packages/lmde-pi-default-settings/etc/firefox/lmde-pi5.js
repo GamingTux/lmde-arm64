@@ -11,3 +11,6 @@ pref("media.webrtc.camera.allow-pipewire", true);
 
 // Gracefully unload idle background tabs under critical memory pressure (protects 4 GB Pi 5)
 pref("browser.tabs.unloadOnLowMemory", true);
+
+// Automatically follow the system locale chosen in first-boot (matches pre-installed firefox-l10n-* packs)
+pref("intl.locale.requested", "");

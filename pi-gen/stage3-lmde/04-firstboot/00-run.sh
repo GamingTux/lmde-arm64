@@ -16,23 +16,35 @@ export TERM=linux
 export LANG=C.UTF-8
 export LC_ALL=C.UTF-8
 export NEWT_COLORS='
-root=,blue
-window=,lightgray
+root=,black
+window=black,lightgray
 border=black,lightgray
 shadow=,black
-title=blue,lightgray
-button=white,blue
-actbutton=white,red
+title=green,lightgray
+button=black,green
+actbutton=white,green
+compactbutton=black,lightgray
 listbox=black,lightgray
-actlistbox=white,blue
+actlistbox=black,green
+actsellistbox=white,green
 textbox=black,lightgray
 entry=black,white
+disentry=gray,lightgray
+label=black,lightgray
 '
 
 # Stop Plymouth for the interactive first-boot wizard and switch to TTY1
 /usr/bin/plymouth deactivate 2>/dev/null || true
 /usr/bin/plymouth quit 2>/dev/null || true
 chvt 1 2>/dev/null || true
+
+# Scale TTY console font on FullHD / 4K / HiDPI displays so the wizard is crisp & readable
+read -r _TTY_ROWS _TTY_COLS < <(stty size 2>/dev/null || echo "25 80")
+if [ "${_TTY_COLS:-80}" -ge 260 ] && [ -f /usr/share/consolefonts/Lat15-TerminusBold32x16.psf.gz ]; then
+    setfont /usr/share/consolefonts/Lat15-TerminusBold32x16.psf.gz 2>/dev/null || true
+elif [ "${_TTY_COLS:-80}" -ge 150 ] && [ -f /usr/share/consolefonts/Lat15-TerminusBold24x12.psf.gz ]; then
+    setfont /usr/share/consolefonts/Lat15-TerminusBold24x12.psf.gz 2>/dev/null || true
+fi
 clear
 
 # --- 1. Keyboard Layout ---
@@ -101,8 +113,8 @@ sources=$INPUT_SRC
 SKBD
 glib-compile-schemas /usr/share/glib-2.0/schemas 2>/dev/null || true
 
-whiptail --title "LMDE First-Boot Setup (1/5) - Keyboard Test" \
-    --inputbox "Keyboard layout applied. You can test typing here (e.g. Z, Y, @, ?, -, _):\n(Select 'OK' or press Enter to continue)" 12 70 "" 3>&1 1>&2 2>&3 || true
+whiptail --title "LMDE First-Boot Setup (1/5) - Keyboard Test" --nocancel \
+    --inputbox "Keyboard layout applied. You can test typing here (e.g. Z, Y, @, ?, -, _):\n(Press Enter to continue)" 12 70 "" 3>&1 1>&2 2>&3 || true
 
 # --- 2. System Language, Timezone & Wi-Fi Region ---
 LOCALE_CHOICE=$(whiptail --title "LMDE First-Boot Setup (2/5) - System Language" \
@@ -191,7 +203,14 @@ if [ -n "$LOCALE_CHOICE" ]; then
 fi
 raspi-config nonint do_change_timezone "$TZ_CHOICE" 2>/dev/null || timedatectl set-timezone "$TZ_CHOICE" 2>/dev/null || true
 raspi-config nonint do_wifi_country "$WIFI_CC" 2>/dev/null || true
+if [ -n "$WIFI_CC" ] && [ "$WIFI_CC" != "00" ]; then
+    iw reg set "$WIFI_CC" 2>/dev/null || true
+fi
 
+# Trigger /boot/firmware automount before persisting cfg80211.ieee80211_regdom
+if ! mountpoint -q /boot/firmware; then
+    ls /boot/firmware >/dev/null 2>&1 || mount /boot/firmware || true
+fi
 # Persist cfg80211.ieee80211_regdom in master /boot/firmware/cmdline.txt AND lmde-pi5 slot
 # so future kernel/initramfs updates (which mirror master -> slot) never wipe the Wi-Fi country code!
 for cmdf in /boot/firmware/cmdline.txt /boot/firmware/lmde-pi5/cmdline.txt; do
@@ -215,25 +234,37 @@ sync -f /boot/firmware 2>/dev/null || sync
 rfkill unblock wifi 2>/dev/null || true
 nmcli radio wifi on 2>/dev/null || true
 
+# Switch wizard UI to German from Step 3 onward when a de_* locale was chosen
+WIZ_DE=0
+case "${LOCALE_CHOICE:-}" in
+    de_*) WIZ_DE=1 ;;
+esac
+_t() { if [ "$WIZ_DE" -eq 1 ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
+
 # --- 3. Hostname ---
 CURRENT_HOST=$(hostname)
 while true; do
-    NEW_HOST=$(whiptail --title "LMDE First-Boot Setup (3/5) - Hostname" \
-        --inputbox "Enter a network name (hostname) for this Raspberry Pi:" 12 70 "${CURRENT_HOST:-lmde-pi5}" \
+    NEW_HOST=$(whiptail --title "$(_t 'LMDE Setup (3/5) - Hostname' 'LMDE-Einrichtung (3/5) - Rechnername')" \
+        --inputbox "$(_t 'Enter a network name (hostname) for this Raspberry Pi:' 'Gib einen Netzwerknamen (Hostname) für diesen Raspberry Pi ein:')" 12 70 "${CURRENT_HOST:-lmde-pi5}" \
         3>&1 1>&2 2>&3) || NEW_HOST="${CURRENT_HOST:-lmde-pi5}"
     if echo "$NEW_HOST" | grep -Eq '^[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9]$'; then
         raspi-config nonint do_hostname "$NEW_HOST" 2>/dev/null || hostnamectl set-hostname "$NEW_HOST" 2>/dev/null || true
         echo "$NEW_HOST" > /etc/hostname
-        sed -i "s/127\.0\.1\.1.*/127.0.1.1\t$NEW_HOST/" /etc/hosts 2>/dev/null || true
+        if grep -q '^127\.0\.1\.1[[:space:]]' /etc/hosts 2>/dev/null; then
+            sed -i "s/^127\.0\.1\.1.*/127.0.1.1\t$NEW_HOST/" /etc/hosts 2>/dev/null || true
+        else
+            printf '127.0.1.1\t%s\n' "$NEW_HOST" >> /etc/hosts 2>/dev/null || true
+        fi
         break
     else
-        whiptail --title "Invalid Hostname" --msgbox "The hostname may only contain letters, numbers, and hyphens." 10 65
+        whiptail --title "$(_t 'Invalid Hostname' 'Ungültiger Rechnername')" \
+            --msgbox "$(_t 'The hostname may only contain letters, numbers, and hyphens.' 'Der Rechnername darf nur Buchstaben, Zahlen und Bindestriche enthalten.')" 10 65
     fi
 done
 
 # --- 4. Wi-Fi Configuration ---
-if whiptail --title "LMDE First-Boot Setup (4/5) - Wi-Fi Setup" \
-    --yesno "Would you like to connect to a Wi-Fi network now?\n(Select 'No' if using Ethernet or if you wish to configure Wi-Fi later in the desktop)" 12 70; then
+if whiptail --title "$(_t 'LMDE Setup (4/5) - Wi-Fi Setup' 'LMDE-Einrichtung (4/5) - WLAN-Verbindung')" \
+    --yesno "$(_t 'Would you like to connect to a Wi-Fi network now?\n(Select No if using Ethernet or to configure Wi-Fi later on the desktop)' 'Möchtest du dich jetzt mit einem WLAN verbinden?\n(Wähle Nein bei LAN-Kabel oder für die spätere Einrichtung am Desktop)')" 12 72; then
     rfkill unblock wifi 2>/dev/null || true
     nmcli radio wifi on 2>/dev/null || true
     sleep 2
@@ -307,38 +338,64 @@ fi
 # --- 5. User Account, Password & Automatic Login ---
 FIRST_USER=$(getent passwd 1000 | cut -d: -f1)
 FIRST_USER=${FIRST_USER:-pi}
+NEW_USER="$FIRST_USER"
 
 while true; do
-    NEW_USER=$(whiptail --title "LMDE First-Boot Setup (5/5) - Username" \
-        --inputbox "Desired username (lowercase letters, numbers; starts with a letter):" 12 70 "$FIRST_USER" \
-        3>&1 1>&2 2>&3) || NEW_USER="$FIRST_USER"
-    if ! echo "$NEW_USER" | grep -Eq '^[a-z][a-z0-9_-]{0,30}$' || [ "$NEW_USER" = "root" ]; then
-        whiptail --title "Invalid Username" --msgbox "Please use lowercase letters, numbers, '-' or '_' (minimum 1 character, not 'root')." 10 70
-        continue
-    fi
-    if [ "$NEW_USER" != "$FIRST_USER" ] && { getent passwd "$NEW_USER" >/dev/null 2>&1 || getent group "$NEW_USER" >/dev/null 2>&1; }; then
-        whiptail --title "Username Already Exists" --msgbox "The username or group '$NEW_USER' is already reserved by the system.\nPlease choose a different username." 10 70
-        continue
-    fi
-    break
-done
+    while true; do
+        NEW_USER=$(whiptail --title "$(_t 'LMDE Setup (5/5) - Username' 'LMDE-Einrichtung (5/5) - Benutzername')" \
+            --inputbox "$(_t 'Desired username (lowercase letters, numbers; starts with a letter):' 'Gewünschter Benutzername (Kleinbuchstaben, Zahlen; beginnt mit Buchstabe):')" 12 72 "$NEW_USER" \
+            3>&1 1>&2 2>&3) || NEW_USER="$FIRST_USER"
+        if ! echo "$NEW_USER" | grep -Eq '^[a-z][a-z0-9_-]{0,30}$' || [ "$NEW_USER" = "root" ]; then
+            whiptail --title "$(_t 'Invalid Username' 'Ungültiger Benutzername')" \
+                --msgbox "$(_t "Please use lowercase letters, numbers, '-' or '_' (minimum 1 character, not 'root')." "Bitte nur Kleinbuchstaben, Zahlen, '-' oder '_' verwenden (nicht 'root').")" 10 70
+            continue
+        fi
+        if [ "$NEW_USER" != "$FIRST_USER" ] && { getent passwd "$NEW_USER" >/dev/null 2>&1 || getent group "$NEW_USER" >/dev/null 2>&1; }; then
+            whiptail --title "$(_t 'Username Already Exists' 'Benutzername bereits vergeben')" \
+                --msgbox "$(_t "The username or group '$NEW_USER' is already reserved by the system.\nPlease choose a different username." "Der Benutzername oder die Gruppe '$NEW_USER' ist bereits vergeben.\nBitte wähle einen anderen Namen.")" 10 70
+            continue
+        fi
+        break
+    done
 
-while true; do
-    PASS1=$(whiptail --title "LMDE First-Boot Setup (5/5) - Password" \
-        --passwordbox "Enter new password for user '$NEW_USER':" 12 70 \
+    UPASS_MODE=$(whiptail --title "$(_t 'LMDE Setup (5/5) - Password Input' 'LMDE-Einrichtung (5/5) - Passwort-Eingabe')" \
+        --menu "$(_t "How would you like to enter the password for '$NEW_USER'?" "Wie möchtest du das Passwort für '$NEW_USER' eingeben?")" 13 68 2 \
+        "hidden"  "$(_t 'Mask with asterisks (*) (Default)' 'Mit Sternchen (*) verbergen (Standard)')" \
+        "visible" "$(_t 'Show in plain text (prevents typos)' 'Im Klartext anzeigen (verhindert Tippfehler)')" \
         3>&1 1>&2 2>&3) || continue
-    if [ -z "$PASS1" ]; then
-        whiptail --title "Error" --msgbox "The password cannot be empty." 10 50
-        continue
-    fi
-    PASS2=$(whiptail --title "LMDE First-Boot Setup (5/5) - Confirm Password" \
-        --passwordbox "Please re-enter the password to confirm:" 12 70 \
-        3>&1 1>&2 2>&3) || continue
-    if [ "$PASS1" != "$PASS2" ]; then
-        whiptail --title "Error" --msgbox "Passwords do not match. Please try again." 10 65
-        continue
-    fi
-    break
+
+    PASS_OK=0
+    while true; do
+        if [ "$UPASS_MODE" = "visible" ]; then
+            PASS1=$(whiptail --title "$(_t 'LMDE Setup (5/5) - Password' 'LMDE-Einrichtung (5/5) - Passwort')" \
+                --inputbox "$(_t "Enter new password for user '$NEW_USER' (Cancel = back to username):" "Neues Passwort für '$NEW_USER' eingeben (Abbrechen = zurück):")" 12 72 \
+                3>&1 1>&2 2>&3) || break
+        else
+            PASS1=$(whiptail --title "$(_t 'LMDE Setup (5/5) - Password' 'LMDE-Einrichtung (5/5) - Passwort')" \
+                --passwordbox "$(_t "Enter new password for user '$NEW_USER' (Cancel = back to username):" "Neues Passwort für '$NEW_USER' eingeben (Abbrechen = zurück):")" 12 72 \
+                3>&1 1>&2 2>&3) || break
+        fi
+        if [ -z "$PASS1" ]; then
+            whiptail --title "$(_t 'Error' 'Fehler')" --msgbox "$(_t 'The password cannot be empty.' 'Das Passwort darf nicht leer sein.')" 10 52
+            continue
+        fi
+        if [ "$UPASS_MODE" = "visible" ]; then
+            PASS2=$(whiptail --title "$(_t 'LMDE Setup (5/5) - Confirm Password' 'LMDE-Einrichtung (5/5) - Passwort bestätigen')" \
+                --inputbox "$(_t 'Please re-enter the password to confirm:' 'Bitte das Passwort zur Bestätigung erneut eingeben:')" 12 72 \
+                3>&1 1>&2 2>&3) || break
+        else
+            PASS2=$(whiptail --title "$(_t 'LMDE Setup (5/5) - Confirm Password' 'LMDE-Einrichtung (5/5) - Passwort bestätigen')" \
+                --passwordbox "$(_t 'Please re-enter the password to confirm:' 'Bitte das Passwort zur Bestätigung erneut eingeben:')" 12 72 \
+                3>&1 1>&2 2>&3) || break
+        fi
+        if [ "$PASS1" != "$PASS2" ]; then
+            whiptail --title "$(_t 'Error' 'Fehler')" --msgbox "$(_t 'Passwords do not match. Please try again.' 'Die Passwörter stimmen nicht überein. Bitte erneut versuchen.')" 10 65
+            continue
+        fi
+        PASS_OK=1
+        break
+    done
+    [ "$PASS_OK" -eq 1 ] && break
 done
 
 if [ "$NEW_USER" != "$FIRST_USER" ] && getent passwd "$FIRST_USER" >/dev/null; then
@@ -348,18 +405,20 @@ if [ "$NEW_USER" != "$FIRST_USER" ] && getent passwd "$FIRST_USER" >/dev/null; t
             sed -i "s/^${FIRST_USER}\b/${NEW_USER}/" /etc/sudoers.d/010_pi-nopasswd 2>/dev/null || true
         fi
     else
-        whiptail --title "Rename Failed" --msgbox "Could not rename '$FIRST_USER' to '$NEW_USER'. Keeping '$FIRST_USER' with your new password." 10 70
+        whiptail --title "$(_t 'Rename Failed' 'Umbenennen fehlgeschlagen')" \
+            --msgbox "$(_t "Could not rename '$FIRST_USER' to '$NEW_USER'. Keeping '$FIRST_USER' with your new password." "Konnte '$FIRST_USER' nicht in '$NEW_USER' umbenennen. Behalte '$FIRST_USER' mit deinem neuen Passwort.")" 10 70
         NEW_USER="$FIRST_USER"
     fi
 fi
+chfn -f "$NEW_USER" "$NEW_USER" 2>/dev/null || true
 printf '%s:%s\n' "$NEW_USER" "$PASS1" | chpasswd
 for grp in sudo adm dialout cdrom audio users video plugdev input netdev render i2c gamemode; do
     usermod -aG "$grp" "$NEW_USER" 2>/dev/null || true
 done
 
 AUTOLOGIN="no"
-if whiptail --title "LMDE First-Boot Setup (5/5) - Automatic Login" \
-    --yesno "Would you like to automatically log into the Cinnamon desktop without entering your password on boot?\n\n(Select 'No' to require your password on the login screen)" 12 70; then
+if whiptail --title "$(_t 'LMDE Setup (5/5) - Automatic Login' 'LMDE-Einrichtung (5/5) - Automatische Anmeldung')" \
+    --yesno "$(_t 'Automatically log into the Cinnamon desktop without entering your password on boot?\n\nNote: With Autologin enabled, apps using the keyring (e.g. Chromium) may still ask once for your keyring password.' 'Beim Start automatisch ohne Passwort in den Cinnamon-Desktop einloggen?\n\nHinweis: Bei Autologin können Apps mit Schlüsselbund (z. B. Chromium) einmalig nach dem Schlüsselbund-Passwort fragen.')" 13 74; then
     AUTOLOGIN="yes"
     groupadd -f autologin 2>/dev/null || true
     usermod -aG autologin "$NEW_USER" 2>/dev/null || true
@@ -380,9 +439,6 @@ mkdir -p /etc/lightdm/lightdm.conf.d
 rm -f /etc/lightdm/lightdm.conf.d/90-lmde-wayland.conf
 if [ "$AUTOLOGIN" = "yes" ]; then
     cat << LCONF > /etc/lightdm/lightdm.conf.d/90-slick-greeter.conf
-[SeatDefaults]
-user-session=cinnamon
-
 [Seat:*]
 greeter-session=slick-greeter
 user-session=cinnamon
@@ -393,9 +449,6 @@ autologin-user-timeout=0
 LCONF
 else
     cat << LCONF > /etc/lightdm/lightdm.conf.d/90-slick-greeter.conf
-[SeatDefaults]
-user-session=cinnamon
-
 [Seat:*]
 greeter-session=slick-greeter
 user-session=cinnamon
@@ -408,9 +461,9 @@ systemctl disable lmde-firstboot.service 2>/dev/null || true
 rm -f /usr/local/sbin/lmde-firstboot.sh
 sync
 
-if whiptail --title "LMDE Setup Complete" \
-    --yesno "Setup is complete!\n\nWould you like to restart now so all locale, hostname, and timezone settings take clean effect across the entire system?\n\n(Select 'No' to proceed directly to the Cinnamon desktop)" 14 70; then
-    whiptail --title "Rebooting" --infobox "Rebooting system, please wait..." 8 45
+if whiptail --title "$(_t 'LMDE Setup Complete' 'LMDE-Einrichtung abgeschlossen')" \
+    --yesno "$(_t 'Setup is complete!\n\nRestart now so all locale, hostname, and timezone settings take clean effect across the entire system? (Recommended)\n\n(Select No to proceed directly to the Cinnamon desktop)' 'Die Einrichtung ist abgeschlossen!\n\nJetzt neu starten, damit Sprache, Rechnername und Zeitzone überall sauber aktiv werden? (Empfohlen)\n\n(Wähle Nein, um direkt zum Cinnamon-Desktop zu wechseln)')" 14 72; then
+    whiptail --title "$(_t 'Rebooting' 'Neustart')" --infobox "$(_t 'Rebooting system, please wait...' 'System wird neu gestartet, bitte warten...')" 8 48
     sleep 1
     # Async reboot + sleep barrier keeps lmde-firstboot.service active until SIGTERM so LightDM never starts mid-reboot
     systemctl --no-block reboot
@@ -420,6 +473,61 @@ else
 fi
 EOF
 chmod 755 "${ROOTFS_DIR}/usr/local/sbin/lmde-firstboot.sh"
+
+# Non-blocking one-shot background APT cache warmer (runs after LightDM starts, 0s boot delay)
+cat << 'EOF_WARM' > "${ROOTFS_DIR}/usr/local/sbin/lmde-firstboot-apt-warm.sh"
+#!/bin/bash
+set -u
+
+# Already populated? Clean up immediately.
+if ls /var/lib/apt/lists/*_Packages* >/dev/null 2>&1; then
+    systemctl disable lmde-firstboot-apt-warm.service 2>/dev/null || true
+    rm -f /etc/systemd/system/lmde-firstboot-apt-warm.service /usr/local/sbin/lmde-firstboot-apt-warm.sh
+    exit 0
+fi
+
+# Wait up to 45s for internet connectivity without ever failing the unit if offline
+ONLINE=0
+for _ in $(seq 1 15); do
+    if curl -fsI --max-time 3 https://gamingtux.github.io/lmde-arm64/dists/gigi/InRelease >/dev/null 2>&1; then
+        ONLINE=1
+        break
+    fi
+    sleep 3
+done
+[ "$ONLINE" -eq 1 ] || exit 0
+
+# Avoid colliding with mintupdate or manual apt runs
+for _ in $(seq 1 10); do
+    if ! fuser /var/lib/apt/lists/lock >/dev/null 2>&1; then
+        break
+    fi
+    sleep 3
+done
+
+if DEBIAN_FRONTEND=noninteractive apt-get update -qq >/dev/null 2>&1; then
+    systemctl disable lmde-firstboot-apt-warm.service 2>/dev/null || true
+    rm -f /etc/systemd/system/lmde-firstboot-apt-warm.service /usr/local/sbin/lmde-firstboot-apt-warm.sh
+fi
+exit 0
+EOF_WARM
+chmod 755 "${ROOTFS_DIR}/usr/local/sbin/lmde-firstboot-apt-warm.sh"
+
+cat << 'EOF_WARM_SVC' > "${ROOTFS_DIR}/etc/systemd/system/lmde-firstboot-apt-warm.service"
+[Unit]
+Description=LMDE ARM64 One-Shot Background APT Cache Warm-Up
+After=NetworkManager.service lightdm.service
+ConditionPathExists=/usr/local/sbin/lmde-firstboot-apt-warm.sh
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+ExecStart=/usr/local/sbin/lmde-firstboot-apt-warm.sh
+
+[Install]
+WantedBy=multi-user.target
+EOF_WARM_SVC
 
 cat << 'EOF' > "${ROOTFS_DIR}/etc/systemd/system/lmde-firstboot.service"
 [Unit]
@@ -453,5 +561,5 @@ on_chroot <<- \EOF
 	apt-get purge -y cloud-init rpi-cloud-init-mods rpi-usb-gadget rpi-update libpam-chksshpwd userconf-pi 2>/dev/null || true
 	apt-get autoremove -y --purge 2>/dev/null || true
 	chown root:systemd-journal /var/log/journal 2>/dev/null || true
-	systemctl enable lmde-firstboot.service
+	systemctl enable lmde-firstboot.service lmde-firstboot-apt-warm.service
 EOF

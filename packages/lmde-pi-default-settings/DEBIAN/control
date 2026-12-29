@@ -1,5 +1,5 @@
 Package: lmde-pi-default-settings
-Version: 1.0.10
+Version: 1.0.11
 Architecture: all
 Maintainer: LMDE ARM64 Project <https://github.com/GamingTux/lmde-arm64>
 Section: admin

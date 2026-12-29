@@ -55,7 +55,7 @@ EOF
 chmod 755 "${ROOTFS_DIR}/usr/sbin/lightdm-wayland-session"
 
 cat << 'EOF' > "${ROOTFS_DIR}/etc/lightdm/lightdm.conf.d/70-linuxmint.conf"
-[SeatDefaults]
+[Seat:*]
 greeter-session=slick-greeter
 user-session=cinnamon
 EOF
