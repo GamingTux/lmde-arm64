@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 03:08:51 UTC
+- **Updated:** 2026-12-29 03:09:14 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:81 · W3:65 · W4:46 · W5:51 · W6:89 · W7:108 · W8:113 · W9:85 · W10:111 · W11:119 · W12:106 · W13:127 · W14:130 · W15:97 · W16:47 · W17:47 · W18:63 · W19:51 · W20:38`
-- **Currently Building (19 active):** `W1:imagemagick · W2:ghostscript · W3:zsh · W4:python3.13 · W5:libidn2 · W6:mozjs128 · W7:svt-av1 · W8:git · W9:appstream · W10:libzstd · W11:libsdl2 · W12:gmp · W13:zeromq3 · W14:srt · W15:man-db · W16:nghttp2 · W18:gtk4 · W19:zbar · W20:xz-utils`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:81 · W3:65 · W4:46 · W5:51 · W6:89 · W7:108 · W8:113 · W9:85 · W10:111 · W11:119 · W12:107 · W13:127 · W14:130 · W15:97 · W16:47 · W17:47 · W18:63 · W19:51 · W20:38`
+- **Currently Building (19 active):** `W1:imagemagick · W2:ghostscript · W3:zsh · W4:python3.13 · W5:libidn2 · W6:mozjs128 · W7:svt-av1 · W8:git · W9:appstream · W10:libzstd · W11:libsdl2 · W13:zeromq3 · W14:srt · W15:man-db · W16:nghttp2 · W17:dpkg · W18:gtk4 · W19:zbar · W20:xz-utils`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 70
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 278
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -104,10 +104,10 @@
 | `pcre2` | **+1.10%** | 9.8964 | 9.7872 | 1251.5 | testsuite |
 | `zlib` | **+0.92%** | 0.6927 | 0.6856 | 102.2 | custom-bench |
 | `gimp` | **+0.90%** | 16.7944 | 16.6193 | 9007.1 | testsuite |
-| `gmp` | **+0.86%** | 6.2753 | 6.2216 | 360.1 | testsuite |
 | `libidn` | **+0.71%** | 0.5831 | 0.5792 | 29.1 | testsuite |
 | `gst-plugins-good1.0` | **+0.64%** | 1.195 | 1.1864 | 3754.7 | custom-bench |
 | `wavpack` | **+0.60%** | 0.1348 | 0.1328 | 237.2 | custom-bench |
+| `gmp` | **+0.58%** | 4.645 | 4.631 | 360.1 | testsuite |
 | `yyjson` | **+0.55%** | 0.6602 | 0.6552 | 153.1 | testsuite |
 | `xz-utils` | **+0.47%** | 1.3973 | 1.517 | 204.4 | custom-bench |
 | `gtk4` | **+0.42%** | 0.2537 | 0.2571 | 9937.1 | custom-bench |
