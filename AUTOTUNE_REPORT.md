@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 04:43:30 UTC
+- **Updated:** 2026-12-29 04:43:35 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:70 · W4:56 · W5:57 · W6:101 · W7:125 · W8:127 · W9:97 · W10:121 · W11:131 · W12:116 · W13:146 · W14:140 · W15:110 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libcdio · W4:libdrm · W5:libnice · W6:pygobject · W8:lsof · W9:fstrm · W10:gupnp · W11:gtk-layer-shell · W12:xdg-desktop-portal-gtk · W13:libunibreak · W14:libsamplerate · W15:gssdp · W18:gtk4`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:70 · W4:56 · W5:57 · W6:101 · W7:125 · W8:127 · W9:97 · W10:121 · W11:131 · W12:116 · W13:147 · W14:140 · W15:110 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
+- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libcdio · W4:libdrm · W5:libnice · W6:pygobject · W7:libass · W8:lsof · W9:fstrm · W10:gupnp · W11:gtk-layer-shell · W12:xdg-desktop-portal-gtk · W14:libsamplerate · W15:gssdp · W18:gtk4`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 87
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 274
 - **Keep Mandatory Mint/LMDE ARM64:** 40
