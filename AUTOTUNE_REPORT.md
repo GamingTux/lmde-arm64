@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 02:04:43 UTC
+- **Updated:** 2026-12-29 02:06:07 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:79 · W3:64 · W4:46 · W5:50 · W6:89 · W7:107 · W8:113 · W9:84 · W10:108 · W11:118 · W12:101 · W13:123 · W14:128 · W15:95 · W16:45 · W17:46 · W18:63 · W19:48 · W20:34`
-- **Currently Building (19 active):** `W1:imagemagick · W2:glib2.0 · W3:gettext · W4:python3.13 · W5:mkvtoolnix · W6:mozjs128 · W7:vte2.91 · W8:perl · W9:fftw3 · W10:7zip · W11:libidn · W12:vim · W13:gtk+3.0 · W14:poppler · W15:jpeg-xl · W16:icu · W18:gtk4 · W19:libadwaita-1 · W20:spirv-tools`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:79 · W3:64 · W4:46 · W5:50 · W6:89 · W7:107 · W8:113 · W9:85 · W10:108 · W11:118 · W12:101 · W13:123 · W14:128 · W15:95 · W16:45 · W17:46 · W18:63 · W19:48 · W20:34`
+- **Currently Building (19 active):** `W1:imagemagick · W2:glib2.0 · W3:gettext · W4:python3.13 · W5:mkvtoolnix · W6:mozjs128 · W7:vte2.91 · W8:perl · W10:7zip · W11:libidn · W12:vim · W13:gtk+3.0 · W14:poppler · W15:jpeg-xl · W16:icu · W17:gst-plugins-good1.0 · W18:gtk4 · W19:libadwaita-1 · W20:spirv-tools`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 72
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 276
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -112,7 +112,6 @@
 | `xz-utils` | **+0.47%** | 1.3973 | 1.517 | 204.4 | custom-bench |
 | `gtk4` | **+0.42%** | 0.2537 | 0.2571 | 9937.1 | custom-bench |
 | `libjpeg-turbo` | **+0.41%** | 0.1728 | 0.1709 | 682.8 | custom-bench |
-| `fftw3` | **+0.35%** | 0.2555 | 0.257 | 3301.2 | custom-bench |
 | `babeltrace` | **+0.35%** | 2.4797 | 2.4713 | 315.2 | testsuite |
 | `gegl` | **+0.24%** | 14.5074 | 14.4728 | 1893.7 | testsuite |
 | `cairo` | **+0.21%** | 0.217 | 0.2166 | 938.3 | custom-bench |
@@ -126,6 +125,7 @@
 | `gtk-layer-shell` | **-0.13%** | 5.8202 | 5.827 | 94.3 | testsuite |
 | `libarchive` | **-0.14%** | 0.6256 | 0.6253 | 585.2 | custom-bench |
 | `7zip` | **-0.28%** | 0.4589 | 0.4468 | 6126.8 | custom-bench |
+| `fftw3` | **-0.53%** | 0.2539 | 0.2595 | 3301.2 | custom-bench |
 | `libnvme` | **-0.71%** | 0.9836 | 0.9932 | 235.7 | testsuite |
 | `brotli` | **-0.88%** | 0.1123 | 0.114 | 577.0 | custom-bench |
 | `rust-rav1e` | **-0.95%** | 3.5581 | 3.5723 | 4042.2 | custom-bench |
