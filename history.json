@@ -7940,6 +7940,19 @@
       "ts": 1798392373,
       "ver": "1.20.7-11",
       "winner": "gcc_o2_lto_part1_vcheap"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798518562,
+      "ver": "1.20.7-11",
+      "winner": "gcc_o2_lto_part1_vcheap"
     }
   ],
   "graphene": [
