@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 03:44:04 UTC
+- **Updated:** 2026-12-29 03:44:23 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:66 · W4:46 · W5:53 · W6:89 · W7:114 · W8:115 · W9:87 · W10:115 · W11:123 · W12:107 · W13:130 · W14:130 · W15:101 · W16:49 · W17:47 · W18:63 · W19:52 · W20:46`
-- **Currently Building (19 active):** `W1:imagemagick · W2:qpdf · W3:sqlite3 · W4:python3.13 · W5:libxml2 · W6:mozjs128 · W7:mjpegtools · W8:isl · W9:gnome-themes-extra · W10:tar · W11:sed · W12:findutils · W13:x264 · W14:pthreadpool · W15:raptor2 · W16:sphinxbase · W17:mpfr4 · W18:gtk4 · W19:libgav1`
+- **Currently Building (19 active):** `W1:imagemagick · W2:qpdf · W3:sqlite3 · W4:python3.13 · W5:libxml2 · W6:mozjs128 · W8:isl · W9:gnome-themes-extra · W10:tar · W11:sed · W12:findutils · W13:x264 · W14:pthreadpool · W15:raptor2 · W16:sphinxbase · W17:mpfr4 · W18:gtk4 · W19:libgav1 · W20:libblockdev`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 78
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 275
 - **Keep Mandatory Mint/LMDE ARM64:** 41
