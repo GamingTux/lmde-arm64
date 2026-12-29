@@ -27020,6 +27020,24 @@
       "ts": 1798394746,
       "ver": "3.13.5-2+deb13u5",
       "winner": "gcc_o2_lto_bsym_vcheap_bolt"
+    },
+    {
+      "bhash": "9837140760f4",
+      "cand_speedups": {
+        "gcc_o2_lto_bsym_vcheap": 3.34,
+        "gcc_o3_lto_bsym": 2.7,
+        "gcc_o3_lto_bsym_bolt": 4.82,
+        "stock_a76": 2.09
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 3.34,
+      "ts": 1798518315,
+      "ver": "3.13.5-2+deb13u5",
+      "winner": "gcc_o2_lto_bsym_vcheap"
     }
   ],
   "pyyaml": [
