@@ -33778,6 +33778,19 @@
       "ts": 1798392155,
       "ver": "4.1.90-1",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798519131,
+      "ver": "4.1.90-1",
+      "winner": "stock_a76"
     }
   ],
   "zenoty": [
