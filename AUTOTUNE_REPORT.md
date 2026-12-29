@@ -1,18 +1,18 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 05:14:08 UTC
+- **Updated:** 2026-12-29 05:19:17 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:74 · W4:75 · W5:62 · W6:104 · W7:134 · W8:137 · W9:102 · W10:136 · W11:140 · W12:129 · W13:154 · W14:154 · W15:118 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (6 active):** `W1:imagemagick · W7:librist · W10:ffmpeg · W15:librsvg · W18:gtk4 · W21:libavif`
+- **Dynamic Pool (21 workers):** `W1:14 · W2:82 · W3:74 · W4:75 · W5:62 · W6:104 · W7:134 · W8:137 · W9:102 · W10:136 · W11:140 · W12:129 · W13:154 · W14:154 · W15:118 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51 · W21:2`
+- **Currently Building (5 active):** `W1:imagemagick · W7:librist · W10:ffmpeg · W15:librsvg · W18:gtk4`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 89
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 276
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 277
 - **Keep Mandatory Mint/LMDE ARM64:** 40
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
 - **Drop → Debian Stock:** 10
 - **Legacy Stock (v4 unmeasured):** 342
-- **Failed:** 5
+- **Failed:** 4
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
 
@@ -108,7 +108,7 @@
 | `7zip` | `gcc_o2_lto` | **+1.7%** | -0.1% (6×) | **+1.0%** | 0.4077 | 0.3961 | 6319.8 | custom-bench |
 | `shaderc` | `clang_o3_thinlto_wpd_pgo_smf` | **+1.4%** | +0.1% (3×) | **-1.8%** | 1.5861 | 1.5609 | 5597.1 | custom-bench (custom_split) |
 
-## 🧱 `stock_a76` Base System (276 packages — 31 measured, 245 build-verified)
+## 🧱 `stock_a76` Base System (277 packages — 32 measured, 245 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -140,6 +140,7 @@
 | `mpclib3` | **-0.03%** | 6.0895 | 6.0931 | 85.0 | testsuite |
 | `gtk-layer-shell` | **-0.04%** | 6.0121 | 6.0146 | 94.3 | testsuite |
 | `libtasn1-6` | **-0.45%** | 0.6754 | 0.673 | 58.1 | testsuite |
+| `libavif` | **-0.49%** | 0.0836 | 0.0841 | 432.2 | custom-bench |
 | `fftw3` | **-0.53%** | 0.2539 | 0.2595 | 3301.2 | custom-bench |
 | `libnvme` | **-0.72%** | 1.0594 | 1.0671 | 235.7 | testsuite |
 | `python-apt` | **-0.72%** | 0.1517 | 0.1542 | 146.3 | custom-bench |
@@ -211,7 +212,6 @@
 ## ❌ Failed Packages
 
 - `cjs`: 0_current: bench-failed(rc=240): 
-- `libavif`: 0_stock: bench-failed(rc=1): 
 - `libcaca`: 0_stock: no-custom-bench
 - `rust-rav1e`: exception: name 'rust_merged' is not defined
 - `vulkan-tools`: 0_stock: no-custom-bench
