@@ -31154,6 +31154,19 @@
       "ts": 1798393146,
       "ver": "3.26.6-2",
       "winner": "gcc_o3_lto_bsym_ipapta"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798519751,
+      "ver": "3.26.6-2",
+      "winner": "stock_a76"
     }
   ],
   "touchegg": [
