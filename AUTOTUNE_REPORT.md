@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 03:45:44 UTC
+- **Updated:** 2026-12-29 03:45:53 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:66 · W4:46 · W5:53 · W6:89 · W7:114 · W8:116 · W9:87 · W10:115 · W11:123 · W12:107 · W13:131 · W14:130 · W15:101 · W16:49 · W17:47 · W18:63 · W19:52 · W20:46`
-- **Currently Building (19 active):** `W1:imagemagick · W2:qpdf · W3:sqlite3 · W4:python3.13 · W5:libxml2 · W6:mozjs128 · W7:libgphoto2 · W9:flac · W10:tar · W11:sed · W12:findutils · W13:btop · W14:pthreadpool · W15:raptor2 · W16:sphinxbase · W17:mpfr4 · W18:gtk4 · W19:libgav1 · W20:libblockdev`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:66 · W4:46 · W5:53 · W6:89 · W7:115 · W8:116 · W9:87 · W10:115 · W11:123 · W12:107 · W13:131 · W14:130 · W15:101 · W16:49 · W17:47 · W18:63 · W19:52 · W20:46`
+- **Currently Building (19 active):** `W1:imagemagick · W2:qpdf · W3:sqlite3 · W4:python3.13 · W5:libxml2 · W6:mozjs128 · W8:packagekit · W9:flac · W10:tar · W11:sed · W12:findutils · W13:btop · W14:pthreadpool · W15:raptor2 · W16:sphinxbase · W17:mpfr4 · W18:gtk4 · W19:libgav1 · W20:libblockdev`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 77
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 276
 - **Keep Mandatory Mint/LMDE ARM64:** 41
