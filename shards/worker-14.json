@@ -1540,6 +1540,90 @@
         "text_kb": 917.2
       }
     },
+    "cairomm1.16": {
+      "aarch64_abi_compat_syms": [],
+      "archetype": "cpp_heavyweight",
+      "bench_hash": "",
+      "candidates": {
+        "0_current": {
+          "detail": "no-custom-bench",
+          "id": "0_current",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 46.2,
+          "version": "1.18.0-2+c0pi5"
+        },
+        "0_stock": {
+          "detail": "no-custom-bench",
+          "id": "0_stock",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 52.6
+        },
+        "stock_a76": {
+          "bsym": false,
+          "build_s": 10.1,
+          "compiler": "stock",
+          "detail": "build+size",
+          "dsp_math": false,
+          "exttsp": false,
+          "id": "stock_a76",
+          "ipa_pta": false,
+          "lto": false,
+          "lto_mode": "none",
+          "median_s": null,
+          "ok": true,
+          "opt": "upstream",
+          "part1": false,
+          "pgo": "none",
+          "rust_fat": false,
+          "split_mf": false,
+          "text_kb": 46.2,
+          "unroll": false,
+          "vcheap": false,
+          "wpd": false
+        }
+      },
+      "compiler_sig": "gcc14+clang22",
+      "history_median_speedup_pct": 3.49,
+      "history_runs": 2,
+      "mandatory_arm64": false,
+      "method": "build+size",
+      "paired_mad_pct": 0.0,
+      "paired_wins": "",
+      "recommendation": "keep_stock_a76",
+      "schema_version": 6,
+      "single_run_speedup_vs_stock_pct": null,
+      "source": "cairomm1.16",
+      "speedup_vs_current_pct": null,
+      "speedup_vs_stock_a76_pct": null,
+      "speedup_vs_stock_pct": null,
+      "stock_a76_speedup_vs_stock_pct": null,
+      "tested_ts": 1798517922,
+      "total_build_s": 18.7,
+      "version": "1.18.0-2",
+      "winner": {
+        "bolt": false,
+        "bsym": false,
+        "compiler": "stock",
+        "dsp_math": false,
+        "exttsp": false,
+        "id": "stock_a76",
+        "ipa_pta": false,
+        "lto": false,
+        "lto_mode": "none",
+        "median_s": null,
+        "opt": "upstream",
+        "part1": false,
+        "pgo": "none",
+        "rust_fat": false,
+        "split_mf": false,
+        "text_kb": 46.2,
+        "unroll": false,
+        "vcheap": false,
+        "wpd": false
+      }
+    },
     "cdebconf": {
       "bench_hash": "",
       "candidates": {
@@ -20608,6 +20692,6 @@
   },
   "schema_version": 6,
   "total_workers": 20,
-  "updated_utc": "2026-12-29 04:18:20 UTC",
+  "updated_utc": "2026-12-29 04:18:42 UTC",
   "worker": 14
 }
