@@ -15687,6 +15687,19 @@
       "ts": 1798391246,
       "ver": "1.32.0-1",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798517839,
+      "ver": "1.32.0-1",
+      "winner": "clang_o3_thinlto_bsym"
     }
   ],
   "libmd": [
