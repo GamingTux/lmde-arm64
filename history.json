@@ -29468,6 +29468,30 @@
       "ts": 1798393618,
       "ver": "1.2.2-1",
       "winner": "gcc_o2_lto_ipapta"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {
+        "clang_o2_thinlto": 3.6,
+        "clang_o3_fulllto": 5.41,
+        "clang_o3_fulllto_pgo_smf": 3.52,
+        "clang_o3_thinlto": 3.93,
+        "gcc_o2_lto": 5.09,
+        "gcc_o2_lto_ipapta": 6.03,
+        "gcc_o2_lto_ipapta_pgo": 4.28,
+        "gcc_o3_lto_part1": 4.94,
+        "gcc_o3_lto_unroll": 2.89,
+        "stock_a76": 0.05
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 6.03,
+      "ts": 1798519387,
+      "ver": "1.2.2-1",
+      "winner": "clang_o3_fulllto"
     }
   ],
   "sndio": [
