@@ -1,6 +1,6 @@
 {
-  "worker": 15,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798515507,
+  "claimed_utc": "2026-12-29 03:38:27 UTC",
+  "package": "mate-desktop",
+  "worker": 15
 }
