@@ -13233,6 +13233,19 @@
       "ts": 1798316901,
       "ver": "1.23.7-2~deb13u1",
       "winner": "gcc_o2_lto"
+    },
+    {
+      "bhash": "e8ccc31b9c33",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798510807,
+      "ver": "1.23.7-2~deb13u1",
+      "winner": "stock_a76"
     }
   ],
   "libhtml-parser-perl": [
