@@ -12466,6 +12466,19 @@
       "ts": 1798391763,
       "ver": "10.2+2.0.2-1",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "check_unsplit",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798518113,
+      "ver": "10.2+2.0.2-1",
+      "winner": "gcc_o3_lto_part1_ipapta_pgo"
     }
   ],
   "libchamplain": [
