@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 04:51:31 UTC
+- **Updated:** 2026-12-29 04:51:37 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:72 · W4:61 · W5:57 · W6:101 · W7:128 · W8:127 · W9:102 · W10:123 · W11:131 · W12:119 · W13:152 · W14:141 · W15:110 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libfido2 · W5:libnice · W6:pygobject · W7:wavpack · W8:lsof · W9:lcms2 · W10:exif · W11:gtk-layer-shell · W12:libvdpau · W13:libsixel · W14:kmod · W15:gssdp · W18:gtk4`
+- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libfido2 · W4:cairomm · W5:libnice · W6:pygobject · W7:wavpack · W8:lsof · W9:lcms2 · W10:exif · W11:gtk-layer-shell · W12:libvdpau · W14:kmod · W15:gssdp · W18:gtk4`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 85
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 277
 - **Keep Mandatory Mint/LMDE ARM64:** 40
