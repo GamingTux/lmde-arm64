@@ -535,6 +535,19 @@
       "ts": 1798388170,
       "ver": "1.0.5-1",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798514507,
+      "ver": "1.0.5-1",
+      "winner": "stock_a76"
     }
   ],
   "apt": [
@@ -1186,13 +1199,13 @@
       },
       "csig": "gcc14+clang22",
       "method": "custom-bench",
-      "pgo": "cspgo_split",
+      "pgo": "custom_split",
       "rec": "keep_faster",
       "schema": 6,
       "speedup_vs_stock_pct": 25.71,
       "ts": 1798512575,
       "ver": "5.2.37-2",
-      "winner": "clang_o2_fulllto_bsym_cspgo_smf"
+      "winner": "clang_o3_thinlto_bsym_pgo_smf"
     }
   ],
   "bind9": [
