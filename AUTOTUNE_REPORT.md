@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 04:33:57 UTC
+- **Updated:** 2026-12-29 04:34:14 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:69 · W4:49 · W5:57 · W6:95 · W7:122 · W8:123 · W9:96 · W10:120 · W11:127 · W12:114 · W13:141 · W14:140 · W15:106 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libbluray · W4:libwebp · W5:libnice · W6:libpng1.6 · W7:pocketsphinx · W8:lzo2 · W9:libxslt · W10:pavucontrol · W11:libgweather4 · W13:mpv · W14:libsamplerate · W15:mpclib3 · W18:gtk4`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:69 · W4:49 · W5:57 · W6:95 · W7:122 · W8:123 · W9:96 · W10:121 · W11:127 · W12:114 · W13:141 · W14:140 · W15:106 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
+- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libbluray · W4:libwebp · W5:libnice · W6:libpng1.6 · W7:pocketsphinx · W8:lzo2 · W9:libxslt · W11:libgweather4 · W12:jbig2dec · W13:mpv · W14:libsamplerate · W15:mpclib3 · W18:gtk4`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 86
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 274
 - **Keep Mandatory Mint/LMDE ARM64:** 40
