@@ -19930,6 +19930,31 @@
       "ts": 1798393439,
       "ver": "0.1.3-4",
       "winner": "clang_o3_thinlto_dsp_pgo_smf"
+    },
+    {
+      "bhash": "cfe010161652",
+      "cand_speedups": {
+        "clang_o2_thinlto": -0.55,
+        "clang_o3_fulllto_dsp": 10.21,
+        "clang_o3_thinlto_dsp": 9.69,
+        "clang_o3_thinlto_dsp_pgo_smf": 10.38,
+        "gcc_o2_lto": 3.21,
+        "gcc_o3_lto_dsp": 10.92,
+        "gcc_o3_lto_dsp_ipapta": 10.96,
+        "gcc_o3_lto_dsp_pgo": 14.07,
+        "gcc_o3_lto_dsp_pgo_bolt": 14.21,
+        "gcc_o3_lto_part1": 3.82,
+        "stock_a76": -1.35
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 14.07,
+      "ts": 1798520681,
+      "ver": "0.1.3-4",
+      "winner": "gcc_o3_lto_dsp_pgo"
     }
   ],
   "libspectre": [

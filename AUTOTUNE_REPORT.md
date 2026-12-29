@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 05:04:40 UTC
+- **Updated:** 2026-12-29 05:04:46 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:73 · W4:69 · W5:61 · W6:101 · W7:134 · W8:136 · W9:102 · W10:135 · W11:138 · W12:126 · W13:153 · W14:152 · W15:118 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (17 active):** `W1:imagemagick · W2:qpdf · W3:babl · W4:libsoxr · W5:gdisk · W6:pygobject · W7:librist · W9:lcms2 · W10:liblocale-gettext-perl · W11:sord · W12:openfec · W13:rubberband · W14:jbigkit · W15:yajl · W18:gtk4 · W21:pillow · W22:dav1d`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:73 · W4:70 · W5:61 · W6:101 · W7:134 · W8:136 · W9:102 · W10:135 · W11:138 · W12:126 · W13:153 · W14:152 · W15:118 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
+- **Currently Building (17 active):** `W1:imagemagick · W2:qpdf · W3:babl · W5:gdisk · W6:pygobject · W7:librist · W8:serd · W9:lcms2 · W10:liblocale-gettext-perl · W11:sord · W12:openfec · W13:rubberband · W14:jbigkit · W15:yajl · W18:gtk4 · W21:pillow · W22:dav1d`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 87
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 275
 - **Keep Mandatory Mint/LMDE ARM64:** 40
@@ -38,7 +38,7 @@
 | `zsh` | `gcc_o3_lto_bsym_bolt` | **+16.3%** | +10.4% (6×) | **-0.3%** | 0.1696 | 0.1424 | 3912.8 | custom-bench |
 | `libwebp` | `clang_o3_fulllto` | **+14.6%** | +14.2% (6×) | **+0.7%** | 0.5788 | 0.4934 | 838.7 | custom-bench |
 | `ghostscript` | `clang_o3_thinlto_bsym_pgo_bolt` | **+14.4%** | +0.9% (4×) | n/a | 0.0862 | 0.0744 | 5321.7 | custom-bench (custom_split) |
-| `libsoxr` | `clang_o3_thinlto_dsp_pgo_smf` | **+14.4%** | +14.0% (4×) | **-1.4%** | 0.088 | 0.0753 | 112.0 | custom-bench (custom_split) |
+| `libsoxr` | `gcc_o3_lto_dsp_pgo` | **+14.1%** | +14.0% (5×) | **+1.4%** | 0.0732 | 0.0631 | 170.4 | custom-bench (custom_split) |
 | `libvorbis` | `clang_o2_fulllto_pgo_smf` | **+13.8%** (vs a76) | +8.2% (2×) | n/a | None | 1.891 | 158.0 | testsuite (check_unsplit) |
 | `vim` | `gcc_o3_lto_bsym_pgo` | **+13.5%** | +19.8% (3×) | **-2.7%** | 0.1794 | 0.1539 | 20710.1 | custom-bench (custom_split) |
 | `flac` | `clang_o3_fulllto_pgo_smf` | **+13.3%** | +12.8% (7×) | **-1.2%** | 0.7261 | 0.6295 | 328.4 | custom-bench (custom_split) |
