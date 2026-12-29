@@ -17443,6 +17443,32 @@
       "ts": 1798392890,
       "ver": "1.6.48-1+deb13u6",
       "winner": "gcc_o3_lto_unroll_ipapta_pgo"
+    },
+    {
+      "bhash": "7f286b0d7d49",
+      "cand_speedups": {
+        "clang_o2_noltoextra": -2.12,
+        "clang_o2_noltoextra_pgo_smf": -4.4,
+        "clang_o3_noltoextra": -2.09,
+        "clang_o3_noltoextra_pgo_smf": -4.51,
+        "gcc_o2_lto": 2.36,
+        "gcc_o2_lto_pgo": 5.98,
+        "gcc_o3_lto_part1": 2.22,
+        "gcc_o3_lto_unroll": 4.71,
+        "gcc_o3_lto_unroll_ipapta": 4.46,
+        "gcc_o3_lto_unroll_pgo": 6.81,
+        "gcc_o3_lto_unroll_pgo_bolt": 7.13,
+        "stock_a76": 0.05
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 6.81,
+      "ts": 1798519038,
+      "ver": "1.6.48-1+deb13u6",
+      "winner": "gcc_o3_lto_unroll_pgo"
     }
   ],
   "libproxy": [
