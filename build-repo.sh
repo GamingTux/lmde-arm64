@@ -1253,6 +1253,8 @@ while IFS= read -r -u 3 line || [[ -n "$line" ]]; do
   fi
 
   TARGET_VER="${UPSTREAM_VER}${PKG_VER_SUFFIX}"
+  # libidn2: Rebuild mit stock_a76 (+c0pi511 > +c0pi51 < +deb13u1), um fehlende .gnu.version_d (IDN2_0.0.0) ELF-Symbolversionen aus Clang/LLD automatisch per apt upgrade zu reparieren
+  [[ "$pkg" == "libidn2" ]] && TARGET_VER="${UPSTREAM_VER}${PKG_VER_SUFFIX}1"
   LEGACY_SAFE_VER=""
   [[ "$PKG_VER_SUFFIX" == "+c0pi5" ]] && LEGACY_SAFE_VER="${UPSTREAM_VER}+0pi5"
 
