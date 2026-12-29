@@ -1,18 +1,18 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 05:49:49 UTC
+- **Updated:** 2026-12-29 05:56:19 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:15 · W2:82 · W3:74 · W4:75 · W5:62 · W6:104 · W7:135 · W8:137 · W9:102 · W10:136 · W11:140 · W12:129 · W13:154 · W14:154 · W15:119 · W16:51 · W17:49 · W18:64 · W19:54 · W20:51`
-- **Currently Building (2 active):** `W10:ffmpeg · W21:cjs`
+- **Dynamic Pool (21 workers):** `W1:15 · W2:82 · W3:74 · W4:75 · W5:62 · W6:104 · W7:135 · W8:137 · W9:102 · W10:136 · W11:140 · W12:129 · W13:154 · W14:154 · W15:119 · W16:51 · W17:49 · W18:64 · W19:54 · W20:51 · W21:4`
+- **Currently Building (1 active):** `W10:ffmpeg`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 88
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 278
-- **Keep Mandatory Mint/LMDE ARM64:** 40
+- **Keep Mandatory Mint/LMDE ARM64:** 41
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
 - **Drop → Debian Stock:** 11
 - **Legacy Stock (v4 unmeasured):** 342
-- **Failed:** 3
+- **Failed:** 2
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
 
@@ -172,6 +172,7 @@
 | `cinnamon-screensaver` | `stock_a76` | 141.6 | build+size |
 | `cinnamon-session` | `stock_a76` | 180.1 | build+size |
 | `cinnamon-settings-daemon` | `stock_a76` | 321.5 | build+size |
+| `cjs` | `clang_o3_thinlto_bolt` | 869.0 | custom-bench |
 | `fcitx` | `stock_a76` | 715.9 | build+size |
 | `file-roller` | `stock_a76` | 272.9 | build+size |
 | `fingwit` | `stock_a76` | 1.1 | build+size |
@@ -212,6 +213,5 @@
 
 ## ❌ Failed Packages
 
-- `cjs`: 0_current: bench-failed(rc=240): 
 - `libcaca`: 0_stock: no-custom-bench
 - `vulkan-tools`: 0_stock: no-custom-bench

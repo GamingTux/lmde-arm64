@@ -2834,6 +2834,19 @@
       "ts": 1798389592,
       "ver": "128.0+gigi",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "118b3e07030b",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "none",
+      "rec": "keep_mandatory_mint",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798523779,
+      "ver": "128.0+gigi",
+      "winner": "clang_o3_thinlto_bolt"
     }
   ],
   "cjson": [
