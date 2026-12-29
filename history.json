@@ -28071,6 +28071,30 @@
       "ts": 1798387376,
       "ver": "2:9.1.1230-2+deb13u2",
       "winner": "gcc_o3_lto_bsym_pgo_bolt"
+    },
+    {
+      "bhash": "13e85af28ddf",
+      "cand_speedups": {
+        "clang_o2_thinlto_bsym": 7.78,
+        "clang_o2_thinlto_bsym_cspgo_smf": 22.07,
+        "clang_o2_thinlto_bsym_pgo_bolt": 22.18,
+        "clang_o2_thinlto_bsym_pgo_smf": 21.3,
+        "clang_o3_thinlto_bsym": 4.27,
+        "clang_o3_thinlto_bsym_pgo_smf": 21.85,
+        "gcc_o2_lto_bsym_vcheap": 8.12,
+        "gcc_o3_lto_bsym": 12.71,
+        "gcc_o3_lto_bsym_pgo": 14.45,
+        "stock_a76": 0.0
+      },
+      "csig": "gcc14+clang22",
+      "method": "custom-bench",
+      "pgo": "custom_split",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": 21.3,
+      "ts": 1798510941,
+      "ver": "2:9.1.1230-2+deb13u2",
+      "winner": "clang_o2_thinlto_bsym_pgo_smf"
     }
   ],
   "vlc": [
