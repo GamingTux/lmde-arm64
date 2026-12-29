@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 0,
-  "claimed_utc": "",
-  "package": null,
+  "claimed_ts": 1798507893,
+  "claimed_utc": "2026-12-29 01:31:33 UTC",
+  "package": "jpeg-xl",
   "worker": 15
 }
