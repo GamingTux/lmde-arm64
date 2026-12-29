@@ -178,6 +178,7 @@ apt-get install -y \
   plymouth-themes \
   systemd-zram-generator \
   earlyoom \
+  dbus-broker \
   lmde-pi-default-settings \
   rpi-power-profiles \
   rpi-suspend \
