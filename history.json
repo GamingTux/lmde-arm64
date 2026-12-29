@@ -6128,6 +6128,24 @@
       "ts": 1798386698,
       "ver": "3.0.4-3+deb13u11",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {
+        "gcc_o2_lto": 0.86,
+        "gcc_o3_lto": 0.34,
+        "gcc_o3_lto_unroll": 0.23,
+        "stock_a76": 0.77
+      },
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": 0.77,
+      "ts": 1798513169,
+      "ver": "3.0.4-3+deb13u11",
+      "winner": "stock_a76"
     }
   ],
   "git": [
