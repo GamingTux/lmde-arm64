@@ -7459,6 +7459,19 @@
       "ts": 1798389857,
       "ver": "1.23.0-9",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798514280,
+      "ver": "1.23.0-9",
+      "winner": "stock_a76"
     }
   ],
   "gsound": [
