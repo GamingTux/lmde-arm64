@@ -1,6 +1,6 @@
 {
-  "worker": 14,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798520421,
+  "claimed_utc": "2026-12-29 05:00:21 UTC",
+  "package": "nemo-filename-repairer",
+  "worker": 14
 }
