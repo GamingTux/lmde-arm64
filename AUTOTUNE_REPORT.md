@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 05:09:58 UTC
+- **Updated:** 2026-12-29 05:13:23 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:74 · W4:75 · W5:62 · W6:104 · W7:134 · W8:137 · W9:102 · W10:136 · W11:140 · W12:129 · W13:154 · W14:154 · W15:118 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (8 active):** `W1:imagemagick · W2:qpdf · W7:librist · W9:lcms2 · W10:ffmpeg · W15:librsvg · W18:gtk4 · W21:pillow`
+- **Currently Building (7 active):** `W1:imagemagick · W2:qpdf · W7:librist · W10:ffmpeg · W15:librsvg · W18:gtk4 · W21:pillow`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 88
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 276
 - **Keep Mandatory Mint/LMDE ARM64:** 40
@@ -52,11 +52,11 @@
 | `libidn2` | `gcc_o3_lto_bsym` | **+10.5%** | +9.1% (6×) | n/a | 1.3048 | 1.1505 | 19.9 | testsuite |
 | `libcdio-paranoia` | `gcc_o3_lto_part1_ipapta_pgo` | **+10.4%** (vs a76) | +1.9% (2×) | n/a | None | 0.8111 | 81.2 | testsuite (check_unsplit) |
 | `kbd` | `gcc_o3_lto_part1_ipapta` | **+9.2%** (vs a76) | +8.6% (3×) | n/a | None | 0.5414 | 160.9 | testsuite |
+| `lcms2` | `gcc_o3_lto_part1` | **+9.1%** (vs a76) | +7.2% (4×) | n/a | None | 53.211 | 470.4 | testsuite |
 | `lame` | `clang_o3_dsp_noltoextra_pgo_smf` | **+8.9%** | +8.6% (6×) | **+4.7%** | 0.7689 | 0.7008 | 259.5 | custom-bench (custom_split) |
 | `qpdf` | `clang_o2_thinlto_pgo_bolt` | **+8.8%** | +8.2% (6×) | **+7.0%** | 0.2434 | 0.2222 | 710.1 | custom-bench (custom_split) |
 | `libgav1` | `clang_o3_fulllto_pgo_smf` | **+8.3%** | +6.3% (2×) | **+7.4%** | 0.5091 | 0.4694 | 1393.5 | custom-bench (custom_split) |
 | `patch` | `gcc_o3_lto_bsym_ipapta_pgo` | **+8.1%** (vs a76) | +3.1% (2×) | n/a | None | 1.2191 | 123.5 | testsuite (check_unsplit) |
-| `lcms2` | `gcc_o3_lto_part1` | **+7.9%** (vs a76) | +7.2% (4×) | n/a | None | 65.0236 | 470.4 | testsuite |
 | `libvpx` | `clang_o2_thinlto_pgo_smf` | **+7.7%** | +8.5% (8×) | **-0.9%** | 1.1474 | 1.05 | 2329.1 | custom-bench (custom_split) |
 | `mpfr4` | `clang_o2_fulllto` | **+7.7%** | +11.3% (6×) | n/a | 6.0486 | 5.5778 | 456.8 | testsuite |
 | `perl` | `gcc_o3_lto_bsym_pgo_bolt` | **+7.6%** | +7.5% (3×) | **+1.4%** | 0.2629 | 0.2431 | 10217.9 | custom-bench (custom_split) |
