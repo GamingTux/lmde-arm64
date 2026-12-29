@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 04:27:38 UTC
+- **Updated:** 2026-12-29 04:27:43 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
 - **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:68 · W4:48 · W5:57 · W6:94 · W7:120 · W8:123 · W9:91 · W10:118 · W11:124 · W12:112 · W13:141 · W14:138 · W15:106 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:mate-panel · W4:libthai · W6:yelp · W7:alsa-utils · W8:lzo2 · W9:gzip · W10:rsync · W11:opus · W12:libusb-1.0 · W13:mpv · W14:gpm · W15:mpclib3 · W18:gtk4`
+- **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:mate-panel · W4:libthai · W5:libnice · W6:yelp · W7:alsa-utils · W8:lzo2 · W9:gzip · W10:rsync · W12:libusb-1.0 · W13:mpv · W14:gpm · W15:mpclib3 · W18:gtk4`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 85
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 275
 - **Keep Mandatory Mint/LMDE ARM64:** 40
@@ -46,8 +46,8 @@
 | `sed` | `clang_o3_thinlto_bsym_pgo_smf` | **+12.6%** | +12.5% (6×) | **-0.1%** | 0.3319 | 0.2902 | 80.0 | custom-bench (custom_split) |
 | `harfbuzz` | `clang_o2_thinlto_wpd_bolt` | **+12.5%** | +9.7% (8×) | **+0.2%** | 0.2363 | 0.2069 | 2354.4 | custom-bench |
 | `freetype` | `clang_o2_fulllto_bsym_pgo_smf` | **+11.9%** | +11.0% (8×) | **+0.1%** | 0.6357 | 0.56 | 691.5 | custom-bench (custom_split) |
-| `opus` | `clang_o3_fulllto_dsp` | **+11.8%** (vs a76) | +6.0% (4×) | n/a | None | 26.5697 | 499.0 | testsuite |
 | `apt` | `clang_o3_thinlto_wpd_cspgo_smf` | **+11.0%** | +10.9% (4×) | **+2.0%** | 0.2723 | 0.2405 | 2654.8 | custom-bench (cspgo_split) |
+| `opus` | `gcc_o3_lto_part1_ipapta` | **+10.7%** (vs a76) | +6.0% (4×) | n/a | None | 32.2232 | 476.5 | testsuite |
 | `expat` | `clang_o2_thinlto_bsym_pgo_smf` | **+10.7%** (vs a76) | +15.1% (4×) | n/a | None | 13.4914 | 311.9 | testsuite (check_unsplit) |
 | `libidn2` | `gcc_o3_lto_bsym` | **+10.5%** | +9.1% (6×) | n/a | 1.3048 | 1.1505 | 19.9 | testsuite |
 | `libcdio-paranoia` | `gcc_o3_lto_part1_ipapta_pgo` | **+10.4%** (vs a76) | +1.9% (2×) | n/a | None | 0.8111 | 81.2 | testsuite (check_unsplit) |
