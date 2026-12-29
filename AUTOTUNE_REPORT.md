@@ -1,10 +1,9 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 05:56:19 UTC
+- **Updated:** 2026-12-29 07:02:57 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (21 workers):** `W1:15 · W2:82 · W3:74 · W4:75 · W5:62 · W6:104 · W7:135 · W8:137 · W9:102 · W10:136 · W11:140 · W12:129 · W13:154 · W14:154 · W15:119 · W16:51 · W17:49 · W18:64 · W19:54 · W20:51 · W21:4`
-- **Currently Building (1 active):** `W10:ffmpeg`
+- **Dynamic Pool (20 workers):** `W1:15 · W2:82 · W3:74 · W4:75 · W5:62 · W6:104 · W7:135 · W8:137 · W9:102 · W10:136 · W11:140 · W12:129 · W13:154 · W14:154 · W15:119 · W16:51 · W17:49 · W18:64 · W19:54 · W20:51`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 88
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 278
 - **Keep Mandatory Mint/LMDE ARM64:** 41
@@ -111,7 +110,7 @@
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| `ffmpeg` | **+31.49%** | 0.8998 | 0.6458 | 21854.6 | custom-bench |
+| `ffmpeg` | **+28.03%** | 0.6778 | 0.5224 | 21854.6 | custom-bench |
 | `device-tree-compiler` | **+3.10%** | 2.6824 | 2.5569 | 195.2 | testsuite |
 | `python3.13` | **+2.31%** | 0.4129 | 0.4056 | 7404.0 | custom-bench |
 | `libxml2` | **+1.55%** | 0.1618 | 0.1593 | 1333.4 | custom-bench |
