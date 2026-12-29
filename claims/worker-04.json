@@ -1,6 +1,6 @@
 {
-  "worker": 4,
-  "package": null,
-  "claimed_ts": 0,
-  "claimed_utc": ""
+  "claimed_ts": 1798519368,
+  "claimed_utc": "2026-12-29 04:42:48 UTC",
+  "package": "html2text",
+  "worker": 4
 }
