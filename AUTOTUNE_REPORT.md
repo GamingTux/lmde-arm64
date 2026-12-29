@@ -1,17 +1,17 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 03:58:23 UTC
+- **Updated:** 2026-12-29 04:00:17 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:66 · W4:46 · W5:54 · W6:89 · W7:117 · W8:117 · W9:88 · W10:115 · W11:124 · W12:108 · W13:132 · W14:130 · W15:101 · W16:51 · W17:49 · W18:63 · W19:53 · W20:51`
-- **Currently Building (16 active):** `W1:imagemagick · W2:qpdf · W3:sqlite3 · W4:python3.13 · W5:python-apt · W6:cwidget · W7:libjpeg-turbo · W8:libsoup2.4 · W10:tar · W11:opus · W12:zvbi · W13:slang2 · W14:pthreadpool · W15:raptor2 · W18:gtk4 · W19:btrfs-progs`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:66 · W4:46 · W5:54 · W6:89 · W7:117 · W8:118 · W9:88 · W10:115 · W11:124 · W12:108 · W13:132 · W14:130 · W15:101 · W16:51 · W17:49 · W18:63 · W19:53 · W20:51`
+- **Currently Building (16 active):** `W1:imagemagick · W2:qpdf · W3:sqlite3 · W4:python3.13 · W5:python-apt · W6:cwidget · W7:libjpeg-turbo · W9:libtasn1-6 · W10:tar · W11:opus · W12:zvbi · W13:slang2 · W14:pthreadpool · W15:raptor2 · W18:gtk4 · W19:btrfs-progs`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 79
-- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 275
+- **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 276
 - **Keep Mandatory Mint/LMDE ARM64:** 40
 - **Stock by Security Policy (constant-time crypto / SUID-root):** 0
 - **Stock by Hardware Core (Kernel / Mesa / Glibc / PipeWire / Firmware):** 0
 - **Drop → Debian Stock:** 11
-- **Legacy Stock (v4 unmeasured):** 352
+- **Legacy Stock (v4 unmeasured):** 351
 - **Failed:** 5
 
 ## 🏆 Top Measured Speedups vs. Stock Debian/Pi OS & Current LMDE
@@ -98,7 +98,7 @@
 | `libdeflate` | `clang_o3_thinlto_pgo_smf` | **+2.4%** | +2.4% (3×) | n/a | 0.3049 | 0.2974 | 78.5 | custom-bench (custom_split) |
 | `7zip` | `gcc_o2_lto` | **+1.7%** | -0.1% (6×) | **+1.0%** | 0.4077 | 0.3961 | 6319.8 | custom-bench |
 
-## 🧱 `stock_a76` Base System (275 packages — 31 measured, 244 build-verified)
+## 🧱 `stock_a76` Base System (276 packages — 31 measured, 245 build-verified)
 
 | Package | `stock_a76` vs Stock | Stock (s) | `stock_a76` (s) | `.text` (KB) | Method |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -197,7 +197,7 @@
 
 ## 📦 Debian Stock (No Automated CPU Benchmark Yet)
 
-352 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
+351 packages have no automated CPU benchmark and stay cleanly on official Debian/Pi OS Stock unless a benchmark is added.
 
 ## ❌ Failed Packages
 
