@@ -1,0 +1,87 @@
+name: Build Cortex-A76 FullLTO+PGO zlib-ng (--zlib-compat) for Raspberry Pi 5
+
+on:
+  workflow_dispatch:
+    inputs:
+      zlib_ng_tag:
+        description: 'Upstream zlib-ng release tag (default: 2.2.5; auto-resolves latest stable if not found)'
+        required: false
+        default: '2.2.5'
+      publish_release:
+        description: 'Publish verified zlib1g + zlib1g-dev .debs to GitHub Release tag'
+        required: false
+        type: boolean
+        default: true
+      release_tag:
+        description: 'Target GitHub Release tag (prerelease, never replaces Pi 5 Btrfs image latest)'
+        required: false
+        default: 'zlib-ng-pi5-latest'
+      sync_to_repo:
+        description: 'Also sync zlib-ng-pi5-latest & local packages into gh-pages APT repo after publish'
+        required: false
+        type: boolean
+        default: true
+  schedule:
+    # Weekly Monday 04:00 UTC check: rebuilds ONLY if Debian Trixie zlib1g version changed!
+    - cron: '0 4 * * 1'
+
+concurrency:
+  group: build-zlib-ng-pi5
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build, test & ABI-verify zlib-ng (--zlib-compat) inside debian:trixie
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/zlibng-work/out
+          chmod -R 0777 /tmp/zlibng-work
+          docker pull debian:trixie
+          docker run --rm --init \
+            -v /tmp/zlibng-work:/work \
+            -v "${GITHUB_WORKSPACE}:/repo:ro" \
+            -e ZLIB_NG_TAG="${{ inputs.zlib_ng_tag || '2.2.5' }}" \
+            -e BUILD_JOBS="$(nproc)" \
+            debian:trixie \
+            bash /repo/scripts/build-zlib-ng-pi5.sh
+          ls -lh /tmp/zlibng-work/out/
+
+      - name: Publish verified zlib-ng .debs to GitHub Release (${{ inputs.release_tag || 'zlib-ng-pi5-latest' }})
+        if: ${{ github.event_name == 'schedule' || inputs.publish_release != false }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ inputs.release_tag || 'zlib-ng-pi5-latest' }}"
+          PKG_VER="$(cat /tmp/zlibng-work/out/pkg_ver.txt)"
+          ZTAG="$(cat /tmp/zlibng-work/out/zlib_ng_tag.txt)"
+          TITLE="zlib-ng ${ZTAG} (--zlib-compat) Pi 5 (${PKG_VER})"
+          NOTES="Drop-in ABI-compatible **zlib-ng ${ZTAG}** (\`--zlib-compat\`) built with **Clang-22 + LLD-22 + FullLTO + 2-Pass PGO + ARMv8.2-A CRC32/PMULL/NEON** for Raspberry Pi 5 (BCM2712 Cortex-A76, 16KB pages). Verified 100% symbol & ZLIB_1.2.* version parity against Debian Trixie stock \`zlib1g\`."
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            for old_a in $(gh release view "$TAG" --json assets --jq '.assets[].name'); do
+              gh release delete-asset "$TAG" "$old_a" --yes || true
+            done
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --prerelease
+            gh release upload "$TAG" /tmp/zlibng-work/out/*.deb /tmp/zlibng-work/out/SHA256SUMS.txt --clobber
+          else
+            gh release create "$TAG" /tmp/zlibng-work/out/*.deb /tmp/zlibng-work/out/SHA256SUMS.txt \
+              --title "$TITLE" --notes "$NOTES" --prerelease
+          fi
+
+      - name: Trigger gh-pages APT repo sync
+        if: ${{ github.event_name == 'schedule' || inputs.sync_to_repo != false }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run build.yml -f sync_releases_only=true

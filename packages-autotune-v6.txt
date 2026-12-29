@@ -1,5 +1,5 @@
 # LMDE 7 ARM64 — Autotune v6 LPT-Sorted Measurable Queue (incl. Top 10 Desktop Split-PGO targets)
-# Total: 413 packages | Generated: 2026-12-29 00:59 UTC
+# Total: 412 packages | Generated: 2026-12-29 01:07 UTC
 
 python3.13
 warpinator
@@ -215,7 +215,6 @@ timeshift
 mpv
 libcap-ng
 mpclib3
-zlib
 cinnamon-control-center
 libxklavier
 libepoxy

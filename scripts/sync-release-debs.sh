@@ -103,6 +103,8 @@ for a in deb_assets:
         continue
     if kind == "mesa" and (src != "mesa" or "+c0pi5" not in ver or pkg.endswith("-dbgsym")):
         continue
+    if kind == "zlibng" and (pkg not in ("zlib1g", "zlib1g-dev") or "+c0pi5" not in ver):
+        continue
 
     canon_name = f"{pkg}_{ver}_{arch}.deb"
     canon_path = os.path.join(tmp_dir, canon_name)
@@ -142,6 +144,9 @@ for fn in list(os.listdir(pool_dir)):
         if old_src == "mesa":
             os.remove(fp)
             removed += 1
+    elif kind == "zlibng" and fn.startswith(("zlib1g_", "zlib1g-dev_")):
+        os.remove(fp)
+        removed += 1
 
 for pkg, ver, canon_name, canon_path, sz in staged:
     dst = os.path.join(pool_dir, canon_name)
@@ -158,3 +163,4 @@ PYEOF
 sync_release_tag "firefox-pi5-latest" "firefox"
 sync_release_tag "kernel-pi5-latest" "kernel"
 sync_release_tag "mesa-pi5-latest" "mesa"
+sync_release_tag "zlib-ng-pi5-latest" "zlibng"

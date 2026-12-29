@@ -363,7 +363,7 @@ jobs:
           fi
           REPO_SIZE_MB="$(du -sm pool/main | awk '{print $1}')"
           echo "🔐 APT-Repository mit Firefox, Pi 5 Kernel & Mesa neu signiert (Pool-Größe: ${REPO_SIZE_MB} MB / 1000 MB Limit)."
-          grep -E "^(Package|Version): " "dists/${SUITE}/main/binary-arm64/Packages" | grep -A1 -E "^Package: (firefox|linux-image-.*lmde-pi5|linux-headers-.*lmde-pi5|mesa-libgallium|mesa-vulkan-drivers|libegl-mesa0)$" || true
+          grep -E "^(Package|Version): " "dists/${SUITE}/main/binary-arm64/Packages" | grep -A1 -E "^Package: (firefox|zlib1g|linux-image-.*lmde-pi5|linux-headers-.*lmde-pi5|mesa-libgallium|mesa-vulkan-drivers|libegl-mesa0)$" || true
 
       - name: Build and sign packages
         if: env.NEED_BUILD == '1'

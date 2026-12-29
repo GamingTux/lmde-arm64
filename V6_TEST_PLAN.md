@@ -1,8 +1,8 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune v6 Per-Package Compiler Test Matrix
 
-- **Generated:** 2026-12-29 00:59:01 UTC
-- **Total Measurable Packages:** **413** (LPT-sorted; incl. newly added desktop targets: `gst-plugins-bad1.0`, `gtk4`, `apt`, `btrfs-progs`, `fontconfig`, `rust-rav1e`, `imagemagick`, `gstreamer1.0`, `pygobject`, `python-apt`, `pillow`, `libheif`, `libavif`, `libyuv`, `zimg`, `highway`, `exiv2`, `libde265`, `libsoup3`, `gtksourceview4`, `gtksourceview5`, `ffmpegthumbnailer`, `rust-zram-generator`, `e2fsprogs`)
-- **BOLT-22 Post-Link Targets (All custom-bench ELFs >= 256 KB, shootout-gated):** 92 Pakete
+- **Generated:** 2026-12-29 01:07:48 UTC
+- **Total Measurable Packages:** **412** (LPT-sorted; incl. newly added desktop targets: `gst-plugins-bad1.0`, `gtk4`, `apt`, `btrfs-progs`, `fontconfig`, `rust-rav1e`, `imagemagick`, `gstreamer1.0`, `pygobject`, `python-apt`, `pillow`, `libheif`, `libavif`, `libyuv`, `zimg`, `highway`, `exiv2`, `libde265`, `libsoup3`, `gtksourceview4`, `gtksourceview5`, `ffmpegthumbnailer`, `rust-zram-generator`, `e2fsprogs`)
+- **BOLT-22 Post-Link Targets (All custom-bench ELFs >= 256 KB, shootout-gated):** 91 Pakete
 - **Global v6 Baseline Upgrades:** Zero-risk `stock_a76` now ships RELR (`-Wl,-z,pack-relative-relocs`), `-Wl,-O1`, and exact BCM2712 cache params (`--param l1-cache-size=64 --param l1-cache-line-size=64 --param l2-cache-size=512`); `ld.lld` + `--icf=safe` on ALL Clang builds, fixed `-Wl,-mllvm,-split-machine-functions` + Ext-TSP on Clang PGO, `-fprofile-partial-training` on GCC PGO, Interleaved A/B/C Shootout.
 
 ## Archetype Breakdown
@@ -10,7 +10,7 @@
 | Archetype | Packages | Tailored v6 Strategy |
 | :--- | ---: | :--- |
 | `desktop_c_lib` | 119 | `-Wl,-Bsymbolic-non-weak-functions` / `-Bsymbolic-functions` + RELR + compact `-O2` (`very-cheap` vec) + Clang Ext-TSP PGO |
-| `dsp_codec_compress` | 88 | GCC `-O3` LTO (`-flto-partition=one` ≤2MB, selective `-funroll-loops`, DSP-math) vs Clang `-O3` ThinLTO |
+| `dsp_codec_compress` | 87 | GCC `-O3` LTO (`-flto-partition=one` ≤2MB, selective `-funroll-loops`, DSP-math) vs Clang `-O3` ThinLTO |
 | `general_c_small` | 120 | `stock_a76` + RELR vs GCC `-O2/-O3` LTO (`part1`) vs Clang ThinLTO |
 | `interpreter_parser` | 47 | Clang Thin/Full-LTO + Split-PGO + Ext-TSP + MFS (+ `llvm-bolt-22` on Top-7 > 1.5 MB incl. `python3.13`/`perl`) |
 | `cpp_heavyweight` | 36 | Clang `-fwhole-program-vtables` + `--icf=safe` + `-Bsymbolic-non-weak-functions` + Ext-TSP PGO (+ BOLT on `mozjs128`/`icu`) |
@@ -234,202 +234,201 @@
 | 212 | `mpv` | debian | `dsp_codec_compress` | 2566 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** |
 | 213 | `libcap-ng` | debian | `general_c_small` | 42 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
 | 214 | `mpclib3` | debian | `dsp_codec_compress` | 86 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 215 | `zlib` | debian | `dsp_codec_compress` | 109 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
-| 216 | `cinnamon-control-center` | mint | `desktop_c_lib` | 299 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 217 | `libxklavier` | debian | `general_c_small` | 52 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 218 | `libepoxy` | debian | `desktop_c_lib` | 550 | `stock_a76`, `gcc_o2_lto_vcheap`, `gcc_o3_lto`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 219 | `cinnamon-settings-daemon` | mint | `desktop_c_lib` | 322 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 220 | `libwnck3` | debian | `desktop_c_lib` | 148 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 221 | `pocketsphinx` | debian | `dsp_codec_compress` | 185 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 222 | `gpm` | debian | `general_c_small` | 125 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 223 | `xreader` | mint | `desktop_c_lib` | 608 | `stock_a76`, `gcc_o2_lto_vcheap`, `gcc_o3_lto`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 224 | `celluloid` | debian | `general_c_small` | 186 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 225 | `xapp` | mint | `desktop_c_lib` | 156 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 226 | `file-roller` | mint | `desktop_c_lib` | 273 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 227 | `libexif` | debian | `general_c_small` | 72 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 228 | `libnftnl` | debian | `general_c_small` | 116 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 229 | `jansson` | debian | `interpreter_parser` | 36 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 230 | `libmspack` | debian | `dsp_codec_compress` | 50 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 231 | `libtimezonemap` | debian | `general_c_small` | 16 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 232 | `libxslt` | debian | `interpreter_parser` | 213 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 233 | `network-manager-applet` | debian | `general_c_small` | 308 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 234 | `popt` | debian | `desktop_c_lib` | 29 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 235 | `libchamplain` | debian | `general_c_small` | 147 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 236 | `libxmlb` | debian | `interpreter_parser` | 108 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 237 | `inotify-tools` | debian | `general_c_small` | 50 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 238 | `double-conversion` | debian | `cpp_heavyweight` | 47 | `stock_a76`, `gcc_o2_lto_part1`, `gcc_o3_lto_part1`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + `ipapta` |
-| 239 | `libsamplerate` | debian | `dsp_codec_compress` | 16 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_dsp`, `clang_o3_thinlto_dsp`, `clang_o2_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 240 | `pavucontrol` | debian | `cpp_heavyweight` | 200 | `stock_a76`, `gcc_o2_lto_part1`, `gcc_o3_lto_part1`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + `ipapta` |
-| 241 | `gupnp` | debian | `desktop_c_lib` | 111 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 242 | `libgweather4` | debian | `general_c_small` | 79 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 243 | `libsigc++-2.0` | debian | `cpp_heavyweight` | 7 | `stock_a76`, `gcc_o2_lto_part1`, `gcc_o3_lto_part1`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + `ipapta` |
-| 244 | `jbig2dec` | debian | `dsp_codec_compress` | 77 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 245 | `libyuv` | debian | `dsp_codec_compress` | 600 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
-| 246 | `json-glib` | debian | `interpreter_parser` | 94 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 247 | `twolame` | debian | `dsp_codec_compress` | 59 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 248 | `ocl-icd` | debian | `general_c_small` | 40 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 249 | `snappy` | debian | `dsp_codec_compress` | 20 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 250 | `libogg` | debian | `dsp_codec_compress` | 10 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 251 | `qrencode` | debian | `general_c_small` | 37 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 252 | `fribidi` | debian | `general_c_small` | 18 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 253 | `slick-greeter` | mint | `desktop_c_lib` | 252 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 254 | `lsof` | debian | `general_c_small` | 221 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 255 | `html2text` | debian | `interpreter_parser` | 114 | `stock_a76`, `gcc_o2_lto_vcheap`, `gcc_o3_lto`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 256 | `fstrm` | debian | `general_c_small` | 63 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 257 | `zenity` | debian | `desktop_c_lib` | 51 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 258 | `a52dec` | debian | `dsp_codec_compress` | 34 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_dsp`, `clang_o3_thinlto_dsp`, `clang_o2_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 259 | `cinnamon-desktop` | mint | `desktop_c_lib` | 185 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 260 | `libnetfilter-conntrack` | debian | `general_c_small` | 57 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 261 | `speexdsp` | debian | `dsp_codec_compress` | 47 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_dsp`, `clang_o3_thinlto_dsp`, `clang_o2_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 262 | `libbsd` | debian | `general_c_small` | 41 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 263 | `libdrm` | raspi | `desktop_c_lib` | 232 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 264 | `logrotate` | debian | `general_c_small` | 46 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 265 | `libavif` | debian | `dsp_codec_compress` | 451 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
-| 266 | `pygobject` | debian | `general_c_small` | 201 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
-| 267 | `farmhash` | debian | `general_c_small` | 10 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 268 | `mesa-demos` | debian | `general_c_small` | 467 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 269 | `libvorbis` | debian | `dsp_codec_compress` | 105 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_dsp`, `clang_o3_thinlto_dsp`, `clang_o2_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 270 | `libxml++2.6` | debian | `cpp_heavyweight` | 92 | `stock_a76`, `gcc_o2_lto_part1`, `gcc_o3_lto_part1`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + `ipapta` |
-| 271 | `msgraph` | debian | `general_c_small` | 46 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 272 | `libva` | debian | `desktop_c_lib` | 135 | `stock_a76`, `gcc_o2_lto_vcheap`, `gcc_o3_lto`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 273 | `mawk` | debian | `interpreter_parser` | 116 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 274 | `librest` | debian | `general_c_small` | 54 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 275 | `libass` | debian | `dsp_codec_compress` | 151 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 276 | `baobab` | debian | `general_c_small` | 122 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 277 | `gtk-layer-shell` | raspi | `desktop_c_lib` | 107 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 278 | `pixman` | raspi | `dsp_codec_compress` | 493 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
-| 279 | `libfido2` | debian | `general_c_small` | 205 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 280 | `libdatrie` | debian | `general_c_small` | 22 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 281 | `xdg-desktop-portal-gtk` | debian | `desktop_c_lib` | 224 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 282 | `gssdp` | debian | `desktop_c_lib` | 45 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 283 | `libunibreak` | debian | `general_c_small` | 7 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 284 | `geoclue-2.0` | debian | `general_c_small` | 249 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 285 | `gst-plugins-ugly1.0` | debian | `dsp_codec_compress` | 215 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 286 | `pangomm` | debian | `cpp_heavyweight` | 58 | `stock_a76`, `gcc_o2_lto_part1`, `gcc_o3_lto_part1`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + `ipapta` |
-| 287 | `nemo-preview` | mint | `desktop_c_lib` | 26 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 288 | `libpwquality` | debian | `general_c_small` | 17 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 289 | `totem-pl-parser` | debian | `interpreter_parser` | 84 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 290 | `libao` | debian | `general_c_small` | 34 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 291 | `wlroots` | raspi | `desktop_c_lib` | 642 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 292 | `libva-utils` | debian | `general_c_small` | 9 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 293 | `lcms2` | debian | `dsp_codec_compress` | 300 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 294 | `libgudev` | debian | `general_c_small` | 16 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 295 | `ethtool` | debian | `general_c_small` | 257 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 296 | `libteam` | debian | `general_c_small` | 130 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 297 | `cifs-utils` | debian | `desktop_c_lib` | 81 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 298 | `shared-mime-info` | debian | `interpreter_parser` | 40 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 299 | `cairomm` | debian | `cpp_heavyweight` | 46 | `stock_a76`, `gcc_o2_lto_part1`, `gcc_o3_lto_part1`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + `ipapta` |
-| 300 | `touchegg` | mint | `cpp_heavyweight` | 210 | `stock_a76`, `gcc_o2_lto_part1`, `gcc_o3_lto_part1`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + `ipapta` |
-| 301 | `kmod` | raspi | `desktop_c_lib` | 165 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 302 | `openh264` | debian | `dsp_codec_compress` | 567 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 303 | `wavpack` | debian | `dsp_codec_compress` | 240 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
-| 304 | `gst-libav1.0` | debian | `dsp_codec_compress` | 145 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 305 | `libdca` | debian | `dsp_codec_compress` | 47 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 306 | `xdg-dbus-proxy` | debian | `general_c_small` | 24 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 307 | `xserver-xorg-input-libinput` | debian | `general_c_small` | 40 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 308 | `rtkit` | debian | `general_c_small` | 30 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 309 | `plymouth` | debian | `desktop_c_lib` | 483 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 310 | `psmisc` | debian | `general_c_small` | 46 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 311 | `exif` | debian | `general_c_small` | 17 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 312 | `libltc` | debian | `general_c_small` | 10 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 313 | `xcb-util-image` | debian | `general_c_small` | 6 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 314 | `libxshmfence` | debian | `general_c_small` | 1 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 315 | `libsixel` | debian | `dsp_codec_compress` | 146 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 316 | `libvdpau` | debian | `general_c_small` | 45 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 317 | `libimobiledevice-glue` | debian | `general_c_small` | 38 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 318 | `atkmm1.6` | debian | `cpp_heavyweight` | 113 | `stock_a76`, `gcc_o2_lto_part1`, `gcc_o3_lto_part1`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + `ipapta` |
-| 319 | `netplan.io` | raspi | `general_c_small` | 258 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 320 | `libcloudproviders` | debian | `general_c_small` | 38 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 321 | `libwacom` | debian | `desktop_c_lib` | 29 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 322 | `shaderc` | debian | `cpp_heavyweight` | 5651 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + **`bolt22`** |
-| 323 | `rubberband` | debian | `dsp_codec_compress` | 1250 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_dsp`, `clang_o3_thinlto_dsp`, `clang_o2_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 324 | `malcontent` | debian | `general_c_small` | 59 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 325 | `libmd` | debian | `general_c_small` | 32 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 326 | `libmaxminddb` | debian | `general_c_small` | 26 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 327 | `xdotool` | debian | `general_c_small` | 60 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 328 | `libmnl` | debian | `general_c_small` | 10 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 329 | `dosfstools` | debian | `general_c_small` | 94 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 330 | `babl` | debian | `dsp_codec_compress` | 334 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_dsp`, `clang_o3_thinlto_dsp`, `clang_o2_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 331 | `dash` | debian | `interpreter_parser` | 82 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_cspgo_exttsp_mfs` + **`bolt22`** + `ipapta` |
-| 332 | `lilv` | debian | `dsp_codec_compress` | 60 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 333 | `libglib-object-introspection-perl` | debian | `general_c_small` | 47 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 334 | `ossp-uuid` | debian | `general_c_small` | 21 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 335 | `wtmpdb` | debian | `general_c_small` | 20 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 336 | `libb2` | debian | `dsp_codec_compress` | 20 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 337 | `ffmpegthumbnailer` | debian | `general_c_small` | 127 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
-| 338 | `glib-networking` | debian | `general_c_small` | 71 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 339 | `libgxps` | debian | `desktop_c_lib` | 105 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 340 | `gnome-disk-utility` | debian | `general_c_small` | 185 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 341 | `lz4` | debian | `dsp_codec_compress` | 176 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
-| 342 | `cinnamon-screensaver` | mint | `desktop_c_lib` | 142 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 343 | `libgnomekbd` | debian | `general_c_small` | 45 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 344 | `hyphen` | debian | `general_c_small` | 10 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 345 | `libmanette` | debian | `general_c_small` | 35 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 346 | `libdeflate` | debian | `dsp_codec_compress` | 59 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
-| 347 | `gdisk` | debian | `cpp_heavyweight` | 445 | `stock_a76`, `gcc_o2_lto_part1`, `gcc_o3_lto_part1`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + `ipapta` |
-| 348 | `gupnp-igd` | debian | `desktop_c_lib` | 12 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 349 | `wayland` | raspi | `desktop_c_lib` | 88 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 350 | `libdecor-0` | debian | `general_c_small` | 50 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 351 | `dav1d` | debian | `dsp_codec_compress` | 545 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
-| 352 | `libsoxr` | debian | `dsp_codec_compress` | 100 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_dsp`, `clang_o3_thinlto_dsp`, `clang_o2_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
-| 353 | `bzip2` | debian | `dsp_codec_compress` | 67 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
-| 354 | `libproxy` | debian | `general_c_small` | 20 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 355 | `pcsc-lite` | debian | `general_c_small` | 106 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 356 | `libimagequant` | debian | `dsp_codec_compress` | 41 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_dsp`, `clang_o3_thinlto_dsp`, `clang_o2_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
-| 357 | `labwc` | raspi | `desktop_c_lib` | 268 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 358 | `xdg-desktop-portal-xapp` | mint | `desktop_c_lib` | 140 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 359 | `liblc3` | debian | `dsp_codec_compress` | 50 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_dsp`, `clang_o3_thinlto_dsp`, `clang_o2_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 360 | `cinnamon-session` | mint | `desktop_c_lib` | 180 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 361 | `cinnamon-menus` | mint | `desktop_c_lib` | 63 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 362 | `xviewer-plugins` | mint | `desktop_c_lib` | 15 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 363 | `xenity` | mint | `desktop_c_lib` | 34 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 364 | `libinih` | debian | `general_c_small` | 18 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 365 | `libqrtr-glib` | debian | `general_c_small` | 14 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 366 | `gsound` | debian | `general_c_small` | 8 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 367 | `libglib-perl` | debian | `general_c_small` | 194 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 368 | `nemo-seahorse` | mint | `desktop_c_lib` | 37 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 369 | `xdg-desktop-portal-wlr` | debian | `general_c_small` | 56 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 370 | `usbutils` | debian | `general_c_small` | 62 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 371 | `libxml-parser-perl` | debian | `general_c_small` | 47 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 372 | `uchardet` | debian | `cpp_heavyweight` | 27 | `stock_a76`, `gcc_o2_lto_part1`, `gcc_o3_lto_part1`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + `ipapta` |
-| 373 | `xxhash` | debian | `dsp_codec_compress` | 72 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
-| 374 | `bubblewrap` | debian | `general_c_small` | 37 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 375 | `gnome-online-accounts-gtk` | mint | `desktop_c_lib` | 4 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 376 | `openfec` | debian | `dsp_codec_compress` | 69 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 377 | `librist` | debian | `dsp_codec_compress` | 142 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 378 | `nemo-share` | mint | `desktop_c_lib` | 14 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 379 | `iputils` | debian | `general_c_small` | 68 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 380 | `libsfdo` | debian | `general_c_small` | 42 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 381 | `zix` | debian | `general_c_small` | 25 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 382 | `nemo-filename-repairer` | mint | `desktop_c_lib` | 11 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 383 | `sane-airscan` | debian | `general_c_small` | 270 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 384 | `pyparted` | debian | `general_c_small` | 58 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 385 | `jbigkit` | debian | `dsp_codec_compress` | 45 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 386 | `libliftoff` | raspi | `desktop_c_lib` | 15 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 387 | `nemo-image-converter` | mint | `desktop_c_lib` | 8 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 388 | `sratom` | debian | `dsp_codec_compress` | 18 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 389 | `webp-pixbuf-loader` | debian | `general_c_small` | 7 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 390 | `seatd` | debian | `general_c_small` | 58 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 391 | `nemo-python` | mint | `desktop_c_lib` | 9 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 392 | `nemo-fileroller` | mint | `desktop_c_lib` | 2 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 393 | `libdisplay-info` | debian | `desktop_c_lib` | 114 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 394 | `serd` | debian | `dsp_codec_compress` | 68 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 395 | `gnome-screenshot` | mint | `desktop_c_lib` | 20 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 396 | `raqm` | debian | `general_c_small` | 12 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 397 | `libxcvt` | debian | `general_c_small` | 4 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 398 | `libcairo-perl` | debian | `general_c_small` | 132 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 399 | `yajl` | debian | `interpreter_parser` | 26 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 400 | `libavtp` | debian | `general_c_small` | 5 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 401 | `desktop-file-utils` | debian | `interpreter_parser` | 51 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 402 | `ed` | debian | `interpreter_parser` | 32 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 403 | `sord` | debian | `dsp_codec_compress` | 22 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
-| 404 | `liblocale-gettext-perl` | debian | `general_c_small` | 6 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 405 | `libcairo-gobject-perl` | debian | `general_c_small` | 2 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 406 | `libhtml-parser-perl` | debian | `interpreter_parser` | 29 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 407 | `wayland-utils` | debian | `general_c_small` | 14 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 408 | `libtext-charwidth-perl` | debian | `general_c_small` | 2 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 409 | `fingwit` | mint | `desktop_c_lib` | 1 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
-| 410 | `slurp` | debian | `general_c_small` | 11 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 411 | `libtext-iconv-perl` | debian | `general_c_small` | 6 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 412 | `libfile-fcntllock-perl` | debian | `general_c_small` | 2 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
-| 413 | `mint-info` | mint | `desktop_c_lib` | 0 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 215 | `cinnamon-control-center` | mint | `desktop_c_lib` | 299 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 216 | `libxklavier` | debian | `general_c_small` | 52 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 217 | `libepoxy` | debian | `desktop_c_lib` | 550 | `stock_a76`, `gcc_o2_lto_vcheap`, `gcc_o3_lto`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 218 | `cinnamon-settings-daemon` | mint | `desktop_c_lib` | 322 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 219 | `libwnck3` | debian | `desktop_c_lib` | 148 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 220 | `pocketsphinx` | debian | `dsp_codec_compress` | 185 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 221 | `gpm` | debian | `general_c_small` | 125 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 222 | `xreader` | mint | `desktop_c_lib` | 608 | `stock_a76`, `gcc_o2_lto_vcheap`, `gcc_o3_lto`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 223 | `celluloid` | debian | `general_c_small` | 186 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 224 | `xapp` | mint | `desktop_c_lib` | 156 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 225 | `file-roller` | mint | `desktop_c_lib` | 273 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 226 | `libexif` | debian | `general_c_small` | 72 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 227 | `libnftnl` | debian | `general_c_small` | 116 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 228 | `jansson` | debian | `interpreter_parser` | 36 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 229 | `libmspack` | debian | `dsp_codec_compress` | 50 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 230 | `libtimezonemap` | debian | `general_c_small` | 16 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 231 | `libxslt` | debian | `interpreter_parser` | 213 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 232 | `network-manager-applet` | debian | `general_c_small` | 308 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 233 | `popt` | debian | `desktop_c_lib` | 29 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 234 | `libchamplain` | debian | `general_c_small` | 147 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 235 | `libxmlb` | debian | `interpreter_parser` | 108 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 236 | `inotify-tools` | debian | `general_c_small` | 50 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 237 | `double-conversion` | debian | `cpp_heavyweight` | 47 | `stock_a76`, `gcc_o2_lto_part1`, `gcc_o3_lto_part1`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + `ipapta` |
+| 238 | `libsamplerate` | debian | `dsp_codec_compress` | 16 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_dsp`, `clang_o3_thinlto_dsp`, `clang_o2_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 239 | `pavucontrol` | debian | `cpp_heavyweight` | 200 | `stock_a76`, `gcc_o2_lto_part1`, `gcc_o3_lto_part1`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + `ipapta` |
+| 240 | `gupnp` | debian | `desktop_c_lib` | 111 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 241 | `libgweather4` | debian | `general_c_small` | 79 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 242 | `libsigc++-2.0` | debian | `cpp_heavyweight` | 7 | `stock_a76`, `gcc_o2_lto_part1`, `gcc_o3_lto_part1`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + `ipapta` |
+| 243 | `jbig2dec` | debian | `dsp_codec_compress` | 77 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 244 | `libyuv` | debian | `dsp_codec_compress` | 600 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
+| 245 | `json-glib` | debian | `interpreter_parser` | 94 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 246 | `twolame` | debian | `dsp_codec_compress` | 59 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 247 | `ocl-icd` | debian | `general_c_small` | 40 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 248 | `snappy` | debian | `dsp_codec_compress` | 20 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 249 | `libogg` | debian | `dsp_codec_compress` | 10 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 250 | `qrencode` | debian | `general_c_small` | 37 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 251 | `fribidi` | debian | `general_c_small` | 18 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 252 | `slick-greeter` | mint | `desktop_c_lib` | 252 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 253 | `lsof` | debian | `general_c_small` | 221 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 254 | `html2text` | debian | `interpreter_parser` | 114 | `stock_a76`, `gcc_o2_lto_vcheap`, `gcc_o3_lto`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 255 | `fstrm` | debian | `general_c_small` | 63 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 256 | `zenity` | debian | `desktop_c_lib` | 51 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 257 | `a52dec` | debian | `dsp_codec_compress` | 34 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_dsp`, `clang_o3_thinlto_dsp`, `clang_o2_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 258 | `cinnamon-desktop` | mint | `desktop_c_lib` | 185 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 259 | `libnetfilter-conntrack` | debian | `general_c_small` | 57 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 260 | `speexdsp` | debian | `dsp_codec_compress` | 47 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_dsp`, `clang_o3_thinlto_dsp`, `clang_o2_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 261 | `libbsd` | debian | `general_c_small` | 41 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 262 | `libdrm` | raspi | `desktop_c_lib` | 232 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 263 | `logrotate` | debian | `general_c_small` | 46 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 264 | `libavif` | debian | `dsp_codec_compress` | 451 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
+| 265 | `pygobject` | debian | `general_c_small` | 201 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
+| 266 | `farmhash` | debian | `general_c_small` | 10 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 267 | `mesa-demos` | debian | `general_c_small` | 467 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 268 | `libvorbis` | debian | `dsp_codec_compress` | 105 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_dsp`, `clang_o3_thinlto_dsp`, `clang_o2_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 269 | `libxml++2.6` | debian | `cpp_heavyweight` | 92 | `stock_a76`, `gcc_o2_lto_part1`, `gcc_o3_lto_part1`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + `ipapta` |
+| 270 | `msgraph` | debian | `general_c_small` | 46 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 271 | `libva` | debian | `desktop_c_lib` | 135 | `stock_a76`, `gcc_o2_lto_vcheap`, `gcc_o3_lto`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 272 | `mawk` | debian | `interpreter_parser` | 116 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 273 | `librest` | debian | `general_c_small` | 54 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 274 | `libass` | debian | `dsp_codec_compress` | 151 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 275 | `baobab` | debian | `general_c_small` | 122 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 276 | `gtk-layer-shell` | raspi | `desktop_c_lib` | 107 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 277 | `pixman` | raspi | `dsp_codec_compress` | 493 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
+| 278 | `libfido2` | debian | `general_c_small` | 205 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 279 | `libdatrie` | debian | `general_c_small` | 22 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 280 | `xdg-desktop-portal-gtk` | debian | `desktop_c_lib` | 224 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 281 | `gssdp` | debian | `desktop_c_lib` | 45 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 282 | `libunibreak` | debian | `general_c_small` | 7 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 283 | `geoclue-2.0` | debian | `general_c_small` | 249 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 284 | `gst-plugins-ugly1.0` | debian | `dsp_codec_compress` | 215 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 285 | `pangomm` | debian | `cpp_heavyweight` | 58 | `stock_a76`, `gcc_o2_lto_part1`, `gcc_o3_lto_part1`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + `ipapta` |
+| 286 | `nemo-preview` | mint | `desktop_c_lib` | 26 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 287 | `libpwquality` | debian | `general_c_small` | 17 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 288 | `totem-pl-parser` | debian | `interpreter_parser` | 84 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 289 | `libao` | debian | `general_c_small` | 34 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 290 | `wlroots` | raspi | `desktop_c_lib` | 642 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 291 | `libva-utils` | debian | `general_c_small` | 9 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 292 | `lcms2` | debian | `dsp_codec_compress` | 300 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 293 | `libgudev` | debian | `general_c_small` | 16 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 294 | `ethtool` | debian | `general_c_small` | 257 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 295 | `libteam` | debian | `general_c_small` | 130 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 296 | `cifs-utils` | debian | `desktop_c_lib` | 81 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 297 | `shared-mime-info` | debian | `interpreter_parser` | 40 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 298 | `cairomm` | debian | `cpp_heavyweight` | 46 | `stock_a76`, `gcc_o2_lto_part1`, `gcc_o3_lto_part1`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + `ipapta` |
+| 299 | `touchegg` | mint | `cpp_heavyweight` | 210 | `stock_a76`, `gcc_o2_lto_part1`, `gcc_o3_lto_part1`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + `ipapta` |
+| 300 | `kmod` | raspi | `desktop_c_lib` | 165 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 301 | `openh264` | debian | `dsp_codec_compress` | 567 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 302 | `wavpack` | debian | `dsp_codec_compress` | 240 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
+| 303 | `gst-libav1.0` | debian | `dsp_codec_compress` | 145 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 304 | `libdca` | debian | `dsp_codec_compress` | 47 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 305 | `xdg-dbus-proxy` | debian | `general_c_small` | 24 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 306 | `xserver-xorg-input-libinput` | debian | `general_c_small` | 40 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 307 | `rtkit` | debian | `general_c_small` | 30 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 308 | `plymouth` | debian | `desktop_c_lib` | 483 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 309 | `psmisc` | debian | `general_c_small` | 46 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 310 | `exif` | debian | `general_c_small` | 17 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 311 | `libltc` | debian | `general_c_small` | 10 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 312 | `xcb-util-image` | debian | `general_c_small` | 6 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 313 | `libxshmfence` | debian | `general_c_small` | 1 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 314 | `libsixel` | debian | `dsp_codec_compress` | 146 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 315 | `libvdpau` | debian | `general_c_small` | 45 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 316 | `libimobiledevice-glue` | debian | `general_c_small` | 38 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 317 | `atkmm1.6` | debian | `cpp_heavyweight` | 113 | `stock_a76`, `gcc_o2_lto_part1`, `gcc_o3_lto_part1`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + `ipapta` |
+| 318 | `netplan.io` | raspi | `general_c_small` | 258 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 319 | `libcloudproviders` | debian | `general_c_small` | 38 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 320 | `libwacom` | debian | `desktop_c_lib` | 29 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 321 | `shaderc` | debian | `cpp_heavyweight` | 5651 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + **`bolt22`** |
+| 322 | `rubberband` | debian | `dsp_codec_compress` | 1250 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_dsp`, `clang_o3_thinlto_dsp`, `clang_o2_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 323 | `malcontent` | debian | `general_c_small` | 59 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 324 | `libmd` | debian | `general_c_small` | 32 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 325 | `libmaxminddb` | debian | `general_c_small` | 26 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 326 | `xdotool` | debian | `general_c_small` | 60 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 327 | `libmnl` | debian | `general_c_small` | 10 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 328 | `dosfstools` | debian | `general_c_small` | 94 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 329 | `babl` | debian | `dsp_codec_compress` | 334 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_dsp`, `clang_o3_thinlto_dsp`, `clang_o2_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 330 | `dash` | debian | `interpreter_parser` | 82 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_cspgo_exttsp_mfs` + **`bolt22`** + `ipapta` |
+| 331 | `lilv` | debian | `dsp_codec_compress` | 60 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 332 | `libglib-object-introspection-perl` | debian | `general_c_small` | 47 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 333 | `ossp-uuid` | debian | `general_c_small` | 21 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 334 | `wtmpdb` | debian | `general_c_small` | 20 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 335 | `libb2` | debian | `dsp_codec_compress` | 20 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 336 | `ffmpegthumbnailer` | debian | `general_c_small` | 127 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
+| 337 | `glib-networking` | debian | `general_c_small` | 71 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 338 | `libgxps` | debian | `desktop_c_lib` | 105 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 339 | `gnome-disk-utility` | debian | `general_c_small` | 185 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 340 | `lz4` | debian | `dsp_codec_compress` | 176 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
+| 341 | `cinnamon-screensaver` | mint | `desktop_c_lib` | 142 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 342 | `libgnomekbd` | debian | `general_c_small` | 45 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 343 | `hyphen` | debian | `general_c_small` | 10 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 344 | `libmanette` | debian | `general_c_small` | 35 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 345 | `libdeflate` | debian | `dsp_codec_compress` | 59 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
+| 346 | `gdisk` | debian | `cpp_heavyweight` | 445 | `stock_a76`, `gcc_o2_lto_part1`, `gcc_o3_lto_part1`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + `ipapta` |
+| 347 | `gupnp-igd` | debian | `desktop_c_lib` | 12 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 348 | `wayland` | raspi | `desktop_c_lib` | 88 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 349 | `libdecor-0` | debian | `general_c_small` | 50 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 350 | `dav1d` | debian | `dsp_codec_compress` | 545 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
+| 351 | `libsoxr` | debian | `dsp_codec_compress` | 100 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_dsp`, `clang_o3_thinlto_dsp`, `clang_o2_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
+| 352 | `bzip2` | debian | `dsp_codec_compress` | 67 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
+| 353 | `libproxy` | debian | `general_c_small` | 20 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 354 | `pcsc-lite` | debian | `general_c_small` | 106 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 355 | `libimagequant` | debian | `dsp_codec_compress` | 41 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_dsp`, `clang_o3_thinlto_dsp`, `clang_o2_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
+| 356 | `labwc` | raspi | `desktop_c_lib` | 268 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 357 | `xdg-desktop-portal-xapp` | mint | `desktop_c_lib` | 140 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 358 | `liblc3` | debian | `dsp_codec_compress` | 50 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_dsp`, `clang_o3_thinlto_dsp`, `clang_o2_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 359 | `cinnamon-session` | mint | `desktop_c_lib` | 180 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 360 | `cinnamon-menus` | mint | `desktop_c_lib` | 63 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 361 | `xviewer-plugins` | mint | `desktop_c_lib` | 15 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 362 | `xenity` | mint | `desktop_c_lib` | 34 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 363 | `libinih` | debian | `general_c_small` | 18 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 364 | `libqrtr-glib` | debian | `general_c_small` | 14 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 365 | `gsound` | debian | `general_c_small` | 8 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 366 | `libglib-perl` | debian | `general_c_small` | 194 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 367 | `nemo-seahorse` | mint | `desktop_c_lib` | 37 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 368 | `xdg-desktop-portal-wlr` | debian | `general_c_small` | 56 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 369 | `usbutils` | debian | `general_c_small` | 62 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 370 | `libxml-parser-perl` | debian | `general_c_small` | 47 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 371 | `uchardet` | debian | `cpp_heavyweight` | 27 | `stock_a76`, `gcc_o2_lto_part1`, `gcc_o3_lto_part1`, `clang_o2_thinlto_wpd`, `clang_o3_thinlto_wpd` | `clang_exttsp_mfs` + `ipapta` |
+| 372 | `xxhash` | debian | `dsp_codec_compress` | 72 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + **`bolt22`** + `ipapta` |
+| 373 | `bubblewrap` | debian | `general_c_small` | 37 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 374 | `gnome-online-accounts-gtk` | mint | `desktop_c_lib` | 4 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 375 | `openfec` | debian | `dsp_codec_compress` | 69 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 376 | `librist` | debian | `dsp_codec_compress` | 142 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 377 | `nemo-share` | mint | `desktop_c_lib` | 14 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 378 | `iputils` | debian | `general_c_small` | 68 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 379 | `libsfdo` | debian | `general_c_small` | 42 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 380 | `zix` | debian | `general_c_small` | 25 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 381 | `nemo-filename-repairer` | mint | `desktop_c_lib` | 11 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 382 | `sane-airscan` | debian | `general_c_small` | 270 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 383 | `pyparted` | debian | `general_c_small` | 58 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 384 | `jbigkit` | debian | `dsp_codec_compress` | 45 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 385 | `libliftoff` | raspi | `desktop_c_lib` | 15 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 386 | `nemo-image-converter` | mint | `desktop_c_lib` | 8 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 387 | `sratom` | debian | `dsp_codec_compress` | 18 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 388 | `webp-pixbuf-loader` | debian | `general_c_small` | 7 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 389 | `seatd` | debian | `general_c_small` | 58 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 390 | `nemo-python` | mint | `desktop_c_lib` | 9 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 391 | `nemo-fileroller` | mint | `desktop_c_lib` | 2 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 392 | `libdisplay-info` | debian | `desktop_c_lib` | 114 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 393 | `serd` | debian | `dsp_codec_compress` | 68 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 394 | `gnome-screenshot` | mint | `desktop_c_lib` | 20 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 395 | `raqm` | debian | `general_c_small` | 12 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 396 | `libxcvt` | debian | `general_c_small` | 4 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 397 | `libcairo-perl` | debian | `general_c_small` | 132 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `gcc_o3_lto_part1`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 398 | `yajl` | debian | `interpreter_parser` | 26 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 399 | `libavtp` | debian | `general_c_small` | 5 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 400 | `desktop-file-utils` | debian | `interpreter_parser` | 51 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 401 | `ed` | debian | `interpreter_parser` | 32 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 402 | `sord` | debian | `dsp_codec_compress` | 22 | `stock_a76`, `gcc_o2_lto`, `gcc_o3_lto_part1`, `gcc_o3_lto_unroll`, `clang_o2_thinlto`, `clang_o3_thinlto` | `clang_exttsp_mfs` + `ipapta` |
+| 403 | `liblocale-gettext-perl` | debian | `general_c_small` | 6 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 404 | `libcairo-gobject-perl` | debian | `general_c_small` | 2 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 405 | `libhtml-parser-perl` | debian | `interpreter_parser` | 29 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 406 | `wayland-utils` | debian | `general_c_small` | 14 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 407 | `libtext-charwidth-perl` | debian | `general_c_small` | 2 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 408 | `fingwit` | mint | `desktop_c_lib` | 1 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |
+| 409 | `slurp` | debian | `general_c_small` | 11 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 410 | `libtext-iconv-perl` | debian | `general_c_small` | 6 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 411 | `libfile-fcntllock-perl` | debian | `general_c_small` | 2 | `stock_a76`, `gcc_o2_lto_part1_vcheap`, `clang_o2_thinlto` | `none_tiny_ts` |
+| 412 | `mint-info` | mint | `desktop_c_lib` | 0 | `stock_a76`, `gcc_o2_lto_bsym_vcheap`, `gcc_o3_lto_bsym`, `clang_o2_thinlto_bsym`, `clang_o3_thinlto_bsym` | `clang_exttsp_mfs` + `ipapta` |

@@ -35,7 +35,7 @@ PI_HARDWARE_STOCK_KEEP = {
     "linux", "linux-rpi", "mesa", "glibc", "pipewire", "raspi-firmware",
     "widevine", "libcamera", "libpisp", "initramfs-tools", "flashrom",
     "raspi-utils", "lg-gpio", "rpi-eeprom", "pi-greeter", "zenoty",
-    "firmware-nonfree", "bluez-firmware", "kms++",
+    "firmware-nonfree", "bluez-firmware", "kms++", "zlib",
 }
 
 # Packages where symbol interposition / PLT must NEVER be bypassed (-Bsymbolic-* forbidden)
