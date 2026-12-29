@@ -1,10 +1,10 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 05:01:28 UTC
+- **Updated:** 2026-12-29 05:01:43 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:72 · W4:68 · W5:61 · W6:101 · W7:132 · W8:132 · W9:102 · W10:130 · W11:136 · W12:126 · W13:153 · W14:152 · W15:115 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
-- **Currently Building (16 active):** `W1:imagemagick · W2:qpdf · W3:libfido2 · W4:gupnp-igd · W5:gdisk · W6:pygobject · W7:labwc · W8:bzip2 · W9:lcms2 · W10:libglib-perl · W11:iputils · W12:openfec · W13:rubberband · W14:jbigkit · W18:gtk4 · W21:pillow`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:72 · W4:68 · W5:61 · W6:101 · W7:132 · W8:133 · W9:102 · W10:130 · W11:136 · W12:126 · W13:153 · W14:152 · W15:115 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
+- **Currently Building (16 active):** `W1:imagemagick · W2:qpdf · W3:libfido2 · W4:gupnp-igd · W5:gdisk · W6:pygobject · W7:labwc · W9:lcms2 · W10:libglib-perl · W11:iputils · W12:openfec · W13:rubberband · W14:jbigkit · W15:webp-pixbuf-loader · W18:gtk4 · W21:pillow`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 87
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 274
 - **Keep Mandatory Mint/LMDE ARM64:** 40
@@ -93,7 +93,7 @@
 | `librsvg` | `rust_fatlto_a76` | **+3.3%** | +1.9% (5×) | n/a | 3.319 | 3.2492 | 5663.0 | custom-bench |
 | `mpg123` | `gcc_o3_lto_unroll_ipapta` | **+3.3%** | +2.5% (3×) | **+3.4%** | 0.2525 | 0.2444 | 617.5 | custom-bench |
 | `openfec` | `clang_o2_fulllto_pgo_smf` | **+3.3%** | +0.4% (3×) | n/a | 3.9341 | 3.8966 | 74.8 | testsuite (check_unsplit) |
-| `bzip2` | `clang_o3_thinlto` | **+3.1%** | +1.9% (3×) | n/a | 0.5788 | 0.5626 | 78.3 | custom-bench |
+| `bzip2` | `clang_o2_fulllto` | **+3.1%** | +2.5% (4×) | **+1.6%** | 0.7175 | 0.6962 | 80.4 | custom-bench |
 | `mate-panel` | `gcc_o3_lto_bsym_ipapta` | **+2.9%** (vs a76) | +3.8% (3×) | n/a | None | 1.2675 | 631.9 | testsuite |
 | `tiff` | `gcc_o2_lto_ipapta_bolt` | **+2.8%** | +0.7% (6×) | **-0.3%** | 0.171 | 0.166 | 640.7 | custom-bench |
 | `git` | `clang_o2_thinlto_bsym_pgo_smf` | **+2.8%** | +0.5% (6×) | **+0.8%** | 0.1002 | 0.0989 | 13875.1 | custom-bench (custom_split) |
