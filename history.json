@@ -13560,6 +13560,19 @@
       "ts": 1798392065,
       "ver": "0.6.25-1+deb13u1",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798518743,
+      "ver": "0.6.25-1+deb13u1",
+      "winner": "gcc_o2_lto_part1_vcheap_ipapta"
     }
   ],
   "libffado": [
