@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798519344,
-  "claimed_utc": "2026-12-29 04:42:24 UTC",
-  "package": "slick-greeter",
-  "worker": 4
+  "worker": 4,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
