@@ -2873,6 +2873,9 @@ int main(int argc, char **argv) {
     elif pkg == "cjs":
         b = find_bin(root_dir, "usr/bin/cjs")
         if b:
+            cjs_gi = os.path.join(root_dir, "usr/lib/aarch64-linux-gnu/cjs/girepository-1.0")
+            if os.path.isdir(cjs_gi):
+                env["GI_TYPELIB_PATH"] = f"{cjs_gi}:{env.get('GI_TYPELIB_PATH', '')}".rstrip(":")
             js = os.path.join(bench_tmp, f"cjs_bench_{split}.js")
             if not os.path.exists(js):
                 n_it = 120000 if split == "train" else 180000
@@ -2887,6 +2890,7 @@ int main(int argc, char **argv) {
                         "  acc += GLib.compute_checksum_for_string(GLib.ChecksumType.MD5, 'k_' + (i & 255), -1).length;\n"
                         "}\n"
                         "if (acc <= 0) throw new Error('bad');\n"
+                        "0;\n"
                     )
             cmd = f'"{b}" "{js}"'
     elif pkg == "ghostscript":
@@ -3065,8 +3069,8 @@ int main(int argc, char **argv) {
         b_enc = find_bin(root_dir, "usr/bin/avifenc")
         b_dec = find_bin(root_dir, "usr/bin/avifdec")
         if b_enc and b_dec:
-            ppm = ensure_ppm(bench_tmp, split=split)
-            cmd = f'"{b_enc}" -s 8 -j 2 "{ppm}" "{bench_tmp}/t.avif" >/dev/null 2>&1 && "{b_dec}" -j 2 "{bench_tmp}/t.avif" "{bench_tmp}/t.png" >/dev/null 2>&1'
+            y4m = ensure_y4m(bench_tmp, frames=1, split=split)
+            cmd = f'for i in 1 2 3 4; do "{b_enc}" -s 8 -j 2 "{y4m}" "{bench_tmp}/t.avif" >/dev/null && "{b_dec}" -j 2 "{bench_tmp}/t.avif" "{bench_tmp}/t.y4m" >/dev/null; done'
 
     if not cmd:
         return False, False, None, "no-custom-bench"
