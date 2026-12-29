@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798518596,
-  "claimed_utc": "2026-12-29 04:29:56 UTC",
-  "package": "libtimezonemap",
-  "worker": 9
+  "worker": 9,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }
