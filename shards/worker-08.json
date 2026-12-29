@@ -12308,6 +12308,14 @@
       "archetype": "desktop_c_lib",
       "bench_hash": "",
       "candidates": {
+        "0_current": {
+          "detail": "no-custom-bench",
+          "id": "0_current",
+          "median_s": null,
+          "ok": true,
+          "text_kb": 726.0,
+          "version": "48.3-2+c0pi5"
+        },
         "0_stock": {
           "detail": "no-custom-bench",
           "id": "0_stock",
@@ -12317,7 +12325,7 @@
         },
         "stock_a76": {
           "bsym": false,
-          "build_s": 28.7,
+          "build_s": 28.3,
           "compiler": "stock",
           "detail": "build+size",
           "dsp_math": false,
@@ -12354,8 +12362,8 @@
       "speedup_vs_stock_a76_pct": null,
       "speedup_vs_stock_pct": null,
       "stock_a76_speedup_vs_stock_pct": null,
-      "tested_ts": 1798390328,
-      "total_build_s": 49.5,
+      "tested_ts": 1798516077,
+      "total_build_s": 58.5,
       "version": "48.3-2",
       "winner": {
         "bolt": false,
@@ -17947,6 +17955,6 @@
   },
   "schema_version": 6,
   "total_workers": 20,
-  "updated_utc": "2026-12-29 03:46:55 UTC",
+  "updated_utc": "2026-12-29 03:47:58 UTC",
   "worker": 8
 }
