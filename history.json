@@ -27954,6 +27954,19 @@
       "ts": 1798390386,
       "ver": "0.8+5prealpha+1-21",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "testsuite",
+      "pgo": "none",
+      "rec": "keep_faster",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798516078,
+      "ver": "0.8+5prealpha+1-21",
+      "winner": "gcc_o3_lto_part1_ipapta"
     }
   ],
   "spidev": [
