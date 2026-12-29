@@ -12764,6 +12764,19 @@
       "ts": 1798392103,
       "ver": "2.2.6-5",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798518212,
+      "ver": "2.2.6-5",
+      "winner": "stock_a76"
     }
   ],
   "libdca": [
