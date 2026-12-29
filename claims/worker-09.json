@@ -1,6 +1,6 @@
 {
-  "claimed_ts": 1798519467,
-  "claimed_utc": "2026-12-29 04:44:27 UTC",
-  "package": "geoclue-2.0",
-  "worker": 9
+  "worker": 9,
+  "package": null,
+  "claimed_ts": 0,
+  "claimed_utc": ""
 }

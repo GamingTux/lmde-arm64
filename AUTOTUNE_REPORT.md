@@ -1,9 +1,9 @@
 # LMDE 7 ARM64 (Pi 5) — Autotune Performance Report (v6 Per-Package Plan + Interleaved A/B + BOLT)
 
-- **Updated:** 2026-12-29 04:44:25 UTC
+- **Updated:** 2026-12-29 04:44:55 UTC
 - **Toolchain:** GCC `gcc (Debian 14.2.0-19) 14.2.0` · Clang `Debian clang version 22.1.8 (1~deb13u5)`
 - **Progress:** **412 / 412** packages tested (100.0%)
-- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:70 · W4:56 · W5:57 · W6:101 · W7:126 · W8:127 · W9:98 · W10:121 · W11:131 · W12:117 · W13:148 · W14:140 · W15:110 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
+- **Dynamic Pool (20 workers):** `W1:14 · W2:82 · W3:70 · W4:56 · W5:57 · W6:101 · W7:126 · W8:127 · W9:99 · W10:121 · W11:131 · W12:117 · W13:148 · W14:140 · W15:110 · W16:51 · W17:49 · W18:63 · W19:54 · W20:51`
 - **Currently Building (15 active):** `W1:imagemagick · W2:qpdf · W3:libcdio · W4:libdrm · W5:libnice · W6:pygobject · W7:pixman · W8:lsof · W10:gupnp · W11:gtk-layer-shell · W12:gst-plugins-ugly1.0 · W13:totem-pl-parser · W14:libsamplerate · W15:gssdp · W18:gtk4`
 - **Keep Optimized (provably beats Stock & `stock_a76`):** 86
 - **Keep `stock_a76` (pure upstream flags + `-mcpu=cortex-a76+crypto`):** 275
