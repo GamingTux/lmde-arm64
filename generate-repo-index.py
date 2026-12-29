@@ -324,22 +324,33 @@ def stage_static_assets(repo_dir):
     # 1. Favicon
     (repo_path / "favicon.svg").write_text(FAVICON_SVG, encoding="utf-8", newline="\n")
 
-    # 2. Desktop screenshots (3-slide showcase)
+    # 2. Desktop screenshots (3-slide showcase, JPEG + WebP) & OG social card
     shot_w, shot_h = 1280, 800
     has_shot = False
+    has_webp = False
+    has_og = False
     dst_dir = repo_path / "assets"
-    for fname in ("screenshot.jpg", "screenshot-settings.jpg", "screenshot-apps.jpg"):
-        src_shot = ROOT_DIR / "assets" / fname
-        if src_shot.is_file():
+    asset_files = (
+        "screenshot.jpg", "screenshot-settings.jpg", "screenshot-apps.jpg",
+        "screenshot.webp", "screenshot-settings.webp", "screenshot-apps.webp",
+        "og-card.png",
+    )
+    for fname in asset_files:
+        src_f = ROOT_DIR / "assets" / fname
+        if src_f.is_file():
             dst_dir.mkdir(parents=True, exist_ok=True)
-            dst_shot = dst_dir / fname
-            if (not dst_shot.exists()) or dst_shot.stat().st_size != src_shot.stat().st_size:
-                shutil.copy2(src_shot, dst_shot)
+            dst_f = dst_dir / fname
+            if (not dst_f.exists()) or dst_f.stat().st_size != src_f.stat().st_size:
+                shutil.copy2(src_f, dst_f)
             if fname == "screenshot.jpg":
-                shot_w, shot_h = read_jpeg_dimensions(dst_shot)
+                shot_w, shot_h = read_jpeg_dimensions(dst_f)
                 has_shot = True
+            elif fname == "screenshot.webp":
+                has_webp = True
+            elif fname == "og-card.png":
+                has_og = True
 
-    # 3. robots.txt & sitemap.xml
+    # 3. robots.txt & bilingual hreflang sitemap.xml
     (repo_path / "robots.txt").write_text(
         f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n",
         encoding="utf-8",
@@ -348,13 +359,29 @@ def stage_static_assets(repo_dir):
     today_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
     (repo_path / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        f'  <url><loc>{SITE_URL}/</loc><lastmod>{today_iso}</lastmod><changefreq>daily</changefreq></url>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n'
+        '        xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
+        '  <url>\n'
+        f'    <loc>{SITE_URL}/</loc>\n'
+        f'    <lastmod>{today_iso}</lastmod>\n'
+        '    <changefreq>daily</changefreq>\n'
+        f'    <xhtml:link rel="alternate" hreflang="en" href="{SITE_URL}/"/>\n'
+        f'    <xhtml:link rel="alternate" hreflang="de" href="{SITE_URL}/de/"/>\n'
+        f'    <xhtml:link rel="alternate" hreflang="x-default" href="{SITE_URL}/"/>\n'
+        '  </url>\n'
+        '  <url>\n'
+        f'    <loc>{SITE_URL}/de/</loc>\n'
+        f'    <lastmod>{today_iso}</lastmod>\n'
+        '    <changefreq>daily</changefreq>\n'
+        f'    <xhtml:link rel="alternate" hreflang="en" href="{SITE_URL}/"/>\n'
+        f'    <xhtml:link rel="alternate" hreflang="de" href="{SITE_URL}/de/"/>\n'
+        f'    <xhtml:link rel="alternate" hreflang="x-default" href="{SITE_URL}/"/>\n'
+        '  </url>\n'
         '</urlset>\n',
         encoding="utf-8",
         newline="\n",
     )
-    return has_shot, shot_w, shot_h
+    return has_shot, shot_w, shot_h, has_webp, has_og
 
 
 def generate_html(repo_dir):
@@ -365,7 +392,7 @@ def generate_html(repo_dir):
     pkgs.sort(key=lambda x: x.get("package", "").lower())
     profiles = parse_package_profiles()
     local_tools = discover_local_tools()
-    has_shot, shot_w, shot_h = stage_static_assets(repo_path)
+    has_shot, shot_w, shot_h, has_webp, has_og = stage_static_assets(repo_path)
 
     total_pkgs = len(pkgs)
     total_bytes = sum(int(p.get("size", 0) or 0) for p in pkgs)
@@ -425,6 +452,11 @@ def generate_html(repo_dir):
             pkey = "flagship_kernel"
             profile_table.setdefault(pkey, {"comp": "clang", "pill": "LLVM ThinLTO · Cortex-A76 Kernel"})
             gain = 74.8
+        elif name == "zlib1g" or src == "zlib":
+            cat = "flagship"
+            pkey = "flagship_zlibng"
+            profile_table.setdefault(pkey, {"comp": "clang", "pill": "zlib-ng 2.2.5 · ARMv8 CRC32/NEON"})
+            gain = 197.0
         elif prof and prof["rec"] == "keep_faster":
             cat = "tuned"
             pkey = f"{prof['winner']}|{prof['pgo']}|{prof['extra']}|{int(prof['dsp'])}"
@@ -497,70 +529,498 @@ def generate_html(repo_dir):
     mint_sources = sum(1 for prof in profiles.values() if prof["rec"] == "keep_mandatory_mint")
     tool_sources = len(local_tools)
     total_sources = len(unique_sources) or (len(profiles) + tool_sources)
-    payload = {
-        "meta": {
-            "suite": "gigi",
-            "updatedUtc": now_utc,
-            "updatedIso": now_iso,
-            "totalPkgs": total_pkgs,
-            "totalSources": total_sources,
-            "totalBytes": total_bytes,
-            "totalSize": total_size,
-            "counts": cat_counts,
-            "winners": total_winners,
-            "medianGain": median_gain,
-            "meanGain": mean_gain,
-            "stockA76Count": stock_a76_count,
-            "mintSources": mint_sources,
-            "toolSources": tool_sources,
-        },
+    meta_obj = {
+        "suite": "gigi",
+        "updatedUtc": now_utc,
+        "updatedIso": now_iso,
+        "totalPkgs": total_pkgs,
+        "totalSources": total_sources,
+        "totalBytes": total_bytes,
+        "totalSize": total_size,
+        "counts": cat_counts,
+        "winners": total_winners,
+        "medianGain": median_gain,
+        "meanGain": mean_gain,
+        "stockA76Count": stock_a76_count,
+        "mintSources": mint_sources,
+        "toolSources": tool_sources,
+    }
+
+    # Write full APT catalog externally for lazy loading (keeps index.html < 85 KB!)
+    catalog_payload = {
+        "meta": meta_obj,
         "profiles": profile_table,
-        "benchmarks": benchmarks_json,
         "packages": pkg_rows_json,
     }
-    payload_json = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
+    cat_tmp = repo_path / "catalog.json.tmp"
+    cat_out = repo_path / "catalog.json"
+    cat_tmp.write_text(
+        json.dumps(catalog_payload, separators=(",", ":"), ensure_ascii=False),
+        encoding="utf-8",
+        newline="\n",
+    )
+    os.replace(cat_tmp, cat_out)
 
-    og_image_tags = ""
-    if has_shot:
-        og_image_tags = f"""  <meta property="og:image" content="{SITE_URL}/assets/screenshot.jpg">
+    # Inline only tiny meta + top-12 autotune highlights (~3 KB)
+    inline_payload_json = json.dumps(
+        {"meta": meta_obj, "benchmarks": benchmarks_json},
+        separators=(",", ":"),
+        ensure_ascii=False,
+    ).replace("</", "<\\/")
+
+    # Bare-metal CM5 v6 A/B benchmarks (interleaved 5-round medians, 2.80 GHz, throttled=0x0)
+    baremetal_ab = [
+        {
+            "pkg": "zlib1g", "cat": "media",
+            "title_en": "zlib-ng 2.2.5 (Deflate-6 + Inflate)",
+            "title_de": "zlib-ng 2.2.5 (Deflate-6 + Inflate)",
+            "note_en": "PNGs, web gzip, APT & archives (applies to compression work)",
+            "note_de": "PNGs, Web-gzip, APT & Archive (wirkt auf den Kompressions-Anteil)",
+            "stock": "121.5 ms", "lmde": "40.9 ms", "gain": 197.0, "stock_pct": 100, "lmde_pct": 33.7,
+        },
+        {
+            "pkg": "sqlite3", "cat": "sys",
+            "title_en": "SQLite (60k OLTP + JOIN + FTS5)",
+            "title_de": "SQLite (60k OLTP + JOIN + FTS5)",
+            "note_en": "Browser profiles, desktop & app databases",
+            "note_de": "Browser-Profile, Desktop- & App-Datenbanken",
+            "stock": "484.3 ms", "lmde": "370.7 ms", "gain": 30.6, "stock_pct": 100, "lmde_pct": 76.5,
+        },
+        {
+            "pkg": "ffmpeg", "cat": "media",
+            "title_en": "FFmpeg + libx264 (720p30, 4 Threads)",
+            "title_de": "FFmpeg + libx264 (720p30, 4 Threads)",
+            "note_en": "H.264 video encoding (GCC FullLTO + PGO + BOLT-22)",
+            "note_de": "H.264-Video-Encoding (GCC FullLTO + PGO + BOLT-22)",
+            "stock": "1,326.5 ms", "lmde": "1,113.0 ms", "gain": 19.2, "stock_pct": 100, "lmde_pct": 83.9,
+        },
+        {
+            "pkg": "vim", "cat": "sys",
+            "title_en": "Vim (25k Lines Regex + Sort)",
+            "title_de": "Vim (25k Zeilen Regex + Sort)",
+            "note_en": "Text processing & editing (Clang CS-PGO + SMF)",
+            "note_de": "Textverarbeitung & Editing (Clang CS-PGO + SMF)",
+            "stock": "136.6 ms", "lmde": "115.8 ms", "gain": 17.9, "stock_pct": 100, "lmde_pct": 84.8,
+        },
+        {
+            "pkg": "libzstd", "cat": "media",
+            "title_en": "zstd (-6 Compress + Decompress, 24 MB)",
+            "title_de": "zstd (-6 Packen + Entpacken, 24 MB)",
+            "note_en": "Archives, Btrfs & ZRAM compression",
+            "note_de": "Archive, Btrfs & ZRAM-Kompression",
+            "stock": "74.8 ms", "lmde": "68.8 ms", "gain": 8.7, "stock_pct": 100, "lmde_pct": 92.0,
+        },
+        {
+            "pkg": "pixman", "cat": "sys",
+            "title_en": "2D Desktop Stack (Pixman/HarfBuzz/FT/Pango)",
+            "title_de": "2D-Desktop-Stack (Pixman/HarfBuzz/FT/Pango)",
+            "note_en": "Cinnamon/GTK UI & Unicode font rendering",
+            "note_de": "Cinnamon-/GTK-UI- & Unicode-Schrift-Rendering",
+            "stock": "324.0 ms", "lmde": "301.1 ms", "gain": 7.6, "stock_pct": 100, "lmde_pct": 92.9,
+        },
+        {
+            "pkg": "x265", "cat": "media",
+            "title_en": "FFmpeg + libx265 (720p30, 4 Threads)",
+            "title_de": "FFmpeg + libx265 (720p30, 4 Threads)",
+            "note_en": "HEVC/H.265 video encoding (Clang CS-PGO + SMF)",
+            "note_de": "HEVC/H.265-Video-Encoding (Clang CS-PGO + SMF)",
+            "stock": "1,444.7 ms", "lmde": "1,365.2 ms", "gain": 5.8, "stock_pct": 100, "lmde_pct": 94.5,
+        },
+        {
+            "pkg": "glib2.0", "cat": "sys",
+            "title_en": "GLib 2.0 (GVariant, GRegex, UTF-8)",
+            "title_de": "GLib 2.0 (GVariant, GRegex, UTF-8)",
+            "note_en": "Core desktop event loop & runtime",
+            "note_de": "Zentrale Desktop-Event-Loop & Runtime",
+            "stock": "3,047.2 ms", "lmde": "2,914.0 ms", "gain": 4.6, "stock_pct": 100, "lmde_pct": 95.6,
+        },
+    ]
+
+    COPY = {
+        "en": {
+            "lang": "en",
+            "og_locale": "en_US",
+            "og_locale_alt": "de_DE",
+            "canonical": f"{SITE_URL}/",
+            "title": "LMDE 7 ARM64 — Linux Mint Cinnamon for Raspberry Pi 5, CM5 & Pi 500",
+            "meta_desc": "Download Linux Mint for Raspberry Pi 5: LMDE 7 ARM64 Cinnamon (Debian 13) for Pi 5, CM5 & Pi 500. Fast ready-to-flash Btrfs image with direct security updates.",
+            "og_desc": f"Authentic Cinnamon 6.6 on Raspberry Pi 5 with {total_pkgs} GPG-signed ARM64 packages ({total_size}), +c0pi51 security-safe versioning, zlib-ng 2.2.5, native Pi 5 settings app, and ready-to-flash Btrfs images.",
+            "skip": "Skip to content",
+            "nav_arch": "Performance", "nav_bench": "Benchmarks", "nav_cmp": "Compare", "nav_settings": "Pi Settings", "nav_install": "Install", "nav_pkgs": "APT Catalog",
+            "quick_dl": "Download",
+            "status_line": f'LMDE 7 "Gigi" · Raspberry Pi OS / Debian 13 · Pi 5 Kernel · BOLT-22 Mesa · CS-PGO Firefox · {now_utc}',
+            "hero_h1_a": "Linux Mint Debian Edition",
+            "hero_h1_b": "possibly the best full desktop Linux for Raspberry Pi 5.",
+            "hero_sub": "Linux Mint for Raspberry Pi 5: The beloved Cinnamon desktop as LMDE 7 ARM64 built on Raspberry Pi OS (Debian 13 Trixie) — purpose-built for Raspberry Pi 5, Compute Module 5 (CM5) & Pi 500. Simply flash the ready-to-use image to an SD card or NVMe SSD and start right away: noticeably faster web browsing, smoother gaming and 3D graphics, space-saving storage, and direct Debian security updates.",
+            "cta_download": "Download Pi 5 Image (.img.xz)", "cta_bench": "Measured Gains", "rel_notes": "Release Notes",
+            "kpi1_n": "+24.5%", "kpi1_t": "Gaming & 3D Graphics", "kpi1_s": "BOLT-22 Mesa Draw Calls · Shaders +23.6% · glmark2 +16.6%",
+            "kpi2_n": "+59.2%", "kpi2_t": "Faster Web Browsing", "kpi2_s": "CS-PGO Firefox 9.43 vs. 5.92 · +27.9% vs. RPi Chromium",
+            "kpi3_n": "+29.9%", "kpi3_t": "Storage Read · −41% Space", "kpi3_s": "Btrfs zstd vs. ext4 · 141.6 vs. 109.0 MB/s (24k files)",
+            "kpi4_n": "+74.8%", "kpi4_t": "Desktop Snappiness", "kpi4_s": "Kernel IPC · Syscalls +45.2% · zlib-ng +197%",
+            "shot_tab_1": "1. Cinnamon Desktop", "shot_tab_2": "2. Pi 5 Settings", "shot_tab_3": "3. Apps & Browsing",
+            "shot_cap_1": "Live capture on CM5 Laptop · Cinnamon 6.6.9 · Kernel 6.18.65-lmde-pi5 · Btrfs · 1.14 GiB RAM (Click to zoom)",
+            "shot_cap_2": "Native lmde-pi-settings inside Cinnamon · Live sensors, throttled=0x0, Btrfs zstd:1 & +c0pi51 packages (Click to zoom)",
+            "shot_cap_3": "Everyday multitasking: CS-PGO Firefox, Linux Mint Software Manager (Flathub) & htop (Click to zoom)",
+            "sup_full": "Full Support", "sup_no": "Unsupported",
+            "sigill_short": "ARMv8.2-A (Cortex-A76 + Crypto + FP16 + DotProd) required — older boards crash with SIGILL.",
+            "eyebrow_arch": "Performance You Actually Feel",
+            "h2_arch": "Faster Gaming, Browsing, Storage & Everyday Snappiness.",
+            "sub_arch": "Every layer of LMDE 7 ARM64 is engineered for Raspberry Pi 5 (BCM2712) and verified on real hardware against Stock Raspberry Pi OS & Debian 13 — with zero-delay security updates.",
+            "pil1_t": "Gaming & 3D Graphics", "pil1_tag": "Kernel + BOLT-22 Mesa",
+            "pil1_d": "Custom LLVM ThinLTO Pi 5 kernel (8 MB V3D GPU superpages, 2 MB mTHP) paired with FullLTO + CS-PGO + BOLT-22 Mesa VideoCore VII (OpenGL ES 3.1 & Vulkan 1.3) — +24.5% draw calls, +18–24% faster shaders, and 100% bit-exact rendering.",
+            "pil2_t": "Faster Web Browsing", "pil2_tag": "3-Pass CS-PGO Firefox",
+            "pil2_d": "Official Raspberry Pi OS Firefox (+rpt, Widevine DRM + 9 pre-installed language packs) rebuilt with Clang 22 Cross-ThinLTO & 3-Pass CS-PGO plus our Pi 5 X11 Canvas2D fix — +59.2% Speedometer 3.1 vs. Stock Firefox and +27.9% ahead of RPi Chromium.",
+            "pil3_t": "Read Throughput & Space Savings", "pil3_tag": "Btrfs zstd vs. ext4",
+            "pil3_d": "Pre-compressed Btrfs zstd:15 rootfs (adaptive zstd:1 + discard=async on NVMe, zstd:3 on SD/USB) reads 24,045 real desktop files +29.9% faster than Stock ext4 while cutting disk usage by 41.1% — paired with RAM /tmp and 8 GB zstd ZRAM.",
+            "pil4_t": "Everyday Desktop Snappiness", "pil4_tag": "Kernel + v6 Cortex-A76 Pool",
+            "pil4_d": f"Instant window switches and faster app launches via +74.8% Kernel IPC, dbus-broker, zlib-ng 2.2.5 (+197% deflate/inflate), and {total_winners} verified Cortex-A76 speedup packages (19 Multi-DSO BOLT-22 winners) — with daily zero-delay Debian CVEs.",
+            "eyebrow_bench": "Real-Hardware Benchmarks (BCM2712)",
+            "h2_bench": "Measured on Pi 5 silicon — not marketing estimates.",
+            "sub_bench": "All headline comparisons measured bare-metal on Compute Module 5 (2.80 GHz, throttled=0x0) against official Debian 13 & Raspberry Pi OS Stock.",
+            "fb1_t": "Gaming & 3D (Mesa BOLT-22 + V3D)", "fb1_m1": "30k Draw-Calls + State Switches", "fb1_m2": "48 Cold V3D Shaders Compile", "fb1_m3": "glmark2-es2 [ideas] (3D Scene)",
+            "fb2_t": "Web Browsing (Firefox v3 CS-PGO)", "fb2_m1": "Speedometer 3.1 vs. Stock FF", "fb2_m2": "Speedometer 3.1 vs. Chromium", "fb2_m3": "MotionMark 1.3.1 (X11 Fix)",
+            "fb3_t": "Storage Read & Space (Btrfs zstd vs. ext4)", "fb3_m1": "Cold Read (24,045 Desktop Files)", "fb3_m2": "Disk Space Used (751 MiB Files)", "fb3_m3": "Cold Seq. Read (500 MiB Corpus)",
+            "fb4_t": "Snappiness & Latency (Custom Pi 5 Kernel)", "fb4_m1": "Context-Switch / IPC (pipe)", "fb4_m2": "Syscall Latency (getpid)", "fb4_m3": "256 MB Random TLB + V3D",
+            "bm_title": "Bare-Metal System Benchmarks (Stock Debian 13 vs. LMDE 7 v6)",
+            "bm_sub": "Lower runtime bar = faster · Interleaved 5-round medians on CM5",
+            "bm_all": "All", "bm_sys": "System & Desktop", "bm_media": "Media & Compression",
+            "bm_stock": "Stock", "bm_lmde": "LMDE v6",
+            "ci_details_summary": f"Explore Autotune v6 CI Highlights (Top 12 of {total_winners} verified winners across 412 packages)",
+            "bench_footnote": "Honest limits & methodology: All headline numbers were measured bare-metal on BCM2712 (throttled=0x0, bit-exact GPU pixel hashes, direct-io NVMe A/B for ext4 vs. Btrfs). Purely GPU-fillrate-bound 3D scenes remain limited by V3D clock speed, Pi 5 hardware video decode covers HEVC/H.265 (AV1/VP9/H.264 use NEON CPU), and zlib-ng accelerates only the compression share of an app. For extreme 2D-canvas vector stress tests under X11, Chromium remains available as an optional companion.",
+            "eyebrow_cmp": "Side-by-Side Comparison",
+            "h2_cmp": "LMDE 7 ARM64 vs. Raspberry Pi OS & Ubuntu Desktop",
+            "sub_cmp": "A fair, factual look at where LMDE 7 ARM64 shines on Raspberry Pi 5 — and where alternatives may fit better.",
+            "cmp_col0": "Category", "cmp_col1": "LMDE 7 ARM64 (Pi 5)", "cmp_col2": "Raspberry Pi OS (64-bit)", "cmp_col3": "Ubuntu Desktop ARM64",
+            "cmp_rows": [
+                ("Desktop Environment", "Full Cinnamon 6.6 (Mint-Y, X11 + Wayland)", "Lightweight Labwc / LXDE-derived", "Heavy GNOME Shell (Snap-based)"),
+                ("Idle RAM (Cold Boot)", "~1.1 GiB (with 8 GB ZRAM)", "~0.6–0.8 GiB (lightest)", "~1.6–2.0 GiB"),
+                ("Firefox Speedometer 3.1", "9.43 (CS-PGO Firefox · +59% vs. Stock)", "5.92 (Stock FF) / 7.37 (Chromium)", "~6.0 (Snap Firefox)"),
+                ("Root Filesystem & Space", "Btrfs zstd (−41% space, +30% cold read)", "ext4 (uncompressed)", "ext4 (uncompressed)"),
+                ("Security Updates", "Direct Debian 13 (0-delay Equal-700)", "Direct Debian 13 + RPi OS", "Ubuntu APT + Snap updates"),
+                ("Pi 5 Hardware GUI", "Native lmde-pi-settings (tryboot-safe)", "raspi-config / rc_gui", "Manual config.txt edits"),
+            ],
+            "eyebrow_gui": "Native Cinnamon Integration",
+            "h2_gui": "Native Raspberry Pi hardware settings inside Cinnamon.",
+            "sub_gui": "lmde-pi-settings integrates natively as an official tile under System Settings → Hardware — built with Mint-Y GTK3 + XApp (Dark & Light), zero root GUI, and 100% universal across all Pi 5 systems.",
+            "gui_f1_t": "Live Telemetry (0% Idle CPU)", "gui_f1_d": "SoC, RP1 & NVMe temps, PWM RPM, 3A/5A PSU detection, throttling status & clipboard system report.",
+            "gui_f2_t": "Power, Cooling & Undervolt/OC", "gui_f2_d": "Password-free UPower D-Bus profiles, native Pi 5 fan curves (live sysfs preview) & 3A-guarded clock tuning.",
+            "gui_f3_t": "Standby, PCIe Gen 3 & ZRAM", "gui_f3_d": "Universal rpi-suspend options (with microSD rootfs lock), PCIe Gen 3 (8 GT/s) & dual-sync ZRAM.",
+            "gui_f4_t": "EEPROM & RPi Beta Repo", "gui_f4_d": "Boot order presets (NVMe/SD/USB), POWER_OFF_ON_HALT, GPIO buses, LEDs & one-click Kernel/Mesa beta channel.",
+            "tryboot_card_t": "Unbrickable via Pi 5 tryboot", "tryboot_card_s": "60-second confirmation + automatic rollback",
+            "tryboot_card_d": "Risky boot edits (undervolt, overclock, PCIe Gen 3, 5A USB override) never touch config.txt directly — they boot via /boot/firmware/tryboot.txt. If the Pi hangs or isn't confirmed within 60s, the next reboot cleanly restores your proven config.txt.",
+            "lang_strip_lbl": "Natively translated into 8 pre-installed languages:",
+            "eyebrow_inst": "Quick Start", "h2_inst": "Three clean ways to install on Raspberry Pi 5",
+            "itab_1": "1. Flash Btrfs Image", "itab_2": "2. Convert Pi OS 64-bit", "itab_3": "3. Add APT Repo Only", "badge_rec": "Recommended", "btn_copy": "Copy", "copied": "Copied!",
+            "eyebrow_pkg": "Live APT Repository · Suite gigi / main", "h2_pkg": "Interactive Package Catalog",
+            "p_all": "All", "p_flag": "Flagship Pi 5", "p_tuned": "Cortex-A76 v6", "p_mint": "Mint ARM64", "p_tool": "Hardware Tools",
+            "th_pkg": "Package", "th_prof": "Compiler Profile", "th_ver": "Version", "th_size": "Size", "th_dl": "Download",
+            "search_ph": "Search packages (e.g. firefox, mesa, zlib1g, ffmpeg)… Press / to focus",
+            "pkg_loading": "Loading package catalog…",
+            "h2_faq": "Frequently Asked Technical Questions",
+            "faqs": [
+                ("Will LMDE 7 ARM64 run on Raspberry Pi 4, Pi 400, or Pi 3?",
+                 "No. All compiled binaries target BCM2712 Cortex-A76 (-mcpu=cortex-a76+crypto, ARMv8.2-A + FP16 + DotProd). Older ARMv8.0-A boards like Pi 4 (Cortex-A72) lack these instructions and crash with Illegal instruction (SIGILL). setup-pi-lmde.sh checks hardware automatically."),
+                ("Does this repository delay official Debian security updates?",
+                 "No — zero delay. Equal-700 APT pinning (mintUpdate-compatible) and +c0pi51 versioning (+b* < +c0pi51 < +deb13u*) ensure official trixie-security updates always win immediately via apt or mintupdate. All 38 crypto/TLS/SSH/SUID packages remain untouched Debian Stock, and staggered daily CI watches (02:30–03:15 UTC) automatically rebuild updates."),
+                ("Does LMDE 7 ARM64 use X11 or Wayland?",
+                 "Cinnamon X11 (vc4 KMS modesetting) is the default for full compatibility with Cinnamon applets, screen recording, GParted, Synaptic, and MintSources. Cinnamon Wayland is pre-installed and selectable directly on the Slick Greeter login screen."),
+                ("How safe are the custom Pi 5 Kernel and BOLT-22 Mesa packages?",
+                 "Both build directly from official archive.raspberrypi.com (+rpt) sources without unsafe flags (-ffast-math is never used). The custom kernel boots from an isolated os_prefix=lmde-pi5/ slot while keeping the stock RPi OS kernel untouched for instant fallback via lmde-kernel-ctl or tryboot — and Equal-700 versioning ensures newer official +rpt updates always win automatically until our daily CI rebuilds them."),
+                ("How do I upgrade an older LMDE ARM64 (+pi5 / +pi5r2 / +c0pi5) installation?",
+                 "Simply update via mintupdate or sudo apt update && sudo apt full-upgrade. lmde-pi-default-settings (≥ 1.0.10) automatically deploys Equal-700 pinning, Pi 5 tuning, dbus-broker, zlib-ng 2.2.5, and our Firefox X11 Canvas2D fix (+97% MotionMark) without overwriting your personal settings."),
+            ],
+            "howto_name": "Install LMDE 7 ARM64 (Linux Mint Cinnamon) on Raspberry Pi 5",
+            "howto_steps": [
+                ("Download and verify image", "Download the latest lmde7-arm64-pi5-*.img.xz and SHA256SUMS.txt from GitHub Releases and verify the SHA-256 checksum."),
+                ("Flash to SD card or NVMe SSD", "Flash the .img.xz archive directly using Raspberry Pi Imager (Use custom) or xzcat | dd onto your SD card or NVMe SSD."),
+                ("Boot Raspberry Pi 5", "Insert the storage media, power on your Raspberry Pi 5, CM5, or Pi 500, and complete the first-boot language and user wizard."),
+            ],
+            "footer_disc": "LMDE 7 ARM64 — Independent community project by GamingTux (not affiliated with Linux Mint or Raspberry Pi Ltd.).",
+        },
+        "de": {
+            "lang": "de",
+            "og_locale": "de_DE",
+            "og_locale_alt": "en_US",
+            "canonical": f"{SITE_URL}/de/",
+            "title": "LMDE 7 ARM64 — Linux Mint Cinnamon für Raspberry Pi 5, CM5 & Pi 500",
+            "meta_desc": "Linux Mint für den Raspberry Pi 5: LMDE 7 ARM64 Cinnamon (Debian 13) für Pi 5, CM5 & Pi 500. Fertiges Btrfs-Image zum Flashen mit direkten Sicherheitsupdates.",
+            "og_desc": f"Authentisches Cinnamon 6.6 auf dem Raspberry Pi 5 mit {total_pkgs} GPG-signierten ARM64-Paketen ({total_size}), +c0pi51-Versionierung, zlib-ng 2.2.5, nativer Pi-5-Einstellungs-App und fertigen Btrfs-Images.",
+            "skip": "Zum Inhalt springen",
+            "nav_arch": "Performance", "nav_bench": "Benchmarks", "nav_cmp": "Vergleich", "nav_settings": "Pi-Einstellungen", "nav_install": "Installation", "nav_pkgs": "APT-Katalog",
+            "quick_dl": "Download",
+            "status_line": f'LMDE 7 "Gigi" · Raspberry Pi OS / Debian 13 · Pi-5-Kernel · BOLT-22 Mesa · CS-PGO Firefox · {now_utc}',
+            "hero_h1_a": "Linux Mint Debian Edition",
+            "hero_h1_b": "das vielleicht beste vollwertige Desktop-Linux für den Raspberry Pi 5.",
+            "hero_sub": "Linux Mint für den Raspberry Pi 5: Der beliebte Cinnamon-Desktop als LMDE 7 ARM64 auf Basis von Raspberry Pi OS (Debian 13 Trixie) – speziell optimiert für Raspberry Pi 5, Compute Module 5 (CM5) & Pi 500. Einfach das fertige Image auf SD-Karte oder NVMe-SSD flashen und sofort loslegen: spürbar schneller beim Surfen, Spielen und im Alltag, platzsparend und mit direkten Debian-Sicherheitsupdates.",
+            "cta_download": "Pi-5-Image herunterladen (.img.xz)", "cta_bench": "Gemessene Gewinne", "rel_notes": "Release-Hinweise",
+            "kpi1_n": "+24,5 %", "kpi1_t": "Gaming & 3D-Grafik", "kpi1_s": "BOLT-22 Mesa Draw-Calls · Shader +23,6 % · glmark2 +16,6 %",
+            "kpi2_n": "+59,2 %", "kpi2_t": "Schnelleres Browsing", "kpi2_s": "CS-PGO Firefox 9,43 vs. 5,92 · +27,9 % vor RPi-Chromium",
+            "kpi3_n": "+29,9 %", "kpi3_t": "Lesedurchsatz · −41 % Platz", "kpi3_s": "Btrfs zstd vs. ext4 · 141,6 vs. 109,0 MB/s (24k Dateien)",
+            "kpi4_n": "+74,8 %", "kpi4_t": "Desktop-Snappiness", "kpi4_s": "Kernel-IPC · Syscalls +45,2 % · zlib-ng +197 %",
+            "shot_tab_1": "1. Cinnamon-Desktop", "shot_tab_2": "2. Pi-5-Einstellungen", "shot_tab_3": "3. Apps & Browsing",
+            "shot_cap_1": "Live-Aufnahme auf CM5-Laptop · Cinnamon 6.6.9 · Kernel 6.18.65-lmde-pi5 · Btrfs · 1,14 GiB RAM (Klick zum Vergrößern)",
+            "shot_cap_2": "Natives lmde-pi-settings in Cinnamon · Live-Sensoren, throttled=0x0, Btrfs zstd:1 & +c0pi51-Pakete (Klick zum Vergrößern)",
+            "shot_cap_3": "Alltags-Multitasking: CS-PGO-Firefox, Linux-Mint-Anwendungsverwaltung (Flathub) & htop (Klick zum Vergrößern)",
+            "sup_full": "Voll unterstützt", "sup_no": "Nicht unterstützt",
+            "sigill_short": "ARMv8.2-A (Cortex-A76 + Crypto + FP16 + DotProd) erforderlich — ältere Pis stürzen mit SIGILL ab.",
+            "eyebrow_arch": "Spürbare Performance im Alltag",
+            "h2_arch": "Schnelleres Gaming, Browsing, Storage & flüssigerer Alltag.",
+            "sub_arch": "Jede Schicht von LMDE 7 ARM64 ist gezielt für den Raspberry Pi 5 (BCM2712) optimiert und auf echter Hardware gegen Stock Raspberry Pi OS & Debian 13 gemessen — bei verzögerungsfreien Sicherheitsupdates.",
+            "pil1_t": "Gaming & 3D-Grafik", "pil1_tag": "Kernel + BOLT-22 Mesa",
+            "pil1_d": "Eigener LLVM-ThinLTO-Pi-5-Kernel (8-MB-V3D-GPU-Superpages, 2-MB-mTHP) kombiniert mit FullLTO + CS-PGO + BOLT-22 Mesa VideoCore VII (OpenGL ES 3.1 & Vulkan 1.3) — +24,5 % Draw-Calls, +18–24 % schnellere Shader und 100 % bit-exaktes Rendering.",
+            "pil2_t": "Schnelleres Web-Browsing", "pil2_tag": "3-Pass CS-PGO Firefox",
+            "pil2_d": "Offizieller Raspberry-Pi-OS-Firefox (+rpt, Widevine DRM + 9 vorinstallierte Sprachpakete) neu gebaut mit Clang 22 Cross-ThinLTO & 3-Pass CS-PGO plus Pi-5-X11-Canvas2D-Fix — +59,2 % Speedometer 3.1 gegen Stock-Firefox und +27,9 % vor RPi-Chromium.",
+            "pil3_t": "Lesedurchsatz & Platzersparnis", "pil3_tag": "Btrfs zstd vs. ext4",
+            "pil3_d": "Vorkomprimiertes Btrfs-zstd:15-RootFS (adaptiv zstd:1 + discard=async auf NVMe, zstd:3 auf SD/USB) liest 24.045 echte Desktop-Dateien +29,9 % schneller als Stock-ext4 und spart gleichzeitig 41,1 % Speicherplatz — kombiniert mit RAM-/tmp und 8 GB zstd-ZRAM.",
+            "pil4_t": "Allgemeine Desktop-Snappiness", "pil4_tag": "Kernel + v6 Cortex-A76-Pool",
+            "pil4_d": f"Flüssigere Fensterwechsel und schnellere App-Starts durch +74,8 % Kernel-IPC, dbus-broker, zlib-ng 2.2.5 (+197 % Deflate/Inflate) und {total_winners} verifizierte Cortex-A76-Pakete (19 Multi-DSO-BOLT-22-Gewinner) — mit täglichen 0-Delay-Debian-CVEs.",
+            "eyebrow_bench": "Echte Hardware-Benchmarks (BCM2712)",
+            "h2_bench": "Gemessen auf Pi-5-Silizium — keine Schätzwerte.",
+            "sub_bench": "Alle Kernvergleiche gemessen auf echter Compute-Module-5-Hardware (2,80 GHz, throttled=0x0) gegen offizielles Debian 13 & Raspberry Pi OS Stock.",
+            "fb1_t": "Gaming & 3D (Mesa BOLT-22 + V3D)", "fb1_m1": "30k Draw-Calls + State-Switches", "fb1_m2": "48 kalte V3D-Shader Compile", "fb1_m3": "glmark2-es2 [ideas] (3D-Szene)",
+            "fb2_t": "Web-Browsing (Firefox v3 CS-PGO)", "fb2_m1": "Speedometer 3.1 vs. Stock-FF", "fb2_m2": "Speedometer 3.1 vs. Chromium", "fb2_m3": "MotionMark 1.3.1 (X11-Fix)",
+            "fb3_t": "Lesedurchsatz & Platz (Btrfs zstd vs. ext4)", "fb3_m1": "Cold Read (24.045 Desktop-Dateien)", "fb3_m2": "Speicherbedarf (751 MiB Dateien)", "fb3_m3": "Cold Seq. Read (500 MiB Corpus)",
+            "fb4_t": "Snappiness & Latenz (Eigener Pi-5-Kernel)", "fb4_m1": "Context-Switch / IPC (pipe)", "fb4_m2": "Syscall-Latenz (getpid)", "fb4_m3": "256 MB Random-TLB + V3D",
+            "bm_title": "Bare-Metal System-Benchmarks (Stock Debian 13 vs. LMDE 7 v6)",
+            "bm_sub": "Kürzerer Balken = schneller · Alternierende 5-Runden-Mediane auf CM5",
+            "bm_all": "Alle", "bm_sys": "System & Desktop", "bm_media": "Medien & Kompression",
+            "bm_stock": "Stock", "bm_lmde": "LMDE v6",
+            "ci_details_summary": f"Autotune-v6-CI-Highlights anzeigen (Top 12 aus {total_winners} verifizierten Gewinnern von 412 Paketen)",
+            "bench_footnote": "Ehrliche Grenzen & Methodik: Alle Kernwerte wurden auf echter BCM2712-Hardware gemessen (throttled=0x0, bit-exakte Grafik-Hashes, Direct-IO-NVMe-A/B für ext4 vs. Btrfs). Rein GPU-fillrate-limitierte 3D-Szenen bleiben am V3D-Takt gebunden, Hardware-Videodekodierung auf dem Pi 5 unterstützt HEVC/H.265 (AV1/VP9/H.264 per NEON-CPU), und zlib-ng beschleunigt jeweils den Kompressions-Anteil einer App. Für extreme 2D-Canvas-Vektortests unter X11 bleibt Chromium jederzeit optional verfügbar.",
+            "eyebrow_cmp": "Direkter Vergleich",
+            "h2_cmp": "LMDE 7 ARM64 vs. Raspberry Pi OS & Ubuntu Desktop",
+            "sub_cmp": "Ein fairer, sachlicher Überblick, wo LMDE 7 ARM64 auf dem Raspberry Pi 5 glänzt — und wo Alternativen besser passen.",
+            "cmp_col0": "Kategorie", "cmp_col1": "LMDE 7 ARM64 (Pi 5)", "cmp_col2": "Raspberry Pi OS (64-Bit)", "cmp_col3": "Ubuntu Desktop ARM64",
+            "cmp_rows": [
+                ("Desktop-Umgebung", "Vollwertiges Cinnamon 6.6 (Mint-Y, X11 + Wayland)", "Schlankes Labwc / LXDE-basiert", "Schweres GNOME Shell (Snap-basiert)"),
+                ("Idle-RAM (Kaltstart)", "~1,1 GiB (mit 8 GB ZRAM)", "~0,6–0,8 GiB (am sparsamsten)", "~1,6–2,0 GiB"),
+                ("Firefox Speedometer 3.1", "9,43 (CS-PGO Firefox · +59 % vs. Stock)", "5,92 (Stock-FF) / 7,37 (Chromium)", "~6,0 (Snap-Firefox)"),
+                ("Root-Dateisystem & Platz", "Btrfs zstd (−41 % Platz, +30 % Cold-Read)", "ext4 (unkomprimiert)", "ext4 (unkomprimiert)"),
+                ("Sicherheitsupdates", "Direkt Debian 13 (0-Delay Equal-700)", "Direkt Debian 13 + RPi OS", "Ubuntu APT + Snap-Updates"),
+                ("Pi-5-Hardware-GUI", "Natives lmde-pi-settings (tryboot-sicher)", "raspi-config / rc_gui", "Manuelles config.txt-Editing"),
+            ],
+            "eyebrow_gui": "Native Cinnamon-Integration",
+            "h2_gui": "Native Raspberry-Pi-Einstellungen direkt in Cinnamon.",
+            "sub_gui": "lmde-pi-settings integriert sich nahtlos als offizielle Kachel unter Systemeinstellungen → Hardware — gebaut mit nativem GTK3 + XApp (Mint-Y Hell & Dunkel), ohne Root-GUI und komplett universell für jedes Pi-5-System.",
+            "gui_f1_t": "Live-Telemetrie (0 % Idle-Last)", "gui_f1_d": "SoC-, RP1- & NVMe-Temp, PWM-RPM, 3A/5A-Netzteil-Status, Throttled-Ampel & Systembericht-Export.",
+            "gui_f2_t": "Energie, Lüfter & Undervolt/OC", "gui_f2_d": "Passwortfreie UPower-D-Bus-Profile, Pi-5-Lüfterkurven (Live-Test per sysfs) & 3A-geschütztes Takt-Tuning.",
+            "gui_f3_t": "Standby, PCIe Gen 3 & ZRAM", "gui_f3_d": "Universelle rpi-suspend-Optionen (inkl. SD-Rootfs-Schutz), PCIe Gen 3 (8 GT/s) & ZRAM Dual-Sync.",
+            "gui_f4_t": "EEPROM & RPi Beta-Repo", "gui_f4_d": "Boot-Reihenfolge (NVMe/SD/USB), POWER_OFF_ON_HALT, GPIO-Busse, LEDs & 1-Klick-Beta-Kanal für Kernel/Mesa.",
+            "tryboot_card_t": "Unbrickbar durch Pi-5 tryboot", "tryboot_card_s": "60-Sekunden-Bestätigung + Auto-Rollback",
+            "tryboot_card_d": "Riskante Boot-Änderungen (Undervolt, Overclock, PCIe Gen 3, 5A-USB-Override) werden niemals direkt in config.txt geschrieben, sondern über /boot/firmware/tryboot.txt getestet. Hängt der Pi oder wird der Dialog nicht binnen 60 s bestätigt, startet er beim nächsten Boot automatisch zurück in deine bewährte config.txt.",
+            "lang_strip_lbl": "Nativ übersetzt in 8 vorinstallierten Sprachen:",
+            "eyebrow_inst": "Schnellstart", "h2_inst": "Drei saubere Wege auf deinen Raspberry Pi 5",
+            "itab_1": "1. Btrfs-Image flashen", "itab_2": "2. Pi OS 64-Bit umstellen", "itab_3": "3. Nur APT-Repo einbinden", "badge_rec": "Empfohlen", "btn_copy": "Kopieren", "copied": "Kopiert!",
+            "eyebrow_pkg": "Live APT-Repository · Suite gigi / main", "h2_pkg": "Interaktiver Paket-Katalog",
+            "p_all": "Alle", "p_flag": "Flagship Pi 5", "p_tuned": "Cortex-A76 v6", "p_mint": "Mint ARM64", "p_tool": "Hardware-Tools",
+            "th_pkg": "Paket", "th_prof": "Compiler-Profil", "th_ver": "Version", "th_size": "Größe", "th_dl": "Download",
+            "search_ph": "Pakete durchsuchen (z. B. firefox, mesa, zlib1g, ffmpeg)… Taste / zum Fokussieren",
+            "pkg_loading": "Paket-Katalog wird geladen…",
+            "h2_faq": "Häufige technische Fragen",
+            "faqs": [
+                ("Läuft LMDE 7 ARM64 auch auf Raspberry Pi 4, Pi 400 oder Pi 3?",
+                 "Nein. Alle Pakete sind gezielt für den BCM2712 Cortex-A76 (-mcpu=cortex-a76+crypto, ARMv8.2-A + FP16 + DotProd) kompiliert. Ältere ARMv8.0-A-Boards wie der Pi 4 (Cortex-A72) besitzen diese Instruktionen nicht und stürzen mit Illegal Instruction (SIGILL) ab. setup-pi-lmde.sh prüft das Hardware-Modell vorab automatisch."),
+                ("Verzögert dieses Repo offizielle Debian-Sicherheitsupdates?",
+                 "Nein — null Verzögerung. Durch mintUpdate-kompatibles Equal-700-Pinning und +c0pi51-Versionierung (+b* < +c0pi51 < +deb13u*) gewinnt jedes offizielle trixie-security-Update sofort via apt oder mintupdate. Alle 38 Krypto-/TLS-/SSH-/SUID-Pakete bleiben ohnehin 100 % unangetastet auf Debian Stock, und tägliche gestaffelte CI-Checks (02:30–03:15 UTC) bauen geänderte Pakete automatisch nach."),
+                ("Nutzt LMDE 7 ARM64 X11 oder Wayland?",
+                 "Standardmäßig startet Cinnamon unter X11 (vc4 KMS modesetting) für volle Kompatibilität mit allen Applets, Screen-Recording, GParted, Synaptic und MintSources. Cinnamon Wayland ist vorinstalliert und lässt sich direkt im Anmeldebildschirm (Slick Greeter) auswählen."),
+                ("Wie sicher sind der eigene Pi-5-Kernel und BOLT-22 Mesa?",
+                 "Beide bauen direkt auf den offiziellen archive.raspberrypi.com (+rpt)-Quellen ohne unsichere Flags (-ffast-math kommt nie zum Einsatz). Der eigene Kernel startet isoliert aus os_prefix=lmde-pi5/, während der Stock-RPi-Kernel für sofortigen Rückfall per lmde-kernel-ctl oder tryboot unangetastet bleibt — und dank Equal-700 gewinnen neuere offizielle +rpt-Updates automatisch, bis unsere tägliche CI sie nachbaut."),
+                ("Wie aktualisiere ich eine ältere LMDE-ARM64-Installation (+pi5 / +pi5r2 / +c0pi5)?",
+                 "Einfach normal per mintupdate oder sudo apt update && sudo apt full-upgrade. Das neue lmde-pi-default-settings (≥ 1.0.10) richtet automatisch Equal-700-Pinning, Pi-5-Tuning, dbus-broker, zlib-ng 2.2.5 sowie den Firefox-X11-Canvas2D-Fix (+97 % MotionMark) ein — ohne deine persönlichen Einstellungen zu überschreiben."),
+            ],
+            "howto_name": "LMDE 7 ARM64 (Linux Mint Cinnamon) auf dem Raspberry Pi 5 installieren",
+            "howto_steps": [
+                ("Image herunterladen und prüfen", "Lade das aktuelle lmde7-arm64-pi5-*.img.xz sowie SHA256SUMS.txt aus den GitHub Releases herunter und prüfe die SHA-256-Prüfsumme."),
+                ("Auf SD-Karte oder NVMe-SSD flashen", "Flashe das .img.xz-Archiv direkt mit dem Raspberry Pi Imager (Eigenes Image) oder per xzcat | dd auf SD-Karte oder NVMe-SSD."),
+                ("Raspberry Pi 5 starten", "Speichermedium einsetzen, Raspberry Pi 5, CM5 oder Pi 500 einschalten und den Einrichtungsassistenten für Sprache und Benutzer abschließen."),
+            ],
+            "footer_disc": "LMDE 7 ARM64 — Unabhängiges Community-Projekt von GamingTux (nicht affiliiert mit Linux Mint oder Raspberry Pi Ltd.).",
+        },
+    }
+
+    def render_page(lang_code, asset_prefix):
+        t = COPY[lang_code]
+        e = html.escape
+        en_href = "./" if lang_code == "en" else "../"
+        de_href = "de/" if lang_code == "en" else "./"
+
+        if has_og:
+            og_image_tags = f"""  <meta property="og:image" content="{SITE_URL}/assets/og-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{e(t['title'])}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{SITE_URL}/assets/og-card.png">"""
+        elif has_shot:
+            og_image_tags = f"""  <meta property="og:image" content="{SITE_URL}/assets/screenshot.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="{shot_w}">
   <meta property="og:image:height" content="{shot_h}">
-  <meta property="og:image:alt" content="LMDE 7 Cinnamon 6.6 desktop running natively on Raspberry Pi 5">
+  <meta property="og:image:alt" content="{e(t['title'])}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="{SITE_URL}/assets/screenshot.jpg">"""
-    else:
-        og_image_tags = '  <meta name="twitter:card" content="summary">'
+        else:
+            og_image_tags = '  <meta name="twitter:card" content="summary">'
 
-    json_ld = json.dumps({
-        "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "LMDE 7 ARM64 for Raspberry Pi 5",
-        "applicationCategory": "OperatingSystem",
-        "operatingSystem": "Linux (Debian 13 Trixie / LMDE 7 Gigi ARM64)",
-        "url": f"{SITE_URL}/",
-        "downloadUrl": f"https://github.com/{REPO_SLUG}/releases/latest",
-        "license": "https://opensource.org/licenses/MIT",
-        "author": {"@type": "Person", "name": "GamingTux"},
-    }, separators=(",", ":"))
+        preload_tag = (
+            f'  <link rel="preload" as="image" type="image/webp" href="{asset_prefix}assets/screenshot.webp" fetchpriority="high">\n'
+            if has_webp else ""
+        )
 
-    html_doc = f"""<!DOCTYPE html>
-<html lang="en" data-theme="dark">
+        json_ld = json.dumps({
+            "@context": "https://schema.org",
+            "@graph": [
+                {
+                    "@type": "SoftwareApplication",
+                    "name": "LMDE 7 ARM64 for Raspberry Pi 5",
+                    "description": t["meta_desc"],
+                    "applicationCategory": "OperatingSystem",
+                    "operatingSystem": "Linux (Debian 13 Trixie / LMDE 7 Gigi ARM64)",
+                    "softwareVersion": "LMDE 7 Gigi (v6 +c0pi51)",
+                    "processorRequirements": "Broadcom BCM2712 (ARMv8.2-A Cortex-A76)",
+                    "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
+                    "screenshot": [
+                        f"{SITE_URL}/assets/screenshot.jpg",
+                        f"{SITE_URL}/assets/screenshot-settings.jpg",
+                        f"{SITE_URL}/assets/screenshot-apps.jpg",
+                    ],
+                    "dateModified": now_iso,
+                    "url": t["canonical"],
+                    "downloadUrl": f"https://github.com/{REPO_SLUG}/releases/latest",
+                    "license": "https://opensource.org/licenses/MIT",
+                    "author": {"@type": "Person", "name": "GamingTux"},
+                },
+                {
+                    "@type": "FAQPage",
+                    "mainEntity": [
+                        {
+                            "@type": "Question",
+                            "name": q,
+                            "acceptedAnswer": {"@type": "Answer", "text": a},
+                        }
+                        for q, a in t["faqs"]
+                    ],
+                },
+                {
+                    "@type": "HowTo",
+                    "name": t["howto_name"],
+                    "step": [
+                        {"@type": "HowToStep", "position": idx, "name": sn, "text": st}
+                        for idx, (sn, st) in enumerate(t["howto_steps"], 1)
+                    ],
+                },
+            ],
+        }, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
+
+        bm_rows_html = []
+        for row in baremetal_ab:
+            r_title = row["title_de"] if lang_code == "de" else row["title_en"]
+            r_note = row["note_de"] if lang_code == "de" else row["note_en"]
+            gain_str = f"+{row['gain']:.1f} %".replace(".", ",") if lang_code == "de" else f"+{row['gain']:.1f}%"
+            bm_rows_html.append(
+                f'''          <div class="bm-row" data-bmcat="{row['cat']}" onclick="jumpToPkg('{e(row['pkg'])}')">
+            <div class="bm-info">
+              <div class="bm-name">{e(r_title)}</div>
+              <div class="bm-note">{e(r_note)}</div>
+            </div>
+            <div class="bm-bars">
+              <div class="dual-bar">
+                <span class="dual-lbl mono">{e(t['bm_stock'])}</span>
+                <div class="bar-track"><div class="bar-fill bar-stock" style="width:{row['stock_pct']}%"></div></div>
+                <span class="dual-val mono">{e(row['stock'])}</span>
+              </div>
+              <div class="dual-bar">
+                <span class="dual-lbl mono">{e(t['bm_lmde'])}</span>
+                <div class="bar-track"><div class="bar-fill bar-lmde" style="width:{row['lmde_pct']}%"></div></div>
+                <span class="dual-val mono" style="color:var(--mint-text)">{e(row['lmde'])}</span>
+              </div>
+            </div>
+            <div class="bench-gain mono">{e(gain_str)}</div>
+          </div>'''
+            )
+        bm_rows_str = "\n".join(bm_rows_html)
+
+        cmp_rows_str = "\n".join(
+            f'                <tr><td><strong>{e(c0)}</strong></td><td class="cmp-hi">{e(c1)}</td><td>{e(c2)}</td><td>{e(c3)}</td></tr>'
+            for c0, c1, c2, c3 in t["cmp_rows"]
+        )
+
+        faq_html_parts = []
+        for idx, (q, a) in enumerate(t["faqs"]):
+            open_attr = " open" if idx == 0 else ""
+            faq_html_parts.append(
+                f'''        <details class="faq"{open_attr}>
+          <summary><span>{e(q)}</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+          <div class="faq-body">{e(a)}</div>
+        </details>'''
+            )
+        faq_html_str = "\n".join(faq_html_parts)
+
+        webp_source = (
+            f'<source id="shotWebp" type="image/webp" srcset="{asset_prefix}assets/screenshot.webp">'
+            if has_webp else ""
+        )
+        zoom_title = "Klick zum Vergrößern" if lang_code == "de" else "Click to enlarge"
+        prev_lbl = "Vorheriger Screenshot" if lang_code == "de" else "Previous screenshot"
+        next_lbl = "Nächster Screenshot" if lang_code == "de" else "Next screenshot"
+        showcase_html = f'''        <div class="showcase-wrap">
+          <div class="showcase-frame" onclick="openLightbox()" title="{e(zoom_title)}">
+            <button type="button" class="carousel-nav carousel-prev" onclick="event.stopPropagation();stepShot(-1)" aria-label="{e(prev_lbl)}">&#8249;</button>
+            <picture>
+              {webp_source}
+              <img id="shotImg" src="{asset_prefix}assets/screenshot.jpg" width="{shot_w}" height="{shot_h}" decoding="async" fetchpriority="high" alt="{e(t['title'])}">
+            </picture>
+            <button type="button" class="carousel-nav carousel-next" onclick="event.stopPropagation();stepShot(1)" aria-label="{e(next_lbl)}">&#8250;</button>
+          </div>
+          <div class="shot-tabs" role="tablist" aria-label="Screenshots">
+            <button type="button" role="tab" aria-selected="true" class="shot-tab" data-shot="0" data-active="true" onclick="setShot(0)">{e(t['shot_tab_1'])}</button>
+            <button type="button" role="tab" aria-selected="false" class="shot-tab" data-shot="1" data-active="false" onclick="setShot(1)">{e(t['shot_tab_2'])}</button>
+            <button type="button" role="tab" aria-selected="false" class="shot-tab" data-shot="2" data-active="false" onclick="setShot(2)">{e(t['shot_tab_3'])}</button>
+          </div>
+          <p id="shotCaption" class="shot-caption mono">{e(t['shot_cap_1'])}</p>
+        </div>''' if has_shot else ""
+
+        js_cfg = json.dumps({
+            "lang": lang_code,
+            "prefix": asset_prefix,
+            "hasWebp": has_webp,
+            "siteUrl": SITE_URL,
+            "repoSlug": REPO_SLUG,
+            "caps": [t["shot_cap_1"], t["shot_cap_2"], t["shot_cap_3"]],
+            "txt": {
+                "p_all": t["p_all"], "p_flag": t["p_flag"], "p_tuned": t["p_tuned"], "p_mint": t["p_mint"], "p_tool": t["p_tool"],
+                "btn_copy": t["btn_copy"], "copied": t["copied"], "pkg_loading": t["pkg_loading"],
+            },
+        }, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
+
+        sort_size_lbl = "Größe ↓" if lang_code == "de" else "Size ↓"
+        lb_html = (
+            f'<div id="lightbox" class="lightbox" onclick="closeLightbox()"><img id="lightboxImg" src="{asset_prefix}assets/screenshot.jpg" width="{shot_w}" height="{shot_h}" alt="{e(t["title"])}"></div>'
+            if has_shot else ""
+        )
+
+        return f"""<!DOCTYPE html>
+<html lang="{lang_code}" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LMDE 7 ARM64 — Linux Mint Cinnamon for Raspberry Pi 5, CM5 &amp; Pi 500</title>
-  <meta name="description" content="Download Linux Mint for Raspberry Pi 5: LMDE 7 ARM64 Cinnamon (Debian 13) for Pi 5, CM5 &amp; Pi 500. Fast ready-to-flash image with direct security updates.">
+  <title>{e(t['title'])}</title>
+  <meta name="description" content="{e(t['meta_desc'])}">
   <meta name="theme-color" content="#111412">
-  <link rel="canonical" href="{SITE_URL}/">
-  <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <meta property="og:type" content="website">
+  <link rel="canonical" href="{t['canonical']}">
+  <link rel="alternate" hreflang="en" href="{SITE_URL}/">
+  <link rel="alternate" hreflang="de" href="{SITE_URL}/de/">
+  <link rel="alternate" hreflang="x-default" href="{SITE_URL}/">
+  <link rel="icon" type="image/svg+xml" href="{asset_prefix}favicon.svg">
+{preload_tag}  <meta property="og:type" content="website">
   <meta property="og:site_name" content="LMDE 7 ARM64 for Raspberry Pi 5">
-  <meta property="og:title" content="LMDE 7 ARM64 — Linux Mint Cinnamon for Raspberry Pi 5, CM5 &amp; Pi 500">
-  <meta property="og:description" content="Authentic Cinnamon 6.6 on Raspberry Pi 5 with {total_pkgs} GPG-signed ARM64 packages ({total_size}), +c0pi5 security-safe versioning, native Pi 5 settings app, and ready-to-flash Btrfs images.">
-  <meta property="og:url" content="{SITE_URL}/">
-  <meta property="og:locale" content="en_US">
-  <meta property="og:locale:alternate" content="de_DE">
+  <meta property="og:title" content="{e(t['title'])}">
+  <meta property="og:description" content="{e(t['og_desc'])}">
+  <meta property="og:url" content="{t['canonical']}">
+  <meta property="og:locale" content="{t['og_locale']}">
+  <meta property="og:locale:alternate" content="{t['og_locale_alt']}">
 {og_image_tags}
   <script type="application/ld+json">{json_ld}</script>
   <script>
@@ -579,7 +1039,8 @@ def generate_html(repo_dir):
       --b-opt-bg: #282114; --b-opt-fg: #eab354; --b-opt-bd: #493b1f;
       --b-mnt-bg: #1a2816; --b-mnt-fg: #8fd060; --b-mnt-bd: #2e4b25;
       --b-hw-bg:  #2a1a20; --b-hw-fg:  #e08fa5; --b-hw-bd:  #4d2b37;
-      --warn-fg: #f0c46c; --err-bg: #2a1719; --err-fg: #f0949a; --err-bd: #59292e;
+      --err-bg: #2a1719; --err-fg: #f0949a; --err-bd: #59292e;
+      --bar-stock: #4b564d;
       --shadow-card: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.22);
       --shadow-desk: 0 24px 60px rgba(0,0,0,.62), 0 4px 16px rgba(0,0,0,.38);
       --nav-bg: rgba(17,20,18,.88);
@@ -596,7 +1057,8 @@ def generate_html(repo_dir):
       --b-opt-bg: #fdf4e3; --b-opt-fg: #8c5308; --b-opt-bd: #efd5a6;
       --b-mnt-bg: #ebf6e7; --b-mnt-fg: #2a6922; --b-mnt-bd: #c3e2ba;
       --b-hw-bg:  #fcebf0; --b-hw-fg:  #992b4c; --b-hw-bd:  #f0c5d3;
-      --warn-fg: #8c5308; --err-bg: #fdedee; --err-fg: #9a212a; --err-bd: #ecb9bd;
+      --err-bg: #fdedee; --err-fg: #9a212a; --err-bd: #ecb9bd;
+      --bar-stock: #9aa79c;
       --shadow-card: 0 1px 2px rgba(20,32,22,.05), 0 6px 20px rgba(20,32,22,.06);
       --shadow-desk: 0 24px 52px rgba(18,28,20,.22), 0 4px 12px rgba(18,28,20,.12);
       --nav-bg: rgba(246,248,245,.90);
@@ -609,6 +1071,12 @@ def generate_html(repo_dir):
       line-height: 1.6; -webkit-font-smoothing: antialiased;
       transition: background-color 150ms ease, color 150ms ease;
     }}
+    :focus-visible {{ outline: 2px solid var(--mint-text); outline-offset: 2px; border-radius: 4px; }}
+    .skip-link {{
+      position: fixed; left: -9999px; top: 8px; z-index: 100;
+      padding: 8px 14px; border-radius: 6px; background: var(--mint-fill); color: var(--mint-on-fill); font-weight: 650; font-size: 13px;
+    }}
+    .skip-link:focus {{ left: 12px; text-decoration: none; }}
     code, pre, .mono {{
       font-family: "JetBrains Mono", "DejaVu Sans Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
       font-variant-numeric: tabular-nums;
@@ -620,7 +1088,6 @@ def generate_html(repo_dir):
     .band {{ padding: clamp(3rem, 5.5vw, 4.75rem) 0; }}
     .band-alt {{ background: var(--bg-subtle); border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }}
 
-    /* Navbar */
     .topbar {{
       position: sticky; top: 0; z-index: 40; height: 60px;
       background: var(--nav-bg); backdrop-filter: blur(10px);
@@ -630,13 +1097,21 @@ def generate_html(repo_dir):
     .brand {{ display: inline-flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; font-size: 1rem; letter-spacing: -.01em; }}
     .brand:hover {{ text-decoration: none; }}
     .brand span {{ color: var(--mint-text); }}
-    .nav-links {{ display: none; gap: 22px; font-size: .88rem; color: var(--text-sec); }}
+    .nav-links {{ display: none; gap: 20px; font-size: .87rem; color: var(--text-sec); }}
     .nav-links a {{ color: inherit; }}
     .nav-links a:hover {{ color: var(--text); text-decoration: none; }}
-    @media (min-width: 860px) {{ .nav-links {{ display: flex; }} }}
+    @media (min-width: 920px) {{ .nav-links {{ display: flex; }} }}
     .nav-utils {{ display: flex; align-items: center; gap: 8px; }}
+    .nav-dl {{
+      display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 6px;
+      background: var(--mint-fill); color: var(--mint-on-fill); font-size: 12px; font-weight: 650;
+      opacity: 0; pointer-events: none; transform: translateY(-4px); transition: opacity 160ms ease, transform 160ms ease;
+    }}
+    .nav-dl.show {{ opacity: 1; pointer-events: auto; transform: translateY(0); }}
+    .nav-dl:hover {{ background: var(--mint-hover); text-decoration: none; }}
     .lang-grp {{ display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: var(--surface); }}
-    .lang-btn {{ border: 0; background: transparent; color: var(--text-sec); padding: 6px 10px; font-size: 12px; font-weight: 650; cursor: pointer; }}
+    .lang-btn {{ display: inline-flex; align-items: center; color: var(--text-sec); padding: 6px 10px; font-size: 12px; font-weight: 650; }}
+    .lang-btn:hover {{ text-decoration: none; color: var(--text); }}
     .lang-btn[data-active="true"] {{ background: var(--mint-soft); color: var(--mint-text); }}
     .icon-btn {{
       width: 36px; height: 36px; border-radius: 6px; border: 1px solid var(--border);
@@ -649,7 +1124,6 @@ def generate_html(repo_dir):
     }}
     @media (min-width: 560px) {{ .gh-btn {{ display: inline-flex; }} }}
 
-    /* Typography & Eyebrow */
     .eyebrow {{
       display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 650;
       letter-spacing: .07em; text-transform: uppercase; color: var(--mint-text); margin-bottom: 8px;
@@ -658,11 +1132,10 @@ def generate_html(repo_dir):
     h1 {{ font-size: clamp(2.05rem, 4.3vw, 3.2rem); font-weight: 760; line-height: 1.12; letter-spacing: -.028em; max-width: 28ch; margin: 0 auto; }}
     h1 .accent {{ display: block; color: var(--mint-text); font-size: clamp(1.25rem, 2.3vw, 1.85rem); font-weight: 650; line-height: 1.28; letter-spacing: -.015em; margin-top: 8px; }}
     h2 {{ font-size: clamp(1.45rem, 2.5vw, 1.95rem); font-weight: 700; line-height: 1.22; letter-spacing: -.02em; }}
-    h3 {{ font-size: 1.02rem; font-weight: 650; line-height: 1.35; }}
+    h3 {{ font-size: 1.04rem; font-weight: 650; line-height: 1.35; }}
     .lead {{ color: var(--text-sec); font-size: 1rem; max-width: 66ch; margin: 14px auto 0; }}
-    .sub {{ color: var(--text-sec); font-size: .95rem; max-width: 64ch; margin-top: 8px; }}
+    .sub {{ color: var(--text-sec); font-size: .95rem; max-width: 66ch; margin-top: 8px; }}
 
-    /* Hero */
     .hero {{ text-align: center; padding: clamp(2.5rem, 5vw, 4.25rem) 0 clamp(2.5rem, 5vw, 4rem); }}
     .status-pill {{
       display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
@@ -696,7 +1169,6 @@ def generate_html(repo_dir):
       width: 38px; height: 38px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22);
       background: rgba(15,19,16,.72); color: #f2f5f2; backdrop-filter: blur(6px);
       display: inline-flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; cursor: pointer;
-      transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
     }}
     .carousel-nav:hover {{ background: rgba(15,19,16,.92); border-color: var(--mint-fill); color: var(--mint-fill); }}
     .carousel-prev {{ left: 18px; }}
@@ -704,23 +1176,22 @@ def generate_html(repo_dir):
     .shot-tabs {{ margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }}
     .shot-tab {{
       padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
-      color: var(--text-sec); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 140ms ease;
+      color: var(--text-sec); font-size: 12px; font-weight: 600; cursor: pointer;
     }}
     .shot-tab:hover {{ border-color: var(--mint-text); color: var(--text); }}
     .shot-tab[data-active="true"] {{ background: var(--mint-soft); color: var(--mint-text); border-color: var(--mint-border); }}
     .showcase-frame img {{ display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid rgba(0,0,0,.35); }}
     .shot-caption {{ margin-top: 10px; font-size: 12px; color: var(--text-muted); }}
 
-    /* Cards & Grids */
     .card {{ background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-card); }}
+    .bento-card {{ border-top: 2px solid var(--mint-border); transition: border-color 160ms ease, transform 160ms ease; }}
+    .bento-card:hover {{ border-color: var(--mint-text); transform: translateY(-2px); }}
     .grid-4 {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }}
-    .grid-3 {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }}
     .grid-2 {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 16px; }}
-    .card-pad {{ padding: 18px 20px; }}
+    .card-pad {{ padding: 20px 22px; }}
     .card-hdr {{ display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }}
     .card-err {{ background: var(--err-bg); border-color: var(--err-bd); color: var(--err-fg); }}
 
-    /* Hero KPI Proof Strip & Flagship Metric Rows */
     .proof-strip {{
       max-width: 1040px; margin: 28px auto 0;
       display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 12px; text-align: left;
@@ -732,16 +1203,40 @@ def generate_html(repo_dir):
     .proof-num {{ font-size: 1.45rem; font-weight: 760; color: var(--mint-text); line-height: 1.15; letter-spacing: -.02em; }}
     .proof-lbl {{ font-size: .82rem; font-weight: 650; color: var(--text); margin-top: 4px; }}
     .proof-sub {{ font-size: 11.5px; color: var(--text-muted); margin-top: 2px; line-height: 1.35; }}
-    .m-row {{ margin-top: 12px; }}
+    .m-row {{ margin-top: 14px; }}
     .m-top {{ display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; margin-bottom: 5px; }}
     .m-top strong {{ color: var(--mint-text); white-space: nowrap; }}
-    .m-meta {{ font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }}
+    .m-meta {{ font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }}
+    .dual-bar {{ display: grid; grid-template-columns: 56px 1fr 74px; align-items: center; gap: 8px; margin-top: 3px; }}
+    .dual-lbl {{ font-size: 11px; color: var(--text-muted); }}
+    .dual-val {{ font-size: 11px; color: var(--text-sec); text-align: right; white-space: nowrap; }}
+    .bar-track {{ width: 100%; height: 8px; border-radius: 999px; background: var(--elevated); overflow: hidden; }}
+    .bar-fill {{ height: 100%; border-radius: 999px; }}
+    .bar-stock {{ background: var(--bar-stock); }}
+    .bar-lmde {{ background: var(--mint-fill); }}
+
+    .bm-hdr {{
+      padding: 14px 18px; background: var(--elevated); border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }}
+    .bm-row {{
+      display: grid; grid-template-columns: minmax(210px, 1.1fr) minmax(240px, 1.4fr) 82px; gap: 16px; align-items: center;
+      padding: 13px 18px; border-bottom: 1px solid var(--border-subtle); cursor: pointer; transition: background 120ms ease;
+    }}
+    .bm-row:last-child {{ border-bottom: 0; }}
+    .bm-row:hover {{ background: var(--elevated); }}
+    .bm-name {{ font-weight: 650; font-size: .88rem; }}
+    .bm-note {{ font-size: 12px; color: var(--text-muted); margin-top: 2px; }}
+    @media (max-width: 780px) {{
+      .bm-row {{ grid-template-columns: 1fr auto; gap: 8px 12px; }}
+      .bm-row .bm-bars {{ grid-column: 1 / -1; }}
+    }}
+
     .footnote {{
-      margin-top: 14px; padding: 11px 14px; border-radius: 8px; border: 1px solid var(--border-subtle);
+      margin-top: 14px; padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border-subtle);
       background: var(--surface); font-size: 12px; color: var(--text-muted); line-height: 1.55;
     }}
 
-    /* Badges */
     .pill {{
       display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 5px;
       font-size: 12px; font-weight: 600; line-height: 1.4; white-space: nowrap; border: 1px solid transparent;
@@ -754,14 +1249,6 @@ def generate_html(repo_dir):
     .pill-err   {{ background: rgba(0,0,0,.22); color: var(--err-fg); border-color: var(--err-bd); }}
     .badge-row {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }}
 
-    /* Inline mini code strip */
-    .mini-code {{
-      margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--code-bg);
-      border: 1px solid var(--border); color: #dce4dc; font-size: 12px; overflow-x: auto; white-space: nowrap;
-    }}
-    .term-cm {{ color: #788b7a; }} .term-str {{ color: #9fd674; }} .term-flg {{ color: #d6b86e; }}
-
-    /* Filter / Toolbar Controls */
     .sec-head {{ display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }}
     .controls {{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }}
     .filter-btn {{
@@ -774,32 +1261,34 @@ def generate_html(repo_dir):
       padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;
     }}
 
-    /* Benchmark Explorer */
+    details.ci-box {{ margin-top: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }}
+    details.ci-box summary {{
+      list-style: none; cursor: pointer; padding: 13px 18px; font-size: .88rem; font-weight: 650; color: var(--text-sec);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--elevated);
+    }}
+    details.ci-box summary::-webkit-details-marker {{ display: none; }}
+    details.ci-box[open] .chev {{ transform: rotate(180deg); }}
     .bench-kpi {{
-      padding: 12px 18px; background: var(--elevated); border-bottom: 1px solid var(--border);
+      padding: 10px 18px; background: var(--surface); border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle);
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px;
     }}
     .bench-kpi-nums {{ display: flex; flex-wrap: wrap; gap: 6px 18px; }}
     .bench-row {{
       display: grid; grid-template-columns: 185px 1fr auto 84px; gap: 14px; align-items: center;
-      padding: 11px 18px; border-bottom: 1px solid var(--border-subtle); cursor: pointer; transition: background 120ms ease;
+      padding: 11px 18px; border-bottom: 1px solid var(--border-subtle); cursor: pointer;
     }}
     .bench-row:last-child {{ border-bottom: 0; }}
     .bench-row:hover {{ background: var(--elevated); }}
     .bench-name {{ font-weight: 650; font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
     .bench-desc {{ font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
-    .bar-track {{ width: 100%; height: 10px; border-radius: 999px; background: var(--elevated); border-left: 2px solid var(--border-strong); overflow: hidden; }}
-    .bar-fill {{ height: 100%; border-radius: 999px; }}
     .bench-gain {{ font-weight: 700; font-size: .88rem; text-align: right; color: var(--mint-text); white-space: nowrap; }}
-    .bench-gain.overflow {{ color: var(--b-opt-fg); }}
-    .bench-foot {{ padding: 12px 18px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: center; background: var(--surface); }}
     @media (max-width: 820px) {{
       .bench-row {{ grid-template-columns: 1fr auto; gap: 6px 10px; }}
-      .bench-row .bar-track {{ grid-column: 1 / -1; }}
-      .bench-row .bench-badges {{ grid-column: 1 / -1; }}
+      .bench-row .bar-track, .bench-row .bench-badges {{ grid-column: 1 / -1; }}
     }}
 
-    /* lmde-pi-settings Spotlight */
+    .cmp-hi {{ color: var(--mint-text); font-weight: 600; }}
+
     .split-12 {{ display: grid; grid-template-columns: 1fr; gap: 24px; align-items: center; }}
     @media (min-width: 920px) {{ .split-12 {{ grid-template-columns: 7fr 5fr; }} }}
     .feat-mini {{ padding: 12px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); }}
@@ -811,7 +1300,6 @@ def generate_html(repo_dir):
       border: 1px solid var(--mint-border); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
     }}
 
-    /* 3-Tab Install Box */
     .tab-bar {{
       padding: 8px 12px; background: var(--elevated); border-bottom: 1px solid var(--border);
       display: flex; flex-wrap: wrap; gap: 6px;
@@ -837,8 +1325,8 @@ def generate_html(repo_dir):
       background: var(--code-bg); color: #e2ebe1; padding: 18px 20px; overflow-x: auto;
       font-size: .84rem; line-height: 1.65; -webkit-overflow-scrolling: touch;
     }}
+    .term-cm {{ color: #788b7a; }} .term-str {{ color: #9fd674; }} .term-flg {{ color: #d6b86e; }}
 
-    /* APT Package Catalog */
     .catalog-bar {{ display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }}
     .search-box {{ position: relative; flex: 1; min-width: 240px; }}
     .search-box svg {{ position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }}
@@ -875,7 +1363,6 @@ def generate_html(repo_dir):
       #pkg-table tbody td.col-dl {{ justify-self: end; align-self: center; }}
     }}
 
-    /* FAQ & Footer */
     details.faq {{ background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; }}
     details.faq summary {{
       list-style: none; cursor: pointer; padding: 14px 16px; font-weight: 650; font-size: .94rem;
@@ -889,7 +1376,6 @@ def generate_html(repo_dir):
     .foot-inner {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }}
     .foot-links {{ display: flex; flex-wrap: wrap; gap: 16px; }}
 
-    /* Lightbox */
     .lightbox {{
       display: none; position: fixed; inset: 0; z-index: 60; padding: 16px;
       background: rgba(8,11,9,.90); align-items: center; justify-content: center; cursor: zoom-out;
@@ -901,8 +1387,8 @@ def generate_html(repo_dir):
   </style>
 </head>
 <body>
+  <a href="#main" class="skip-link">{e(t['skip'])}</a>
 
-  <!-- Sticky Navbar -->
   <header class="topbar">
     <div class="wrap topbar-inner">
       <a href="#hero" class="brand">
@@ -926,18 +1412,20 @@ def generate_html(repo_dir):
       </a>
 
       <nav class="nav-links" aria-label="Primary">
-        <a href="#highlights" data-i18n="nav_arch">Architecture</a>
-        <a href="#benchmarks" data-i18n="nav_bench">Benchmarks</a>
-        <a href="#pi-settings" data-i18n="nav_settings">Pi Settings</a>
-        <a href="#install" data-i18n="nav_install">Install</a>
-        <a href="#packages" data-i18n="nav_pkgs">APT Catalog</a>
+        <a href="#highlights">{e(t['nav_arch'])}</a>
+        <a href="#benchmarks">{e(t['nav_bench'])}</a>
+        <a href="#compare">{e(t['nav_cmp'])}</a>
+        <a href="#pi-settings">{e(t['nav_settings'])}</a>
+        <a href="#install">{e(t['nav_install'])}</a>
+        <a href="#packages">{e(t['nav_pkgs'])}</a>
         <a href="#faq">FAQ</a>
       </nav>
 
       <div class="nav-utils">
+        <a id="navDl" class="nav-dl" href="https://github.com/{REPO_SLUG}/releases/latest" target="_blank" rel="noopener">{e(t['quick_dl'])}</a>
         <div class="lang-grp" role="group" aria-label="Language">
-          <button id="langDe" class="lang-btn" data-active="false" onclick="setLang('de')">DE</button>
-          <button id="langEn" class="lang-btn" data-active="true" onclick="setLang('en')">EN</button>
+          <a class="lang-btn" href="{de_href}" data-active="{'true' if lang_code == 'de' else 'false'}" hreflang="de">DE</a>
+          <a class="lang-btn" href="{en_href}" data-active="{'true' if lang_code == 'en' else 'false'}" hreflang="en">EN</a>
         </div>
         <button id="btnTheme" class="icon-btn" onclick="toggleTheme()" aria-label="Toggle color theme">
           <svg id="icoSun" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
@@ -951,32 +1439,29 @@ def generate_html(repo_dir):
     </div>
   </header>
 
-  <main>
-    <!-- 1. Hero + Live Release Hydration + Desktop Showcase -->
+  <main id="main">
     <section id="hero" class="hero">
       <div class="wrap">
         <div class="status-pill mono">
           <span class="status-dot"></span>
-          <span>LMDE 7 "Gigi" · Debian 13 Trixie · Custom Pi 5 Kernel · BOLT-22 Mesa · CS-PGO Firefox · {now_utc}</span>
+          <span>{e(t['status_line'])}</span>
         </div>
 
         <h1>
-          <span data-i18n="hero_h1_a">Linux Mint Debian Edition</span>
-          <span class="accent" data-i18n="hero_h1_b">possibly the best full desktop Linux for Raspberry Pi 5.</span>
+          <span>{e(t['hero_h1_a'])}</span>
+          <span class="accent">{e(t['hero_h1_b'])}</span>
         </h1>
 
-        <p class="lead" data-i18n="hero_sub">
-          Linux Mint for Raspberry Pi 5: The beloved Cinnamon desktop as LMDE 7 ARM64 built on Raspberry Pi OS (Debian 13 Trixie) — purpose-built for Raspberry Pi 5, Compute Module 5 (CM5) &amp; Pi 500. Simply flash the ready-to-use image to an SD card or NVMe SSD and start right away: noticeably faster web browsing, smoother gaming and 3D graphics, space-saving storage, and direct Debian security updates.
-        </p>
+        <p class="lead">{e(t['hero_sub'])}</p>
 
         <div class="cta-row">
           <a id="ctaDownload" href="https://github.com/{REPO_SLUG}/releases/latest" target="_blank" rel="noopener" class="btn btn-primary">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span id="ctaDownloadText" data-i18n="cta_download">Download Pi 5 Image (.img.xz)</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span id="ctaDownloadText">{e(t['cta_download'])}</span>
           </a>
           <a href="#benchmarks" class="btn btn-secondary">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-            <span data-i18n="cta_bench">Measured Gains</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <span>{e(t['cta_bench'])}</span>
           </a>
         </div>
 
@@ -987,254 +1472,256 @@ def generate_html(repo_dir):
           <span>·</span>
           <a id="relSha" href="https://github.com/{REPO_SLUG}/releases/latest/download/SHA256SUMS.txt" target="_blank" rel="noopener">SHA256SUMS.txt</a>
           <span>·</span>
-          <a id="relNotes" href="https://github.com/{REPO_SLUG}/releases/latest" target="_blank" rel="noopener" data-i18n="rel_notes">Release Notes</a>
+          <a id="relNotes" href="https://github.com/{REPO_SLUG}/releases/latest" target="_blank" rel="noopener">{e(t['rel_notes'])}</a>
           <span>·</span>
-          <a href="lmde-arm64.gpg" download>GPG Key</a>
+          <a href="{asset_prefix}lmde-arm64.gpg" download>GPG Key</a>
         </div>
 
         <div class="proof-strip">
           <div class="proof-tile">
-            <div class="proof-num mono" data-i18n="kpi1_n">+24.5%</div>
-            <div class="proof-lbl" data-i18n="kpi1_t">Gaming &amp; 3D Graphics</div>
-            <div class="proof-sub" data-i18n="kpi1_s">BOLT-22 Mesa Draw Calls · Shaders +23.6% · glmark2 +16.6%</div>
+            <div class="proof-num mono">{e(t['kpi1_n'])}</div>
+            <div class="proof-lbl">{e(t['kpi1_t'])}</div>
+            <div class="proof-sub">{e(t['kpi1_s'])}</div>
           </div>
           <div class="proof-tile">
-            <div class="proof-num mono" data-i18n="kpi2_n">+59.2%</div>
-            <div class="proof-lbl" data-i18n="kpi2_t">Faster Web Browsing</div>
-            <div class="proof-sub" data-i18n="kpi2_s">CS-PGO Firefox 9.43 vs. 5.92 · +27.9% vs. RPi Chromium</div>
+            <div class="proof-num mono">{e(t['kpi2_n'])}</div>
+            <div class="proof-lbl">{e(t['kpi2_t'])}</div>
+            <div class="proof-sub">{e(t['kpi2_s'])}</div>
           </div>
           <div class="proof-tile">
-            <div class="proof-num mono" data-i18n="kpi3_n">+29.9%</div>
-            <div class="proof-lbl" data-i18n="kpi3_t">Storage Read · −41% Space</div>
-            <div class="proof-sub" data-i18n="kpi3_s">Btrfs zstd vs. ext4 · 141.6 vs. 109.0 MB/s (24k files)</div>
+            <div class="proof-num mono">{e(t['kpi3_n'])}</div>
+            <div class="proof-lbl">{e(t['kpi3_t'])}</div>
+            <div class="proof-sub">{e(t['kpi3_s'])}</div>
           </div>
           <div class="proof-tile">
-            <div class="proof-num mono" data-i18n="kpi4_n">+74.8%</div>
-            <div class="proof-lbl" data-i18n="kpi4_t">Desktop Snappiness</div>
-            <div class="proof-sub" data-i18n="kpi4_s">Kernel IPC · Syscalls +45.2% · Cortex-A76 Package Pool</div>
+            <div class="proof-num mono">{e(t['kpi4_n'])}</div>
+            <div class="proof-lbl">{e(t['kpi4_t'])}</div>
+            <div class="proof-sub">{e(t['kpi4_s'])}</div>
           </div>
         </div>
 
-        {f'''<div class="showcase-wrap">
-          <div class="showcase-frame" onclick="openLightbox()" title="Click to enlarge">
-            <button type="button" class="carousel-nav carousel-prev" onclick="event.stopPropagation();stepShot(-1)" aria-label="Previous screenshot">&#8249;</button>
-            <img id="shotImg" src="assets/screenshot.jpg" width="{shot_w}" height="{shot_h}" decoding="async" fetchpriority="high" alt="LMDE 7 Cinnamon 6.6 desktop running natively on Raspberry Pi 5">
-            <button type="button" class="carousel-nav carousel-next" onclick="event.stopPropagation();stepShot(1)" aria-label="Next screenshot">&#8250;</button>
-          </div>
-          <div class="shot-tabs" role="tablist" aria-label="Screenshots">
-            <button type="button" class="shot-tab" data-shot="0" data-active="true" onclick="setShot(0)" data-i18n="shot_tab_1">1. Cinnamon Desktop</button>
-            <button type="button" class="shot-tab" data-shot="1" data-active="false" onclick="setShot(1)" data-i18n="shot_tab_2">2. Pi 5 Settings</button>
-            <button type="button" class="shot-tab" data-shot="2" data-active="false" onclick="setShot(2)" data-i18n="shot_tab_3">3. Apps &amp; Browsing</button>
-          </div>
-          <p id="shotCaption" class="shot-caption mono">Live capture on CM5 Laptop · Cinnamon 6.6.9 · Kernel 6.18.65-lmde-pi5 · Btrfs · 1.14 GiB RAM (Click to zoom)</p>
-        </div>''' if has_shot else ''}
+{showcase_html}
       </div>
     </section>
 
-    <!-- 2. Hardware Compatibility Strip -->
     <section id="compatibility" class="band band-alt" style="padding: 2.25rem 0;">
       <div class="wrap">
         <div class="grid-4">
           <div class="card card-pad">
-            <div class="card-hdr"><strong>Raspberry Pi 5</strong><span class="pill pill-mint" data-i18n="sup_full">Full Support</span></div>
+            <div class="card-hdr"><strong>Raspberry Pi 5</strong><span class="pill pill-mint">{e(t['sup_full'])}</span></div>
             <p style="font-size:12px;color:var(--text-muted)">4 / 8 / 16 GB · VideoCore VII · PCIe Gen 3 NVMe · Dual 4K60 · PWM Active Cooler</p>
           </div>
           <div class="card card-pad">
-            <div class="card-hdr"><strong>Compute Module 5</strong><span class="pill pill-mint" data-i18n="sup_full">Full Support</span></div>
+            <div class="card-hdr"><strong>Compute Module 5</strong><span class="pill pill-mint">{e(t['sup_full'])}</span></div>
             <p style="font-size:12px;color:var(--text-muted)">IO Board &amp; CM5 Carrier/Laptops · NVMe · rpi-suspend &amp; UPower Power Profiles</p>
           </div>
           <div class="card card-pad">
-            <div class="card-hdr"><strong>Raspberry Pi 500</strong><span class="pill pill-mint" data-i18n="sup_full">Full Support</span></div>
+            <div class="card-hdr"><strong>Raspberry Pi 500</strong><span class="pill pill-mint">{e(t['sup_full'])}</span></div>
             <p style="font-size:12px;color:var(--text-muted)">All-in-One Keyboard Desktop · Passive Cooling + Undervolt Preset (−20 mV)</p>
           </div>
           <div class="card card-pad card-err">
-            <div class="card-hdr"><strong>Pi 4 / 400 / 3 / Zero 2W</strong><span class="pill pill-err" data-i18n="sup_no">Unsupported</span></div>
-            <p style="font-size:12px;opacity:.92" data-i18n="sigill_short">ARMv8.2-A (Cortex-A76 + Crypto + FP16 + DotProd) required — older boards crash with SIGILL.</p>
+            <div class="card-hdr"><strong>Pi 4 / 400 / 3 / Zero 2W</strong><span class="pill pill-err">{e(t['sup_no'])}</span></div>
+            <p style="font-size:12px;opacity:.92">{e(t['sigill_short'])}</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 3. 4 Real-World Performance Pillars -->
     <section id="highlights" class="band">
       <div class="wrap">
-        <div class="eyebrow" data-i18n="eyebrow_arch">Performance You Actually Feel</div>
-        <h2 data-i18n="h2_arch">Faster Gaming, Browsing, Storage &amp; Everyday Snappiness.</h2>
-        <p class="sub" data-i18n="sub_arch">Every layer of LMDE 7 ARM64 is engineered for Raspberry Pi 5 (BCM2712) and verified on real hardware against Stock Raspberry Pi OS &amp; Debian 13 — with zero-delay security updates.</p>
+        <div class="eyebrow">{e(t['eyebrow_arch'])}</div>
+        <h2>{e(t['h2_arch'])}</h2>
+        <p class="sub">{e(t['sub_arch'])}</p>
 
         <div class="grid-2" style="margin-top:24px">
-          <div class="card card-pad">
-            <div class="card-hdr"><h3 data-i18n="pil1_t">Gaming &amp; 3D Graphics</h3><span class="pill pill-clang">Kernel + BOLT-22 Mesa</span></div>
-            <p style="font-size:.9rem;color:var(--text-sec)" data-i18n="pil1_d">Custom LLVM ThinLTO Pi 5 kernel (8 MB V3D GPU superpages, 2 MB mTHP) paired with FullLTO + CS-PGO + BOLT-22 Mesa VideoCore VII (V3D OpenGL ES 3.1 &amp; V3DV Vulkan 1.3) — smoother frame pacing, faster shader compilation, and 100% bit-exact rendering.</p>
-            <div class="badge-row"><span class="pill pill-mint">+24.5% Draw Calls</span><span class="pill pill-mint">Shaders +18–24%</span><span class="pill pill-mint">glmark2 +16.6%</span><span class="pill pill-gcc">44% Smaller Mesa</span></div>
+          <div class="card bento-card card-pad">
+            <div class="card-hdr"><h3>{e(t['pil1_t'])}</h3><span class="pill pill-clang">{e(t['pil1_tag'])}</span></div>
+            <p style="font-size:.9rem;color:var(--text-sec)">{e(t['pil1_d'])}</p>
           </div>
-
-          <div class="card card-pad">
-            <div class="card-hdr"><h3 data-i18n="pil2_t">Faster Web Browsing</h3><span class="pill pill-opt">3-Pass CS-PGO Firefox</span></div>
-            <p style="font-size:.9rem;color:var(--text-sec)" data-i18n="pil2_d">Official Raspberry Pi OS Firefox (+rpt, Widevine DRM + 9 pre-installed language packs) rebuilt with Clang 22 Cross-ThinLTO &amp; 3-Pass CS-PGO plus our Pi 5 X11 Canvas2D fix — snappier web apps, scrolling, and tabs than both Stock Firefox and RPi Chromium.</p>
-            <div class="badge-row"><span class="pill pill-mint">Speedometer 9.43 (+59.2%)</span><span class="pill pill-mint">+27.9% vs. Chromium</span><span class="pill pill-opt">MotionMark +97.0%</span></div>
+          <div class="card bento-card card-pad">
+            <div class="card-hdr"><h3>{e(t['pil2_t'])}</h3><span class="pill pill-opt">{e(t['pil2_tag'])}</span></div>
+            <p style="font-size:.9rem;color:var(--text-sec)">{e(t['pil2_d'])}</p>
           </div>
-
-          <div class="card card-pad">
-            <div class="card-hdr"><h3 data-i18n="pil3_t">Read Throughput &amp; Space Savings</h3><span class="pill pill-mint">Btrfs zstd vs. ext4</span></div>
-            <p style="font-size:.9rem;color:var(--text-sec)" data-i18n="pil3_d">Pre-compressed Btrfs zstd:15 rootfs (switching automatically to zstd:1 + discard=async on NVMe or zstd:3 on SD/USB) reads 24,045 real desktop files +28–30% faster than Stock ext4 while cutting disk usage by 39–41% — paired with RAM /tmp and 8 GB zstd ZRAM.</p>
-            <div class="badge-row"><span class="pill pill-mint">+29.9% Cold Read</span><span class="pill pill-mint">−41.1% Space vs. ext4</span><span class="pill pill-gcc">RAM /tmp + 8 GB ZRAM</span></div>
+          <div class="card bento-card card-pad">
+            <div class="card-hdr"><h3>{e(t['pil3_t'])}</h3><span class="pill pill-mint">{e(t['pil3_tag'])}</span></div>
+            <p style="font-size:.9rem;color:var(--text-sec)">{e(t['pil3_d'])}</p>
           </div>
-
-          <div class="card card-pad">
-            <div class="card-hdr"><h3 data-i18n="pil4_t">Everyday Desktop Snappiness</h3><span class="pill pill-clang">Kernel + Cortex-A76 Pool</span></div>
-            <p style="font-size:.9rem;color:var(--text-sec)" data-i18n="pil4_d">Instant window switches, faster app launches, and smoother multitasking via +74.8% faster Kernel IPC, +45.2% faster syscalls, 0.5 ms schedutil ramp-up, multi-core IRQ steering, and {total_winners} verified Cortex-A76 speedup packages — with Equal-700 zero-delay Debian CVEs.</p>
-            <div class="badge-row"><span class="pill pill-mint">+74.8% IPC</span><span class="pill pill-mint">+45.2% Syscalls</span><span class="pill pill-opt">icu/ffmpeg/bash +25–32%</span><span class="pill pill-gcc">0-Delay CVEs</span></div>
+          <div class="card bento-card card-pad">
+            <div class="card-hdr"><h3>{e(t['pil4_t'])}</h3><span class="pill pill-clang">{e(t['pil4_tag'])}</span></div>
+            <p style="font-size:.9rem;color:var(--text-sec)">{e(t['pil4_d'])}</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 4. Real-Hardware Flagship Benchmarks & Curated Top-12 Highlights -->
     <section id="benchmarks" class="band band-alt">
       <div class="wrap">
         <div class="sec-head">
           <div>
-            <div class="eyebrow" data-i18n="eyebrow_bench">Real-Hardware Benchmarks (BCM2712)</div>
-            <h2 data-i18n="h2_bench">Measured on Pi 5 silicon — not marketing estimates.</h2>
-            <p class="sub" data-i18n="sub_bench">Every headline gain below was verified bare-metal on Compute Module 5 (2.80 GHz, throttled=0x0) against official Raspberry Pi OS &amp; Debian 13 Stock.</p>
+            <div class="eyebrow">{e(t['eyebrow_bench'])}</div>
+            <h2>{e(t['h2_bench'])}</h2>
+            <p class="sub">{e(t['sub_bench'])}</p>
           </div>
         </div>
 
-        <!-- 4a. 4 Flagship Stack Benchmark Cards (2x2) -->
         <div class="grid-2">
           <div class="card card-pad">
-            <div class="card-hdr">
-              <strong data-i18n="fb1_t">Gaming &amp; 3D (Mesa BOLT-22 + V3D)</strong>
-              <span class="pill pill-clang">26.2.8+c0pi5</span>
+            <div class="card-hdr"><strong>{e(t['fb1_t'])}</strong></div>
+            <div class="m-row">
+              <div class="m-top"><span>{e(t['fb1_m1'])}</span><strong class="mono">+24.5%</strong></div>
+              <div class="dual-bar"><span class="dual-lbl mono">{e(t['bm_stock'])}</span><div class="bar-track"><div class="bar-fill bar-stock" style="width:79%"></div></div><span class="dual-val mono">138.8 K/s</span></div>
+              <div class="dual-bar"><span class="dual-lbl mono">{e(t['bm_lmde'])}</span><div class="bar-track"><div class="bar-fill bar-lmde" style="width:98%"></div></div><span class="dual-val mono" style="color:var(--mint-text)">172.7 K/s</span></div>
             </div>
             <div class="m-row">
-              <div class="m-top"><span data-i18n="fb1_m1">30k Draw-Calls + State Switches</span><strong class="mono">+24.5%</strong></div>
-              <div class="bar-track"><div class="bar-fill" style="width:74%;background:var(--b-clg-fg)"></div></div>
-              <div class="m-meta mono">138.8 → 172.7 K/s (Peak 175.4 K/s)</div>
+              <div class="m-top"><span>{e(t['fb1_m2'])}</span><strong class="mono">+17.7%</strong></div>
+              <div class="dual-bar"><span class="dual-lbl mono">{e(t['bm_stock'])}</span><div class="bar-track"><div class="bar-fill bar-stock" style="width:100%"></div></div><span class="dual-val mono">151.7 ms</span></div>
+              <div class="dual-bar"><span class="dual-lbl mono">{e(t['bm_lmde'])}</span><div class="bar-track"><div class="bar-fill bar-lmde" style="width:85%"></div></div><span class="dual-val mono" style="color:var(--mint-text)">128.9 ms</span></div>
             </div>
             <div class="m-row">
-              <div class="m-top"><span data-i18n="fb1_m2">48 Cold V3D Shaders Compile</span><strong class="mono">+17.7%</strong></div>
-              <div class="bar-track"><div class="bar-fill" style="width:62%;background:var(--mint-fill)"></div></div>
-              <div class="m-meta mono">151.7 → 128.9 ms (Peak 122.8 ms / +23.6%)</div>
-            </div>
-            <div class="m-row">
-              <div class="m-top"><span data-i18n="fb1_m3">glmark2-es2 [ideas] (3D Scene)</span><strong class="mono">+16.6%</strong></div>
-              <div class="bar-track"><div class="bar-fill" style="width:55%;background:var(--mint-fill)"></div></div>
+              <div class="m-top"><span>{e(t['fb1_m3'])}</span><strong class="mono">+16.6%</strong></div>
               <div class="m-meta mono">814 → 949 FPS · 720p Upload +3.9% · Bit-exact</div>
             </div>
           </div>
 
           <div class="card card-pad">
-            <div class="card-hdr">
-              <strong data-i18n="fb2_t">Web Browsing (Firefox v3 CS-PGO)</strong>
-              <span class="pill pill-opt">162.0+c0pi5</span>
+            <div class="card-hdr"><strong>{e(t['fb2_t'])}</strong></div>
+            <div class="m-row">
+              <div class="m-top"><span>{e(t['fb2_m1'])}</span><strong class="mono">+59.2%</strong></div>
+              <div class="dual-bar"><span class="dual-lbl mono">{e(t['bm_stock'])}</span><div class="bar-track"><div class="bar-fill bar-stock" style="width:62%"></div></div><span class="dual-val mono">5.92</span></div>
+              <div class="dual-bar"><span class="dual-lbl mono">{e(t['bm_lmde'])}</span><div class="bar-track"><div class="bar-fill bar-lmde" style="width:98%"></div></div><span class="dual-val mono" style="color:var(--mint-text)">9.43</span></div>
             </div>
             <div class="m-row">
-              <div class="m-top"><span data-i18n="fb2_m1">Speedometer 3.1 vs. Stock FF</span><strong class="mono">+59.2%</strong></div>
-              <div class="bar-track"><div class="bar-fill" style="width:86%;background:var(--b-opt-fg)"></div></div>
-              <div class="m-meta mono">5.92 → 9.43 (Peak 9.57 · 60.3 s vs. 87.8 s)</div>
+              <div class="m-top"><span>{e(t['fb2_m2'])}</span><strong class="mono">+27.9%</strong></div>
+              <div class="dual-bar"><span class="dual-lbl mono">Chromium</span><div class="bar-track"><div class="bar-fill bar-stock" style="width:77%"></div></div><span class="dual-val mono">7.37</span></div>
+              <div class="dual-bar"><span class="dual-lbl mono">{e(t['bm_lmde'])}</span><div class="bar-track"><div class="bar-fill bar-lmde" style="width:98%"></div></div><span class="dual-val mono" style="color:var(--mint-text)">9.43</span></div>
             </div>
             <div class="m-row">
-              <div class="m-top"><span data-i18n="fb2_m2">Speedometer 3.1 vs. Chromium</span><strong class="mono">+27.9%</strong></div>
-              <div class="bar-track"><div class="bar-fill" style="width:52%;background:var(--mint-fill)"></div></div>
-              <div class="m-meta mono">7.37 (RPi Chromium 156) → 9.43</div>
-            </div>
-            <div class="m-row">
-              <div class="m-top"><span data-i18n="fb2_m3">MotionMark 1.3.1 (X11 Fix)</span><strong class="mono">+97.0%</strong></div>
-              <div class="bar-track"><div class="bar-fill" style="width:97%;background:var(--b-clg-fg)"></div></div>
+              <div class="m-top"><span>{e(t['fb2_m3'])}</span><strong class="mono">+97.0%</strong></div>
               <div class="m-meta mono">99.8 → 196.6 · HW WebRender + WebGL2</div>
             </div>
           </div>
 
           <div class="card card-pad">
-            <div class="card-hdr">
-              <strong data-i18n="fb3_t">Storage Read &amp; Space (Btrfs zstd vs. ext4)</strong>
-              <span class="pill pill-mint">PCIe Gen 3 NVMe</span>
+            <div class="card-hdr"><strong>{e(t['fb3_t'])}</strong></div>
+            <div class="m-row">
+              <div class="m-top"><span>{e(t['fb3_m1'])}</span><strong class="mono">+29.9%</strong></div>
+              <div class="dual-bar"><span class="dual-lbl mono">ext4</span><div class="bar-track"><div class="bar-fill bar-stock" style="width:76%"></div></div><span class="dual-val mono">109.0 MB/s</span></div>
+              <div class="dual-bar"><span class="dual-lbl mono">Btrfs</span><div class="bar-track"><div class="bar-fill bar-lmde" style="width:99%"></div></div><span class="dual-val mono" style="color:var(--mint-text)">141.6 MB/s</span></div>
             </div>
             <div class="m-row">
-              <div class="m-top"><span data-i18n="fb3_m1">Cold Read (24,045 Desktop Files)</span><strong class="mono">+29.9%</strong></div>
-              <div class="bar-track"><div class="bar-fill" style="width:76%;background:var(--mint-fill)"></div></div>
-              <div class="m-meta mono">109.0 → 141.6 MB/s (zstd:15) · 139.6 MB/s (zstd:1)</div>
+              <div class="m-top"><span>{e(t['fb3_m2'])}</span><strong class="mono">−41.1%</strong></div>
+              <div class="dual-bar"><span class="dual-lbl mono">ext4</span><div class="bar-track"><div class="bar-fill bar-stock" style="width:100%"></div></div><span class="dual-val mono">823.6 MiB</span></div>
+              <div class="dual-bar"><span class="dual-lbl mono">Btrfs</span><div class="bar-track"><div class="bar-fill bar-lmde" style="width:59%"></div></div><span class="dual-val mono" style="color:var(--mint-text)">484.7 MiB</span></div>
             </div>
             <div class="m-row">
-              <div class="m-top"><span data-i18n="fb3_m2">Disk Space Used (751 MiB Files)</span><strong class="mono">−41.1%</strong></div>
-              <div class="bar-track"><div class="bar-fill" style="width:82%;background:var(--mint-fill)"></div></div>
-              <div class="m-meta mono">823.6 MiB (ext4) → 484.7 MiB (zstd:15) · 503.2 MiB (zstd:1)</div>
-            </div>
-            <div class="m-row">
-              <div class="m-top"><span data-i18n="fb3_m3">Cold Seq. Read (500 MiB Corpus)</span><strong class="mono">+7.9%</strong></div>
-              <div class="bar-track"><div class="bar-fill" style="width:45%;background:var(--b-clg-fg)"></div></div>
+              <div class="m-top"><span>{e(t['fb3_m3'])}</span><strong class="mono">+7.9%</strong></div>
               <div class="m-meta mono">742.2 → 800.6 MB/s (Peak 945 MB/s) · zstd:1 Write 641.5 MB/s</div>
             </div>
           </div>
 
           <div class="card card-pad">
-            <div class="card-hdr">
-              <strong data-i18n="fb4_t">Snappiness &amp; Latency (Custom Pi 5 Kernel)</strong>
-              <span class="pill pill-clang">6.18.65-lmde-pi5</span>
+            <div class="card-hdr"><strong>{e(t['fb4_t'])}</strong></div>
+            <div class="m-row">
+              <div class="m-top"><span>{e(t['fb4_m1'])}</span><strong class="mono">+74.8%</strong></div>
+              <div class="dual-bar"><span class="dual-lbl mono">{e(t['bm_stock'])}</span><div class="bar-track"><div class="bar-fill bar-stock" style="width:100%"></div></div><span class="dual-val mono">6.91 µs</span></div>
+              <div class="dual-bar"><span class="dual-lbl mono">{e(t['bm_lmde'])}</span><div class="bar-track"><div class="bar-fill bar-lmde" style="width:57%"></div></div><span class="dual-val mono" style="color:var(--mint-text)">3.95 µs</span></div>
             </div>
             <div class="m-row">
-              <div class="m-top"><span data-i18n="fb4_m1">Context-Switch / IPC (pipe)</span><strong class="mono">+74.8%</strong></div>
-              <div class="bar-track"><div class="bar-fill" style="width:94%;background:var(--mint-fill)"></div></div>
-              <div class="m-meta mono">6.91 µs → 3.95 µs (−42.8% latency)</div>
+              <div class="m-top"><span>{e(t['fb4_m2'])}</span><strong class="mono">+45.2%</strong></div>
+              <div class="dual-bar"><span class="dual-lbl mono">{e(t['bm_stock'])}</span><div class="bar-track"><div class="bar-fill bar-stock" style="width:100%"></div></div><span class="dual-val mono">150.8 ns</span></div>
+              <div class="dual-bar"><span class="dual-lbl mono">{e(t['bm_lmde'])}</span><div class="bar-track"><div class="bar-fill bar-lmde" style="width:69%"></div></div><span class="dual-val mono" style="color:var(--mint-text)">103.8 ns</span></div>
             </div>
             <div class="m-row">
-              <div class="m-top"><span data-i18n="fb4_m2">Syscall Latency (getpid)</span><strong class="mono">+45.2%</strong></div>
-              <div class="bar-track"><div class="bar-fill" style="width:65%;background:var(--mint-fill)"></div></div>
-              <div class="m-meta mono">150.8 ns → 103.8 ns (−31.1% latency)</div>
-            </div>
-            <div class="m-row">
-              <div class="m-top"><span data-i18n="fb4_m3">256 MB Random TLB + V3D</span><strong class="mono">−4.6%</strong></div>
-              <div class="bar-track"><div class="bar-fill" style="width:28%;background:var(--b-clg-fg)"></div></div>
+              <div class="m-top"><span>{e(t['fb4_m3'])}</span><strong class="mono">−4.6%</strong></div>
               <div class="m-meta mono">108.9 → 104.0 ns · V3D Superpages 8 MB</div>
             </div>
           </div>
         </div>
 
-        <!-- 4b. Curated Top-12 Household-Name System Highlights (clean & concise) -->
         <div class="card" style="overflow:hidden;margin-top:18px">
-          <div class="bench-kpi mono">
-            <div class="bench-kpi-nums" id="benchKpi"></div>
-            <span style="color:var(--text-muted)" id="benchScaleLbl">Top 12 Everyday System Highlights (vs. Debian 13 Stock)</span>
+          <div class="bm-hdr">
+            <div>
+              <strong style="font-size:.94rem">{e(t['bm_title'])}</strong>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px">{e(t['bm_sub'])}</div>
+            </div>
+            <div class="controls" role="group" aria-label="Benchmark category">
+              <button type="button" class="filter-btn" data-bmflt="all" data-active="true" onclick="filterBm('all')">{e(t['bm_all'])}</button>
+              <button type="button" class="filter-btn" data-bmflt="sys" data-active="false" onclick="filterBm('sys')">{e(t['bm_sys'])}</button>
+              <button type="button" class="filter-btn" data-bmflt="media" data-active="false" onclick="filterBm('media')">{e(t['bm_media'])}</button>
+            </div>
           </div>
-          <div id="benchRows"></div>
+          <div id="bmRows">
+{bm_rows_str}
+          </div>
         </div>
 
-        <p class="footnote" data-i18n="bench_footnote">
-          Transparency note: All flagship benchmarks were measured on bare-metal BCM2712 hardware (throttled=0x0, bit-exact GPU pixel hashes). Purely GPU-fillrate-bound 3D scenes remain limited by V3D clock speed, and Pi 5 hardware video decode covers HEVC/H.265 (AV1/VP9/H.264 use NEON CPU decode). For extreme 2D-canvas vector stress tests or 1080p60 video under X11 where Firefox trails Chromium architecturally, Chromium remains available as an optional companion.
-        </p>
+        <details class="ci-box">
+          <summary>
+            <span>{e(t['ci_details_summary'])}</span>
+            <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <div class="bench-kpi mono">
+            <div class="bench-kpi-nums" id="benchKpi"></div>
+          </div>
+          <div id="benchRows"></div>
+        </details>
+
+        <p class="footnote">{e(t['bench_footnote'])}</p>
       </div>
     </section>
 
-    <!-- 5. Native lmde-pi-settings Spotlight -->
-    <section id="pi-settings" class="band">
+    <section id="compare" class="band">
+      <div class="wrap">
+        <div class="eyebrow">{e(t['eyebrow_cmp'])}</div>
+        <h2>{e(t['h2_cmp'])}</h2>
+        <p class="sub">{e(t['sub_cmp'])}</p>
+        <div class="card" style="margin-top:20px;overflow:hidden">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{e(t['cmp_col0'])}</th>
+                  <th>{e(t['cmp_col1'])}</th>
+                  <th>{e(t['cmp_col2'])}</th>
+                  <th>{e(t['cmp_col3'])}</th>
+                </tr>
+              </thead>
+              <tbody>
+{cmp_rows_str}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pi-settings" class="band band-alt">
       <div class="wrap split-12">
         <div>
-          <div class="eyebrow" data-i18n="eyebrow_gui">New in LMDE 7 ARM64</div>
-          <h2 data-i18n="h2_gui">Native Raspberry Pi hardware settings inside Cinnamon.</h2>
-          <p class="sub" data-i18n="sub_gui">lmde-pi-settings integrates natively as an official tile under System Settings → Hardware — built with Mint-Y GTK3 + XApp (Dark &amp; Light), zero root GUI, and 100% universal across all Pi 5 systems.</p>
+          <div class="eyebrow">{e(t['eyebrow_gui'])}</div>
+          <h2>{e(t['h2_gui'])}</h2>
+          <p class="sub">{e(t['sub_gui'])}</p>
           <div class="grid-2" style="margin-top:18px;gap:12px">
-            <div class="feat-mini"><strong data-i18n="gui_f1_t">Live Telemetry (0% Idle CPU)</strong><span data-i18n="gui_f1_d">SoC, RP1 &amp; NVMe temps, PWM RPM, 3A/5A PSU detection, throttling status &amp; clipboard system report.</span></div>
-            <div class="feat-mini"><strong data-i18n="gui_f2_t">Power, Cooling &amp; Undervolt/OC</strong><span data-i18n="gui_f2_d">Password-free UPower D-Bus profiles, native Pi 5 fan curves (live sysfs preview) &amp; 3A-guarded clock tuning.</span></div>
-            <div class="feat-mini"><strong data-i18n="gui_f3_t">Standby, PCIe Gen 3 &amp; ZRAM</strong><span data-i18n="gui_f3_d">Universal rpi-suspend options (with microSD rootfs lock), PCIe Gen 3 (8 GT/s) &amp; dual-sync ZRAM.</span></div>
-            <div class="feat-mini"><strong data-i18n="gui_f4_t">EEPROM &amp; RPi Beta Repo</strong><span data-i18n="gui_f4_d">Boot order presets (NVMe/SD/USB), POWER_OFF_ON_HALT, GPIO buses, LEDs &amp; one-click Kernel/Mesa beta channel.</span></div>
+            <div class="feat-mini"><strong>{e(t['gui_f1_t'])}</strong><span>{e(t['gui_f1_d'])}</span></div>
+            <div class="feat-mini"><strong>{e(t['gui_f2_t'])}</strong><span>{e(t['gui_f2_d'])}</span></div>
+            <div class="feat-mini"><strong>{e(t['gui_f3_t'])}</strong><span>{e(t['gui_f3_d'])}</span></div>
+            <div class="feat-mini"><strong>{e(t['gui_f4_t'])}</strong><span>{e(t['gui_f4_d'])}</span></div>
           </div>
         </div>
 
         <div class="card card-pad">
           <div class="shield-hdr">
             <div class="shield-ico">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
             </div>
             <div>
-              <strong style="display:block;font-size:.95rem" data-i18n="tryboot_card_t">Unbrickable via Pi 5 tryboot</strong>
-              <span style="font-size:12px;color:var(--text-muted)" data-i18n="tryboot_card_s">60-second confirmation + automatic rollback</span>
+              <strong style="display:block;font-size:.95rem">{e(t['tryboot_card_t'])}</strong>
+              <span style="font-size:12px;color:var(--text-muted)">{e(t['tryboot_card_s'])}</span>
             </div>
           </div>
-          <p style="font-size:13px;color:var(--text-sec);line-height:1.6" data-i18n="tryboot_card_d">Risky boot edits (undervolt, overclock, PCIe Gen 3, 5A USB override) never touch config.txt directly — they boot via /boot/firmware/tryboot.txt. If the Pi hangs or isn't confirmed within 60s, the next reboot cleanly restores your proven config.txt.</p>
+          <p style="font-size:13px;color:var(--text-sec);line-height:1.6">{e(t['tryboot_card_d'])}</p>
           <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-subtle)">
-            <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px" data-i18n="lang_strip_lbl">Natively translated into 8 pre-installed languages:</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">{e(t['lang_strip_lbl'])}</div>
             <div class="badge-row mono" style="margin-top:0">
               <span class="pill pill-mint">EN</span><span class="pill pill-mint">DE</span><span class="pill pill-mint">FR</span><span class="pill pill-mint">ES</span>
               <span class="pill pill-mint">IT</span><span class="pill pill-mint">NL</span><span class="pill pill-mint">PL</span><span class="pill pill-mint">PT</span>
@@ -1244,59 +1731,57 @@ def generate_html(repo_dir):
       </div>
     </section>
 
-    <!-- 6. 3-Tab Installation Box -->
-    <section id="install" class="band band-alt">
+    <section id="install" class="band">
       <div class="wrap">
-        <div class="eyebrow" data-i18n="eyebrow_inst">Quick Start</div>
-        <h2 data-i18n="h2_inst">Three clean ways to install on Raspberry Pi 5</h2>
+        <div class="eyebrow">{e(t['eyebrow_inst'])}</div>
+        <h2>{e(t['h2_inst'])}</h2>
 
         <div class="card" style="margin-top:20px;overflow:hidden">
-          <div class="tab-bar" role="tablist">
-            <button class="install-tab" data-itab="image" data-active="true" onclick="setInstallTab('image')">
-              <span data-i18n="itab_1">1. Flash Btrfs Image</span>
-              <span class="pill pill-mint" data-i18n="badge_rec">Recommended</span>
+          <div class="tab-bar" role="tablist" aria-label="Installation options">
+            <button type="button" role="tab" aria-selected="true" aria-controls="termCode" class="install-tab" data-itab="image" data-active="true" onclick="setInstallTab('image')">
+              <span>{e(t['itab_1'])}</span>
+              <span class="pill pill-mint">{e(t['badge_rec'])}</span>
             </button>
-            <button class="install-tab" data-itab="script" data-active="false" onclick="setInstallTab('script')" data-i18n="itab_2">2. Convert Pi OS 64-bit</button>
-            <button class="install-tab" data-itab="apt" data-active="false" onclick="setInstallTab('apt')" data-i18n="itab_3">3. Add APT Repo Only</button>
+            <button type="button" role="tab" aria-selected="false" aria-controls="termCode" class="install-tab" data-itab="script" data-active="false" onclick="setInstallTab('script')">{e(t['itab_2'])}</button>
+            <button type="button" role="tab" aria-selected="false" aria-controls="termCode" class="install-tab" data-itab="apt" data-active="false" onclick="setInstallTab('apt')">{e(t['itab_3'])}</button>
           </div>
           <div class="term-bar">
             <span id="termLabel" class="mono">bash — Raspberry Pi 5 / CM5 / Pi 500</span>
-            <button class="copy-btn" onclick="copyInstallCmd()">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              <span id="copyBtnText" data-i18n="btn_copy">Copy</span>
+            <button type="button" class="copy-btn" onclick="copyInstallCmd()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span id="copyBtnText">{e(t['btn_copy'])}</span>
             </button>
           </div>
-          <pre id="termCode" class="term-pre mono"></pre>
+          <pre id="termCode" role="tabpanel" class="term-pre mono"></pre>
         </div>
       </div>
     </section>
 
-    <!-- 7. Upgraded Interactive APT Package Catalog -->
-    <section id="packages" class="band">
+    <section id="packages" class="band band-alt">
       <div class="wrap">
         <div class="sec-head" style="margin-bottom:14px">
           <div>
-            <div class="eyebrow" data-i18n="eyebrow_pkg">Live APT Repository · Suite gigi / main</div>
-            <h2 data-i18n="h2_pkg">Interactive Package Catalog</h2>
+            <div class="eyebrow">{e(t['eyebrow_pkg'])}</div>
+            <h2>{e(t['h2_pkg'])}</h2>
           </div>
-          <div id="pkgCountLbl" class="mono" style="font-size:12px;color:var(--text-muted)"></div>
+          <div id="pkgCountLbl" class="mono" style="font-size:12px;color:var(--text-muted)">{total_pkgs} · {e(total_size)}</div>
         </div>
 
         <div class="catalog-bar">
           <div class="search-box">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input id="pkgSearch" class="search-input" type="search" oninput="onSearchInput()" placeholder="Search packages (e.g. ffmpeg, cinnamon, lmde-pi-settings)… Press / to focus">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="pkgSearch" class="search-input" type="search" onfocus="ensureCatalog()" oninput="onSearchInput()" placeholder="{e(t['search_ph'])}">
           </div>
           <div class="controls">
-            <button class="filter-btn" data-pcat="all" data-active="true" onclick="setPkgCat('all')" id="pTabAll">All</button>
-            <button class="filter-btn" data-pcat="flagship" data-active="false" onclick="setPkgCat('flagship')" id="pTabFlag">Flagship Pi 5</button>
-            <button class="filter-btn" data-pcat="tuned" data-active="false" onclick="setPkgCat('tuned')" id="pTabTuned">Cortex-A76 v6</button>
-            <button class="filter-btn" data-pcat="mint" data-active="false" onclick="setPkgCat('mint')" id="pTabMint">Mint ARM64</button>
-            <button class="filter-btn" data-pcat="tool" data-active="false" onclick="setPkgCat('tool')" id="pTabTool">Tools</button>
+            <button type="button" class="filter-btn" data-pcat="all" data-active="true" onclick="setPkgCat('all')" id="pTabAll">{e(t['p_all'])} ({cat_counts['all']})</button>
+            <button type="button" class="filter-btn" data-pcat="flagship" data-active="false" onclick="setPkgCat('flagship')" id="pTabFlag">{e(t['p_flag'])} ({cat_counts['flagship']})</button>
+            <button type="button" class="filter-btn" data-pcat="tuned" data-active="false" onclick="setPkgCat('tuned')" id="pTabTuned">{e(t['p_tuned'])} ({cat_counts['tuned']})</button>
+            <button type="button" class="filter-btn" data-pcat="mint" data-active="false" onclick="setPkgCat('mint')" id="pTabMint">{e(t['p_mint'])} ({cat_counts['mint']})</button>
+            <button type="button" class="filter-btn" data-pcat="tool" data-active="false" onclick="setPkgCat('tool')" id="pTabTool">{e(t['p_tool'])} ({cat_counts['tool']})</button>
             <select id="pkgSort" class="select-ctl" onchange="renderPackages(true)" aria-label="Sort packages">
               <option value="name">Name A–Z</option>
               <option value="name_desc">Name Z–A</option>
-              <option value="size">Size ↓</option>
+              <option value="size">{e(sort_size_lbl)}</option>
               <option value="speedup">Speedup ↓</option>
             </select>
           </div>
@@ -1307,219 +1792,76 @@ def generate_html(repo_dir):
             <table id="pkg-table">
               <thead>
                 <tr>
-                  <th data-i18n="th_pkg">Package</th>
-                  <th data-i18n="th_prof">Compiler Profile</th>
-                  <th data-i18n="th_ver">Version</th>
-                  <th data-i18n="th_size">Size</th>
-                  <th style="text-align:right" data-i18n="th_dl">Download</th>
+                  <th>{e(t['th_pkg'])}</th>
+                  <th>{e(t['th_prof'])}</th>
+                  <th>{e(t['th_ver'])}</th>
+                  <th>{e(t['th_size'])}</th>
+                  <th style="text-align:right">{e(t['th_dl'])}</th>
                 </tr>
               </thead>
-              <tbody id="pkgTbody"></tbody>
+              <tbody id="pkgTbody">
+                <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px">{e(t['pkg_loading'])}</td></tr>
+              </tbody>
             </table>
           </div>
           <noscript>
             <div style="padding:18px;font-size:13px;color:var(--text-sec)">
               JavaScript is disabled. Browse raw APT metadata directly:
-              <a href="dists/gigi/main/binary-arm64/Packages">Packages index</a> ·
-              <a href="lmde-arm64.gpg">GPG Key</a>
+              <a href="{asset_prefix}dists/gigi/main/binary-arm64/Packages">Packages index</a> ·
+              <a href="{asset_prefix}lmde-arm64.gpg">GPG Key</a>
             </div>
           </noscript>
           <div id="pkgPager" class="pager hidden">
-            <button id="btnPkgMore" class="filter-btn" onclick="showMorePkgs()"></button>
-            <button id="btnPkgAll" class="filter-btn" onclick="showAllPkgs()"></button>
+            <button type="button" id="btnPkgMore" class="filter-btn" onclick="showMorePkgs()"></button>
+            <button type="button" id="btnPkgAll" class="filter-btn" onclick="showAllPkgs()"></button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 8. Engineering FAQ -->
-    <section id="faq" class="band band-alt">
+    <section id="faq" class="band">
       <div class="wrap-narrow">
         <div class="eyebrow">FAQ</div>
-        <h2 style="margin-bottom:20px" data-i18n="h2_faq">Frequently Asked Technical Questions</h2>
-
-        <details class="faq" open>
-          <summary><span data-i18n="faq1_q">Will LMDE 7 ARM64 run on Raspberry Pi 4, Pi 400, or Pi 3?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></summary>
-          <div class="faq-body" data-i18n="faq1_a">No. All compiled binaries target BCM2712 Cortex-A76 (-mcpu=cortex-a76+crypto, ARMv8.2-A + FP16 + DotProd). Older ARMv8.0-A boards like Pi 4 (Cortex-A72) lack these instructions and crash with Illegal instruction (SIGILL). setup-pi-lmde.sh checks hardware automatically.</div>
-        </details>
-        <details class="faq">
-          <summary><span data-i18n="faq2_q">Does this repository delay official Debian security updates?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></summary>
-          <div class="faq-body" data-i18n="faq2_a">No — zero delay. Equal-700 APT pinning (mintUpdate-compatible) and +c0pi5 versioning (+b* &lt; +c0pi5 &lt; +deb13u*) ensure official trixie-security updates always win immediately via apt or mintupdate. All 38 crypto/TLS/SSH/SUID packages remain untouched Debian Stock, and a daily 03:15 UTC CI watch automatically rebuilds updates.</div>
-        </details>
-        <details class="faq">
-          <summary><span data-i18n="faq3_q">Does LMDE 7 ARM64 use X11 or Wayland?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></summary>
-          <div class="faq-body" data-i18n="faq3_a">Cinnamon X11 (vc4 KMS modesetting) is the default for full compatibility with Cinnamon applets, screen recording, GParted, Synaptic, and MintSources. Cinnamon Wayland is pre-installed and selectable directly on the Slick Greeter login screen.</div>
-        </details>
-        <details class="faq">
-          <summary><span data-i18n="faq4_q">How safe are the custom Pi 5 Kernel and BOLT-22 Mesa packages?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></summary>
-          <div class="faq-body" data-i18n="faq4_a">Both build directly from official archive.raspberrypi.com (+rpt) sources without unsafe flags (-ffast-math is never used). The custom kernel boots from an isolated os_prefix=lmde-pi5/ slot while keeping the stock RPi OS kernel untouched for instant fallback via lmde-kernel-ctl or tryboot — and Equal-700 +c0pi5 versioning ensures newer official +rpt updates always win automatically until our weekly CI rebuilds them.</div>
-        </details>
-        <details class="faq">
-          <summary><span data-i18n="faq5_q">How do I upgrade an older LMDE ARM64 (+pi5 / +pi5r2) installation?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></summary>
-          <div class="faq-body" data-i18n="faq5_a">Simply update via mintupdate or sudo apt update &amp;&amp; sudo apt full-upgrade. lmde-pi-default-settings (≥ 1.0.5) automatically deploys Equal-700 pinning, Pi 5 tuning, and our Firefox X11 Canvas2D fix (+97% MotionMark) without overwriting your personal settings.</div>
-        </details>
+        <h2 style="margin-bottom:20px">{e(t['h2_faq'])}</h2>
+{faq_html_str}
       </div>
     </section>
   </main>
 
   <footer>
     <div class="wrap foot-inner">
-      <p data-i18n="footer_disc">LMDE 7 ARM64 — Independent community project by GamingTux (not affiliated with Linux Mint or Raspberry Pi Ltd.).</p>
+      <p>{e(t['footer_disc'])}</p>
       <div class="foot-links">
         <a href="https://github.com/{REPO_SLUG}" target="_blank" rel="noopener">GitHub</a>
         <a href="https://github.com/{REPO_SLUG}/releases/latest" target="_blank" rel="noopener">Releases</a>
-        <a href="lmde-arm64.gpg" download>GPG Key</a>
+        <a href="{asset_prefix}lmde-arm64.gpg" download>GPG Key</a>
         <a href="https://github.com/{REPO_SLUG}/actions" target="_blank" rel="noopener">CI Status</a>
       </div>
     </div>
   </footer>
 
-  {f'<div id="lightbox" class="lightbox" onclick="closeLightbox()"><img id="lightboxImg" src="assets/screenshot.jpg" width="{shot_w}" height="{shot_h}" alt="LMDE 7 Cinnamon 6.6 desktop full view"></div>' if has_shot else ''}
+  {lb_html}
 
-  <script id="repo-data" type="application/json">{payload_json}</script>
+  <script id="page-cfg" type="application/json">{js_cfg}</script>
+  <script id="repo-data" type="application/json">{inline_payload_json}</script>
   <script>
   (function() {{
+    const CFG = JSON.parse(document.getElementById('page-cfg').textContent);
     const DATA = JSON.parse(document.getElementById('repo-data').textContent);
-    const PKGS = DATA.packages.map(r => ({{
-      name: r[0], ver: r[1], arch: r[2], size: r[3], fn: r[4], desc: r[5],
-      src: r[6], cat: r[7], pkey: r[8], gain: r[9],
-      search: (r[0] + ' ' + r[6] + ' ' + r[5] + ' ' + r[1] + ' ' + ((DATA.profiles[r[8]] || {{}}).pill || '')).toLowerCase()
-    }}));
     const BENCH = DATA.benchmarks || [];
+    let PKGS = null;
+    let PROFILES = {{}};
+    let catalogPromise = null;
 
     const state = {{
-      lang: 'en',
-      benchCat: 'all',
-      benchExpanded: false,
+      lang: CFG.lang,
       installTab: 'image',
       pkgCat: 'all',
       pkgLimit: 40,
       release: null,
       imgFilename: 'lmde7-arm64-pi5-*.img.xz',
+      shotIdx: 0,
       rafId: 0
-    }};
-
-    const I18N = {{
-      en: {{
-        nav_arch: "Performance", nav_bench: "Benchmarks", nav_settings: "Pi Settings", nav_install: "Install", nav_pkgs: "APT Catalog",
-        hero_h1_a: "Linux Mint Debian Edition", hero_h1_b: "possibly the best full desktop Linux for Raspberry Pi 5.",
-        hero_sub: "Linux Mint for Raspberry Pi 5: The beloved Cinnamon desktop as LMDE 7 ARM64 built on Raspberry Pi OS (Debian 13 Trixie) — purpose-built for Raspberry Pi 5, Compute Module 5 (CM5) & Pi 500. Simply flash the ready-to-use image to an SD card or NVMe SSD and start right away: noticeably faster web browsing, smoother gaming and 3D graphics, space-saving storage, and direct Debian security updates.",
-        cta_download: "Download Pi 5 Image (.img.xz)", cta_bench: "Measured Gains", rel_notes: "Release Notes",
-        kpi1_n: "+24.5%", kpi1_t: "Gaming & 3D Graphics", kpi1_s: "BOLT-22 Mesa Draw Calls · Shaders +23.6% · glmark2 +16.6%",
-        kpi2_n: "+59.2%", kpi2_t: "Faster Web Browsing", kpi2_s: "CS-PGO Firefox 9.43 vs. 5.92 · +27.9% vs. RPi Chromium",
-        kpi3_n: "+29.9%", kpi3_t: "Storage Read · −41% Space", kpi3_s: "Btrfs zstd vs. ext4 · 141.6 vs. 109.0 MB/s (24k files)",
-        kpi4_n: "+74.8%", kpi4_t: "Desktop Snappiness", kpi4_s: "Kernel IPC · Syscalls +45.2% · Cortex-A76 Package Pool",
-        shot_tab_1: "1. Cinnamon Desktop", shot_tab_2: "2. Pi 5 Settings", shot_tab_3: "3. Apps & Browsing",
-        shot_cap_1: "Live capture on CM5 Laptop · Cinnamon 6.6.9 · Kernel 6.18.65-lmde-pi5 · Btrfs · 1.14 GiB RAM (Click to zoom)",
-        shot_cap_2: "Native lmde-pi-settings inside Cinnamon · Live sensors, throttled=0x0, Btrfs zstd:1 & 627 +c0pi5 packages (Click to zoom)",
-        shot_cap_3: "Everyday multitasking: CS-PGO Firefox, Linux Mint Software Manager (Flathub) & htop (Click to zoom)",
-        sup_full: "Full Support", sup_no: "Unsupported",
-        sigill_short: "ARMv8.2-A (Cortex-A76 + Crypto + FP16 + DotProd) required — older boards crash with SIGILL.",
-        eyebrow_arch: "Performance You Actually Feel", h2_arch: "Faster Gaming, Browsing, Storage & Everyday Snappiness.",
-        sub_arch: `Every layer of LMDE 7 ARM64 is engineered for Raspberry Pi 5 (BCM2712) and verified on real hardware against Stock Raspberry Pi OS & Debian 13 — with zero-delay security updates.`,
-        pil1_t: "Gaming & 3D Graphics",
-        pil1_d: "Custom LLVM ThinLTO Pi 5 kernel (8 MB V3D GPU superpages, 2 MB mTHP) paired with FullLTO + CS-PGO + BOLT-22 Mesa VideoCore VII (V3D OpenGL ES 3.1 & V3DV Vulkan 1.3) — smoother frame pacing, faster shader compilation, and 100% bit-exact rendering.",
-        pil2_t: "Faster Web Browsing",
-        pil2_d: "Official Raspberry Pi OS Firefox (+rpt, Widevine DRM + 9 pre-installed language packs) rebuilt with Clang 22 Cross-ThinLTO & 3-Pass CS-PGO plus our Pi 5 X11 Canvas2D fix — snappier web apps, scrolling, and tabs than both Stock Firefox and RPi Chromium.",
-        pil3_t: "Read Throughput & Space Savings",
-        pil3_d: "Pre-compressed Btrfs zstd:15 rootfs (switching automatically to zstd:1 + discard=async on NVMe or zstd:3 on SD/USB) reads 24,045 real desktop files +28–30% faster than Stock ext4 while cutting disk usage by 39–41% — paired with RAM /tmp and 8 GB zstd ZRAM.",
-        pil4_t: "Everyday Desktop Snappiness",
-        pil4_d: `Instant window switches, faster app launches, and smoother multitasking via +74.8% faster Kernel IPC, +45.2% faster syscalls, 0.5 ms schedutil ramp-up, multi-core IRQ steering, and ${{DATA.meta.winners}} verified Cortex-A76 speedup packages — with Equal-700 zero-delay Debian CVEs.`,
-        eyebrow_bench: "Real-Hardware Benchmarks (BCM2712)", h2_bench: "Measured on Pi 5 silicon — not marketing estimates.",
-        sub_bench: "Every headline gain below was verified bare-metal on Compute Module 5 (2.80 GHz, throttled=0x0) against official Raspberry Pi OS & Debian 13 Stock.",
-        fb1_t: "Gaming & 3D (Mesa BOLT-22 + V3D)", fb1_m1: "30k Draw-Calls + State Switches", fb1_m2: "48 Cold V3D Shaders Compile", fb1_m3: "glmark2-es2 [ideas] (3D Scene)",
-        fb2_t: "Web Browsing (Firefox v3 CS-PGO)", fb2_m1: "Speedometer 3.1 vs. Stock FF", fb2_m2: "Speedometer 3.1 vs. Chromium", fb2_m3: "MotionMark 1.3.1 (X11 Fix)",
-        fb3_t: "Storage Read & Space (Btrfs zstd vs. ext4)", fb3_m1: "Cold Read (24,045 Desktop Files)", fb3_m2: "Disk Space Used (751 MiB Files)", fb3_m3: "Cold Seq. Read (500 MiB Corpus)",
-        fb4_t: "Snappiness & Latency (Custom Pi 5 Kernel)", fb4_m1: "Context-Switch / IPC (pipe)", fb4_m2: "Syscall Latency (getpid)", fb4_m3: "256 MB Random TLB + V3D",
-        bench_footnote: "Transparency note: All flagship benchmarks were measured on bare-metal BCM2712 hardware (throttled=0x0, bit-exact GPU pixel hashes, NOCOW direct-io NVMe A/B for ext4 vs. Btrfs). Purely GPU-fillrate-bound 3D scenes remain limited by V3D clock speed, and Pi 5 hardware video decode covers HEVC/H.265 (AV1/VP9/H.264 use NEON CPU decode). For extreme 2D-canvas vector stress tests or 1080p60 video under X11 where Firefox trails Chromium architecturally, Chromium remains available as an optional companion.",
-        eyebrow_gui: "New in LMDE 7 ARM64", h2_gui: "Native Raspberry Pi hardware settings inside Cinnamon.",
-        sub_gui: "lmde-pi-settings integrates natively as an official tile under System Settings → Hardware — built with Mint-Y GTK3 + XApp (Dark & Light), zero root GUI, and 100% universal across all Pi 5 systems.",
-        gui_f1_t: "Live Telemetry (0% Idle CPU)", gui_f1_d: "SoC, RP1 & NVMe temps, PWM RPM, 3A/5A PSU detection, throttling status & clipboard system report.",
-        gui_f2_t: "Power, Cooling & Undervolt/OC", gui_f2_d: "Password-free UPower D-Bus profiles, native Pi 5 fan curves (live sysfs preview) & 3A-guarded clock tuning.",
-        gui_f3_t: "Standby, PCIe Gen 3 & ZRAM", gui_f3_d: "Universal rpi-suspend options (with microSD rootfs lock), PCIe Gen 3 (8 GT/s) & dual-sync ZRAM.",
-        gui_f4_t: "EEPROM & RPi Beta Repo", gui_f4_d: "Boot order presets (NVMe/SD/USB), POWER_OFF_ON_HALT, GPIO buses, LEDs & one-click Kernel/Mesa beta channel.",
-        tryboot_card_t: "Unbrickable via Pi 5 tryboot", tryboot_card_s: "60-second confirmation + automatic rollback",
-        tryboot_card_d: "Risky boot edits (undervolt, overclock, PCIe Gen 3, 5A USB override) never touch config.txt directly — they boot via /boot/firmware/tryboot.txt. If the Pi hangs or isn't confirmed within 60s, the next reboot cleanly restores your proven config.txt.",
-        lang_strip_lbl: "Natively translated into 8 pre-installed languages:",
-        eyebrow_inst: "Quick Start", h2_inst: "Three clean ways to install on Raspberry Pi 5",
-        itab_1: "1. Flash Btrfs Image", itab_2: "2. Convert Pi OS 64-bit", itab_3: "3. Add APT Repo Only", badge_rec: "Recommended", btn_copy: "Copy", copied: "Copied!",
-        eyebrow_pkg: "Live APT Repository · Suite gigi / main", h2_pkg: "Interactive Package Catalog",
-        p_all: "All", p_flag: "Flagship Pi 5", p_tuned: "Cortex-A76 v6", p_mint: "Mint ARM64", p_tool: "Hardware Tools",
-        th_pkg: "Package", th_prof: "Compiler Profile", th_ver: "Version", th_size: "Size", th_dl: "Download",
-        search_ph: "Search packages (e.g. firefox, mesa, lmde-pi5, ffmpeg)… Press / to focus",
-        h2_faq: "Frequently Asked Technical Questions",
-        faq1_q: "Will LMDE 7 ARM64 run on Raspberry Pi 4, Pi 400, or Pi 3?",
-        faq1_a: "No. All compiled binaries target BCM2712 Cortex-A76 (-mcpu=cortex-a76+crypto, ARMv8.2-A + FP16 + DotProd). Older ARMv8.0-A boards like Pi 4 (Cortex-A72) lack these instructions and crash with Illegal instruction (SIGILL). setup-pi-lmde.sh checks hardware automatically.",
-        faq2_q: "Does this repository delay official Debian security updates?",
-        faq2_a: "No — zero delay. Equal-700 APT pinning (mintUpdate-compatible) and +c0pi5 versioning (+b* < +c0pi5 < +deb13u*) ensure official trixie-security updates always win immediately via apt or mintupdate. All 38 crypto/TLS/SSH/SUID packages remain untouched Debian Stock, and a daily 03:15 UTC CI watch automatically rebuilds updates.",
-        faq3_q: "Does LMDE 7 ARM64 use X11 or Wayland?",
-        faq3_a: "Cinnamon X11 (vc4 KMS modesetting) is the default for full compatibility with Cinnamon applets, screen recording, GParted, Synaptic, and MintSources. Cinnamon Wayland is pre-installed and selectable directly on the Slick Greeter login screen.",
-        faq4_q: "How safe are the custom Pi 5 Kernel and BOLT-22 Mesa packages?",
-        faq4_a: "Both build directly from official archive.raspberrypi.com (+rpt) sources without unsafe flags (-ffast-math is never used). The custom kernel boots from an isolated os_prefix=lmde-pi5/ slot while keeping the stock RPi OS kernel untouched for instant fallback via lmde-kernel-ctl or tryboot — and Equal-700 +c0pi5 versioning ensures newer official +rpt updates always win automatically until our weekly CI rebuilds them.",
-        faq5_q: "How do I upgrade an older LMDE ARM64 (+pi5 / +pi5r2) installation?",
-        faq5_a: "Simply update via mintupdate or sudo apt update && sudo apt full-upgrade. lmde-pi-default-settings (≥ 1.0.7) automatically deploys Equal-700 pinning, Pi 5 tuning, and our Firefox X11 Canvas2D fix (+97% MotionMark) without overwriting your personal settings.",
-        footer_disc: "LMDE 7 ARM64 — Independent community project by GamingTux (not affiliated with Linux Mint or Raspberry Pi Ltd.)."
-      }},
-      de: {{
-        nav_arch: "Performance", nav_bench: "Benchmarks", nav_settings: "Pi-Einstellungen", nav_install: "Installation", nav_pkgs: "APT-Katalog",
-        hero_h1_a: "Linux Mint Debian Edition", hero_h1_b: "das vielleicht beste vollwertige Desktop-Linux für den Raspberry Pi 5.",
-        hero_sub: "Linux Mint für den Raspberry Pi 5: Der beliebte Cinnamon-Desktop als LMDE 7 ARM64 auf Basis von Raspberry Pi OS (Debian 13 Trixie) – speziell optimiert für Raspberry Pi 5, Compute Module 5 (CM5) & Pi 500. Einfach das fertige Image auf SD-Karte oder NVMe-SSD flashen und sofort loslegen: spürbar schneller beim Surfen, Spielen und im Alltag, platzsparend und mit direkten Debian-Sicherheitsupdates.",
-        cta_download: "Pi-5-Image herunterladen (.img.xz)", cta_bench: "Gemessene Gewinne", rel_notes: "Release-Hinweise",
-        kpi1_n: "+24,5 %", kpi1_t: "Gaming & 3D-Grafik", kpi1_s: "BOLT-22 Mesa Draw-Calls · Shader +23,6 % · glmark2 +16,6 %",
-        kpi2_n: "+59,2 %", kpi2_t: "Schnelleres Browsing", kpi2_s: "CS-PGO Firefox 9,43 vs. 5,92 · +27,9 % vor RPi-Chromium",
-        kpi3_n: "+29,9 %", kpi3_t: "Lesedurchsatz · −41 % Platz", kpi3_s: "Btrfs zstd vs. ext4 · 141,6 vs. 109,0 MB/s (24k Dateien)",
-        kpi4_n: "+74,8 %", kpi4_t: "Desktop-Snappiness", kpi4_s: "Kernel-IPC · Syscalls +45,2 % · Cortex-A76-Paketpool",
-        shot_tab_1: "1. Cinnamon-Desktop", shot_tab_2: "2. Pi-5-Einstellungen", shot_tab_3: "3. Apps & Browsing",
-        shot_cap_1: "Live-Aufnahme auf CM5-Laptop · Cinnamon 6.6.9 · Kernel 6.18.65-lmde-pi5 · Btrfs · 1,14 GiB RAM (Klick zum Vergrößern)",
-        shot_cap_2: "Natives lmde-pi-settings in Cinnamon · Live-Sensoren, throttled=0x0, Btrfs zstd:1 & 627 +c0pi5-Pakete (Klick zum Vergrößern)",
-        shot_cap_3: "Alltags-Multitasking: CS-PGO-Firefox, Linux-Mint-Anwendungsverwaltung (Flathub) & htop (Klick zum Vergrößern)",
-        sup_full: "Voll unterstützt", sup_no: "Nicht unterstützt",
-        sigill_short: "ARMv8.2-A (Cortex-A76 + Crypto + FP16 + DotProd) erforderlich — ältere Pis stürzen mit SIGILL ab.",
-        eyebrow_arch: "Spürbare Performance im Alltag", h2_arch: "Schnelleres Gaming, Browsing, Storage & flüssigerer Alltag.",
-        sub_arch: `Jede Schicht von LMDE 7 ARM64 ist gezielt für den Raspberry Pi 5 (BCM2712) optimiert und auf echter Hardware gegen Stock Raspberry Pi OS & Debian 13 gemessen — bei verzögerungsfreien Sicherheitsupdates.`,
-        pil1_t: "Gaming & 3D-Grafik",
-        pil1_d: "Eigener LLVM-ThinLTO-Pi-5-Kernel (8-MB-V3D-GPU-Superpages, 2-MB-mTHP) kombiniert mit FullLTO + CS-PGO + BOLT-22 Mesa VideoCore VII (V3D OpenGL ES 3.1 & V3DV Vulkan 1.3) — ruhigeres Frame-Pacing, schnellere Shader-Kompilierung und 100 % bit-exaktes Rendering.",
-        pil2_t: "Schnelleres Web-Browsing",
-        pil2_d: "Offizieller Raspberry-Pi-OS-Firefox (+rpt, Widevine DRM + 9 vorinstallierte Sprachpakete) neu gebaut mit Clang 22 Cross-ThinLTO & 3-Pass CS-PGO plus Pi-5-X11-Canvas2D-Fix — spürbar flottere Web-Apps, Tabs und Scrolling als Stock-Firefox und RPi-Chromium.",
-        pil3_t: "Lesedurchsatz & Platzersparnis",
-        pil3_d: "Vorkomprimiertes Btrfs-zstd:15-RootFS (im Betrieb adaptiv zstd:1 + discard=async auf NVMe bzw. zstd:3 auf SD/USB) liest 24.045 echte Desktop-Dateien +28–30 % schneller als Stock-ext4 und spart gleichzeitig 39–41 % Speicherplatz — kombiniert mit RAM-/tmp und 8 GB zstd-ZRAM.",
-        pil4_t: "Allgemeine Desktop-Snappiness",
-        pil4_d: `Flüssigere Fensterwechsel, schnellere App-Starts und reaktionsfreudiges Multitasking durch +74,8 % schnelleren Kernel-IPC, +45,2 % schnellere Syscalls, 0,5-ms-schedutil-Taktung, Multi-Core-IRQ-Verteilung und ${{DATA.meta.winners}} verifizierte Cortex-A76-Pakete — bei Equal-700 0-Delay-Debian-CVEs.`,
-        eyebrow_bench: "Echte Hardware-Benchmarks (BCM2712)", h2_bench: "Gemessen auf Pi-5-Silizium — keine Schätzwerte.",
-        sub_bench: "Alle Spitzenwerte wurden 1:1 auf einem Compute Module 5 (2,80 GHz, throttled=0x0) gegen offizielles Raspberry Pi OS & Debian 13 Stock gemessen.",
-        fb1_t: "Gaming & 3D (Mesa BOLT-22 + V3D)", fb1_m1: "30k Draw-Calls + State-Switches", fb1_m2: "48 kalte V3D-Shader Compile", fb1_m3: "glmark2-es2 [ideas] (3D-Szene)",
-        fb2_t: "Web-Browsing (Firefox v3 CS-PGO)", fb2_m1: "Speedometer 3.1 vs. Stock-FF", fb2_m2: "Speedometer 3.1 vs. Chromium", fb2_m3: "MotionMark 1.3.1 (X11-Fix)",
-        fb3_t: "Lesedurchsatz & Platz (Btrfs zstd vs. ext4)", fb3_m1: "Cold Read (24.045 Desktop-Dateien)", fb3_m2: "Speicherbedarf (751 MiB Dateien)", fb3_m3: "Cold Seq. Read (500 MiB Corpus)",
-        fb4_t: "Snappiness & Latenz (Eigener Pi-5-Kernel)", fb4_m1: "Context-Switch / IPC (pipe)", fb4_m2: "Syscall-Latenz (getpid)", fb4_m3: "256 MB Random-TLB + V3D",
-        bench_footnote: "Transparenz-Hinweis: Alle Flagship-Werte wurden auf echter BCM2712-Hardware gemessen (throttled=0x0, bit-exakte Grafik-Hashes, NOCOW-direct-io-NVMe-A/B für ext4 vs. Btrfs). Rein GPU-fillrate-limitierte 3D-Szenen bleiben hardwarebedingt am V3D-Takt gebunden, und Hardware-Videodekodierung unterstützt auf dem Pi 5 HEVC/H.265 (AV1/VP9/H.264 per NEON-CPU). Für extreme 2D-Canvas-Vektortests oder 1080p60-Videos unter X11, bei denen Firefox architekturbedingt hinter Chromium bleibt, lässt sich Chromium jederzeit optional ergänzen.",
-        eyebrow_gui: "Neu in LMDE 7 ARM64", h2_gui: "Native Raspberry-Pi-Einstellungen direkt in Cinnamon.",
-        sub_gui: "lmde-pi-settings integriert sich nahtlos als offizielle Kachel unter Systemeinstellungen → Hardware — gebaut mit nativem GTK3 + XApp (Mint-Y Hell & Dunkel), ohne Root-GUI und komplett universell für jedes Pi-5-System.",
-        gui_f1_t: "Live-Telemetrie (0 % Idle-Last)", gui_f1_d: "SoC-, RP1- & NVMe-Temp, PWM-RPM, 3A/5A-Netzteil-Status, Throttled-Ampel & Systembericht-Export.",
-        gui_f2_t: "Energie, Lüfter & Undervolt/OC", gui_f2_d: "Passwortfreie UPower-D-Bus-Profile, Pi-5-Lüfterkurven (Live-Test per sysfs) & 3A-geschütztes Takt-Tuning.",
-        gui_f3_t: "Standby, PCIe Gen 3 & ZRAM", gui_f3_d: "Universelle rpi-suspend-Optionen (inkl. SD-Rootfs-Schutz), PCIe Gen 3 (8 GT/s) & ZRAM Dual-Sync.",
-        gui_f4_t: "EEPROM & RPi Beta-Repo", gui_f4_d: "Boot-Reihenfolge (NVMe/SD/USB), POWER_OFF_ON_HALT, GPIO-Busse, LEDs & 1-Klick-Beta-Kanal für Kernel/Mesa.",
-        tryboot_card_t: "Unbrickbar durch Pi-5 tryboot", tryboot_card_s: "60-Sekunden-Bestätigung + Auto-Rollback",
-        tryboot_card_d: "Riskante Boot-Änderungen (Undervolt, Overclock, PCIe Gen 3, 5A-USB-Override) werden niemals direkt in config.txt geschrieben, sondern über /boot/firmware/tryboot.txt getestet. Hängt der Pi oder wird der Dialog nicht binnen 60 s bestätigt, startet er beim nächsten Boot automatisch zurück in deine bewährte config.txt.",
-        lang_strip_lbl: "Nativ übersetzt in 8 vorinstallierten Sprachen:",
-        eyebrow_inst: "Schnellstart", h2_inst: "Drei saubere Wege auf deinen Raspberry Pi 5",
-        itab_1: "1. Btrfs-Image flashen", itab_2: "2. Pi OS 64-Bit umstellen", itab_3: "3. Nur APT-Repo einbinden", badge_rec: "Empfohlen", btn_copy: "Kopieren", copied: "Kopiert!",
-        eyebrow_pkg: "Live APT-Repository · Suite gigi / main", h2_pkg: "Interaktiver Paket-Katalog",
-        p_all: "Alle", p_flag: "Flagship Pi 5", p_tuned: "Cortex-A76 v6", p_mint: "Mint ARM64", p_tool: "Hardware-Tools",
-        th_pkg: "Paket", th_prof: "Compiler-Profil", th_ver: "Version", th_size: "Größe", th_dl: "Download",
-        search_ph: "Pakete durchsuchen (z. B. firefox, mesa, lmde-pi5, ffmpeg)… Taste / zum Fokussieren",
-        h2_faq: "Häufige technische Fragen",
-        faq1_q: "Läuft LMDE 7 ARM64 auch auf Raspberry Pi 4, Pi 400 oder Pi 3?",
-        faq1_a: "Nein. Alle Pakete sind gezielt für den BCM2712 Cortex-A76 (-mcpu=cortex-a76+crypto, ARMv8.2-A + FP16 + DotProd) kompiliert. Ältere ARMv8.0-A-Boards wie der Pi 4 (Cortex-A72) besitzen diese Instruktionen nicht und stürzen mit Illegal Instruction (SIGILL) ab. setup-pi-lmde.sh prüft das Hardware-Modell vorab automatisch.",
-        faq2_q: "Verzögert dieses Repo offizielle Debian-Sicherheitsupdates?",
-        faq2_a: "Nein — null Verzögerung. Durch mintUpdate-kompatibles Equal-700-Pinning und +c0pi5-Versionierung (+b* < +c0pi5 < +deb13u*) gewinnt jedes offizielle trixie-security-Update sofort via apt oder mintupdate. Alle 38 Krypto-/TLS-/SSH-/SUID-Pakete bleiben ohnehin 100 % unangetastet auf Debian Stock, und ein täglicher CI-Watch (03:15 UTC) baut geänderte Pakete automatisch nach.",
-        faq3_q: "Nutzt LMDE 7 ARM64 X11 oder Wayland?",
-        faq3_a: "Standardmäßig startet Cinnamon unter X11 (vc4 KMS modesetting) für volle Kompatibilität mit allen Applets, Screen-Recording, GParted, Synaptic und MintSources. Cinnamon Wayland ist vorinstalliert und lässt sich direkt im Anmeldebildschirm (Slick Greeter) auswählen.",
-        faq4_q: "Wie sicher sind der eigene Pi-5-Kernel und BOLT-22 Mesa?",
-        faq4_a: "Beide bauen direkt auf den offiziellen archive.raspberrypi.com (+rpt)-Quellen ohne unsichere Flags (-ffast-math kommt nie zum Einsatz). Der eigene Kernel startet isoliert aus os_prefix=lmde-pi5/, während der Stock-RPi-Kernel für sofortigen Rückfall per lmde-kernel-ctl oder tryboot unangetastet bleibt — und dank Equal-700 +c0pi5 gewinnen neuere offizielle +rpt-Updates automatisch, bis unsere wöchentliche CI sie nachbaut.",
-        faq5_q: "Wie aktualisiere ich eine ältere LMDE-ARM64-Installation (+pi5 / +pi5r2)?",
-        faq5_a: "Einfach normal per mintupdate oder sudo apt update && sudo apt full-upgrade. Das neue lmde-pi-default-settings (≥ 1.0.7) richtet automatisch Equal-700-Pinning, Pi-5-Tuning sowie den Firefox-X11-Canvas2D-Fix (+97 % MotionMark) ein — ohne deine persönlichen Einstellungen zu überschreiben.",
-        footer_disc: "LMDE 7 ARM64 — Unabhängiges Community-Projekt von GamingTux (nicht affiliiert mit Linux Mint oder Raspberry Pi Ltd.)."
-      }}
     }};
 
     function escHtml(s) {{
@@ -1553,59 +1895,66 @@ def generate_html(repo_dir):
     }};
 
     const SHOTS = [
-      {{ src: 'assets/screenshot.jpg', capKey: 'shot_cap_1' }},
-      {{ src: 'assets/screenshot-settings.jpg', capKey: 'shot_cap_2' }},
-      {{ src: 'assets/screenshot-apps.jpg', capKey: 'shot_cap_3' }}
+      {{ base: CFG.prefix + 'assets/screenshot', cap: CFG.caps[0] }},
+      {{ base: CFG.prefix + 'assets/screenshot-settings', cap: CFG.caps[1] }},
+      {{ base: CFG.prefix + 'assets/screenshot-apps', cap: CFG.caps[2] }}
     ];
-    state.shotIdx = 0;
-
     function renderShot() {{
       const img = document.getElementById('shotImg');
+      const webp = document.getElementById('shotWebp');
       const cap = document.getElementById('shotCaption');
       const lbImg = document.getElementById('lightboxImg');
       const cur = SHOTS[state.shotIdx] || SHOTS[0];
-      if (img) {{
-        img.loading = state.shotIdx === 0 ? 'eager' : 'lazy';
-        img.src = cur.src;
-      }}
-      if (lbImg) lbImg.src = cur.src;
-      if (cap && I18N[state.lang] && I18N[state.lang][cur.capKey]) {{
-        cap.textContent = I18N[state.lang][cur.capKey];
-      }}
-      document.querySelectorAll('[data-shot]').forEach(b => b.dataset.active = Number(b.dataset.shot) === state.shotIdx ? 'true' : 'false');
+      if (webp) webp.srcset = cur.base + '.webp';
+      if (img) {{ img.loading = state.shotIdx === 0 ? 'eager' : 'lazy'; img.src = cur.base + '.jpg'; }}
+      if (lbImg) lbImg.src = CFG.hasWebp ? (cur.base + '.webp') : (cur.base + '.jpg');
+      if (cap) cap.textContent = cur.cap;
+      document.querySelectorAll('[data-shot]').forEach(b => {{
+        const act = Number(b.dataset.shot) === state.shotIdx;
+        b.dataset.active = act ? 'true' : 'false';
+        b.setAttribute('aria-selected', act ? 'true' : 'false');
+      }});
     }}
-    window.setShot = function(idx) {{
-      state.shotIdx = ((idx % SHOTS.length) + SHOTS.length) % SHOTS.length;
-      renderShot();
-    }};
+    window.setShot = function(idx) {{ state.shotIdx = ((idx % SHOTS.length) + SHOTS.length) % SHOTS.length; renderShot(); }};
     window.stepShot = function(delta) {{ window.setShot(state.shotIdx + delta); }};
     window.openLightbox = function() {{ renderShot(); const lb = document.getElementById('lightbox'); if (lb) lb.classList.add('open'); }};
     window.closeLightbox = function() {{ const lb = document.getElementById('lightbox'); if (lb) lb.classList.remove('open'); }};
+
+    window.filterBm = function(cat) {{
+      document.querySelectorAll('[data-bmflt]').forEach(b => b.dataset.active = b.dataset.bmflt === cat ? 'true' : 'false');
+      document.querySelectorAll('#bmRows .bm-row').forEach(r => {{
+        r.classList.toggle('hidden', cat !== 'all' && r.dataset.bmcat !== cat);
+      }});
+    }};
 
     function getInstallSnippets() {{
       const img = state.imgFilename;
       return {{
         image: {{
           label: 'bash — Option 1: Flash Ready Btrfs Image (.img.xz)',
-          raw: `# 1. Download latest image & verify SHA-256 checksum\\ncurl -fLO https://github.com/{REPO_SLUG}/releases/latest/download/SHA256SUMS.txt\\nsha256sum -c --ignore-missing SHA256SUMS.txt\\n\\n# 2. Flash with Raspberry Pi Imager (Use custom) or directly via dd:\\nxzcat ${{img}} | sudo dd of=/dev/sdX bs=4M status=progress conv=fsync`,
-          html: `<span class="term-cm"># 1. Download latest image &amp; verify SHA-256 checksum</span>\\ncurl <span class="term-flg">-fLO</span> <span class="term-str">https://github.com/{REPO_SLUG}/releases/latest/download/SHA256SUMS.txt</span>\\nsha256sum <span class="term-flg">-c --ignore-missing</span> SHA256SUMS.txt\\n\\n<span class="term-cm"># 2. Flash with Raspberry Pi Imager (Use custom) or directly via dd:</span>\\nxzcat ${{escHtml(img)}} | sudo dd <span class="term-flg">of=/dev/sdX bs=4M status=progress conv=fsync</span>`
+          raw: `# 1. Download latest image & verify SHA-256 checksum\\ncurl -fLO https://github.com/${{CFG.repoSlug}}/releases/latest/download/SHA256SUMS.txt\\nsha256sum -c --ignore-missing SHA256SUMS.txt\\n\\n# 2. Flash with Raspberry Pi Imager (Use custom) or directly via dd:\\nxzcat ${{img}} | sudo dd of=/dev/sdX bs=4M status=progress conv=fsync`,
+          html: `<span class="term-cm"># 1. Download latest image &amp; verify SHA-256 checksum</span>\\ncurl <span class="term-flg">-fLO</span> <span class="term-str">https://github.com/${{CFG.repoSlug}}/releases/latest/download/SHA256SUMS.txt</span>\\nsha256sum <span class="term-flg">-c --ignore-missing</span> SHA256SUMS.txt\\n\\n<span class="term-cm"># 2. Flash with Raspberry Pi Imager (Use custom) or directly via dd:</span>\\nxzcat ${{escHtml(img)}} | sudo dd <span class="term-flg">of=/dev/sdX bs=4M status=progress conv=fsync</span>`
         }},
         script: {{
           label: 'bash — Option 2: Convert Raspberry Pi OS 64-bit (Trixie) to LMDE 7',
-          raw: `# Run on Raspberry Pi OS Lite (64-bit, Debian 13 Trixie) on Pi 5 / CM5 / Pi 500:\\ncurl -fsSL https://raw.githubusercontent.com/{REPO_SLUG}/main/setup-pi-lmde.sh -o setup-pi-lmde.sh\\nchmod +x setup-pi-lmde.sh\\nsudo ./setup-pi-lmde.sh`,
-          html: `<span class="term-cm"># Run on Raspberry Pi OS Lite (64-bit, Debian 13 Trixie) on Pi 5 / CM5 / Pi 500:</span>\\ncurl <span class="term-flg">-fsSL</span> <span class="term-str">https://raw.githubusercontent.com/{REPO_SLUG}/main/setup-pi-lmde.sh</span> <span class="term-flg">-o</span> setup-pi-lmde.sh\\nchmod <span class="term-flg">+x</span> setup-pi-lmde.sh\\nsudo ./setup-pi-lmde.sh`
+          raw: `# Run on Raspberry Pi OS Lite (64-bit, Debian 13 Trixie) on Pi 5 / CM5 / Pi 500:\\ncurl -fsSL https://raw.githubusercontent.com/${{CFG.repoSlug}}/main/setup-pi-lmde.sh -o setup-pi-lmde.sh\\nchmod +x setup-pi-lmde.sh\\nsudo ./setup-pi-lmde.sh`,
+          html: `<span class="term-cm"># Run on Raspberry Pi OS Lite (64-bit, Debian 13 Trixie) on Pi 5 / CM5 / Pi 500:</span>\\ncurl <span class="term-flg">-fsSL</span> <span class="term-str">https://raw.githubusercontent.com/${{CFG.repoSlug}}/main/setup-pi-lmde.sh</span> <span class="term-flg">-o</span> setup-pi-lmde.sh\\nchmod <span class="term-flg">+x</span> setup-pi-lmde.sh\\nsudo ./setup-pi-lmde.sh`
         }},
         apt: {{
-          label: 'bash — Option 3: Add GPG-Signed APT Repository Only (+c0pi5 Security-Safe)',
-          raw: `# 1. Install GPG signing key\\nsudo mkdir -p /usr/share/keyrings\\nsudo curl -fsSL {SITE_URL}/lmde-arm64.gpg -o /usr/share/keyrings/lmde-arm64.gpg\\n\\n# 2. Add lmde-arm64 repository (Suite: gigi, Component: main)\\necho "deb [arch=arm64 signed-by=/usr/share/keyrings/lmde-arm64.gpg] {SITE_URL} gigi main" | sudo tee /etc/apt/sources.list.d/lmde-arm64.list\\n\\n# 3. Update & install Pi 5 hardware settings + Equal-700 tuning\\nsudo apt update && sudo apt install lmde-pi-settings lmde-pi-default-settings`,
-          html: `<span class="term-cm"># 1. Install GPG signing key</span>\\nsudo mkdir <span class="term-flg">-p</span> /usr/share/keyrings\\nsudo curl <span class="term-flg">-fsSL</span> <span class="term-str">{SITE_URL}/lmde-arm64.gpg</span> <span class="term-flg">-o</span> /usr/share/keyrings/lmde-arm64.gpg\\n\\n<span class="term-cm"># 2. Add lmde-arm64 repository (Suite: gigi, Component: main)</span>\\necho <span class="term-str">"deb [arch=arm64 signed-by=/usr/share/keyrings/lmde-arm64.gpg] {SITE_URL} gigi main"</span> | sudo tee /etc/apt/sources.list.d/lmde-arm64.list\\n\\n<span class="term-cm"># 3. Update &amp; install Pi 5 hardware settings + Equal-700 tuning</span>\\nsudo apt update &amp;&amp; sudo apt install lmde-pi-settings lmde-pi-default-settings`
+          label: 'bash — Option 3: Add GPG-Signed APT Repository Only (+c0pi51 Security-Safe)',
+          raw: `# 1. Install GPG signing key\\nsudo mkdir -p /usr/share/keyrings\\nsudo curl -fsSL ${{CFG.siteUrl}}/lmde-arm64.gpg -o /usr/share/keyrings/lmde-arm64.gpg\\n\\n# 2. Add lmde-arm64 repository (Suite: gigi, Component: main)\\necho "deb [arch=arm64 signed-by=/usr/share/keyrings/lmde-arm64.gpg] ${{CFG.siteUrl}} gigi main" | sudo tee /etc/apt/sources.list.d/lmde-arm64.list\\n\\n# 3. Update & install Pi 5 hardware settings + Equal-700 tuning\\nsudo apt update && sudo apt install lmde-pi-settings lmde-pi-default-settings`,
+          html: `<span class="term-cm"># 1. Install GPG signing key</span>\\nsudo mkdir <span class="term-flg">-p</span> /usr/share/keyrings\\nsudo curl <span class="term-flg">-fsSL</span> <span class="term-str">${{CFG.siteUrl}}/lmde-arm64.gpg</span> <span class="term-flg">-o</span> /usr/share/keyrings/lmde-arm64.gpg\\n\\n<span class="term-cm"># 2. Add lmde-arm64 repository (Suite: gigi, Component: main)</span>\\necho <span class="term-str">"deb [arch=arm64 signed-by=/usr/share/keyrings/lmde-arm64.gpg] ${{CFG.siteUrl}} gigi main"</span> | sudo tee /etc/apt/sources.list.d/lmde-arm64.list\\n\\n<span class="term-cm"># 3. Update &amp; install Pi 5 hardware settings + Equal-700 tuning</span>\\nsudo apt update &amp;&amp; sudo apt install lmde-pi-settings lmde-pi-default-settings`
         }}
       }};
     }}
 
     window.setInstallTab = function(tab) {{
       state.installTab = tab;
-      document.querySelectorAll('[data-itab]').forEach(b => b.dataset.active = b.dataset.itab === tab ? 'true' : 'false');
+      document.querySelectorAll('[data-itab]').forEach(b => {{
+        const act = b.dataset.itab === tab;
+        b.dataset.active = act ? 'true' : 'false';
+        b.setAttribute('aria-selected', act ? 'true' : 'false');
+      }});
       const sn = getInstallSnippets()[tab];
       document.getElementById('termLabel').textContent = sn.label;
       document.getElementById('termCode').innerHTML = sn.html;
@@ -1615,75 +1964,52 @@ def generate_html(repo_dir):
       const raw = getInstallSnippets()[state.installTab].raw;
       if (navigator.clipboard && navigator.clipboard.writeText) {{
         navigator.clipboard.writeText(raw).catch(() => {{}});
-      }} else {{
-        const ta = document.createElement('textarea');
-        ta.value = raw; ta.style.position = 'fixed'; ta.style.opacity = '0';
-        document.body.appendChild(ta); ta.select();
-        try {{ document.execCommand('copy'); }} catch (e) {{}}
-        document.body.removeChild(ta);
       }}
       const el = document.getElementById('copyBtnText');
-      el.textContent = I18N[state.lang].copied;
-      setTimeout(() => {{ el.textContent = I18N[state.lang].btn_copy; }}, 1800);
+      el.textContent = CFG.txt.copied;
+      setTimeout(() => {{ el.textContent = CFG.txt.btn_copy; }}, 1800);
     }};
 
     function renderReleaseUI() {{
       const rel = state.release;
       if (!rel) return;
-      const tagEl = document.getElementById('relTag');
-      const metaEl = document.getElementById('relMeta');
-      const dlBtn = document.getElementById('ctaDownload');
-      const dlTxt = document.getElementById('ctaDownloadText');
-      const shaEl = document.getElementById('relSha');
-      const notesEl = document.getElementById('relNotes');
-
-      tagEl.textContent = `Release: ${{rel.tag}}`;
+      document.getElementById('relTag').textContent = `Release: ${{rel.tag}}`;
       let dateStr = '';
       try {{
         if (rel.publishedAt) dateStr = new Intl.DateTimeFormat(state.lang === 'de' ? 'de-DE' : 'en-US', {{ dateStyle: 'medium' }}).format(new Date(rel.publishedAt));
       }} catch (e) {{}}
+      const dlBtn = document.getElementById('ctaDownload');
+      const navDl = document.getElementById('navDl');
       if (rel.img && rel.img.url && rel.img.url.startsWith('https://github.com/')) {{
         dlBtn.href = rel.img.url;
+        if (navDl) navDl.href = rel.img.url;
         const sz = fmtBytes(rel.img.size);
-        dlTxt.textContent = state.lang === 'de' ? `Pi-5-Image herunterladen (${{sz}})` : `Download Pi 5 Image (${{sz}})`;
-        metaEl.textContent = dateStr ? `${{rel.img.name}} · ${{dateStr}}` : rel.img.name;
+        document.getElementById('ctaDownloadText').textContent = state.lang === 'de' ? `Pi-5-Image herunterladen (${{sz}})` : `Download Pi 5 Image (${{sz}})`;
+        document.getElementById('relMeta').textContent = dateStr ? `${{rel.img.name}} · ${{dateStr}}` : rel.img.name;
         state.imgFilename = rel.img.name;
         setInstallTab(state.installTab);
       }} else if (dateStr) {{
-        metaEl.textContent = `Btrfs Image (.img.xz) · ${{dateStr}}`;
+        document.getElementById('relMeta').textContent = `Btrfs Image (.img.xz) · ${{dateStr}}`;
       }}
-      if (rel.shaUrl && rel.shaUrl.startsWith('https://github.com/')) shaEl.href = rel.shaUrl;
-      if (rel.htmlUrl && rel.htmlUrl.startsWith('https://github.com/')) notesEl.href = rel.htmlUrl;
+      if (rel.shaUrl && rel.shaUrl.startsWith('https://github.com/')) document.getElementById('relSha').href = rel.shaUrl;
+      if (rel.htmlUrl && rel.htmlUrl.startsWith('https://github.com/')) document.getElementById('relNotes').href = rel.htmlUrl;
     }}
 
     function hydrateRelease() {{
       const KEY = 'lmde_release_cache_v1';
       try {{
         const cached = JSON.parse(sessionStorage.getItem(KEY) || 'null');
-        if (cached && (Date.now() - cached.ts) < 900000) {{
-          state.release = cached;
-          renderReleaseUI();
-          return;
-        }}
+        if (cached && (Date.now() - cached.ts) < 900000) {{ state.release = cached; renderReleaseUI(); return; }}
       }} catch (e) {{}}
-      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), 4500) : null;
-      fetch('https://api.github.com/repos/{REPO_SLUG}/releases/latest', {{
-        headers: {{ Accept: 'application/vnd.github+json' }},
-        signal: ctrl ? ctrl.signal : undefined
-      }})
+      fetch(`https://api.github.com/repos/${{CFG.repoSlug}}/releases/latest`, {{ headers: {{ Accept: 'application/vnd.github+json' }} }})
         .then(r => r.ok ? r.json() : null)
         .then(rel => {{
-          if (timer) clearTimeout(timer);
           if (!rel || !rel.tag_name) return;
           const assets = Array.isArray(rel.assets) ? rel.assets : [];
           const imgA = assets.find(a => /\\.img\\.xz$/i.test(a.name)) || assets.find(a => /\\.(img|xz|zip)$/i.test(a.name));
           const shaA = assets.find(a => a.name === 'SHA256SUMS.txt');
           const norm = {{
-            ts: Date.now(),
-            tag: rel.tag_name,
-            publishedAt: rel.published_at || '',
-            htmlUrl: rel.html_url || '',
+            ts: Date.now(), tag: rel.tag_name, publishedAt: rel.published_at || '', htmlUrl: rel.html_url || '',
             img: imgA ? {{ name: imgA.name, url: imgA.browser_download_url, size: imgA.size }} : null,
             shaUrl: shaA ? shaA.browser_download_url : ''
           }};
@@ -1691,30 +2017,16 @@ def generate_html(repo_dir):
           state.release = norm;
           renderReleaseUI();
         }})
-        .catch(() => {{ if (timer) clearTimeout(timer); }});
+        .catch(() => {{}});
     }}
 
-    window.jumpToPkg = function(src) {{
-      state.pkgCat = 'all';
-      document.querySelectorAll('[data-pcat]').forEach(b => b.dataset.active = b.dataset.pcat === 'all' ? 'true' : 'false');
-      const inp = document.getElementById('pkgSearch');
-      inp.value = src;
-      renderPackages(true);
-      document.getElementById('packages').scrollIntoView({{ behavior: 'smooth' }});
-    }};
-
-    window.renderBenchmarks = function() {{
+    function renderBenchmarks() {{
       const items = BENCH;
       const scaleMax = 35;
       document.getElementById('benchKpi').innerHTML =
-        `<span>${{state.lang === 'de' ? 'Auswahl' : 'Highlights'}}: <strong>Top ${{items.length}}</strong> (${{state.lang === 'de' ? 'aus' : 'from'}} ${{DATA.meta.winners}} ${{state.lang === 'de' ? 'verifizierten Paketen' : 'verified winners'}})</span>` +
+        `<span>${{state.lang === 'de' ? 'Auswahl' : 'Highlights'}}: <strong>Top ${{items.length}}</strong> (${{state.lang === 'de' ? 'aus' : 'from'}} ${{DATA.meta.winners}})</span>` +
         `<span>Median: <strong style="color:var(--mint-text)">${{fmtPct(DATA.meta.medianGain)}}</strong></span>` +
         `<span>${{state.lang === 'de' ? 'Schnitt' : 'Mean'}}: <strong>${{fmtPct(DATA.meta.meanGain)}}</strong></span>`;
-
-      document.getElementById('benchScaleLbl').textContent = state.lang === 'de'
-        ? 'Die bekanntesten System-Highlights (vs. Debian 13 Stock · Klick → APT-Katalog)'
-        : 'Top Everyday System Highlights (vs. Debian 13 Stock · Click → APT Catalog)';
-
       document.getElementById('benchRows').innerHTML = items.map(item => {{
         const pctW = Math.min(100, (item.gain / scaleMax) * 100).toFixed(1);
         const barCol = item.comp === 'clang' ? 'var(--b-clg-fg)' : item.comp === 'rust' ? 'var(--b-opt-fg)' : 'var(--mint-fill)';
@@ -1728,32 +2040,54 @@ def generate_html(repo_dir):
           <div class="bench-gain mono">${{fmtPct(item.gain)}}</div>
         </div>`;
       }}).join('');
+    }}
+
+    window.ensureCatalog = function() {{
+      if (PKGS) return Promise.resolve();
+      if (catalogPromise) return catalogPromise;
+      catalogPromise = fetch(CFG.prefix + 'catalog.json')
+        .then(r => {{ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }})
+        .then(cat => {{
+          PROFILES = cat.profiles || {{}};
+          PKGS = (cat.packages || []).map(r => ({{
+            name: r[0], ver: r[1], arch: r[2], size: r[3], fn: r[4], desc: r[5],
+            src: r[6], cat: r[7], pkey: r[8], gain: r[9],
+            search: (r[0] + ' ' + r[6] + ' ' + r[5] + ' ' + r[1] + ' ' + ((PROFILES[r[8]] || {{}}).pill || '')).toLowerCase()
+          }}));
+          renderPackages(false);
+        }})
+        .catch(() => {{
+          document.getElementById('pkgTbody').innerHTML =
+            `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px"><a href="${{CFG.prefix}}dists/gigi/main/binary-arm64/Packages">Packages index</a></td></tr>`;
+        }});
+      return catalogPromise;
+    }};
+
+    window.jumpToPkg = function(src) {{
+      state.pkgCat = 'all';
+      document.querySelectorAll('[data-pcat]').forEach(b => b.dataset.active = b.dataset.pcat === 'all' ? 'true' : 'false');
+      const inp = document.getElementById('pkgSearch');
+      inp.value = src;
+      ensureCatalog().then(() => renderPackages(true));
+      document.getElementById('packages').scrollIntoView({{ behavior: 'smooth' }});
     }};
 
     window.setPkgCat = function(cat) {{
       state.pkgCat = cat;
       document.querySelectorAll('[data-pcat]').forEach(b => b.dataset.active = b.dataset.pcat === cat ? 'true' : 'false');
-      renderPackages(true);
+      ensureCatalog().then(() => renderPackages(true));
     }};
     window.onSearchInput = function() {{
       if (state.rafId) cancelAnimationFrame(state.rafId);
-      state.rafId = requestAnimationFrame(() => renderPackages(true));
+      state.rafId = requestAnimationFrame(() => ensureCatalog().then(() => renderPackages(true)));
     }};
     window.showMorePkgs = function() {{ state.pkgLimit += 40; renderPackages(false); }};
-    window.showAllPkgs = function() {{ state.pkgLimit = PKGS.length; renderPackages(false); }};
+    window.showAllPkgs = function() {{ if (PKGS) state.pkgLimit = PKGS.length; renderPackages(false); }};
 
     window.renderPackages = function(resetLimit) {{
-      const dict = I18N[state.lang];
+      if (!PKGS) return;
       const q = (document.getElementById('pkgSearch').value || '').toLowerCase().trim();
       if (resetLimit) state.pkgLimit = q ? 100 : 40;
-
-      const c = DATA.meta.counts;
-      document.getElementById('pTabAll').textContent = `${{dict.p_all}} (${{c.all}})`;
-      document.getElementById('pTabFlag').textContent = `${{dict.p_flag}} (${{c.flagship || 0}})`;
-      document.getElementById('pTabTuned').textContent = `${{dict.p_tuned}} (${{c.tuned}})`;
-      document.getElementById('pTabMint').textContent = `${{dict.p_mint}} (${{c.mint}})`;
-      document.getElementById('pTabTool').textContent = `${{dict.p_tool}} (${{c.tool}})`;
-
       let list = PKGS.filter(p => (state.pkgCat === 'all' || p.cat === state.pkgCat) && (!q || p.search.includes(q)));
       const sort = document.getElementById('pkgSort').value;
       list = [...list].sort((a, b) => {{
@@ -1762,14 +2096,12 @@ def generate_html(repo_dir):
         if (sort === 'speedup') return (b.gain ?? -1) - (a.gain ?? -1) || a.name.localeCompare(b.name);
         return a.name.localeCompare(b.name);
       }});
-
       const shown = list.slice(0, state.pkgLimit);
       document.getElementById('pkgCountLbl').textContent = state.lang === 'de'
         ? `Zeige ${{shown.length}} von ${{list.length}} Paketen (Gesamt: ${{DATA.meta.totalPkgs}} · ${{DATA.meta.totalSize}})`
         : `Showing ${{shown.length}} of ${{list.length}} packages (Total: ${{DATA.meta.totalPkgs}} · ${{DATA.meta.totalSize}})`;
-
       document.getElementById('pkgTbody').innerHTML = shown.map(p => {{
-        const prof = DATA.profiles[p.pkey] || {{ comp: 'gcc', pill: 'GCC 14' }};
+        const prof = PROFILES[p.pkey] || {{ comp: 'gcc', pill: 'GCC 14' }};
         const pCls = prof.comp === 'clang' ? 'pill-clang' : prof.comp === 'gcc' ? 'pill-gcc' : prof.comp === 'rust' ? 'pill-opt' : prof.comp === 'mint' ? 'pill-mint' : 'pill-hw';
         const gainHtml = p.gain !== null ? ` <span class="pill pill-opt">${{fmtPct(p.gain)}}</span>` : '';
         return `<tr>
@@ -1777,10 +2109,9 @@ def generate_html(repo_dir):
           <td><span class="pill ${{pCls}}">${{escHtml(prof.pill)}}</span>${{gainHtml}}</td>
           <td class="mono" style="font-size:12px;color:var(--text-sec)">${{escHtml(p.ver)}}</td>
           <td class="mono" style="font-size:12px;color:var(--text-muted);white-space:nowrap">${{fmtBytes(p.size)}}</td>
-          <td class="col-dl" style="text-align:right"><a class="dl-btn" href="${{escHtml(p.fn)}}" download>.deb</a></td>
+          <td class="col-dl" style="text-align:right"><a class="dl-btn" href="${{CFG.prefix}}${{escHtml(p.fn)}}" download>.deb</a></td>
         </tr>`;
       }}).join('');
-
       const rem = list.length - shown.length;
       const pager = document.getElementById('pkgPager');
       if (rem > 0) {{
@@ -1790,24 +2121,6 @@ def generate_html(repo_dir):
       }} else {{
         pager.classList.add('hidden');
       }}
-    }};
-
-    window.setLang = function(lang) {{
-      state.lang = (lang === 'de') ? 'de' : 'en';
-      document.documentElement.lang = state.lang;
-      try {{ localStorage.setItem('lmde_lang', state.lang); }} catch (e) {{}}
-      document.getElementById('langDe').dataset.active = state.lang === 'de' ? 'true' : 'false';
-      document.getElementById('langEn').dataset.active = state.lang === 'en' ? 'true' : 'false';
-      const dict = I18N[state.lang];
-      document.querySelectorAll('[data-i18n]').forEach(el => {{
-        const k = el.getAttribute('data-i18n');
-        if (dict[k]) el.textContent = dict[k];
-      }});
-      document.getElementById('pkgSearch').placeholder = dict.search_ph;
-      renderReleaseUI();
-      renderShot();
-      renderBenchmarks();
-      renderPackages(false);
     }};
 
     document.addEventListener('keydown', e => {{
@@ -1825,19 +2138,28 @@ def generate_html(repo_dir):
       }}
     }});
 
-    // Initial boot: resolve language (?lang -> localStorage -> navigator.language)
-    let initLang = 'en';
-    try {{
-      const qs = new URLSearchParams(location.search).get('lang');
-      const stored = localStorage.getItem('lmde_lang');
-      if (qs === 'de' || qs === 'en') initLang = qs;
-      else if (stored === 'de' || stored === 'en') initLang = stored;
-      else if ((navigator.language || '').toLowerCase().startsWith('de')) initLang = 'de';
-    }} catch (e) {{}}
+    if ('IntersectionObserver' in window) {{
+      const pkgSec = document.getElementById('packages');
+      if (pkgSec) {{
+        const obs = new IntersectionObserver(entries => {{
+          if (entries.some(en => en.isIntersecting)) {{ obs.disconnect(); ensureCatalog(); }}
+        }}, {{ rootMargin: '400px' }});
+        obs.observe(pkgSec);
+      }}
+      const heroSec = document.getElementById('hero');
+      const navDl = document.getElementById('navDl');
+      if (heroSec && navDl) {{
+        new IntersectionObserver(entries => {{
+          navDl.classList.toggle('show', !entries[0].isIntersecting);
+        }}, {{ threshold: 0.05 }}).observe(heroSec);
+      }}
+    }} else {{
+      ensureCatalog();
+    }}
 
     syncThemeIcon();
     setInstallTab('image');
-    setLang(initLang);
+    renderBenchmarks();
     hydrateRelease();
   }})();
   </script>
@@ -1845,16 +2167,27 @@ def generate_html(repo_dir):
 </html>
 """
 
-    tmp_file = repo_path / "index.html.tmp"
-    out_file = repo_path / "index.html"
-    tmp_file.write_text(html_doc, encoding="utf-8", newline="\n")
-    os.replace(tmp_file, out_file)
+    en_html = render_page("en", "")
+    en_tmp = repo_path / "index.html.tmp"
+    en_out = repo_path / "index.html"
+    en_tmp.write_text(en_html, encoding="utf-8", newline="\n")
+    os.replace(en_tmp, en_out)
+
+    de_dir = repo_path / "de"
+    de_dir.mkdir(parents=True, exist_ok=True)
+    de_html = render_page("de", "../")
+    de_tmp = de_dir / "index.html.tmp"
+    de_out = de_dir / "index.html"
+    de_tmp.write_text(de_html, encoding="utf-8", newline="\n")
+    os.replace(de_tmp, de_out)
 
     print(
-        f"Generated {out_file} ({out_file.stat().st_size / 1024:.1f} KB) — "
+        f"Generated {en_out} ({en_out.stat().st_size / 1024:.1f} KB), "
+        f"{de_out} ({de_out.stat().st_size / 1024:.1f} KB), "
+        f"{cat_out} ({cat_out.stat().st_size / 1024:.1f} KB) — "
         f"{total_pkgs} binary packages ({total_sources} sources, {total_size}), "
         f"{len(benchmarks_json)} v6 benchmarks, {unmapped} unmapped, "
-        f"screenshot={'yes' if has_shot else 'no'} ({shot_w}x{shot_h})"
+        f"webp={'yes' if has_webp else 'no'}, og={'yes' if has_og else 'no'}"
     )
 
 
