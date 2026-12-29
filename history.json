@@ -14918,6 +14918,19 @@
       "ts": 1798392978,
       "ver": "238-6",
       "winner": "stock_a76"
+    },
+    {
+      "bhash": "",
+      "cand_speedups": {},
+      "csig": "gcc14+clang22",
+      "method": "build+size",
+      "pgo": "none",
+      "rec": "keep_stock_a76",
+      "schema": 6,
+      "speedup_vs_stock_pct": null,
+      "ts": 1798519834,
+      "ver": "238-6",
+      "winner": "stock_a76"
     }
   ],
   "libgusb": [
@@ -27170,13 +27183,13 @@
       },
       "csig": "gcc14+clang22",
       "method": "custom-bench",
-      "pgo": "none",
+      "pgo": "custom_split",
       "rec": "keep_faster",
       "schema": 6,
       "speedup_vs_stock_pct": 17.08,
       "ts": 1798519807,
       "ver": "0.46.4-1+rpt1",
-      "winner": "clang_o3_fulllto"
+      "winner": "clang_o2_thinlto_pgo_bolt"
     }
   ],
   "pkgconf": [
