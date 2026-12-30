@@ -35,6 +35,7 @@ xdg-desktop-portal-xapp
 xdg-desktop-portal-gtk
 xdg-user-dirs-gtk
 mesa-vulkan-drivers
+libopengl0
 mintupdate
 mintinstall
 mintsources
