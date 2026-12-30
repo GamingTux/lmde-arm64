@@ -853,6 +853,12 @@ cmd_commit() {
         [[ -d "${FW}/lmde-pi5.old" ]] && mv "${FW}/lmde-pi5.old" "${FW}/lmde-pi5" || true
         die "Failed to promote lmde-pi5-next -> lmde-pi5 (rolled back!)"
       fi
+      # Preserve co-existing 4K kernel (kernel8.img + initramfs8 + .kver-4k) across 16K A/B upgrades
+      for f4k in kernel8.img initramfs8 .kver-4k; do
+        if [[ -f "${FW}/lmde-pi5.old/${f4k}" && ! -f "${FW}/lmde-pi5/${f4k}" ]]; then
+          cp -f "${FW}/lmde-pi5.old/${f4k}" "${FW}/lmde-pi5/${f4k}" || true
+        fi
+      done
       rm -rf "${FW}/lmde-pi5.old"
       sync -f "$FW" 2>/dev/null || sync
     elif [[ "$from_tryboot" -eq 1 && "$tryboot_targets_next" -eq 0 ]]; then
@@ -927,31 +933,256 @@ EOF
 chmod 0755 "${IMG_META_DIR}/usr/sbin/${CTL_NAME}"
 
 if [[ "$PAGE_SIZE_KB" == "4" ]]; then
-  python3 - \
-    "${IMG_META_DIR}/etc/kernel/postinst.d/${HOOK_NAME}" \
-    "${IMG_META_DIR}/etc/kernel/postrm.d/${HOOK_NAME}" \
-    "${IMG_META_DIR}/usr/sbin/${CTL_NAME}" << 'PY'
-import sys
-for path in sys.argv[1:]:
-    txt = open(path, "r", encoding="utf-8").read()
-    txt = txt.replace("thp_anon=64K,2M:madvise;32M:never", "thp_anon=64K,2M:madvise")
-    txt = txt.replace("zz-lmde-pi5-kernel", "zz-lmde-pi5-4k-kernel")
-    txt = txt.replace("lmde-kernel-ctl", "lmde-kernel-4k-ctl")
-    txt = txt.replace("lmde-pi5-next", "lmde-pi5-4k-next")
-    txt = txt.replace("lmde-pi5.old", "lmde-pi5-4k.old")
-    txt = txt.replace("*-lmde-pi5)", "*-lmde-pi5-4k)")
-    txt = txt.replace("vmlinuz-*-lmde-pi5", "vmlinuz-*-lmde-pi5-4k")
-    txt = txt.replace('"lmde-pi5"', '"lmde-pi5-4k"')
-    txt = txt.replace("/lmde-pi5/", "/lmde-pi5-4k/")
-    txt = txt.replace("/lmde-pi5\"", "/lmde-pi5-4k\"")
-    txt = txt.replace("=lmde-pi5/", "=lmde-pi5-4k/")
-    txt = txt.replace("=lmde-pi5 ", "=lmde-pi5-4k ")
-    txt = txt.replace("=lmde-pi5(", "=lmde-pi5-4k(")
-    txt = txt.replace("lmde-pi5|", "lmde-pi5-4k|")
-    txt = txt.replace("lmde-pi5*", "lmde-pi5-4k*")
-    txt = txt.replace("for s in lmde-pi5 ", "for s in lmde-pi5-4k ")
-    open(path, "w", encoding="utf-8").write(txt)
+  # Override hooks & CLI for 4K variant: stages directly into /boot/firmware/lmde-pi5/
+  # as kernel8.img + initramfs8 (matching Raspberry Pi OS naming!), so a single
+  # `kernel=kernel8.img` line in /boot/firmware/config.txt boots our 4K Cortex-A76 kernel.
+  cat << 'EOF_4K_POST' > "${IMG_META_DIR}/etc/kernel/postinst.d/${HOOK_NAME}"
+#!/bin/sh
+# Stage LMDE Pi 5 4K kernel into /boot/firmware/lmde-pi5/kernel8.img + initramfs8
+# alongside the 16K kernel_2712.img + initramfs_2712 (standard Raspberry Pi OS naming).
+set -eu
+
+KVER="${1:-}"
+case "$KVER" in
+	*-lmde-pi5-4k) ;;
+	*) exit 0 ;;
+esac
+
+case "${DEB_MAINT_PARAMS:-configure}" in
+	*configure*|"" ) ;;
+	* ) exit 0 ;;
+esac
+
+FW="/boot/firmware"
+[ -d "$FW" ] || exit 0
+if ! ischroot 2>/dev/null && [ -x /usr/bin/systemd-detect-virt ] && ! systemd-detect-virt -q; then
+	mountpoint -q "$FW" || exit 0
+fi
+
+[ -f "/boot/vmlinuz-${KVER}" ] || exit 0
+
+DST="${FW}/lmde-pi5"
+mkdir -p "${DST}/overlays"
+cleanup_tmps() {
+	rm -f "${DST}"/*.tmp "${DST}/overlays"/*.tmp 2>/dev/null || true
+}
+trap cleanup_tmps EXIT
+
+atomic_copy() {
+	src="$1"
+	dst="$2"
+	[ -f "$src" ] || return 0
+	if [ -f "$dst" ] && cmp -s "$src" "$dst"; then
+		return 0
+	fi
+	cp -f "$src" "${dst}.tmp"
+	sync -f "${dst}.tmp" 2>/dev/null || sync
+	mv -f "${dst}.tmp" "$dst"
+}
+
+atomic_copy "/boot/vmlinuz-${KVER}" "${DST}/kernel8.img"
+if [ -f "/boot/initrd.img-${KVER}" ]; then
+	atomic_copy "/boot/initrd.img-${KVER}" "${DST}/initramfs8"
+fi
+
+# Populate DTBs/overlays/cmdline in /boot/firmware/lmde-pi5/ if 16K kernel hasn't staged them yet
+DTB_DIR="/usr/lib/linux-image-${KVER}/broadcom"
+OVL_DIR="/usr/lib/linux-image-${KVER}/overlays"
+if [ -d "$DTB_DIR" ] && ! ls "${DST}"/bcm2712*.dtb >/dev/null 2>&1; then
+	for dtb in "${DTB_DIR}"/bcm2712*.dtb; do
+		[ -f "$dtb" ] && atomic_copy "$dtb" "${DST}/$(basename "$dtb")"
+	done
+fi
+if [ -d "$OVL_DIR" ] && [ ! -f "${DST}/overlays/overlay_map.dtb" ]; then
+	for ovl in "${OVL_DIR}"/*.dtbo "${OVL_DIR}"/*.dtb "${OVL_DIR}/README"; do
+		[ -f "$ovl" ] && atomic_copy "$ovl" "${DST}/overlays/$(basename "$ovl")"
+	done
+	if [ -d "${FW}/overlays" ]; then
+		for custom_ovl in "${FW}/overlays"/*.dtbo; do
+			[ -f "$custom_ovl" ] || continue
+			ovl_base="$(basename "$custom_ovl")"
+			[ -f "${OVL_DIR}/${ovl_base}" ] || atomic_copy "$custom_ovl" "${DST}/overlays/${ovl_base}"
+		done
+	fi
+fi
+if [ ! -f "${DST}/cmdline.txt" ] && [ -f "${FW}/cmdline.txt" ]; then
+	SLOT_CMD="$(tr -d '\r\n' < "${FW}/cmdline.txt")"
+	case " $SLOT_CMD " in *" kpti="*|*" nokaslr "*) ;; *) SLOT_CMD="${SLOT_CMD} kpti=off" ;; esac
+	case " $SLOT_CMD " in *" audit="*) ;; *) SLOT_CMD="${SLOT_CMD} audit=0" ;; esac
+	case " $SLOT_CMD " in *" thp_anon="*) ;; *) SLOT_CMD="${SLOT_CMD} thp_anon=64K,2M:madvise" ;; esac
+	case " $SLOT_CMD " in *" thp_shmem="*) ;; *) SLOT_CMD="${SLOT_CMD} thp_shmem=64K,2M:within_size" ;; esac
+	printf '%s\n' "$SLOT_CMD" > "${DST}/cmdline.txt.tmp"
+	sync -f "${DST}/cmdline.txt.tmp" 2>/dev/null || sync
+	mv -f "${DST}/cmdline.txt.tmp" "${DST}/cmdline.txt"
+fi
+
+printf '%s\n' "$KVER" > "${DST}/.kver-4k.tmp"
+sync -f "${DST}/.kver-4k.tmp" 2>/dev/null || sync
+mv -f "${DST}/.kver-4k.tmp" "${DST}/.kver-4k"
+sync -f "$FW" 2>/dev/null || sync
+
+echo "lmde-pi5-4k-kernel: staged ${KVER} into ${DST}/kernel8.img (+ initramfs8)." >&2
+echo "lmde-pi5-4k-kernel: add 'kernel=kernel8.img' in ${FW}/config.txt or run 'sudo lmde-kernel-4k-ctl tryboot'." >&2
+EOF_4K_POST
+  chmod 0755 "${IMG_META_DIR}/etc/kernel/postinst.d/${HOOK_NAME}"
+
+  cat << 'EOF_4K_POSTRM' > "${IMG_META_DIR}/etc/kernel/postrm.d/${HOOK_NAME}"
+#!/bin/sh
+# Clean up /boot/firmware/lmde-pi5/kernel8.img when the 4K kernel is removed/purged.
+set -eu
+
+KVER="${1:-}"
+case "$KVER" in
+	*-lmde-pi5-4k) ;;
+	*) exit 0 ;;
+esac
+
+FW="/boot/firmware"
+[ -d "$FW" ] || exit 0
+if ! ischroot 2>/dev/null && [ -x /usr/bin/systemd-detect-virt ] && ! systemd-detect-virt -q; then
+	mountpoint -q "$FW" || exit 0
+fi
+
+[ ! -f "/boot/vmlinuz-${KVER}" ] || exit 0
+
+if [ "$(cat "${FW}/lmde-pi5/.kver-4k" 2>/dev/null || true)" = "$KVER" ]; then
+	NEXT_AVAIL="$(ls -1 /boot/vmlinuz-*-lmde-pi5-4k 2>/dev/null | sed 's|^/boot/vmlinuz-||' | sort -V | tail -n 1 || true)"
+	if [ -n "$NEXT_AVAIL" ] && [ -x /etc/kernel/postinst.d/zz-lmde-pi5-4k-kernel ]; then
+		/etc/kernel/postinst.d/zz-lmde-pi5-4k-kernel "$NEXT_AVAIL" "/boot/vmlinuz-${NEXT_AVAIL}" || true
+	else
+		if [ -x /usr/sbin/lmde-kernel-4k-ctl ]; then
+			/usr/sbin/lmde-kernel-4k-ctl revert || true
+		fi
+		rm -f "${FW}/lmde-pi5/kernel8.img" "${FW}/lmde-pi5/initramfs8" "${FW}/lmde-pi5/.kver-4k"
+	fi
+fi
+sync -f "$FW" 2>/dev/null || sync
+EOF_4K_POSTRM
+  chmod 0755 "${IMG_META_DIR}/etc/kernel/postrm.d/${HOOK_NAME}"
+
+  cat << 'EOF_4K_CTL' > "${IMG_META_DIR}/usr/sbin/${CTL_NAME}"
+#!/usr/bin/env bash
+# Zero-Brick Pi 5 4K Kernel Manager (kernel=kernel8.img inside os_prefix=lmde-pi5/)
+set -euo pipefail
+
+FW="/boot/firmware"
+CFG="${FW}/config.txt"
+TRYBOOT="${FW}/tryboot.txt"
+DST="${FW}/lmde-pi5"
+BLOCK_BEGIN="# --- BEGIN LMDE-PI5-4K (managed) ---"
+BLOCK_END="# --- END LMDE-PI5-4K ---"
+
+die() { echo "ERROR: $*" >&2; exit 1; }
+need_root() { [[ "$(id -u)" -eq 0 ]] || die "Must run as root (use sudo)."; }
+
+validate_4k() {
+  [[ -s "${DST}/kernel8.img" ]]            || die "Missing ${DST}/kernel8.img"
+  [[ -s "${DST}/initramfs8" ]]             || die "Missing ${DST}/initramfs8"
+  [[ -s "${DST}/cmdline.txt" ]]            || die "Missing ${DST}/cmdline.txt"
+  [[ -s "${DST}/overlays/README" ]]        || die "Missing ${DST}/overlays/README"
+  [[ -s "${DST}/overlays/overlay_map.dtb" ]] || die "Missing ${DST}/overlays/overlay_map.dtb"
+  ls "${DST}"/bcm2712*.dtb >/dev/null 2>&1 || die "Missing bcm2712*.dtb in ${DST}"
+}
+
+write_4k_config() {
+  local src="$1" dst="$2" enable="$3"
+  python3 - "$src" "$dst" "$enable" "$BLOCK_BEGIN" "$BLOCK_END" << 'PY'
+import os, re, sys
+src, dst, enable, b_begin, b_end = sys.argv[1:6]
+text = open(src, "r", encoding="utf-8").read() if os.path.isfile(src) else ""
+
+cleaned = []
+in_block = False
+has_prefix = False
+for ln in text.splitlines():
+    s = ln.strip()
+    if s == b_begin:
+        in_block = True
+        continue
+    if s == b_end:
+        in_block = False
+        continue
+    if in_block:
+        continue
+    if re.match(r"^\s*os_prefix\s*=\s*lmde-pi5/?", ln):
+        has_prefix = True
+    cleaned.append(ln)
+
+while cleaned and cleaned[-1].strip() == "":
+    cleaned.pop()
+
+if enable == "1":
+    block = ["", b_begin, "[pi5]"]
+    if not has_prefix:
+        block.append("os_prefix=lmde-pi5/")
+    block.extend(["kernel=kernel8.img", "[all]", b_end])
+    cleaned.extend(block)
+
+tmp = dst + ".tmp"
+with open(tmp, "w", encoding="utf-8") as f:
+    f.write("\n".join(cleaned) + "\n")
+    f.flush()
+    os.fsync(f.fileno())
+os.replace(tmp, dst)
 PY
+}
+
+cmd_status() {
+  echo "Running kernel : $(uname -r) (pagesize=$(getconf PAGESIZE))"
+  echo "Staged 4K      : $(cat "${DST}/.kver-4k" 2>/dev/null || echo 'none')"
+  echo "kernel8.img    : $([[ -s "${DST}/kernel8.img" ]] && echo "${DST}/kernel8.img" || echo 'missing')"
+  if grep -Eq '^[[:space:]]*kernel[[:space:]]*=[[:space:]]*kernel8\.img' "$CFG" 2>/dev/null; then
+    echo "Default mode   : 4K (kernel=kernel8.img)"
+  else
+    echo "Default mode   : 16K (kernel_2712.img)"
+  fi
+}
+
+cmd_tryboot() {
+  need_root
+  local no_reboot=0
+  [[ "${1:-}" == "--no-reboot" ]] && no_reboot=1
+  validate_4k
+  write_4k_config "$CFG" "$TRYBOOT" "1"
+  sync -f "$FW" 2>/dev/null || sync
+  echo "Prepared ${TRYBOOT} with kernel=kernel8.img (os_prefix=lmde-pi5/)."
+  if [[ "$no_reboot" -eq 0 ]]; then
+    echo "Rebooting into Pi 5 EEPROM tryboot mode..."
+    /usr/sbin/reboot "0 tryboot"
+  else
+    echo "Dry-run (--no-reboot): run 'sudo /usr/sbin/reboot \"0 tryboot\"' whenever ready."
+  fi
+}
+
+cmd_commit() {
+  need_root
+  validate_4k
+  write_4k_config "$CFG" "$CFG" "1"
+  rm -f "$TRYBOOT"
+  sync -f "$FW" 2>/dev/null || sync
+  echo "Enabled 4K kernel (kernel=kernel8.img in ${CFG})."
+}
+
+cmd_revert() {
+  need_root
+  write_4k_config "$CFG" "$CFG" "0"
+  rm -f "$TRYBOOT"
+  sync -f "$FW" 2>/dev/null || sync
+  echo "Reverted ${CFG} to default 16K kernel (kernel_2712.img)."
+}
+
+case "${1:-status}" in
+  status)  shift; cmd_status "$@" ;;
+  tryboot) shift; cmd_tryboot "$@" ;;
+  commit)  shift; cmd_commit "$@" ;;
+  revert)  shift; cmd_revert "$@" ;;
+  *)
+    echo "Usage: lmde-kernel-4k-ctl <status|tryboot [--no-reboot]|commit|revert>"
+    exit 2
+    ;;
+esac
+EOF_4K_CTL
+  chmod 0755 "${IMG_META_DIR}/usr/sbin/${CTL_NAME}"
 fi
 
 # 3e. Declarative systemd-tmpfiles drop-in for THP defrag & khugepaged tuning
@@ -963,6 +1194,9 @@ w- /sys/kernel/mm/transparent_hugepage/defrag - - - - defer+madvise
 w- /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none - - - - 0
 w- /sys/kernel/mm/transparent_hugepage/khugepaged/scan_sleep_millisecs - - - - 10000
 EOF
+if [[ "$PAGE_SIZE_KB" == "4" ]]; then
+  echo "w- /sys/kernel/mm/transparent_hugepage/hugepages-64kB/enabled - - - - madvise" >> "${IMG_META_DIR}/usr/lib/tmpfiles.d/${THP_CONF}"
+fi
 chmod 0644 "${IMG_META_DIR}/usr/lib/tmpfiles.d/${THP_CONF}"
 
 # 3f. Writeback-Throttling udev drop-in (91 > 90 -> runs strictly AFTER scheduler choice!

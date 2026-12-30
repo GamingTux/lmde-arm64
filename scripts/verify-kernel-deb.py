@@ -469,7 +469,10 @@ def main():
             hp = os.path.join(meta_root, cmd_hook)
             if os.path.isfile(hp):
                 txt = open(hp, "r", encoding="utf-8", errors="ignore").read()
-                if expected_thp_anon not in txt or "thp_shmem=64K,2M:within_size" not in txt:
+                if is_4k:
+                    if "kernel8.img" not in txt or "initramfs8" not in txt:
+                        errors.append(f"Missing kernel8.img/initramfs8 4K staging in /{cmd_hook}")
+                elif expected_thp_anon not in txt or "thp_shmem=64K,2M:within_size" not in txt:
                     errors.append(f"Missing native thp_anon/thp_shmem boot policy in /{cmd_hook}")
         initramfs_hook = os.path.join(meta_root, f"etc/initramfs/post-update.d/{hook_name}")
         if not os.path.islink(initramfs_hook):
