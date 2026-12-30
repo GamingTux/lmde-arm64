@@ -3,8 +3,17 @@ set -e
 
 chmod 755 /usr/sbin/lmde-runtime-tune 2>/dev/null || true
 chmod 755 /usr/sbin/lmde-zram-recompress 2>/dev/null || true
+chmod 755 /usr/sbin/lmde-fix-mintsources 2>/dev/null || true
 chmod 755 /etc/kernel/postinst.d/zz-lmde-kernel 2>/dev/null || true
 chmod 755 /etc/NetworkManager/dispatcher.d/90-lmde-irq-tune 2>/dev/null || true
+
+# Handle dpkg triggers (mintsources / mintupdate upgrades) cleanly without running full configure
+if [ "${1:-}" = "triggered" ]; then
+    if [ -x /usr/sbin/lmde-fix-mintsources ]; then
+        /usr/sbin/lmde-fix-mintsources || true
+    fi
+    exit 0
+fi
 
 # Determine whether this is a fresh install or upgrade from legacy < 1.0.3
 IS_INITIAL_OR_LEGACY=0
@@ -126,6 +135,11 @@ if [ "$IS_INITIAL_OR_LEGACY" -eq 1 ]; then
     # Enable core services & defer SPI EEPROM check via timer
     systemctl enable earlyoom.service rpi-eeprom-update.timer 2>/dev/null || true
     systemctl disable rpi-eeprom-update.service ModemManager.service 2>/dev/null || true
+fi
+
+# Keep mintsources & mintupdate ARM64-clean (in both chroot & live systems)
+if [ -x /usr/sbin/lmde-fix-mintsources ]; then
+    /usr/sbin/lmde-fix-mintsources || true
 fi
 
 if ! ischroot 2>/dev/null; then

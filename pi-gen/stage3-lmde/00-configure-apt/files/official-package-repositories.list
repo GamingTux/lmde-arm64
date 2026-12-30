@@ -1,0 +1,7 @@
+deb [arch=amd64] http://packages.linuxmint.com gigi main upstream import backport
+
+deb https://deb.debian.org/debian trixie main contrib non-free non-free-firmware
+deb https://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware
+deb http://security.debian.org/ trixie-security main contrib non-free non-free-firmware
+
+deb https://deb.debian.org/debian trixie-backports main contrib non-free non-free-firmware

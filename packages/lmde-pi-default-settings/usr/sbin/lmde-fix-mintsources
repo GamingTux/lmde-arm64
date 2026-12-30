@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Ensure Linux Mint's mintsources & mintupdate handle ARM64 cleanly on LMDE 7 (gigi).
+
+Idempotently:
+1. Adds [arch=amd64] to the Mint repo line in /usr/share/mintsources/gigi/official-package-repositories.list.
+2. Patches mintSources.py and mintUpdate.py to skip [arch=...] option tokens when reading mirror URLs.
+3. Reconciles /etc/apt/sources.list.d/ so official-package-repositories.list is the single canonical
+   Mint + Debian Trixie source file without duplicates or missing [arch=amd64].
+"""
+
+from pathlib import Path
+import re
+
+DEFAULT_OFFICIAL_LIST = """deb [arch=amd64] http://packages.linuxmint.com gigi main upstream import backport
+
+deb https://deb.debian.org/debian trixie main contrib non-free non-free-firmware
+deb https://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware
+deb http://security.debian.org/ trixie-security main contrib non-free non-free-firmware
+
+deb https://deb.debian.org/debian trixie-backports main contrib non-free non-free-firmware
+"""
+
+
+def patch_template() -> None:
+    p = Path("/usr/share/mintsources/gigi/official-package-repositories.list")
+    if not p.is_file():
+        return
+    txt = p.read_text(encoding="utf-8", errors="ignore")
+    new_txt = re.sub(
+        r"^deb\s+\$mirror\s+",
+        "deb [arch=amd64] $mirror ",
+        txt,
+        flags=re.MULTILINE,
+    )
+    if new_txt != txt:
+        p.write_text(new_txt, encoding="utf-8")
+
+
+def patch_mintsources_py() -> None:
+    p = Path("/usr/lib/linuxmint/mintSources/mintSources.py")
+    if not p.is_file():
+        return
+    txt = p.read_text(encoding="utf-8", errors="ignore")
+    new_txt = txt
+    replacements = [
+        (
+            '                elements = line.split(" ")\n'
+            '                if elements[0] == "deb":\n'
+            '                    mirror = elements[1]\n'
+            '                    if "$" not in mirror:\n'
+            "                        self.selected_mirror = mirror.rstrip('/')",
+            '                elements = line.split()\n'
+            '                if elements and elements[0] == "deb":\n'
+            '                    mirror = next((e for e in elements[1:] if "://" in e), elements[1])\n'
+            '                    if "$" not in mirror:\n'
+            "                        self.selected_mirror = mirror.rstrip('/')",
+        ),
+        (
+            '                elements = line.split(" ")\n'
+            '                if elements[0] == "deb":\n'
+            '                    mirror = elements[1]\n'
+            '                    if "$" not in mirror:\n'
+            "                        self.selected_base_mirror = mirror.rstrip('/')",
+            '                elements = line.split()\n'
+            '                if elements and elements[0] == "deb":\n'
+            '                    mirror = next((e for e in elements[1:] if "://" in e), elements[1])\n'
+            '                    if "$" not in mirror:\n'
+            "                        self.selected_base_mirror = mirror.rstrip('/')",
+        ),
+    ]
+    for old, new in replacements:
+        if old in new_txt:
+            new_txt = new_txt.replace(old, new, 1)
+    if new_txt != txt:
+        p.write_text(new_txt, encoding="utf-8")
+
+
+def patch_mintupdate_py() -> None:
+    p = Path("/usr/lib/linuxmint/mintUpdate/mintUpdate.py")
+    if not p.is_file():
+        return
+    txt = p.read_text(encoding="utf-8", errors="ignore")
+    old = (
+        '                        if line.startswith("deb ") and "main upstream import" in line:\n'
+        '                            mirror_url = line.split()[1]'
+    )
+    new = (
+        '                        if line.startswith("deb ") and "main upstream import" in line:\n'
+        '                            mirror_url = next((e for e in line.split()[1:] if "://" in e), line.split()[1])'
+    )
+    if old in txt:
+        p.write_text(txt.replace(old, new, 1), encoding="utf-8")
+
+
+def reconcile_sources() -> None:
+    sources_dir = Path("/etc/apt/sources.list.d")
+    official = sources_dir / "official-package-repositories.list"
+    lmde = sources_dir / "lmde.list"
+    debian = sources_dir / "debian.sources"
+    mint_key = Path("/etc/apt/trusted.gpg.d/linuxmint-keyring.gpg")
+
+    if official.is_file():
+        txt = official.read_text(encoding="utf-8", errors="ignore")
+        new_lines = []
+        changed = False
+        for line in txt.splitlines(keepends=True):
+            if (
+                re.match(r"^deb\s+https?://", line)
+                and "main upstream import" in line
+                and "[arch=" not in line
+            ):
+                line = re.sub(r"^deb\s+", "deb [arch=amd64] ", line, count=1)
+                changed = True
+            new_lines.append(line)
+        if changed:
+            official.write_text("".join(new_lines), encoding="utf-8")
+    elif lmde.is_file() and mint_key.is_file():
+        official.write_text(DEFAULT_OFFICIAL_LIST, encoding="utf-8")
+
+    if official.is_file():
+        off_txt = official.read_text(encoding="utf-8", errors="ignore")
+        if (
+            "[arch=amd64]" in off_txt
+            and "main upstream import" in off_txt
+            and "trixie" in off_txt
+            and "trixie-security" in off_txt
+        ):
+            if lmde.is_file():
+                lmde_lines = lmde.read_text(encoding="utf-8", errors="ignore").splitlines(keepends=True)
+                filtered = [l for l in lmde_lines if "packages.linuxmint.com" not in l]
+                if filtered != lmde_lines:
+                    lmde.write_text("".join(filtered), encoding="utf-8")
+            if debian.is_file():
+                debian.unlink()
+
+
+def main() -> None:
+    patch_template()
+    patch_mintsources_py()
+    patch_mintupdate_py()
+    reconcile_sources()
+
+
+if __name__ == "__main__":
+    main()
