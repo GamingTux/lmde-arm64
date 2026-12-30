@@ -20,12 +20,20 @@ on:
         description: 'Package revision suffix appended to upstream version'
         required: false
         default: '+lmde1'
+      page_size:
+        description: 'Kernel page size in KB (16 = default max-perf Pi 5, 4 = FEX/Steam 4K variant)'
+        required: false
+        type: choice
+        options:
+          - '16'
+          - '4'
+        default: '16'
   schedule:
     # Daily 02:40 UTC lightweight upstream check: builds ONLY if archive.raspberrypi.com has a newer rpi-2712 kernel!
     - cron: '40 2 * * *'
 
 concurrency:
-  group: build-kernel-pi5
+  group: build-kernel-pi5-${{ inputs.page_size || '16' }}
   cancel-in-progress: false
 
 permissions:
@@ -184,11 +192,12 @@ jobs:
             -e KERNEL_BUILD_JOBS=4 \
             -e PINNED_SRC_VER="${PINNED_SRC_VER}" \
             -e PKG_REV_SUFFIX="${PKG_REV_SUFFIX}" \
+            -e PAGE_SIZE_KB="${{ inputs.page_size || '16' }}" \
             -e RUN_DKMS_SMOKE=1 \
             debian:trixie \
             bash /repo/scripts/build-kernel-pi5.sh
 
-      - name: Verify ARM64 16K Image, Kconfig, Stock Driver Parity, DTBs, Overlays, depmod & LSE
+      - name: Verify ARM64 Image, Kconfig, Stock Driver Parity, DTBs, Overlays, depmod & LSE
         run: |
           set -euo pipefail
           sudo apt-get update -qq
@@ -198,6 +207,7 @@ jobs:
             --out-dir /mnt/k-work/out \
             --vmlinux /mnt/k-work/build/vmlinux \
             --llvm-major 19 \
+            --page-size "${{ inputs.page_size || '16' }}" \
             --report /mnt/k-work/out/verification-report.txt || rc=$?
           if [[ -f /mnt/k-work/out/verification-report.txt ]]; then
             cat /mnt/k-work/out/verification-report.txt >> "$GITHUB_STEP_SUMMARY"
@@ -207,7 +217,7 @@ jobs:
       - name: Upload verified Kernel .deb Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: kernel-pi5-debs
+          name: kernel-pi5-${{ inputs.page_size == '4' && '4k-' || '' }}debs
           path: |
             /mnt/k-work/out/*.deb
             /mnt/k-work/out/SHA256SUMS.txt
@@ -224,9 +234,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ inputs.release_tag }}
+          PAGE_SIZE_KB: ${{ inputs.page_size || '16' }}
         run: |
           set -euo pipefail
           TAG="$(echo "${RELEASE_TAG:-kernel-pi5-latest}" | tr -d '[:space:]')"
+          if [[ "$PAGE_SIZE_KB" == "4" && ( -z "$TAG" || "$TAG" == "kernel-pi5-latest" ) ]]; then
+            TAG="kernel-pi5-4k-latest"
+          fi
           [[ -n "$TAG" ]] || TAG="kernel-pi5-latest"
           KVER="$(tr -d '[:space:]' < /mnt/k-work/out/kver.txt)"
           DEB_VER="$(tr -d '[:space:]' < /mnt/k-work/out/deb_ver.txt)"

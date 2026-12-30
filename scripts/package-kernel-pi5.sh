@@ -24,6 +24,7 @@ OUT_DIR=""
 KVER=""
 DEB_VER=""
 LLVM_MAJOR="19"
+PAGE_SIZE_KB="16"
 
 while [[ $# -gt 0 ]]; do
   [[ $# -ge 2 ]] || { echo "ERROR: Missing value for $1" >&2; exit 2; }
@@ -34,9 +35,15 @@ while [[ $# -gt 0 ]]; do
     --kver) KVER="$2"; shift 2 ;;
     --deb-ver) DEB_VER="$2"; shift 2 ;;
     --llvm-major) LLVM_MAJOR="$2"; shift 2 ;;
+    --page-size) PAGE_SIZE_KB="$2"; shift 2 ;;
     *) echo "Unknown arg: $1" >&2; exit 2 ;;
   esac
 done
+
+if [[ "$PAGE_SIZE_KB" != "16" && "$PAGE_SIZE_KB" != "4" ]]; then
+  echo "ERROR: --page-size must be 16 or 4 (got '${PAGE_SIZE_KB}')" >&2
+  exit 2
+fi
 
 for v in SRC_DIR BUILD_DIR OUT_DIR KVER DEB_VER; do
   if [[ -z "${!v}" ]]; then
@@ -50,10 +57,26 @@ THREADS="$(nproc)"
 STAGE_ROOT="$(mktemp -d /tmp/lmde-kpkg-XXXXXX)"
 trap 'rm -rf "$STAGE_ROOT"' EXIT
 
+if [[ "$PAGE_SIZE_KB" == "4" ]]; then
+  VARIANT="lmde-pi5-4k"
+  HOOK_NAME="zz-lmde-pi5-4k-kernel"
+  CTL_NAME="lmde-kernel-4k-ctl"
+  THP_CONF="lmde-pi5-4k-thp.conf"
+  UDEV_CONF="91-lmde-pi5-4k-kernel.rules"
+  SYSCTL_CONF="99-lmde-pi5-4k-kernel.conf"
+else
+  VARIANT="lmde-pi5"
+  HOOK_NAME="zz-lmde-pi5-kernel"
+  CTL_NAME="lmde-kernel-ctl"
+  THP_CONF="lmde-pi5-thp.conf"
+  UDEV_CONF="91-lmde-pi5-kernel.rules"
+  SYSCTL_CONF="99-lmde-pi5-kernel.conf"
+fi
+
 IMG_PKG="linux-image-${KVER}"
 HDR_PKG="linux-headers-${KVER}"
-IMG_META="linux-image-lmde-pi5"
-HDR_META="linux-headers-lmde-pi5"
+IMG_META="linux-image-${VARIANT}"
+HDR_META="linux-headers-${VARIANT}"
 
 IMG_DIR="${STAGE_ROOT}/${IMG_PKG}"
 HDR_DIR="${STAGE_ROOT}/${HDR_PKG}"
@@ -335,7 +358,7 @@ EOF
 # ==============================================================================
 
 # 3a. Isolated Boot-Slot Sync Hook (shared by kernel/postinst.d & initramfs/post-update.d)
-cat << 'EOF' > "${IMG_META_DIR}/etc/kernel/postinst.d/zz-lmde-pi5-kernel"
+cat << 'EOF' > "${IMG_META_DIR}/etc/kernel/postinst.d/${HOOK_NAME}"
 #!/bin/sh
 # Sync LMDE Pi 5 custom kernel into its isolated os_prefix slot (/boot/firmware/lmde-pi5/
 # or /boot/firmware/lmde-pi5-next/ when a different LMDE Pi 5 kernel is already active).
@@ -493,13 +516,13 @@ sync -f "$FW" 2>/dev/null || sync
 echo "lmde-pi5-kernel: staged ${KVER} into ${DST}/ (stock /boot/firmware/kernel_2712.img untouched)." >&2
 echo "lmde-pi5-kernel: run 'sudo lmde-kernel-ctl tryboot' to safely test-boot with auto-rollback." >&2
 EOF
-chmod 0755 "${IMG_META_DIR}/etc/kernel/postinst.d/zz-lmde-pi5-kernel"
+chmod 0755 "${IMG_META_DIR}/etc/kernel/postinst.d/${HOOK_NAME}"
 
 # 3b. Initramfs post-update hook (keeps slot initramfs_2712 fresh after update-initramfs -u!)
-ln -s "/etc/kernel/postinst.d/zz-lmde-pi5-kernel" "${IMG_META_DIR}/etc/initramfs/post-update.d/zz-lmde-pi5-kernel"
+ln -s "/etc/kernel/postinst.d/${HOOK_NAME}" "${IMG_META_DIR}/etc/initramfs/post-update.d/${HOOK_NAME}"
 
 # 3c. Postrm hook (prevents booting a module-less deleted kernel -> auto-restage or revert to stock!)
-cat << 'EOF' > "${IMG_META_DIR}/etc/kernel/postrm.d/zz-lmde-pi5-kernel"
+cat << 'EOF' > "${IMG_META_DIR}/etc/kernel/postrm.d/${HOOK_NAME}"
 #!/bin/sh
 # Clean up /boot/firmware/lmde-pi5* when an LMDE Pi 5 kernel is removed/purged,
 # preventing a module-less boot brick by restaging another installed kernel or reverting to stock.
@@ -543,10 +566,10 @@ if [ "$(cat "${FW}/lmde-pi5/.kver" 2>/dev/null || true)" = "$KVER" ]; then
 fi
 sync -f "$FW" 2>/dev/null || sync
 EOF
-chmod 0755 "${IMG_META_DIR}/etc/kernel/postrm.d/zz-lmde-pi5-kernel"
+chmod 0755 "${IMG_META_DIR}/etc/kernel/postrm.d/${HOOK_NAME}"
 
-# 3d. Safe Zero-Brick CLI: /usr/sbin/lmde-kernel-ctl
-cat << 'EOF' > "${IMG_META_DIR}/usr/sbin/lmde-kernel-ctl"
+# 3d. Safe Zero-Brick CLI: /usr/sbin/${CTL_NAME}
+cat << 'EOF' > "${IMG_META_DIR}/usr/sbin/${CTL_NAME}"
 #!/usr/bin/env bash
 # Zero-Brick Pi 5 Custom Kernel Manager (os_prefix=lmde-pi5/ + EEPROM tryboot)
 set -euo pipefail
@@ -901,36 +924,64 @@ USAGE
     ;;
 esac
 EOF
-chmod 0755 "${IMG_META_DIR}/usr/sbin/lmde-kernel-ctl"
+chmod 0755 "${IMG_META_DIR}/usr/sbin/${CTL_NAME}"
+
+if [[ "$PAGE_SIZE_KB" == "4" ]]; then
+  python3 - \
+    "${IMG_META_DIR}/etc/kernel/postinst.d/${HOOK_NAME}" \
+    "${IMG_META_DIR}/etc/kernel/postrm.d/${HOOK_NAME}" \
+    "${IMG_META_DIR}/usr/sbin/${CTL_NAME}" << 'PY'
+import sys
+for path in sys.argv[1:]:
+    txt = open(path, "r", encoding="utf-8").read()
+    txt = txt.replace("thp_anon=64K,2M:madvise;32M:never", "thp_anon=64K,2M:madvise")
+    txt = txt.replace("zz-lmde-pi5-kernel", "zz-lmde-pi5-4k-kernel")
+    txt = txt.replace("lmde-kernel-ctl", "lmde-kernel-4k-ctl")
+    txt = txt.replace("lmde-pi5-next", "lmde-pi5-4k-next")
+    txt = txt.replace("lmde-pi5.old", "lmde-pi5-4k.old")
+    txt = txt.replace("*-lmde-pi5)", "*-lmde-pi5-4k)")
+    txt = txt.replace("vmlinuz-*-lmde-pi5", "vmlinuz-*-lmde-pi5-4k")
+    txt = txt.replace('"lmde-pi5"', '"lmde-pi5-4k"')
+    txt = txt.replace("/lmde-pi5/", "/lmde-pi5-4k/")
+    txt = txt.replace("/lmde-pi5\"", "/lmde-pi5-4k\"")
+    txt = txt.replace("=lmde-pi5/", "=lmde-pi5-4k/")
+    txt = txt.replace("=lmde-pi5 ", "=lmde-pi5-4k ")
+    txt = txt.replace("=lmde-pi5(", "=lmde-pi5-4k(")
+    txt = txt.replace("lmde-pi5|", "lmde-pi5-4k|")
+    txt = txt.replace("lmde-pi5*", "lmde-pi5-4k*")
+    txt = txt.replace("for s in lmde-pi5 ", "for s in lmde-pi5-4k ")
+    open(path, "w", encoding="utf-8").write(txt)
+PY
+fi
 
 # 3e. Declarative systemd-tmpfiles drop-in for THP defrag & khugepaged tuning
 #     (Per-size mTHP & 32M:never are set natively at boot via slot cmdline thp_anon=/thp_shmem=;
 #     'w-' is a clean no-op on stock kernels where /sys/kernel/mm/transparent_hugepage does not exist.)
-cat << 'EOF' > "${IMG_META_DIR}/usr/lib/tmpfiles.d/lmde-pi5-thp.conf"
+cat << 'EOF' > "${IMG_META_DIR}/usr/lib/tmpfiles.d/${THP_CONF}"
 # LMDE Pi 5 Kernel THP defrag & zero-bloat khugepaged tuning (no-op on stock non-THP kernels)
 w- /sys/kernel/mm/transparent_hugepage/defrag - - - - defer+madvise
 w- /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none - - - - 0
 w- /sys/kernel/mm/transparent_hugepage/khugepaged/scan_sleep_millisecs - - - - 10000
 EOF
-chmod 0644 "${IMG_META_DIR}/usr/lib/tmpfiles.d/lmde-pi5-thp.conf"
+chmod 0644 "${IMG_META_DIR}/usr/lib/tmpfiles.d/${THP_CONF}"
 
 # 3f. Writeback-Throttling udev drop-in (91 > 90 -> runs strictly AFTER scheduler choice!
 #     Zero effect & zero warnings on stock kernels via TEST=="queue/wbt_lat_usec".)
-cat << 'EOF' > "${IMG_META_DIR}/etc/udev/rules.d/91-lmde-pi5-kernel.rules"
+cat << 'EOF' > "${IMG_META_DIR}/etc/udev/rules.d/${UDEV_CONF}"
 # LMDE Pi 5 Kernel BLK_WBT latency targets (runs after 90-lmde-runtime.rules scheduler setup)
 # Leave rotational HDDs (bfq) untouched because BFQ disables WBT intentionally.
 ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="nvme[0-9]*n[0-9]*", TEST=="queue/wbt_lat_usec", ATTR{queue/wbt_lat_usec}="2000"
 ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="mmcblk[0-9]*", TEST=="queue/wbt_lat_usec", ATTR{queue/wbt_lat_usec}="15000"
 ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="0", TEST=="queue/wbt_lat_usec", ATTR{queue/wbt_lat_usec}="5000"
 EOF
-chmod 0644 "${IMG_META_DIR}/etc/udev/rules.d/91-lmde-pi5-kernel.rules"
+chmod 0644 "${IMG_META_DIR}/etc/udev/rules.d/${UDEV_CONF}"
 
 # 3g. Gentle compaction proactiveness for numa=fake=8 + mTHP
-cat << 'EOF' > "${IMG_META_DIR}/etc/sysctl.d/99-lmde-pi5-kernel.conf"
+cat << 'EOF' > "${IMG_META_DIR}/etc/sysctl.d/${SYSCTL_CONF}"
 # Lower background compaction CPU churn on numa=fake=8 with 2048kB contpte mTHP
 vm.compaction_proactiveness = 10
 EOF
-chmod 0644 "${IMG_META_DIR}/etc/sysctl.d/99-lmde-pi5-kernel.conf"
+chmod 0644 "${IMG_META_DIR}/etc/sysctl.d/${SYSCTL_CONF}"
 
 # Metapackage postinst: cleans up legacy mthp service if upgrading, applies tmpfiles drop-in,
 # and ensures the pinned kernel is staged even if linux-image-<kver> was configured first!
@@ -946,11 +997,11 @@ if ! ischroot 2>/dev/null; then
         systemctl daemon-reload 2>/dev/null || true
     fi
     if command -v systemd-tmpfiles >/dev/null 2>&1; then
-        systemd-tmpfiles --create /usr/lib/tmpfiles.d/lmde-pi5-thp.conf 2>/dev/null || true
+        systemd-tmpfiles --create /usr/lib/tmpfiles.d/${THP_CONF} 2>/dev/null || true
     fi
 fi
-if [ -f "/boot/vmlinuz-${KVER}" ] && [ -x /etc/kernel/postinst.d/zz-lmde-pi5-kernel ]; then
-    /etc/kernel/postinst.d/zz-lmde-pi5-kernel "${KVER}" "/boot/vmlinuz-${KVER}" || true
+if [ -f "/boot/vmlinuz-${KVER}" ] && [ -x /etc/kernel/postinst.d/${HOOK_NAME} ]; then
+    /etc/kernel/postinst.d/${HOOK_NAME} "${KVER}" "/boot/vmlinuz-${KVER}" || true
 fi
 exit 0
 EOF

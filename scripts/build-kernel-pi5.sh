@@ -36,7 +36,13 @@ LLVM_SUFFIX="-${LLVM_MAJOR}"
 JOBS="${KERNEL_BUILD_JOBS:-$(nproc)}"
 PINNED_SRC_VER="${PINNED_SRC_VER:-}"
 PKG_REV_SUFFIX="${PKG_REV_SUFFIX:-+lmde1}"
+PAGE_SIZE_KB="${PAGE_SIZE_KB:-16}"
 RUN_DKMS_SMOKE="${RUN_DKMS_SMOKE:-1}"
+
+if [[ "$PAGE_SIZE_KB" != "16" && "$PAGE_SIZE_KB" != "4" ]]; then
+  echo "ERROR: PAGE_SIZE_KB must be 16 or 4 (got '${PAGE_SIZE_KB}')" >&2
+  exit 2
+fi
 
 mkdir -p "$SRC_PARENT" "$BUILD_DIR" "$OUT_DIR" "$STOCK_DIR"
 
@@ -198,17 +204,22 @@ sed -i -E \
 
 (
   cd "$SRC_DIR"
+  FRAGMENTS=("${REPO_DIR}/scripts/kernel-pi5.fragment")
+  if [[ "$PAGE_SIZE_KB" == "4" ]]; then
+    FRAGMENTS+=("${REPO_DIR}/scripts/kernel-pi5-4k.fragment")
+  fi
   ARCH=arm64 LLVM="${LLVM_SUFFIX}" \
     ./scripts/kconfig/merge_config.sh -m -O "$BUILD_DIR" \
-    "${BUILD_DIR}/.config" "${REPO_DIR}/scripts/kernel-pi5.fragment"
+    "${BUILD_DIR}/.config" "${FRAGMENTS[@]}"
   make -C "$SRC_DIR" O="$BUILD_DIR" ARCH=arm64 LLVM="${LLVM_SUFFIX}" olddefconfig
 )
 
 log "=== 6. Pre-Build Kconfig Invariant Gate (fail fast before 40-min compile!) ==="
-python3 - "${BUILD_DIR}/.config" << 'PY'
+python3 - "${BUILD_DIR}/.config" "$PAGE_SIZE_KB" << 'PY'
 import sys
 
 cfg_path = sys.argv[1]
+page_size_kb = sys.argv[2]
 cfg = {}
 with open(cfg_path, "r", encoding="utf-8") as f:
     for line in f:
@@ -220,12 +231,12 @@ with open(cfg_path, "r", encoding="utf-8") as f:
             cfg[line[2:-len(" is not set")]] = "n"
 
 must_eq = {
-    "CONFIG_LOCALVERSION": '"-lmde-pi5"',
+    "CONFIG_LOCALVERSION": '"-lmde-pi5-4k"' if page_size_kb == "4" else '"-lmde-pi5"',
     "CONFIG_CC_IS_CLANG": "y",
     "CONFIG_LD_IS_LLD": "y",
     "CONFIG_LTO_CLANG_THIN": "y",
-    "CONFIG_ARM64_16K_PAGES": "y",
-    "CONFIG_ARM64_VA_BITS_47": "y",
+    "CONFIG_ARM64_4K_PAGES" if page_size_kb == "4" else "CONFIG_ARM64_16K_PAGES": "y",
+    "CONFIG_ARM64_VA_BITS_48" if page_size_kb == "4" else "CONFIG_ARM64_VA_BITS_47": "y",
     "CONFIG_TRANSPARENT_HUGEPAGE": "y",
     "CONFIG_TRANSPARENT_HUGEPAGE_MADVISE": "y",
     "CONFIG_READ_ONLY_THP_FOR_FS": "y",
@@ -298,6 +309,10 @@ must_not = [
     "CONFIG_DEBUG_INFO_BTF",
     "CONFIG_SCHED_CLASS_EXT",
 ]
+if page_size_kb == "4":
+    must_not.append("CONFIG_ARM64_16K_PAGES")
+else:
+    must_not.append("CONFIG_ARM64_4K_PAGES")
 
 errs = []
 for k, want in must_eq.items():
@@ -359,7 +374,8 @@ bash "${REPO_DIR}/scripts/package-kernel-pi5.sh" \
   --out-dir "$OUT_DIR" \
   --kver "$KVER" \
   --deb-ver "$DEB_VER" \
-  --llvm-major "$LLVM_MAJOR"
+  --llvm-major "$LLVM_MAJOR" \
+  --page-size "$PAGE_SIZE_KB"
 
 # Relative symlink valid both inside container and on CI host
 ln -sf "build/vmlinux" "${WORK_DIR}/vmlinux"

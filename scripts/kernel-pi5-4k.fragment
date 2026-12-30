@@ -1,0 +1,7 @@
+# Overlay Kconfig fragment for LMDE 7 ARM64 Pi 5 4KB-page kernel (Steam / FEX-Emu)
+CONFIG_LOCALVERSION="-lmde-pi5-4k"
+# CONFIG_ARM64_16K_PAGES is not set
+CONFIG_ARM64_4K_PAGES=y
+# CONFIG_ARM64_VA_BITS_39 is not set
+# CONFIG_ARM64_VA_BITS_47 is not set
+CONFIG_ARM64_VA_BITS_48=y

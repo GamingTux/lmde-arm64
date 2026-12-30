@@ -68,6 +68,7 @@ def main():
     ap.add_argument("--out-dir", default="/mnt/k-work/out")
     ap.add_argument("--vmlinux", default="")
     ap.add_argument("--llvm-major", default="19")
+    ap.add_argument("--page-size", choices=["16", "4"], default="16")
     ap.add_argument("--allow-no-stock", action="store_true")
     ap.add_argument("--report", default="/mnt/k-work/out/verification-report.txt")
     args = ap.parse_args()
@@ -86,10 +87,19 @@ def main():
     src_ver = open(src_ver_file, encoding="utf-8").read().strip()
     deb_ver = open(deb_ver_file, encoding="utf-8").read().strip()
 
+    is_4k = args.page_size == "4"
+    variant = "lmde-pi5-4k" if is_4k else "lmde-pi5"
+    hook_name = "zz-lmde-pi5-4k-kernel" if is_4k else "zz-lmde-pi5-kernel"
+    ctl_name = "lmde-kernel-4k-ctl" if is_4k else "lmde-kernel-ctl"
+    thp_conf = "lmde-pi5-4k-thp.conf" if is_4k else "lmde-pi5-thp.conf"
+    udev_conf = "91-lmde-pi5-4k-kernel.rules" if is_4k else "91-lmde-pi5-kernel.rules"
+    sysctl_conf = "99-lmde-pi5-4k-kernel.conf" if is_4k else "99-lmde-pi5-kernel.conf"
+    expected_thp_anon = "thp_anon=64K,2M:madvise" if is_4k else "thp_anon=64K,2M:madvise;32M:never"
+
     img_deb = os.path.join(args.out_dir, f"linux-image-{kver}_{deb_ver}_arm64.deb")
     hdr_deb = os.path.join(args.out_dir, f"linux-headers-{kver}_{deb_ver}_arm64.deb")
-    img_meta = os.path.join(args.out_dir, f"linux-image-lmde-pi5_{deb_ver}_arm64.deb")
-    hdr_meta = os.path.join(args.out_dir, f"linux-headers-lmde-pi5_{deb_ver}_arm64.deb")
+    img_meta = os.path.join(args.out_dir, f"linux-image-{variant}_{deb_ver}_arm64.deb")
+    hdr_meta = os.path.join(args.out_dir, f"linux-headers-{variant}_{deb_ver}_arm64.deb")
 
     for label, p in [("image", img_deb), ("headers", hdr_deb), ("image-meta", img_meta), ("headers-meta", hdr_meta)]:
         if not os.path.isfile(p):
@@ -182,8 +192,9 @@ def main():
                         errors.append(f"Invalid ARM64 Image magic at 0x38: {magic!r}")
                     if endian != 0:
                         errors.append(f"ARM64 Image is not little-endian (flags={hex(flags)})")
-                    if page_code != 2:
-                        errors.append(f"ARM64 Image header page size is {page_map[page_code]} (expected 16KB)")
+                    expected_page_code = 1 if is_4k else 2
+                    if page_code != expected_page_code:
+                        errors.append(f"ARM64 Image header page size is {page_map[page_code]} (expected {page_map[expected_page_code]})")
 
                     banner_m = re.search(rb"Linux version [^\x00\n]{10,360}", img_bytes)
                     banner = banner_m.group(0).decode("utf-8", errors="replace") if banner_m else "<not found>"
@@ -206,8 +217,8 @@ def main():
         else:
             cfg = parse_kconfig(cfg_path)
             must_eq = {
-                "CONFIG_ARM64_16K_PAGES": "y",
-                "CONFIG_ARM64_VA_BITS_47": "y",
+                "CONFIG_ARM64_4K_PAGES" if is_4k else "CONFIG_ARM64_16K_PAGES": "y",
+                "CONFIG_ARM64_VA_BITS_48" if is_4k else "CONFIG_ARM64_VA_BITS_47": "y",
                 "CONFIG_CC_IS_CLANG": "y",
                 "CONFIG_LD_IS_LLD": "y",
                 "CONFIG_LTO_CLANG_THIN": "y",
@@ -260,6 +271,7 @@ def main():
                 "CONFIG_ARM64_MTE",
                 "CONFIG_ARM64_ERRATUM_843419",
                 "CONFIG_PREEMPT_RT",
+                "CONFIG_ARM64_16K_PAGES" if is_4k else "CONFIG_ARM64_4K_PAGES",
             ]
             cfg_fails = 0
             for k, want in must_eq.items():
@@ -443,32 +455,32 @@ def main():
 
         # 7. Boot-Safety Hooks & Native THP/WBT Config Files Present in Metapackage
         for hook in (
-            "etc/kernel/postinst.d/zz-lmde-pi5-kernel",
-            "etc/kernel/postrm.d/zz-lmde-pi5-kernel",
-            "usr/sbin/lmde-kernel-ctl",
+            f"etc/kernel/postinst.d/{hook_name}",
+            f"etc/kernel/postrm.d/{hook_name}",
+            f"usr/sbin/{ctl_name}",
         ):
             hp = os.path.join(meta_root, hook)
             if not (os.path.isfile(hp) and os.access(hp, os.X_OK)):
-                errors.append(f"Missing or non-executable tool in linux-image-lmde-pi5: /{hook}")
+                errors.append(f"Missing or non-executable tool in linux-image-{variant}: /{hook}")
         for cmd_hook in (
-            "etc/kernel/postinst.d/zz-lmde-pi5-kernel",
-            "usr/sbin/lmde-kernel-ctl",
+            f"etc/kernel/postinst.d/{hook_name}",
+            f"usr/sbin/{ctl_name}",
         ):
             hp = os.path.join(meta_root, cmd_hook)
             if os.path.isfile(hp):
                 txt = open(hp, "r", encoding="utf-8", errors="ignore").read()
-                if "thp_anon=64K,2M:madvise;32M:never" not in txt or "thp_shmem=64K,2M:within_size" not in txt:
+                if expected_thp_anon not in txt or "thp_shmem=64K,2M:within_size" not in txt:
                     errors.append(f"Missing native thp_anon/thp_shmem boot policy in /{cmd_hook}")
-        initramfs_hook = os.path.join(meta_root, "etc/initramfs/post-update.d/zz-lmde-pi5-kernel")
+        initramfs_hook = os.path.join(meta_root, f"etc/initramfs/post-update.d/{hook_name}")
         if not os.path.islink(initramfs_hook):
-            errors.append("Missing /etc/initramfs/post-update.d/zz-lmde-pi5-kernel symlink in linux-image-lmde-pi5")
+            errors.append(f"Missing /etc/initramfs/post-update.d/{hook_name} symlink in linux-image-{variant}")
         for cfg_f in (
-            "usr/lib/tmpfiles.d/lmde-pi5-thp.conf",
-            "etc/udev/rules.d/91-lmde-pi5-kernel.rules",
-            "etc/sysctl.d/99-lmde-pi5-kernel.conf",
+            f"usr/lib/tmpfiles.d/{thp_conf}",
+            f"etc/udev/rules.d/{udev_conf}",
+            f"etc/sysctl.d/{sysctl_conf}",
         ):
             if not os.path.isfile(os.path.join(meta_root, cfg_f)):
-                errors.append(f"Missing runtime config in linux-image-lmde-pi5: /{cfg_f}")
+                errors.append(f"Missing runtime config in linux-image-{variant}: /{cfg_f}")
 
     # 8. vmlinux ISA Check (mandatory whenever --vmlinux is passed!)
     if args.vmlinux:
