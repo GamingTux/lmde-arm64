@@ -9100,7 +9100,7 @@ elif is_pi; then
   fi
   [ -f "$FWCFG.steam-arm.bak" ] || cp -p "$FWCFG" "$FWCFG.steam-arm.bak" || die "could not back up $FWCFG"
   [ -n "$(tail -c1 "$FWCFG")" ] && echo >> "$FWCFG"   # file ending without a newline
-  printf '%s\n[all]\nkernel=kernel8.img\n%s\n' "$PS_BEGIN" "$PS_END" >> "$FWCFG" || die "could not edit $FWCFG"
+  printf '%s\n[all]\nos_prefix=\nkernel=kernel8.img\n%s\n' "$PS_BEGIN" "$PS_END" >> "$FWCFG" || die "could not edit $FWCFG"
   say "page size is $PAGESIZE: $FWCFG now selects 4K page kernel (kernel8.img)."
   say "     previous file kept as $FWCFG.steam-arm.bak"
   say "     reboot, then run sudo steam-arm-setup again to install."
