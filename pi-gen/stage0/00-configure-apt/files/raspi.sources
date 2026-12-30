@@ -1,3 +1,5 @@
+X-Repolib-Name: Raspberry Pi OS
+Enabled: yes
 Types: deb
 URIs: http://archive.raspberrypi.com/debian/
 Suites: RELEASE

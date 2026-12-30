@@ -1,0 +1,8 @@
+X-Repolib-Name: LMDE ARM64 (Pi 5)
+Enabled: yes
+Types: deb
+URIs: https://gamingtux.github.io/lmde-arm64
+Suites: gigi
+Components: main
+Architectures: arm64
+Signed-By: /usr/share/keyrings/lmde-arm64.gpg

@@ -1,0 +1,7 @@
+X-Repolib-Name: Raspberry Pi OS (Beta)
+Enabled: no
+Types: deb
+URIs: http://archive.raspberrypi.com/debian/
+Suites: RELEASE
+Components: beta
+Signed-By: /usr/share/keyrings/raspberrypi-archive-keyring.pgp

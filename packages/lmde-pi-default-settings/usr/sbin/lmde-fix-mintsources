@@ -3,9 +3,9 @@
 
 Idempotently:
 1. Adds [arch=amd64] to the Mint repo line in /usr/share/mintsources/gigi/official-package-repositories.list.
-2. Patches mintSources.py and mintUpdate.py to skip [arch=...] option tokens when reading mirror URLs.
-3. Reconciles /etc/apt/sources.list.d/ so official-package-repositories.list is the single canonical
-   Mint + Debian Trixie source file without duplicates or missing [arch=amd64].
+2. Patches mintSources.py (mirror URL parsing + X-Repolib-Name display) and mintUpdate.py (mirror URL parsing).
+3. Reconciles /etc/apt/sources.list.d/ so official-package-repositories.list, lmde.sources,
+   raspi.sources (Enabled: yes), and optional raspi-beta.sources (Enabled: no) are clean and duplicate-free.
 """
 
 from pathlib import Path
@@ -18,6 +18,25 @@ deb https://deb.debian.org/debian trixie-updates main contrib non-free non-free-
 deb http://security.debian.org/ trixie-security main contrib non-free non-free-firmware
 
 deb https://deb.debian.org/debian trixie-backports main contrib non-free non-free-firmware
+"""
+
+DEFAULT_LMDE_SOURCES = """X-Repolib-Name: LMDE ARM64 (Pi 5)
+Enabled: yes
+Types: deb
+URIs: https://gamingtux.github.io/lmde-arm64
+Suites: gigi
+Components: main
+Architectures: arm64
+Signed-By: /usr/share/keyrings/lmde-arm64.gpg
+"""
+
+DEFAULT_RASPI_BETA_SOURCES = """X-Repolib-Name: Raspberry Pi OS (Beta)
+Enabled: no
+Types: deb
+URIs: http://archive.raspberrypi.com/debian/
+Suites: trixie
+Components: beta
+Signed-By: /usr/share/keyrings/raspberrypi-archive-keyring.pgp
 """
 
 
@@ -43,6 +62,18 @@ def patch_mintsources_py() -> None:
     txt = p.read_text(encoding="utf-8", errors="ignore")
     new_txt = txt
     replacements = [
+        (
+            '        # set name\n'
+            '        self.name = repo.name\n'
+            '        uri = repo.uris[0]\n'
+            '        if "cdrom:" in uri:',
+            '        # set name\n'
+            '        self.name = repo.name\n'
+            '        uri = repo.uris[0]\n'
+            '        if repo.get("X-Repolib-Name"):\n'
+            '            self.name = repo["X-Repolib-Name"]\n'
+            '        elif "cdrom:" in uri:',
+        ),
         (
             '                elements = line.split(" ")\n'
             '                if elements[0] == "deb":\n'
@@ -96,9 +127,13 @@ def reconcile_sources() -> None:
     sources_dir = Path("/etc/apt/sources.list.d")
     official = sources_dir / "official-package-repositories.list"
     lmde = sources_dir / "lmde.list"
+    lmde_sources = sources_dir / "lmde.sources"
     debian = sources_dir / "debian.sources"
+    raspi = sources_dir / "raspi.sources"
+    raspi_beta = sources_dir / "raspi-beta.sources"
     mint_key = Path("/etc/apt/trusted.gpg.d/linuxmint-keyring.gpg")
 
+    # 1. Ensure official-package-repositories.list exists & has [arch=amd64]
     if official.is_file():
         txt = official.read_text(encoding="utf-8", errors="ignore")
         new_lines = []
@@ -114,9 +149,26 @@ def reconcile_sources() -> None:
             new_lines.append(line)
         if changed:
             official.write_text("".join(new_lines), encoding="utf-8")
-    elif lmde.is_file() and mint_key.is_file():
+    elif (lmde.is_file() or lmde_sources.is_file()) and mint_key.is_file():
         official.write_text(DEFAULT_OFFICIAL_LIST, encoding="utf-8")
 
+    # 2. Migrate lmde.list -> lmde.sources (DEB822 with X-Repolib-Name & Enabled: yes)
+    if lmde.is_file():
+        lmde_lines = lmde.read_text(encoding="utf-8", errors="ignore").splitlines(keepends=True)
+        has_lmde_arm64 = any("gamingtux.github.io/lmde-arm64" in l for l in lmde_lines)
+        if has_lmde_arm64 and not lmde_sources.is_file():
+            lmde_sources.write_text(DEFAULT_LMDE_SOURCES, encoding="utf-8")
+        remaining = [
+            l for l in lmde_lines
+            if "gamingtux.github.io/lmde-arm64" not in l and "packages.linuxmint.com" not in l
+        ]
+        active_remaining = [l for l in remaining if l.strip() and not l.lstrip().startswith("#")]
+        if not active_remaining:
+            lmde.unlink()
+        elif remaining != lmde_lines:
+            lmde.write_text("".join(remaining), encoding="utf-8")
+
+    # 3. Remove duplicate debian.sources once official-package-repositories.list is valid
     if official.is_file():
         off_txt = official.read_text(encoding="utf-8", errors="ignore")
         if (
@@ -125,13 +177,23 @@ def reconcile_sources() -> None:
             and "trixie" in off_txt
             and "trixie-security" in off_txt
         ):
-            if lmde.is_file():
-                lmde_lines = lmde.read_text(encoding="utf-8", errors="ignore").splitlines(keepends=True)
-                filtered = [l for l in lmde_lines if "packages.linuxmint.com" not in l]
-                if filtered != lmde_lines:
-                    lmde.write_text("".join(filtered), encoding="utf-8")
             if debian.is_file():
                 debian.unlink()
+
+    # 4. Fix raspi.sources (add Enabled: yes & X-Repolib-Name if missing; never clobber user toggle)
+    if raspi.is_file():
+        r_txt = raspi.read_text(encoding="utf-8", errors="ignore")
+        prefix = ""
+        if not re.search(r"^X-Repolib-Name\s*:", r_txt, flags=re.MULTILINE):
+            prefix += "X-Repolib-Name: Raspberry Pi OS\n"
+        if not re.search(r"^Enabled\s*:", r_txt, flags=re.MULTILINE):
+            prefix += "Enabled: yes\n"
+        if prefix:
+            raspi.write_text(prefix + r_txt, encoding="utf-8")
+
+        # 5. Add optional disabled-by-default Raspberry Pi OS (Beta) source if not yet present
+        if not raspi_beta.is_file():
+            raspi_beta.write_text(DEFAULT_RASPI_BETA_SOURCES, encoding="utf-8")
 
 
 def main() -> None:
