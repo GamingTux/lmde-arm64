@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Steam
+GenericName=Steam (ARM64)
+Comment=Play and manage PC games on ARM64 via Valve Steam & FEX
+Comment[de]=PC-Spiele auf ARM64 über Valve Steam & FEX spielen
+Exec=/usr/bin/steam %U
+Icon=steam
+Terminal=false
+Categories=Game;
+MimeType=x-scheme-handler/steam;x-scheme-handler/steamlink;
+Keywords=steam;games;gaming;proton;arm64;spiele;
+StartupNotify=true

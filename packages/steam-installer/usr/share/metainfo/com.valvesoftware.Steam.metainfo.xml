@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.valvesoftware.Steam</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Steam</name>
+  <summary>Valve's Steam digital software delivery system for ARM64</summary>
+  <summary xml:lang="de">Valves Steam-Spieleplattform für ARM64 (Raspberry Pi 5)</summary>
+  <description>
+    <p>Install and run Valve's native ARM64 Steam client (Steam Frame / linuxarm64) together with FEX-Emu and Proton ARM64 on LMDE ARM64 / Raspberry Pi 5.</p>
+    <p>Powered by Scrumpper/Steam-ARM (MIT License). Automatically installs the 4K-page kernel required by FEX-Emu and guides you through the one-time setup on first launch.</p>
+    <p xml:lang="de">Installiert und startet Valves nativen ARM64-Steam-Client zusammen mit FEX-Emu und Proton ARM64 auf LMDE ARM64 / Raspberry Pi 5.</p>
+    <p xml:lang="de">Basiert auf Scrumpper/Steam-ARM (MIT-Lizenz). Installiert automatisch den für FEX-Emu benötigten 4K-Kernel und führt beim ersten Start durch die einmalige Einrichtung.</p>
+  </description>
+  <launchable type="desktop-id">steam.desktop</launchable>
+  <icon type="stock">steam</icon>
+  <categories>
+    <category>Game</category>
+  </categories>
+  <url type="homepage">https://github.com/Scrumpper/Steam-ARM</url>
+</component>

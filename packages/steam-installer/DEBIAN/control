@@ -1,0 +1,23 @@
+Package: steam-installer
+Version: 3.1+lmde1
+Section: games
+Priority: optional
+Architecture: arm64
+Provides: steam-arm, steam-arm-setup
+Conflicts: steam-arm-setup
+Replaces: steam-arm-setup
+Depends: bash (>= 5.0), python3 (>= 3.8), curl, ca-certificates, xz-utils, whiptail, zenity, linux-image-rpi-v8
+Maintainer: LMDE ARM64 Project <https://github.com/GamingTux/lmde-arm64>
+Homepage: https://github.com/Scrumpper/Steam-ARM
+Description: Valve's Steam digital software delivery system (ARM64)
+ Installs Valve's native ARM64 Steam client (Steam Frame / linuxarm64)
+ together with FEX-Emu, x86-64 Ubuntu 24.04 RootFS, Proton ARM64 support,
+ controller udev rules, and Raspberry Pi 5 4K page-size kernel integration.
+ .
+ Powered by Scrumpper/Steam-ARM (MIT License). No proprietary Valve files
+ are bundled in this package; official client files are downloaded from
+ Valve on first launch via the guided setup wizard.
+ .
+ On Raspberry Pi 5, this package automatically installs the 4K-page kernel
+ (linux-image-rpi-v8) required by FEX-Emu. Launch Steam from the Games
+ menu after installation to complete the one-time setup.

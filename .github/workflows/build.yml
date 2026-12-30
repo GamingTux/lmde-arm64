@@ -341,6 +341,9 @@ jobs:
           if [[ -f "./scripts/prune-old-debs.py" ]]; then
             python3 ./scripts/prune-old-debs.py "$REPO_DIR/pool/main" || true
           fi
+          if [[ -f "./scripts/generate-dep11.py" ]]; then
+            python3 ./scripts/generate-dep11.py ./packages "$REPO_DIR/dists/${SUITE}/main/dep11" || true
+          fi
 
           cd "$REPO_DIR"
           apt-ftparchive packages pool/main > "dists/${SUITE}/main/binary-arm64/Packages"
@@ -846,6 +849,9 @@ jobs:
           # 4c. Duplicate-Version-Cleaner (entfernt ältere .deb-Duplikate pro Package+Arch, z. B. +c0pi5 nach +c0pi51)
           if [[ -f "./scripts/prune-old-debs.py" ]]; then
             python3 ./scripts/prune-old-debs.py "$REPO_DIR/pool/main" || true
+          fi
+          if [[ -f "./scripts/generate-dep11.py" ]]; then
+            python3 ./scripts/generate-dep11.py ./packages "$REPO_DIR/dists/${SUITE}/main/dep11" || true
           fi
 
           # 5. APT-Index & GPG-Signatur erzeugen

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Steam ARM Setup & Settings
+Name[de]=Steam ARM Einrichtung & Einstellungen
+Comment=Configure Steam ARM, 4K kernel switch, components, updates or uninstall
+Comment[de]=Steam ARM, 4K-Kernel-Umschaltung, Komponenten oder Deinstallation verwalten
+Exec=/usr/bin/steam-arm-setup
+Icon=steam
+Terminal=true
+Categories=Game;Settings;
+Keywords=steam;arm;setup;settings;fex;proton;
+StartupNotify=false

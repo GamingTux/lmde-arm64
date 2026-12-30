@@ -1,0 +1,16 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+    remove|purge)
+        if [ -f /etc/steam-arm/steam-arm.conf ]; then
+            echo ""
+            echo "steam-installer: Installed Steam ARM client and games stay on this system."
+            echo "To remove Steam ARM as well, run:"
+            echo "  sudo steam-arm-setup --remove"
+            echo ""
+        fi
+        ;;
+esac
+
+exit 0

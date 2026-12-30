@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -u
+
+PAGESIZE="$(getconf PAGESIZE 2>/dev/null || echo 4096)"
+IS_DE=0
+case "${LC_MESSAGES:-${LANG:-}}" in
+    de*) IS_DE=1 ;;
+esac
+
+# Already installed and running on 4K pages -> launch Steam directly
+if [[ -x /usr/local/bin/steam-arm && "$PAGESIZE" == "4096" ]]; then
+    exec /usr/local/bin/steam-arm "$@"
+fi
+
+run_setup_in_terminal() {
+    if [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && command -v x-terminal-emulator >/dev/null 2>&1; then
+        exec x-terminal-emulator -T "Steam ARM64 Setup" -e bash -c 'sudo /usr/bin/steam-arm-setup; echo ""; read -rp "Enter zum Schließen / Press Enter to close..."'
+    else
+        exec sudo /usr/bin/steam-arm-setup
+    fi
+}
+
+if [[ "$PAGESIZE" != "4096" ]]; then
+    if grep -qs '^# steam-arm-setup page-size:' /boot/firmware/config.txt /boot/config.txt 2>/dev/null; then
+        if [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && command -v zenity >/dev/null 2>&1; then
+            if [[ "$IS_DE" == "1" ]]; then
+                MSG="Der 4K-Kernel (kernel8.img) für Steam ARM64 / FEX-Emu ist bereits in der Boot-Konfiguration aktiviert, ein Neustart steht aber noch aus.\n\nJetzt neu starten?"
+                TITLE="Steam (ARM64) – Neustart erforderlich"
+            else
+                MSG="The 4K-page kernel (kernel8.img) required by Steam ARM64 / FEX-Emu is already configured, but a reboot is still pending.\n\nReboot now?"
+                TITLE="Steam (ARM64) – Reboot Required"
+            fi
+            if zenity --question --title="$TITLE" --text="$MSG" --width=420 2>/dev/null; then
+                exec systemctl reboot
+            fi
+            exit 0
+        else
+            echo "4K kernel is already configured in config.txt. Please reboot and launch Steam again."
+            exit 0
+        fi
+    else
+        if [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && command -v zenity >/dev/null 2>&1; then
+            if [[ "$IS_DE" == "1" ]]; then
+                MSG="Steam ARM64 (Valve-Client + FEX-Emu + Proton) benötigt auf dem Raspberry Pi 5 den 4K-Kernel (kernel8.img), der bereits mitinstalliert wurde.\n\nIm nächsten Schritt öffnet sich der Einrichtungsassistent im Terminal:\n1. Schaltet automatisch auf den 4K-Kernel um (Neustart nötig)\n2. Lädt nach dem Neustart Valves offiziellen ARM64-Steam-Client & FEX herunter.\n\nEinrichtung jetzt starten?"
+                TITLE="Steam (ARM64) – Ersteinrichtung"
+            else
+                MSG="Steam ARM64 (Valve native client + FEX-Emu + Proton) requires the 4K-page kernel (kernel8.img) on Raspberry Pi 5, which is already installed.\n\nNext, the setup wizard will open in a terminal:\n1. Switches to the 4K kernel (one reboot required)\n2. Downloads Valve's official ARM64 Steam client & FEX after reboot.\n\nStart setup now?"
+                TITLE="Steam (ARM64) – First-Time Setup"
+            fi
+            zenity --question --title="$TITLE" --text="$MSG" --width=460 2>/dev/null || exit 0
+        fi
+        run_setup_in_terminal
+    fi
+fi
+
+# 4K pages active, but Steam ARM client not installed yet
+if [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && command -v zenity >/dev/null 2>&1; then
+    if [[ "$IS_DE" == "1" ]]; then
+        MSG="Der 4K-Kernel ist aktiv! Jetzt wird der Steam-ARM64-Einrichtungsassistent gestartet, um Valves offiziellen ARM64-Client und FEX-Emu herunterzuladen.\n\nFortfahren?"
+        TITLE="Steam (ARM64) – Client installieren"
+    else
+        MSG="4K-page kernel is active! The Steam ARM64 setup wizard will now download Valve's official ARM64 client and FEX-Emu.\n\nContinue?"
+        TITLE="Steam (ARM64) – Install Client"
+    fi
+    zenity --question --title="$TITLE" --text="$MSG" --width=440 2>/dev/null || exit 0
+fi
+
+run_setup_in_terminal

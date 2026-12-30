@@ -1,0 +1,25 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+    configure)
+        if command -v update-desktop-database >/dev/null 2>&1; then
+            update-desktop-database -q /usr/share/applications 2>/dev/null || true
+        fi
+        new=$(sed -n 's/^SA_VERSION=//p' /usr/share/steam-arm-setup/install.sh 2>/dev/null | head -n 1) || new=""
+        old=$(sed -n 's/^VERSION=//p' /etc/steam-arm/steam-arm.conf 2>/dev/null | tail -n 1) || old=""
+        echo ""
+        if [ -n "$old" ] && [ "$old" != "$new" ]; then
+            echo "steam-installer (Steam ARM $new) installed; existing Steam ARM setup is $old."
+            echo "To update: sudo steam-arm-setup --keep"
+        elif [ -n "$old" ]; then
+            echo "steam-installer (Steam ARM $new) installed; Steam ARM $old is already configured."
+        else
+            echo "steam-installer (Steam ARM $new) installed."
+            echo "Open 'Steam' from the Games menu (or run 'sudo steam-arm-setup') to finish setup."
+        fi
+        echo ""
+        ;;
+esac
+
+exit 0
