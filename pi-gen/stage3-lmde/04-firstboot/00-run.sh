@@ -34,7 +34,7 @@ label=black,lightgray
 '
 
 # Stop Plymouth for the interactive first-boot wizard and switch to TTY1
-/usr/bin/plymouth deactivate 2>/dev/null || true
+/usr/bin/plymouth hide-splash 2>/dev/null || true
 /usr/bin/plymouth quit 2>/dev/null || true
 chvt 1 2>/dev/null || true
 
@@ -506,6 +506,9 @@ for _ in $(seq 1 10); do
 done
 
 if DEBIAN_FRONTEND=noninteractive apt-get update -qq >/dev/null 2>&1; then
+    timeout 60 flatpak update --appstream -y >/dev/null 2>&1 || true
+    timeout 90 python3 -c 'from mintcommon.installer import installer, cache; inst = installer.Installer(); cache.PkgCache(None, have_flatpak=inst.have_flatpak).force_new_cache()' >/dev/null 2>&1 || true
+    chmod 644 /var/cache/mintinstall/pkginfo.json 2>/dev/null || true
     systemctl disable lmde-firstboot-apt-warm.service 2>/dev/null || true
     rm -f /etc/systemd/system/lmde-firstboot-apt-warm.service /usr/local/sbin/lmde-firstboot-apt-warm.sh
 fi
@@ -529,10 +532,25 @@ ExecStart=/usr/local/sbin/lmde-firstboot-apt-warm.sh
 WantedBy=multi-user.target
 EOF_WARM_SVC
 
+cat << 'EOF_PLY' > "${ROOTFS_DIR}/etc/systemd/system/lmde-firstboot-plymouth-stop.service"
+[Unit]
+Description=Stop Plymouth before LMDE First-Boot Wizard
+After=plymouth-start.service
+Before=lmde-firstboot.service plymouth-quit-wait.service
+ConditionPathExists=/usr/local/sbin/lmde-firstboot.sh
+
+[Service]
+Type=oneshot
+TimeoutStartSec=15
+ExecStart=/bin/sh -c 'timeout 5 /usr/bin/plymouth hide-splash 2>/dev/null || true; timeout 5 /usr/bin/plymouth quit --wait 2>/dev/null || true; if /usr/bin/plymouth --ping 2>/dev/null; then pkill -TERM plymouthd 2>/dev/null || true; sleep 0.5; fi'
+RemainAfterExit=yes
+EOF_PLY
+
 cat << 'EOF' > "${ROOTFS_DIR}/etc/systemd/system/lmde-firstboot.service"
 [Unit]
 Description=LMDE ARM64 Interactive TTY First-Boot Configuration Wizard
-After=systemd-user-sessions.service NetworkManager.service btrfs-root-resize.service
+After=systemd-user-sessions.service NetworkManager.service btrfs-root-resize.service plymouth-start.service lmde-firstboot-plymouth-stop.service
+Wants=lmde-firstboot-plymouth-stop.service
 Before=lightdm.service display-manager.service getty@tty1.service getty@tty2.service getty@tty3.service getty@tty4.service getty@tty5.service getty@tty6.service plymouth-quit-wait.service
 Conflicts=getty@tty1.service getty@tty2.service getty@tty3.service getty@tty4.service getty@tty5.service getty@tty6.service
 ConditionPathExists=/usr/local/sbin/lmde-firstboot.sh
@@ -540,7 +558,7 @@ ConditionPathExists=/usr/local/sbin/lmde-firstboot.sh
 [Service]
 Type=oneshot
 TimeoutStartSec=0
-ExecStartPre=-/usr/bin/plymouth deactivate
+ExecStartPre=-/usr/bin/plymouth hide-splash
 ExecStartPre=-/usr/bin/plymouth quit
 ExecStartPre=-/bin/chvt 1
 ExecStart=/usr/local/sbin/lmde-firstboot.sh
@@ -560,6 +578,9 @@ EOF
 on_chroot <<- \EOF
 	apt-get purge -y cloud-init rpi-cloud-init-mods rpi-usb-gadget rpi-update libpam-chksshpwd userconf-pi 2>/dev/null || true
 	apt-get autoremove -y --purge 2>/dev/null || true
+	if ! dpkg-query -W -f='${Architecture}\n' 2>/dev/null | grep -qx armhf; then
+		dpkg --remove-architecture armhf 2>/dev/null || true
+	fi
 	chown root:systemd-journal /var/log/journal 2>/dev/null || true
 	systemctl enable lmde-firstboot.service lmde-firstboot-apt-warm.service
 EOF
