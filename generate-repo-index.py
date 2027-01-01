@@ -331,8 +331,8 @@ def stage_static_assets(repo_dir):
     has_og = False
     dst_dir = repo_path / "assets"
     asset_files = (
-        "screenshot.jpg", "screenshot-settings.jpg", "screenshot-apps.jpg",
-        "screenshot.webp", "screenshot-settings.webp", "screenshot-apps.webp",
+        "screenshot.jpg", "screenshot-settings.jpg", "screenshot-apps.jpg", "screenshot-gaming.jpg",
+        "screenshot.webp", "screenshot-settings.webp", "screenshot-apps.webp", "screenshot-gaming.webp",
         "og-card.png",
     )
     for fname in asset_files:
@@ -657,10 +657,11 @@ def generate_html(repo_dir):
             "kpi2_n": "+59.2%", "kpi2_t": "Faster Web Browsing", "kpi2_s": "CS-PGO Firefox 9.43 vs. 5.92 · +27.9% vs. RPi Chromium",
             "kpi3_n": "+29.9%", "kpi3_t": "Storage Read · −41% Space", "kpi3_s": "Btrfs zstd vs. ext4 · 141.6 vs. 109.0 MB/s (24k files)",
             "kpi4_n": "+74.8%", "kpi4_t": "Desktop Snappiness", "kpi4_s": "Kernel IPC · Syscalls +45.2% · zlib-ng +197%",
-            "shot_tab_1": "1. Cinnamon Desktop", "shot_tab_2": "2. Pi 5 Settings", "shot_tab_3": "3. Apps & Browsing",
-            "shot_cap_1": "Live capture on CM5 Laptop · Cinnamon 6.6.9 · Kernel 6.18.65-lmde-pi5 · Btrfs · 1.14 GiB RAM (Click to zoom)",
+            "shot_tab_1": "1. Cinnamon Desktop", "shot_tab_2": "2. Pi 5 Settings", "shot_tab_3": "3. CS-PGO Firefox", "shot_tab_4": "4. 3D Gaming (UT2004)",
+            "shot_cap_1": "Live capture on Raspberry Pi 5 (16 GB) · Cinnamon 6.6.9 · Kernel 6.18.65-lmde-pi5 · Btrfs · 8 GiB ZRAM (Click to zoom)",
             "shot_cap_2": "Native lmde-pi-settings inside Cinnamon · Live sensors, throttled=0x0, Btrfs zstd:1 & +c0pi51 packages (Click to zoom)",
-            "shot_cap_3": "Everyday multitasking: CS-PGO Firefox, Linux Mint Software Manager (Flathub) & htop (Click to zoom)",
+            "shot_cap_3": "CS-PGO Firefox 162.0+c0pi5 on Raspberry Pi 5 · Speedometer 3.1 live score: 8.68 ± 0.40 (Click to zoom)",
+            "shot_cap_4": "Native ARM64 3D Gaming on BOLT-22 Mesa VideoCore VII · Unreal Tournament 2004 (59 cur / 73 avg FPS) (Click to zoom)",
             "sup_full": "Full Support", "sup_no": "Unsupported",
             "sigill_short": "ARMv8.2-A (Cortex-A76 + Crypto + FP16 + DotProd) required — older boards crash with SIGILL.",
             "eyebrow_arch": "Performance You Actually Feel",
@@ -757,10 +758,11 @@ def generate_html(repo_dir):
             "kpi2_n": "+59,2 %", "kpi2_t": "Schnelleres Browsing", "kpi2_s": "CS-PGO Firefox 9,43 vs. 5,92 · +27,9 % vor RPi-Chromium",
             "kpi3_n": "+29,9 %", "kpi3_t": "Lesedurchsatz · −41 % Platz", "kpi3_s": "Btrfs zstd vs. ext4 · 141,6 vs. 109,0 MB/s (24k Dateien)",
             "kpi4_n": "+74,8 %", "kpi4_t": "Desktop-Snappiness", "kpi4_s": "Kernel-IPC · Syscalls +45,2 % · zlib-ng +197 %",
-            "shot_tab_1": "1. Cinnamon-Desktop", "shot_tab_2": "2. Pi-5-Einstellungen", "shot_tab_3": "3. Apps & Browsing",
-            "shot_cap_1": "Live-Aufnahme auf CM5-Laptop · Cinnamon 6.6.9 · Kernel 6.18.65-lmde-pi5 · Btrfs · 1,14 GiB RAM (Klick zum Vergrößern)",
+            "shot_tab_1": "1. Cinnamon-Desktop", "shot_tab_2": "2. Pi-5-Einstellungen", "shot_tab_3": "3. CS-PGO Firefox", "shot_tab_4": "4. 3D-Gaming (UT2004)",
+            "shot_cap_1": "Live-Aufnahme auf Raspberry Pi 5 (16 GB) · Cinnamon 6.6.9 · Kernel 6.18.65-lmde-pi5 · Btrfs · 8 GiB ZRAM (Klick zum Vergrößern)",
             "shot_cap_2": "Natives lmde-pi-settings in Cinnamon · Live-Sensoren, throttled=0x0, Btrfs zstd:1 & +c0pi51-Pakete (Klick zum Vergrößern)",
-            "shot_cap_3": "Alltags-Multitasking: CS-PGO-Firefox, Linux-Mint-Anwendungsverwaltung (Flathub) & htop (Klick zum Vergrößern)",
+            "shot_cap_3": "CS-PGO Firefox 162.0+c0pi5 auf Raspberry Pi 5 · Speedometer 3.1 Live-Wert: 8,68 ± 0,40 (Klick zum Vergrößern)",
+            "shot_cap_4": "Natives ARM64-3D-Gaming auf BOLT-22 Mesa VideoCore VII · Unreal Tournament 2004 (59 cur / 73 avg FPS) (Klick zum Vergrößern)",
             "sup_full": "Voll unterstützt", "sup_no": "Nicht unterstützt",
             "sigill_short": "ARMv8.2-A (Cortex-A76 + Crypto + FP16 + DotProd) erforderlich — ältere Pis stürzen mit SIGILL ab.",
             "eyebrow_arch": "Spürbare Performance im Alltag",
@@ -978,6 +980,7 @@ def generate_html(repo_dir):
             <button type="button" role="tab" aria-selected="true" class="shot-tab" data-shot="0" data-active="true" onclick="setShot(0)">{e(t['shot_tab_1'])}</button>
             <button type="button" role="tab" aria-selected="false" class="shot-tab" data-shot="1" data-active="false" onclick="setShot(1)">{e(t['shot_tab_2'])}</button>
             <button type="button" role="tab" aria-selected="false" class="shot-tab" data-shot="2" data-active="false" onclick="setShot(2)">{e(t['shot_tab_3'])}</button>
+            <button type="button" role="tab" aria-selected="false" class="shot-tab" data-shot="3" data-active="false" onclick="setShot(3)">{e(t['shot_tab_4'])}</button>
           </div>
           <p id="shotCaption" class="shot-caption mono">{e(t['shot_cap_1'])}</p>
         </div>''' if has_shot else ""
@@ -988,7 +991,7 @@ def generate_html(repo_dir):
             "hasWebp": has_webp,
             "siteUrl": SITE_URL,
             "repoSlug": REPO_SLUG,
-            "caps": [t["shot_cap_1"], t["shot_cap_2"], t["shot_cap_3"]],
+            "caps": [t["shot_cap_1"], t["shot_cap_2"], t["shot_cap_3"], t["shot_cap_4"]],
             "txt": {
                 "p_all": t["p_all"], "p_flag": t["p_flag"], "p_tuned": t["p_tuned"], "p_mint": t["p_mint"], "p_tool": t["p_tool"],
                 "btn_copy": t["btn_copy"], "copied": t["copied"], "pkg_loading": t["pkg_loading"],
@@ -1897,7 +1900,8 @@ def generate_html(repo_dir):
     const SHOTS = [
       {{ base: CFG.prefix + 'assets/screenshot', cap: CFG.caps[0] }},
       {{ base: CFG.prefix + 'assets/screenshot-settings', cap: CFG.caps[1] }},
-      {{ base: CFG.prefix + 'assets/screenshot-apps', cap: CFG.caps[2] }}
+      {{ base: CFG.prefix + 'assets/screenshot-apps', cap: CFG.caps[2] }},
+      {{ base: CFG.prefix + 'assets/screenshot-gaming', cap: CFG.caps[3] }}
     ];
     function renderShot() {{
       const img = document.getElementById('shotImg');
