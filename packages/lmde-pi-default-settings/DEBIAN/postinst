@@ -93,6 +93,9 @@ fi
 if [ -f /etc/environment ] && ! grep -q '^MESA_SHADER_CACHE_MAX_SIZE=' /etc/environment 2>/dev/null; then
     echo "MESA_SHADER_CACHE_MAX_SIZE=2G" >> /etc/environment
 fi
+if [ -f /etc/environment ] && ! grep -q '^GSK_RENDERER=' /etc/environment 2>/dev/null; then
+    echo "GSK_RENDERER=vulkan" >> /etc/environment
+fi
 
 # Compile GSettings schemas (activates Celluloid HEVC HW-decode override)
 if command -v glib-compile-schemas >/dev/null 2>&1; then
@@ -168,6 +171,10 @@ if ! ischroot 2>/dev/null; then
         uid="$(basename "$uid_dir")"
         uname="$(id -nu "$uid" 2>/dev/null || true)"
         [ -n "$uname" ] || continue
+        runuser -u "$uname" -- env \
+            XDG_RUNTIME_DIR="$uid_dir" \
+            DBUS_SESSION_BUS_ADDRESS="unix:path=$bus_sock" \
+            systemctl --user set-environment GSK_RENDERER=vulkan >/dev/null 2>&1 || true
         runuser -u "$uname" -- env \
             XDG_RUNTIME_DIR="$uid_dir" \
             DBUS_SESSION_BUS_ADDRESS="unix:path=$bus_sock" \
