@@ -592,3 +592,342 @@ msgstr "Activa el componente beta oficial de archive.raspberrypi.com para firmwa
 
 msgid "Raspberry Pi Beta repository disabled. New updates will use the stable channel again."
 msgstr "Repositorio beta de Raspberry Pi desactivado. Las próximas actualizaciones volverán a usar el canal estable."
+
+msgid "%(kernel)s · %(ps)d KB pages"
+msgstr "%(kernel)s · páginas de %(ps)d KB"
+
+msgid "%(mhz)d MHz"
+msgstr "%(mhz)d MHz"
+
+msgid "%(ver)s · new Beta update available"
+msgstr "%(ver)s · nueva actualización beta disponible"
+
+msgid "%(ver)s · new Stable update available"
+msgstr "%(ver)s · nueva actualización estable disponible"
+
+msgid "%(ver)s · up to date"
+msgstr "%(ver)s · actualizado"
+
+msgid "16K Standard"
+msgstr "16K Estándar"
+
+msgid "16K offers maximum desktop performance; 4K maximizes compatibility (e.g. Steam)."
+msgstr "16K ofrece el máximo rendimiento; 4K maximiza la compatibilidad (p. ej. Steam)."
+
+msgid "3000 mA (3A · skip PD timeout)"
+msgstr "3000 mA (3A · omitir espera PD)"
+
+msgid "3A power supply detected (< 5000 mA): GPU overclocking above stock clock is disabled."
+msgstr "Fuente de 3A detectada (< 5000 mA): el overclock de GPU está desactivado."
+
+msgid "3D GPU Clock (v3d_freq)"
+msgstr "Frecuencia GPU 3D (v3d_freq)"
+
+msgid "3D GPU Profile"
+msgstr "Perfil GPU 3D"
+
+msgid "4K Compatibility"
+msgstr "4K Compatibilidad"
+
+msgid "5000 mA (Force 5A)"
+msgstr "5000 mA (Forzar 5A)"
+
+msgid "Above %(limit)d MHz depends on silicon quality — CPU and V3D share VDD_CORE (max 1.00 V)."
+msgstr "Por encima de %(limit)d MHz depende del silicio — CPU y V3D comparten VDD_CORE (máx. 1,00 V)."
+
+msgid "Above 2.8 GHz depends heavily on silicon quality — active cooling and stress testing recommended."
+msgstr "Por encima de 2,8 GHz depende mucho del silicio — se recomienda refrigeración activa y pruebas de estrés."
+
+msgid "Active Kernel"
+msgstr "Kernel activo"
+
+msgid "Active V3D 3D Clock"
+msgstr "Frecuencia V3D 3D activa"
+
+msgid "Automatic (USB-PD)"
+msgstr "Automático (USB-PD)"
+
+msgid "Automatically tailored to your detected BCM2712 stepping."
+msgstr "Adaptado automáticamente a la revisión BCM2712 detectada."
+
+msgid "BCM2712 %(step)s (%(rev)s) · Stock %(mhz)d MHz"
+msgstr "BCM2712 %(step)s (%(rev)s) · Estándar %(mhz)d MHz"
+
+msgid "Beta Channel (latest)"
+msgstr "Canal beta (latest)"
+
+msgid "Beta repository is active"
+msgstr "El repositorio beta está activo"
+
+msgid "Boot Configuration"
+msgstr "Configuración de arranque"
+
+msgid "Bootloader"
+msgstr "Arranque"
+
+msgid "Bootloader Firmware"
+msgstr "Firmware del cargador"
+
+msgid "CPU"
+msgstr "CPU"
+
+msgid "CPU Maximum Clock (arm_freq)"
+msgstr "Frecuencia CPU máx. (arm_freq)"
+
+msgid "Camera Auto-Detect (CSI)"
+msgstr "Detección auto de cámara (CSI)"
+
+msgid "Changes are saved immediately"
+msgstr "Los cambios se guardan inmediatamente"
+
+msgid "Changes to config.txt take effect after restarting"
+msgstr "Los cambios en config.txt se aplican tras reiniciar"
+
+msgid "Checked automatically without password via rpi-eeprom (Stable & Beta)"
+msgstr "Comprobado automáticamente sin contraseña mediante rpi-eeprom (Estable y Beta)"
+
+msgid "Choose a balanced preset or customize all 4 temperature stages."
+msgstr "Elige un perfil predefinido o personaliza las 4 etapas de temperatura."
+
+msgid "Clock & Voltage"
+msgstr "Frecuencia y Voltaje"
+
+msgid "Clock & Voltage Profile"
+msgstr "Perfil de frecuencia y voltaje"
+
+msgid "Configures the 4 native Pi 5 Device Tree fan stages (dtparam=fan_temp0..3)"
+msgstr "Configura las 4 etapas nativas del ventilador Pi 5 (dtparam=fan_temp0..3)"
+
+msgid "Controls CPU governor and boost behavior via rpi-power-profiles."
+msgstr "Controla el gobernador de CPU y el boost mediante rpi-power-profiles."
+
+msgid "Cooling Status & Live Test"
+msgstr "Estado de refrigeración y prueba en vivo"
+
+msgid "Current Temperature & Fan Speed"
+msgstr "Temperatura y velocidad actuales"
+
+msgid "Custom (%(ma)s mA)"
+msgstr "Personalizado (%(ma)s mA)"
+
+msgid "DSI Display Auto-Detect"
+msgstr "Detección auto pantalla DSI"
+
+msgid "Default: 2400 MHz · Range: 1800–3200 MHz (50 MHz steps)"
+msgstr "Predeterminado: 2400 MHz · Rango: 1800–3200 MHz (pasos de 50 MHz)"
+
+msgid "Detected SoC Stepping"
+msgstr "Revisión SoC detectada"
+
+msgid "Detected SoC stepping, stock clock, and active graphics stack"
+msgstr "Revisión SoC detectada, frecuencia estándar y pila gráfica activa"
+
+msgid "Directly toggles Enabled: yes/no in raspi-beta.sources (synced with Software Sources)"
+msgstr "Alterna directamente Enabled: yes/no en raspi-beta.sources (sincronizado con Orígenes de software)"
+
+msgid "Disabling powers off Bluetooth in hardware (dtoverlay=disable-bt-pi5)."
+msgstr "Desactivar apaga el Bluetooth a nivel de hardware (dtoverlay=disable-bt-pi5)."
+
+msgid "Disabling powers off the Wi-Fi chip in hardware (dtoverlay=disable-wifi-pi5)."
+msgstr "Desactivar apaga el chip Wi-Fi a nivel de hardware (dtoverlay=disable-wifi-pi5)."
+
+msgid "EEPROM Settings"
+msgstr "Ajustes de EEPROM"
+
+msgid "EEPROM update failed."
+msgstr "Error al actualizar la EEPROM."
+
+msgid "Enable Raspberry Pi OS (Beta)"
+msgstr "Activar Raspberry Pi OS (Beta)"
+
+msgid "Enables the official archive.raspberrypi.com beta component for pre-release firmware and Raspberry Pi OS packages (LMDE +c0pi5 Mesa and Firefox remain pinned)."
+msgstr "Activa el componente beta oficial de archive.raspberrypi.com (Mesa y Firefox LMDE +c0pi5 siguen fijados)."
+
+msgid "Fan"
+msgstr "Ventilador"
+
+msgid "Fan Profile"
+msgstr "Perfil del ventilador"
+
+msgid "GPIO Buses"
+msgstr "Buses GPIO"
+
+msgid "GPU"
+msgstr "GPU"
+
+msgid "GTK4 Renderer"
+msgstr "Renderizador GTK4"
+
+msgid "Graphics Driver"
+msgstr "Controlador gráfico"
+
+msgid "Hysteresis: %(hyst)d °C"
+msgstr "Histéresis: %(hyst)d °C"
+
+msgid "Install Beta"
+msgstr "Instalar beta"
+
+msgid "Install Stable"
+msgstr "Instalar estable"
+
+msgid "Installed Version"
+msgstr "Versión instalada"
+
+msgid "Instant · no password · synced with Cinnamon Power Applet"
+msgstr "Inmediato · sin contraseña · sincronizado con el applet de energía de Cinnamon"
+
+msgid "Interfaces"
+msgstr "Interfaces"
+
+msgid "Kernel & Page Size"
+msgstr "Kernel y Tamaño de página"
+
+msgid "Kernel & Updates"
+msgstr "Kernel y Actualizaciones"
+
+msgid "Kernel Variant"
+msgstr "Variante del kernel"
+
+msgid "LEDs & USB Power"
+msgstr "LEDs y energía USB"
+
+msgid "Live readings from the Raspberry Pi Active Cooler (pwmfan)"
+msgstr "Lecturas en vivo del Raspberry Pi Active Cooler (pwmfan)"
+
+msgid "Lower than stock clock (%(stock)d MHz) — 3D GPU will be underclocked."
+msgstr "Inferior a la frecuencia estándar (%(stock)d MHz) — la GPU 3D funcionará por debajo."
+
+msgid "Moderate (%(mhz)d MHz)"
+msgstr "Moderado (%(mhz)d MHz)"
+
+msgid "Moderate (2.6 GHz · 0 mV)"
+msgstr "Moderado (2,6 GHz · 0 mV)"
+
+msgid "Multi-comp ZRAM (lz4 primary + zstd idle recompression)"
+msgstr "ZRAM multi-comp (lz4 principal + recompresión zstd)"
+
+msgid "No 4K kernel (kernel8.img + initramfs8) is currently installed on /boot/firmware."
+msgstr "Actualmente no hay ningún kernel 4K (kernel8.img + initramfs8) instalado en /boot/firmware."
+
+msgid "Onboard Bluetooth"
+msgstr "Bluetooth integrado"
+
+msgid "Onboard Hardware & Auto-Detection"
+msgstr "Hardware integrado y Detección auto"
+
+msgid "Onboard Wi-Fi"
+msgstr "Wi-Fi integrado"
+
+msgid "Only sets v3d_freq (never legacy gpu_freq) · Core, ISP & HEVC remain untouched · tryboot"
+msgstr "Solo establece v3d_freq (nunca gpu_freq) · Core, ISP y HEVC intactos · tryboot"
+
+msgid "Open Update Manager to review available updates."
+msgstr "Abre el Gestor de actualizaciones para revisar las actualizaciones disponibles."
+
+msgid "PSU Current Limit (PSU_MAX_CURRENT)"
+msgstr "Corriente máx. fuente (PSU_MAX_CURRENT)"
+
+msgid "Pending boot configuration changes (%(areas)s) will take effect after restarting."
+msgstr "Los cambios de arranque pendientes (%(areas)s) se aplicarán al reiniciar."
+
+msgid "Pending hardware changes (%(areas)s) will be verified safely via Pi 5 tryboot (60-second confirmation with automatic rollback)."
+msgstr "Los cambios de hardware (%(areas)s) se probarán mediante Pi 5 tryboot (confirmación de 60 s con reversión automática)."
+
+msgid "Performance (%(mhz)d MHz)"
+msgstr "Rendimiento (%(mhz)d MHz)"
+
+msgid "Performance (2.8 GHz · +25 mV)"
+msgstr "Rendimiento (2,8 GHz · +25 mV)"
+
+msgid "Pi 5 firmware safely caps VDD_CORE at 1.00 V."
+msgstr "El firmware del Pi 5 limita VDD_CORE de forma segura a 1,00 V."
+
+msgid "Preserved automatically across bootloader firmware updates"
+msgstr "Se conservan automáticamente tras actualizar el cargador"
+
+msgid "Preserves DVFS (never writes legacy over_voltage)."
+msgstr "Preserva DVFS (nunca escribe el antiguo over_voltage)."
+
+msgid "Protected via Pi 5 tryboot (60-second confirmation with automatic rollback)"
+msgstr "Protegido mediante Pi 5 tryboot (confirmación de 60 s con reversión automática)"
+
+msgid "Range: −50 to +60 mV (5 mV steps) · Firmware safely caps VDD_CORE at 1.00 V"
+msgstr "Rango: −50 a +60 mV (pasos de 5 mV) · Límite seguro del firmware a 1,00 V"
+
+msgid "Raspberry Pi Software Channel"
+msgstr "Canal de software Raspberry Pi"
+
+msgid "Requires restart · saves boot time and idle power when unused"
+msgstr "Requiere reinicio · ahorra tiempo de arranque y energía en reposo"
+
+msgid "Scans MIPI-CSI ports at boot (camera_auto_detect). USB webcams always work."
+msgstr "Escanea los puertos MIPI-CSI al arrancar (camera_auto_detect). Las webcams USB siempre funcionan."
+
+msgid "Scans MIPI-DSI ports for touchscreens (display_auto_detect). HDMI always works."
+msgstr "Escanea los puertos MIPI-DSI para pantallas táctiles (display_auto_detect). HDMI siempre funciona."
+
+msgid "Skips USB-PD negotiation in the bootloader (e.g. 5000 mA for non-PD 5A or PoE/GPIO)."
+msgstr "Omite la negociación USB-PD en el cargador (p. ej. 5000 mA para fuentes 5A sin PD o PoE/GPIO)."
+
+msgid "Stable Channel (default)"
+msgstr "Canal estable (default)"
+
+msgid "Standard (%(mhz)d MHz · Firmware)"
+msgstr "Estándar (%(mhz)d MHz · Firmware)"
+
+msgid "Standard (2.4 GHz · 0 mV)"
+msgstr "Estándar (2,4 GHz · 0 mV)"
+
+msgid "Stock: %(stock)d MHz · Range: 800–%(max)d MHz (25 MHz steps)"
+msgstr "Estándar: %(stock)d MHz · Rango: 800–%(max)d MHz (pasos de 25 MHz)"
+
+msgid "Storage"
+msgstr "Almacenamiento"
+
+msgid "Switch between 16 KB (standard) and 4 KB (compatibility) · protected via Pi 5 tryboot"
+msgstr "Cambiar entre 16 KB (estándar) y 4 KB (compatibilidad) · protegido con Pi 5 tryboot"
+
+msgid "Thermal Protection"
+msgstr "Protección térmica"
+
+msgid "Undervolt (2.4 GHz · −20 mV)"
+msgstr "Undervolt (2,4 GHz · −20 mV)"
+
+msgid "Up to date"
+msgstr "Actualizado"
+
+msgid "Update available"
+msgstr "Actualización disponible"
+
+msgid "VideoCore VII Status"
+msgstr "Estado de VideoCore VII"
+
+msgid "ZRAM Size Limit (lz4 + zstd)"
+msgstr "Límite ZRAM (lz4 + zstd)"
+
+msgid "config.txt & Backup"
+msgstr "config.txt y Copia de seguridad"
+
+msgid "%(ram)d GiB RAM detected · uses memory only when swapping (rpi-swap & zram-generator)."
+msgstr "%(ram)d GiB de RAM detectados · solo usa memoria al intercambiar (rpi-swap y zram-generator)."
+
+msgid "%(size)s (Recommended)"
+msgstr "%(size)s (Recomendado)"
+
+msgid "Disabled"
+msgstr "Desactivado"
+
+msgid "Disabling ZRAM on 4 GB RAM may cause out-of-memory errors with heavy browser usage."
+msgstr "Desactivar ZRAM con 4 GB de RAM puede causar falta de memoria con uso intenso del navegador."
+
+msgid "ZRAM cannot be disabled on 1–2 GB models to prevent out-of-memory crashes."
+msgstr "ZRAM no se puede desactivar en modelos de 1–2 GB para evitar fallos por falta de memoria."
+
+msgid "ZRAM disabled"
+msgstr "ZRAM desactivado"
+
+msgid "ZRAM disabled (applied immediately)."
+msgstr "ZRAM desactivado (aplicado inmediatamente)."
+
+msgid "ZRAM disabled (takes effect after restart)."
+msgstr "ZRAM desactivado (se aplicará tras reiniciar)."

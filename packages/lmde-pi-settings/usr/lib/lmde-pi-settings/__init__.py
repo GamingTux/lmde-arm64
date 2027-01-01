@@ -2,6 +2,6 @@
 """LMDE 7 Raspberry Pi Settings package."""
 
 APP_ID = "org.lmde.PiSettings"
-APP_VERSION = "1.1.2"
+APP_VERSION = "2.0.0"
 DOMAIN = "lmde-pi-settings"
 LOCALE_DIR = "/usr/share/locale"

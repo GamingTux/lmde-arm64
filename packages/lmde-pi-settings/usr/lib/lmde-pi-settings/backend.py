@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """
 Unprivileged read-only hardware/config reader + Polkit helper JSON client
-and UPower PowerProfiles D-Bus client for lmde-pi-settings.
+and UPower PowerProfiles D-Bus client for lmde-pi-settings 2.0.
 """
 
 import glob
@@ -29,7 +29,15 @@ SUSPEND_DROPIN = os.path.join(SUSPEND_CONF_DIR, "90-lmde-pi-settings.conf")
 RPI_SWAP_CONF = "/etc/rpi/swap.conf.d/99-lmde-zram.conf"
 ZRAM_GEN_CONF = "/etc/systemd/zram-generator.conf"
 RASPI_SOURCES = "/etc/apt/sources.list.d/raspi.sources"
-BETA_SOURCES = "/etc/apt/sources.list.d/lmde-raspi-beta.sources"
+RASPI_BETA_SOURCES = "/etc/apt/sources.list.d/raspi-beta.sources"
+EEPROM_FW_DIR = "/lib/firmware/raspberrypi/bootloader-2712"
+
+CPU_PRESET_VALUES = {
+    "stock": (2400, 0),
+    "undervolt": (2400, -20),
+    "mild": (2600, 0),
+    "perf": (2800, 25),
+}
 
 
 def _read_text(path, default=""):
@@ -61,11 +69,145 @@ def get_board_model():
     return raw or "Raspberry Pi 5"
 
 
+def get_board_revision_int():
+    """Read Raspberry Pi new-style hardware revision code as integer."""
+    cpuinfo = _read_text("/proc/cpuinfo", "")
+    m = re.search(r"^Revision\s*:\s*([0-9a-fA-F]+)", cpuinfo, re.MULTILINE)
+    if m:
+        try:
+            return int(m.group(1), 16)
+        except ValueError:
+            pass
+    return _read_be_u32("/sys/firmware/devicetree/base/system/linux,revision", default=0)
+
+
+def get_soc_stepping_info(config_v3d_explicit=False, v3d_info=None):
+    """
+    Detect BCM2712 C1 (Rev 1.0 -> 960 MHz V3D) vs D0 (Rev 1.1+ / Pi 500 / CM5 -> 1150 MHz V3D).
+    Cross-checks live firmware default when v3d_freq= is not explicitly set in config.txt.
+    """
+    rev = get_board_revision_int()
+    model_type = (rev >> 4) & 0xFF if rev else 0x17
+    pcb_rev = rev & 0xF if rev else 1
+
+    # Pi 500 (0x19), CM5 (0x18), CM5 Lite (0x1A), and Pi 5B Rev 1.1+ (pcb_rev >= 1) use D0
+    is_d0 = (model_type in (0x18, 0x19, 0x1A)) or (pcb_rev >= 1)
+
+    if is_d0:
+        info = {
+            "stepping": "D0",
+            "rev_label": f"Rev 1.{pcb_rev}" if rev else "Rev 1.1",
+            "stock_v3d_mhz": 1150,
+            "v3d_max_mhz": 1400,
+            "v3d_perf_limit": 1250,
+            "v3d_presets": {"stock": 1150, "mild": 1200, "perf": 1250},
+        }
+    else:
+        info = {
+            "stepping": "C1",
+            "rev_label": "Rev 1.0",
+            "stock_v3d_mhz": 960,
+            "v3d_max_mhz": 1300,
+            "v3d_perf_limit": 1100,
+            "v3d_presets": {"stock": 960, "mild": 1025, "perf": 1100},
+        }
+
+    # If config.txt does NOT override v3d_freq, trust actual firmware stock clock
+    if not config_v3d_explicit and isinstance(v3d_info, dict):
+        fw_mhz = v3d_info.get("configured_mhz")
+        if fw_mhz in (910, 960) and info["stock_v3d_mhz"] != fw_mhz:
+            info["stock_v3d_mhz"] = fw_mhz
+            info["v3d_max_mhz"] = 1300
+            info["v3d_perf_limit"] = 1100
+            info["v3d_presets"] = {"stock": fw_mhz, "mild": 1025, "perf": 1100}
+        elif fw_mhz == 1150 and info["stock_v3d_mhz"] != 1150:
+            info["stock_v3d_mhz"] = 1150
+            info["v3d_max_mhz"] = 1400
+            info["v3d_perf_limit"] = 1250
+            info["v3d_presets"] = {"stock": 1150, "mild": 1200, "perf": 1250}
+
+    return info
+
+
 def get_kernel_info():
     rel = platform.release()
     ver = platform.version()
     preempt = "PREEMPT" in ver.upper()
     return rel, preempt
+
+
+def get_kernel_4k_info():
+    """Detect active page size and whether a 4K-page kernel (kernel8.img + initramfs8) is staged."""
+    try:
+        page_size_kb = os.sysconf("SC_PAGE_SIZE") // 1024
+    except Exception:
+        page_size_kb = 16
+
+    lmde_dir = os.path.join(BOOT_DIR, "lmde-pi5")
+    if (
+        os.path.isfile(os.path.join(lmde_dir, "kernel8.img"))
+        and os.path.isfile(os.path.join(lmde_dir, "initramfs8"))
+    ):
+        return {
+            "page_size_kb": page_size_kb,
+            "available_4k": True,
+            "source_4k": "lmde-pi5",
+            "kver_4k": _read_text(os.path.join(lmde_dir, ".kver-4k"), ""),
+        }
+
+    if (
+        os.path.isfile(os.path.join(BOOT_DIR, "kernel8.img"))
+        and os.path.isfile(os.path.join(BOOT_DIR, "initramfs8"))
+    ):
+        return {
+            "page_size_kb": page_size_kb,
+            "available_4k": True,
+            "source_4k": "firmware-root",
+            "kver_4k": "",
+        }
+
+    return {
+        "page_size_kb": page_size_kb,
+        "available_4k": False,
+        "source_4k": None,
+        "kver_4k": "",
+    }
+
+
+def get_graphics_info():
+    """Fast read-only Mesa & GTK4 renderer summary."""
+    mesa_ver = ""
+    try:
+        out = subprocess.check_output(
+            ["/usr/bin/dpkg-query", "-W", "-f=${Version}", "libgl1-mesa-dri"],
+            text=True,
+            timeout=5,
+        ).strip()
+        if out:
+            mesa_ver = f"Mesa {out}"
+    except Exception:
+        pass
+    if not mesa_ver:
+        mesa_ver = "Mesa V3D / V3DV Vulkan 1.3"
+
+    gsk = os.environ.get("GSK_RENDERER", "").strip().lower()
+    if not gsk:
+        env_txt = _read_text("/etc/environment.d/99-lmde.conf", "")
+        m = re.search(r"^\s*GSK_RENDERER\s*=\s*(\S+)", env_txt, re.MULTILINE)
+        if m:
+            gsk = m.group(1).strip().lower()
+
+    if gsk == "vulkan":
+        gtk4_renderer = "Vulkan (v3dv)"
+    elif gsk:
+        gtk4_renderer = gsk
+    else:
+        gtk4_renderer = "Default"
+
+    return {
+        "mesa": mesa_ver,
+        "gtk4_renderer": gtk4_renderer,
+    }
 
 
 def get_psu_max_current_ma():
@@ -153,10 +295,9 @@ def get_live_sensors():
         "zram_orig_bytes": 0,
         "zram_compr_bytes": 0,
         "zram_ratio": None,
-        "zram_algo": "zstd",
+        "zram_algo": "lz4+zstd",
     }
 
-    # SoC temperature (prefer cpu-thermal)
     temp_path = "/sys/class/thermal/thermal_zone0/temp"
     for z in sorted(glob.glob("/sys/class/thermal/thermal_zone*")):
         if _read_text(os.path.join(z, "type")) == "cpu-thermal":
@@ -166,13 +307,11 @@ def get_live_sensors():
     if raw_t.isdigit():
         data["soc_temp_c"] = int(raw_t) / 1000.0
 
-    # CPU frequency & governor
     freq_raw = _read_text("/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq")
     if freq_raw.isdigit():
         data["cpu_freq_ghz"] = int(freq_raw) / 1_000_000.0
     data["governor"] = _read_text("/sys/devices/system/cpu/cpufreq/policy0/scaling_governor")
 
-    # PWM fan
     fan_dir = _find_hwmon_by_name("pwmfan")
     if fan_dir:
         data["fan_present"] = True
@@ -180,7 +319,6 @@ def get_live_sensors():
         if rpm_raw.isdigit():
             data["fan_rpm"] = int(rpm_raw)
 
-    # NVMe temperature & PCIe link speed
     nvme_dir = _find_hwmon_by_name("nvme")
     if nvme_dir:
         nt = _read_text(os.path.join(nvme_dir, "temp1_input"))
@@ -192,20 +330,17 @@ def get_live_sensors():
             data["nvme_link_speed"] = val
             break
 
-    # RP1 southbridge temperature
     rp1_dir = _find_hwmon_by_name("rp1_adc")
     if rp1_dir:
         rt = _read_text(os.path.join(rp1_dir, "temp1_input"))
         if rt.isdigit():
             data["rp1_temp_c"] = int(rt) / 1000.0
 
-    # RAM total
     meminfo = _read_text("/proc/meminfo")
     m_mem = re.search(r"^MemTotal:\s+(\d+)\s+kB", meminfo, re.MULTILINE)
     if m_mem:
         data["ram_total_bytes"] = int(m_mem.group(1)) * 1024
 
-    # ZRAM stats
     z_disk = _read_text("/sys/block/zram0/disksize")
     if z_disk.isdigit():
         data["zram_total_bytes"] = int(z_disk)
@@ -289,26 +424,48 @@ def get_lmde_pkg_count():
         return 0
 
 
-def parse_boot_config(path=None):
+def match_cpu_preset(arm_freq, ov_mv):
+    for key, (f_val, ov_val) in CPU_PRESET_VALUES.items():
+        if arm_freq == f_val and ov_mv == ov_val:
+            return key
+    return "custom"
+
+
+def match_v3d_preset(v3d_freq, stepping_info):
+    presets = stepping_info.get("v3d_presets", {"stock": 1150, "mild": 1200, "perf": 1250})
+    for key, val in presets.items():
+        if v3d_freq == val:
+            return key
+    return "custom"
+
+
+def parse_boot_config(path=None, stepping_info=None):
     """Parse current effective boot settings from /boot/firmware/config.txt (or tryboot.txt)."""
     target = path or (TRYBOOT_TXT if is_in_tryboot() and os.path.isfile(TRYBOOT_TXT) else CONFIG_TXT)
+    stock_v3d = stepping_info["stock_v3d_mhz"] if stepping_info else 1150
     cfg = {
         "oc_preset": "stock",
         "custom_arm_freq": 2400,
         "custom_ov_mv": 0,
-        "custom_v3d_enabled": False,
-        "custom_v3d_freq": 1150,
+        "v3d_explicit": False,
+        "v3d_preset": "stock",
+        "v3d_freq": stock_v3d,
         "fan_preset": "standard",
         "custom_fan_temps": [50, 60, 68, 75],
-        "custom_fan_speeds": [30, 50, 75, 100],
+        "custom_fan_speeds": [29, 49, 69, 98],
         "custom_fan_hyst": 5,
         "pcie_gen3": False,
         "i2c": False,
         "spi": False,
         "i2s": False,
         "uart0": False,
+        "camera_auto_detect": True,
+        "display_auto_detect": True,
+        "onboard_wifi": True,
+        "onboard_bt": True,
         "leds_off": False,
         "usb_max_current": False,
+        "kernel_variant": "16k",
         "has_backup": os.path.isfile(LKG_BACKUP),
         "raw_text": "",
     }
@@ -317,7 +474,7 @@ def parse_boot_config(path=None):
     if not text:
         return cfg
 
-    arm_freq = 0
+    arm_freq = 2400
     ov_delta = 0
     v3d_freq = 0
     fan_temps_mc = [None, None, None, None]
@@ -325,6 +482,7 @@ def parse_boot_config(path=None):
     fan_hysts_mc = [None, None, None, None]
     pwr_off = False
     act_off = False
+    eff_kernel = ""
 
     for raw_line in text.splitlines():
         line = raw_line.split("#", 1)[0].strip()
@@ -345,6 +503,20 @@ def parse_boot_config(path=None):
                 v3d_freq = int(line.split("=", 1)[1].strip())
             except ValueError:
                 pass
+        elif line.startswith("camera_auto_detect="):
+            val = line.split("=", 1)[1].strip()
+            cfg["camera_auto_detect"] = val != "0"
+        elif line.startswith("display_auto_detect="):
+            val = line.split("=", 1)[1].strip()
+            cfg["display_auto_detect"] = val != "0"
+        elif line.startswith("dtoverlay="):
+            ovl = line.split("=", 1)[1].strip().split(",", 1)[0].strip()
+            if ovl in ("disable-wifi-pi5", "disable-wifi"):
+                cfg["onboard_wifi"] = False
+            elif ovl in ("disable-bt-pi5", "disable-bt"):
+                cfg["onboard_bt"] = False
+        elif line.startswith("kernel="):
+            eff_kernel = line.split("=", 1)[1].strip()
         elif line == "usb_max_current_enable=1":
             cfg["usb_max_current"] = True
         elif line.startswith("dtparam="):
@@ -377,31 +549,24 @@ def parse_boot_config(path=None):
                     if m_fh:
                         fan_hysts_mc[int(m_fh.group(1))] = int(m_fh.group(2))
 
-    # Populate custom OC fields from parsed values
-    if 1800 <= arm_freq <= 3000:
-        cfg["custom_arm_freq"] = arm_freq
-    elif arm_freq > 0:
-        cfg["custom_arm_freq"] = max(1800, min(3000, arm_freq))
-    cfg["custom_ov_mv"] = max(-50, min(50, int(round(ov_delta / 1000.0))))
-    if v3d_freq > 0:
-        cfg["custom_v3d_enabled"] = True
-        cfg["custom_v3d_freq"] = max(800, min(1300, v3d_freq))
+    # CPU clock & voltage
+    cfg["custom_arm_freq"] = max(1800, min(3200, arm_freq))
+    cfg["custom_ov_mv"] = max(-50, min(60, int(round(ov_delta / 1000.0))))
+    cfg["oc_preset"] = match_cpu_preset(cfg["custom_arm_freq"], cfg["custom_ov_mv"])
 
-    # Match exact OC preset or fall back to "custom"
+    # GPU V3D clock (independent of CPU!)
     if v3d_freq > 0:
-        cfg["oc_preset"] = "custom"
-    elif arm_freq in (0, 2400) and ov_delta == 0:
-        cfg["oc_preset"] = "stock"
-    elif arm_freq in (0, 2400) and ov_delta == -20000:
-        cfg["oc_preset"] = "undervolt"
-    elif arm_freq == 2600 and ov_delta == 15000:
-        cfg["oc_preset"] = "mild"
-    elif arm_freq == 2800 and ov_delta == 30000:
-        cfg["oc_preset"] = "perf"
+        cfg["v3d_explicit"] = True
+        cfg["v3d_freq"] = max(800, min(1400, v3d_freq))
     else:
-        cfg["oc_preset"] = "custom"
+        cfg["v3d_explicit"] = False
+        cfg["v3d_freq"] = stock_v3d
+    if stepping_info:
+        cfg["v3d_preset"] = match_v3d_preset(cfg["v3d_freq"], stepping_info)
+    else:
+        cfg["v3d_preset"] = "stock" if not cfg["v3d_explicit"] else "custom"
 
-    # Match fan preset or populate custom 4-stage curve
+    # Fan curve
     if any(t is not None for t in fan_temps_mc):
         default_t = [50000, 60000, 67500, 75000]
         default_s = [75, 125, 175, 250]
@@ -426,6 +591,7 @@ def parse_boot_config(path=None):
         cfg["fan_preset"] = "standard"
 
     cfg["leds_off"] = pwr_off and act_off
+    cfg["kernel_variant"] = "4k" if eff_kernel == "kernel8.img" else "16k"
     return cfg
 
 
@@ -490,25 +656,112 @@ def parse_suspend_config():
 
 
 def get_configured_zram_mib():
-    """Read configured ZRAM cap from rpi-swap drop-in or zram-generator.conf."""
+    """Read configured ZRAM cap from rpi-swap drop-in or zram-generator.conf (0 = disabled)."""
     txt = _read_text(RPI_SWAP_CONF, "")
-    m = re.search(r"^\s*MaxSizeMiB\s*=\s*(\d+)", txt, re.MULTILINE)
-    if m:
-        return int(m.group(1))
+    if txt:
+        if re.search(r"^\s*Mechanism\s*=\s*none\b", txt, re.MULTILINE | re.IGNORECASE):
+            return 0
+        m = re.search(r"^\s*MaxSizeMiB\s*=\s*(\d+)", txt, re.MULTILINE)
+        if m:
+            return int(m.group(1))
     txt2 = _read_text(ZRAM_GEN_CONF, "")
-    m2 = re.search(r"min\s*\(\s*ram\s*,\s*(\d+)\s*\)", txt2)
-    if m2:
-        return int(m2.group(1))
+    if txt2:
+        if "[zram0]" not in txt2:
+            return 0
+        m2 = re.search(r"min\s*\(\s*ram\s*,\s*(\d+)\s*\)", txt2)
+        if m2:
+            return int(m2.group(1))
     return 8192
 
 
+def get_zram_plan(ram_bytes, current_mib=None):
+    """Return RAM-aware ZRAM options and recommended cap in MiB (0 = disabled)."""
+    ram_gib = max(1, int(round(ram_bytes / (1024 ** 3)))) if ram_bytes > 0 else 8
+    if ram_gib <= 1:
+        options = [1024]
+        rec = 1024
+    elif ram_gib <= 2:
+        options = [1024, 2048]
+        rec = 2048
+    elif ram_gib <= 4:
+        options = [2048, 4096, 0]
+        rec = 4096
+    elif ram_gib <= 8:
+        options = [4096, 8192, 0]
+        rec = 8192
+    else:
+        options = [4096, 8192, 12288, 0]
+        rec = 8192
+
+    if current_mib in (0, 1024, 2048, 4096, 8192, 12288) and current_mib not in options:
+        options.append(current_mib)
+    return {
+        "ram_gib": ram_gib,
+        "options": options,
+        "recommended_mib": rec,
+    }
+
+
+def _read_local_eeprom_catalog(fw_dir=EEPROM_FW_DIR):
+    """
+    Unprivileged, instant (<5 ms) scan of rpi-eeprom Stable (default) & Beta (latest)
+    firmware releases from /lib/firmware/raspberrypi/bootloader-2712/versions.txt.
+    """
+    stable_ver, stable_epoch = "", 0
+    beta_ver, beta_epoch = "", 0
+
+    versions_txt = os.path.join(fw_dir, "versions.txt")
+    if os.path.isfile(versions_txt):
+        for raw in _read_text(versions_txt, "").splitlines():
+            line = raw.split("#", 1)[0].strip()
+            if not line:
+                continue
+            parts = line.split()
+            if len(parts) < 4:
+                continue
+            ver, epoch_s, _git, rel = parts[0], parts[1], parts[2], parts[3]
+            if not epoch_s.isdigit():
+                continue
+            epoch = int(epoch_s)
+            if rel == "default" and epoch > stable_epoch:
+                stable_ver, stable_epoch = ver, epoch
+            if rel in ("default", "latest") and epoch > beta_epoch:
+                beta_ver, beta_epoch = ver, epoch
+
+    # Fallback: scan filenames if versions.txt was unavailable
+    if not stable_ver:
+        bins = sorted(glob.glob(os.path.join(fw_dir, "default", "pieeprom-*.bin")))
+        if bins:
+            m = re.search(r"pieeprom-(\d{4}-\d{2}-\d{2})\.bin$", bins[-1])
+            if m:
+                stable_ver = m.group(1)
+    if not beta_ver:
+        bins = sorted(glob.glob(os.path.join(fw_dir, "latest", "pieeprom-*.bin")))
+        if bins:
+            m = re.search(r"pieeprom-(\d{4}-\d{2}-\d{2})\.bin$", bins[-1])
+            if m:
+                beta_ver = m.group(1)
+
+    return stable_ver, stable_epoch, beta_ver, beta_epoch
+
+
 def get_eeprom_info():
-    """Unprivileged read-only EEPROM version & config via vcgencmd."""
+    """Unprivileged read-only EEPROM version, Stable/Beta update check & config via vcgencmd."""
     info = {
         "available": False,
         "version": "",
+        "version_date": "",
+        "timestamp": 0,
+        "stable_version": "",
+        "stable_epoch": 0,
+        "stable_update_available": False,
+        "beta_version": "",
+        "beta_epoch": 0,
+        "beta_update_available": False,
         "boot_order": "0xf461",
         "boot_order_custom": "",
+        "psu_max_current": "auto",
+        "psu_max_current_custom": "",
         "power_off_on_halt": False,
     }
     vc = shutil.which("vcgencmd") or "/usr/bin/vcgencmd"
@@ -518,9 +771,17 @@ def get_eeprom_info():
         ver_out = subprocess.check_output([vc, "bootloader_version"], text=True, timeout=4).strip()
         if ver_out:
             info["available"] = True
-            info["version"] = ver_out.splitlines()[0].strip()
+            first = ver_out.splitlines()[0].strip()
+            info["version"] = first
+            m_date = re.search(r"(\d{4})/(\d{2})/(\d{2})", first)
+            if m_date:
+                info["version_date"] = f"{m_date.group(1)}-{m_date.group(2)}-{m_date.group(3)}"
+            m_ts = re.search(r"^timestamp\s+(\d+)", ver_out, re.MULTILINE)
+            if m_ts:
+                info["timestamp"] = int(m_ts.group(1))
     except Exception:
         pass
+
     try:
         cfg_out = subprocess.check_output([vc, "bootloader_config"], text=True, timeout=4)
         for line in cfg_out.splitlines():
@@ -533,31 +794,71 @@ def get_eeprom_info():
                 elif bo:
                     info["boot_order"] = "keep"
                     info["boot_order_custom"] = bo
+            elif s.startswith("PSU_MAX_CURRENT="):
+                pmc = s.split("=", 1)[1].strip()
+                if pmc in ("3000", "5000"):
+                    info["psu_max_current"] = pmc
+                    info["psu_max_current_custom"] = ""
+                elif pmc:
+                    info["psu_max_current"] = "keep"
+                    info["psu_max_current_custom"] = pmc
             elif s.startswith("POWER_OFF_ON_HALT="):
                 info["power_off_on_halt"] = s.split("=", 1)[1].strip() == "1"
     except Exception:
         pass
+
+    s_ver, s_ep, b_ver, b_ep = _read_local_eeprom_catalog()
+    info["stable_version"] = s_ver
+    info["stable_epoch"] = s_ep
+    info["beta_version"] = b_ver
+    info["beta_epoch"] = b_ep
+    if info["timestamp"] > 0:
+        info["stable_update_available"] = bool(s_ep > info["timestamp"])
+        info["beta_update_available"] = bool(b_ep > info["timestamp"])
+    elif info["version_date"]:
+        info["stable_update_available"] = bool(s_ver and s_ver > info["version_date"])
+        info["beta_update_available"] = bool(b_ver and b_ver > info["version_date"])
+
     return info
 
 
-def is_rpi_beta_repo_enabled():
-    if os.path.isfile(BETA_SOURCES):
-        return True
-    # Also detect manual 'beta' component in any archive.raspberrypi.com *.sources / *.list file
-    for path in sorted(glob.glob("/etc/apt/sources.list.d/*.sources") + glob.glob("/etc/apt/sources.list.d/*.list")):
+def is_rpi_beta_repo_enabled(sources_dir="/etc/apt/sources.list.d"):
+    """
+    Accurately detect whether an active Raspberry Pi OS beta repository is enabled,
+    respecting DEB822 `Enabled: no` stanzas (100% in sync with mintsources).
+    """
+    for path in sorted(glob.glob(os.path.join(sources_dir, "*.sources"))):
         txt = _read_text(path, "")
         if "archive.raspberrypi.com" not in txt:
             continue
-        if path.endswith(".sources"):
-            for line in txt.splitlines():
-                s = line.strip()
-                if s.startswith("Components:") and "beta" in s.split(":", 1)[1].split():
-                    return True
-        else:
-            for line in txt.splitlines():
-                s = line.split("#", 1)[0].strip()
-                if s.startswith("deb ") and "archive.raspberrypi.com" in s and " beta" in f" {s} ":
-                    return True
+        for stanza in re.split(r"\n\s*\n", txt):
+            uris = ""
+            comps = []
+            enabled = True
+            for raw in stanza.splitlines():
+                s = raw.strip()
+                if not s or s.startswith("#") or ":" not in s:
+                    continue
+                k, v = s.split(":", 1)
+                kl = k.strip().lower()
+                vl = v.strip()
+                if kl == "uris":
+                    uris = vl
+                elif kl == "components":
+                    comps = vl.split()
+                elif kl == "enabled":
+                    enabled = vl.lower() not in ("no", "false", "0")
+            if "archive.raspberrypi.com" in uris and "beta" in comps and enabled:
+                return True
+
+    for path in sorted(glob.glob(os.path.join(sources_dir, "*.list"))):
+        txt = _read_text(path, "")
+        if "archive.raspberrypi.com" not in txt:
+            continue
+        for raw in txt.splitlines():
+            line = raw.split("#", 1)[0].strip()
+            if line.startswith("deb ") and "archive.raspberrypi.com" in line and " beta" in f" {line} ":
+                return True
     return False
 
 
@@ -586,7 +887,6 @@ def call_helper(payload):
         except json.JSONDecodeError:
             pass
 
-    # pkexec returns 126 when user dismisses the Polkit authentication dialog
     if proc.returncode == 126:
         return {"ok": False, "cancelled": True, "error": "Authentication cancelled"}
     err = (proc.stderr or stdout or f"Helper exited with code {proc.returncode}").strip()
@@ -673,7 +973,18 @@ class PowerProfilesClient:
             return False, str(exc)
 
 
-def build_system_report(sensors, storage, eeprom, throttled, psu_ma, lmde_pkgs, power_profile, v3d_info=None):
+def build_system_report(
+    sensors,
+    storage,
+    eeprom,
+    throttled,
+    psu_ma,
+    lmde_pkgs,
+    power_profile,
+    v3d_info=None,
+    stepping_info=None,
+    kernel_4k=None,
+):
     rel, preempt = get_kernel_info()
     v3d_str = ""
     if isinstance(v3d_info, dict):
@@ -681,22 +992,29 @@ def build_system_report(sensors, storage, eeprom, throttled, psu_ma, lmde_pkgs, 
             v3d_str = f"{v3d_info['configured_mhz']} MHz (config)"
         elif v3d_info.get("live_mhz"):
             v3d_str = f"{v3d_info['live_mhz']} MHz (live)"
+    step_str = (
+        f"BCM2712 {stepping_info['stepping']} ({stepping_info['rev_label']}, stock V3D {stepping_info['stock_v3d_mhz']} MHz)"
+        if isinstance(stepping_info, dict)
+        else ""
+    )
+    ps_str = f"{kernel_4k['page_size_kb']} KB" if isinstance(kernel_4k, dict) else "16 KB"
     lines = [
         "=== LMDE 7 ARM64 Raspberry Pi System Report ===",
         f"Model:          {get_board_model()}",
-        f"Kernel:         {rel} ({'PREEMPT' if preempt else 'standard'})",
+        *( [f"SoC Stepping:   {step_str}"] if step_str else [] ),
+        f"Kernel:         {rel} ({'PREEMPT' if preempt else 'standard'}, {ps_str} pages)",
         f"Power Profile:  {power_profile}",
         f"PSU Max:        {psu_ma} mA" if psu_ma else "PSU Max:        unknown",
         f"Throttled:      0x{throttled:x}" if throttled is not None else "Throttled:      n/a",
         f"SoC Temp:       {sensors['soc_temp_c']:.1f} C" if sensors["soc_temp_c"] is not None else "SoC Temp:       n/a",
         f"CPU Clock:      {sensors['cpu_freq_ghz']:.2f} GHz ({sensors['governor']})" if sensors["cpu_freq_ghz"] is not None else "CPU Clock:      n/a",
         *( [f"V3D GPU Clock:  {v3d_str}"] if v3d_str else [] ),
-        f"PWM Fan:        {sensors['fan_rpm']} RPM" if sensors["fan_rpm"] is not None else ("PWM Fan:        passive/none"),
+        f"PWM Fan:        {sensors['fan_rpm']} RPM" if sensors["fan_rpm"] is not None else "PWM Fan:        passive/none",
         f"NVMe Temp/Link: {sensors['nvme_temp_c']:.1f} C / {sensors['nvme_link_speed']}" if sensors["nvme_temp_c"] is not None else f"NVMe Link:      {sensors['nvme_link_speed'] or 'none'}",
         f"RP1 Temp:       {sensors['rp1_temp_c']:.1f} C" if sensors["rp1_temp_c"] is not None else "RP1 Temp:       n/a",
         f"Root FS:        {storage['root_source']} ({storage['root_fstype']}, compress={storage['btrfs_compress'] or 'none'}, discard={'async' if storage['btrfs_discard'] else 'off'})",
-        f"ZRAM Config:    {get_configured_zram_mib()} MiB",
-        f"EEPROM:         {eeprom['version'] or 'n/a'} (BOOT_ORDER={eeprom['boot_order']}, POWER_OFF_ON_HALT={int(eeprom['power_off_on_halt'])})",
+        f"ZRAM Config:    {get_configured_zram_mib()} MiB ({sensors.get('zram_algo', 'lz4+zstd')})",
+        f"EEPROM:         {eeprom['version_date'] or eeprom['version'] or 'n/a'} (BOOT_ORDER={eeprom['boot_order']}, PSU_MAX_CURRENT={eeprom['psu_max_current']}, POWER_OFF_ON_HALT={int(eeprom['power_off_on_halt'])})",
         f"RPi Beta Repo:  {'enabled' if is_rpi_beta_repo_enabled() else 'disabled'}",
         f"LMDE +c0pi5 Pkgs:{lmde_pkgs}",
     ]

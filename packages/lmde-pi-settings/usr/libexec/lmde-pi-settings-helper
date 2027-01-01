@@ -36,12 +36,13 @@ ZRAM_GEN_CONF = "/etc/systemd/zram-generator.conf"
 
 APT_SOURCES_DIR = "/etc/apt/sources.list.d"
 RASPI_SOURCES = os.path.join(APT_SOURCES_DIR, "raspi.sources")
-BETA_SOURCES = os.path.join(APT_SOURCES_DIR, "lmde-raspi-beta.sources")
+RASPI_BETA_SOURCES = os.path.join(APT_SOURCES_DIR, "raspi-beta.sources")
+LEGACY_BETA_SOURCES = os.path.join(APT_SOURCES_DIR, "lmde-raspi-beta.sources")
 BETA_PIN_FILE = "/etc/apt/preferences.d/98-lmde-raspi-beta.pref"
 
 MAX_STDIN_BYTES = 16384
 
-# Strict allowlisted presets (Pi 5 / BCM2712 verified)
+# Strict allowlisted presets (Pi 5 / BCM2712 C1 & D0 verified)
 OC_PRESETS = {
     "stock": [],
     "undervolt": [
@@ -49,11 +50,10 @@ OC_PRESETS = {
     ],
     "mild": [
         "arm_freq=2600",
-        "over_voltage_delta=15000",
     ],
     "perf": [
         "arm_freq=2800",
-        "over_voltage_delta=30000",
+        "over_voltage_delta=25000",
     ],
 }
 
@@ -287,27 +287,68 @@ def strip_managed_block(text):
     return "\n".join(out) + ("\n" if out else "")
 
 
+def get_stock_v3d_mhz():
+    """Detect local BCM2712 stock V3D clock (960 MHz for C1 Rev 1.0, 1150 MHz for D0 Rev 1.1+)."""
+    try:
+        with open("/proc/cpuinfo", "r", encoding="utf-8", errors="replace") as fp:
+            txt = fp.read()
+        m = re.search(r"^Revision\s*:\s*([0-9a-fA-F]+)", txt, re.MULTILINE)
+        if m:
+            rev = int(m.group(1), 16)
+            model_type = (rev >> 4) & 0xFF
+            pcb_rev = rev & 0xF
+            if model_type in (0x18, 0x19, 0x1A) or pcb_rev >= 1:
+                return 1150
+            return 960
+    except Exception:
+        pass
+    return 1150
+
+
+def strip_external_4k_blocks(text):
+    """Strip external managed 4K kernel blocks when switching kernel_variant cleanly."""
+    lines = text.splitlines()
+    out = []
+    inside = False
+    for line in lines:
+        s = line.strip()
+        if s in ("# --- BEGIN LMDE-PI5-4K (managed) ---", "# --- BEGIN STEAM-ARM-PAGESIZE ---"):
+            inside = True
+            continue
+        if s in ("# --- END LMDE-PI5-4K ---", "# --- END STEAM-ARM-PAGESIZE ---"):
+            inside = False
+            continue
+        if not inside:
+            out.append(line)
+    while out and out[-1].strip() == "":
+        out.pop()
+    return "\n".join(out) + ("\n" if out else "")
+
+
 def validate_custom_oc(params):
     try:
         arm_freq = int(params.get("custom_arm_freq", 2400))
         ov_mv = int(params.get("custom_ov_mv", 0))
     except (TypeError, ValueError):
         fail("Invalid custom CPU clock or voltage value")
-    if not (1800 <= arm_freq <= 3000):
-        fail(f"arm_freq out of safe range (1800..3000 MHz): {arm_freq}")
-    if not (-50 <= ov_mv <= 50):
-        fail(f"over_voltage_delta out of safe range (-50..+50 mV): {ov_mv}")
+    if not (1800 <= arm_freq <= 3200):
+        fail(f"arm_freq out of safe range (1800..3200 MHz): {arm_freq}")
+    if not (-50 <= ov_mv <= 60):
+        fail(f"over_voltage_delta out of safe range (-50..+60 mV): {ov_mv}")
+    return arm_freq, ov_mv
 
-    v3d_enabled = bool(params.get("custom_v3d_enabled", False))
-    v3d_freq = 1150
+
+def validate_v3d_config(params):
+    v3d_enabled = bool(params.get("v3d_enabled", params.get("custom_v3d_enabled", False)))
+    v3d_freq = get_stock_v3d_mhz()
     if v3d_enabled:
         try:
-            v3d_freq = int(params.get("custom_v3d_freq", 1150))
+            v3d_freq = int(params.get("v3d_freq", params.get("custom_v3d_freq", v3d_freq)))
         except (TypeError, ValueError):
-            fail("Invalid custom v3d_freq value")
-        if not (800 <= v3d_freq <= 1300):
-            fail(f"v3d_freq out of safe range (800..1300 MHz): {v3d_freq}")
-    return arm_freq, ov_mv, v3d_enabled, v3d_freq
+            fail("Invalid v3d_freq value")
+        if not (800 <= v3d_freq <= 1400):
+            fail(f"v3d_freq out of safe range (800..1400 MHz): {v3d_freq}")
+    return v3d_enabled, v3d_freq
 
 
 def validate_custom_fan(params):
@@ -363,14 +404,26 @@ def render_managed_block(params, base_cleaned=""):
     spi = bool(params.get("spi", False))
     i2s = bool(params.get("i2s", False))
     uart0 = bool(params.get("uart0", False))
+    camera_auto_detect = bool(params.get("camera_auto_detect", True))
+    display_auto_detect = bool(params.get("display_auto_detect", True))
+    onboard_wifi = bool(params.get("onboard_wifi", True))
+    onboard_bt = bool(params.get("onboard_bt", True))
     leds_off = bool(params.get("leds_off", False))
     usb_max_current = bool(params.get("usb_max_current", False))
+    kernel_variant = str(params.get("kernel_variant", "16k")).strip().lower()
+    if kernel_variant not in ("16k", "4k"):
+        fail(f"Invalid kernel_variant: {kernel_variant}")
+
+    v3d_enabled, v3d_freq = validate_v3d_config(params)
+    stock_v3d = get_stock_v3d_mhz()
 
     # Server-side PSU safety guard against overclocking on weak 3A PSUs
     psu_ma = get_psu_max_current_ma()
     psu_weak = (0 < psu_ma < 5000) and not (usb_max_current or get_usb_max_current_active())
     if oc in ("mild", "perf") and psu_weak:
         fail(f"Overclocking blocked: PSU reports {psu_ma} mA (< 5000 mA)")
+    if v3d_enabled and v3d_freq > stock_v3d and psu_weak:
+        fail(f"GPU overclocking blocked: PSU reports {psu_ma} mA (< 5000 mA)")
 
     has_manual_arm = any(
         line.split("#", 1)[0].strip().startswith("arm_freq=")
@@ -384,26 +437,33 @@ def render_managed_block(params, base_cleaned=""):
         "fan_temp0=" in line.split("#", 1)[0]
         for line in base_cleaned.splitlines()
     )
+    has_base_cam_off = any(
+        line.split("#", 1)[0].strip() == "camera_auto_detect=0"
+        for line in base_cleaned.splitlines()
+    )
+    has_base_disp_off = any(
+        line.split("#", 1)[0].strip() == "display_auto_detect=0"
+        for line in base_cleaned.splitlines()
+    )
 
     managed = []
     if oc == "stock":
-        # If pre-existing manual config outside our block sets arm_freq/over_voltage_delta,
-        # explicitly restore stock defaults in our trailing [all] block without altering user lines.
         if has_manual_arm or has_manual_ov:
             managed.extend(["arm_freq=2400", "over_voltage_delta=0"])
     elif oc == "custom":
-        arm_freq, ov_mv, v3d_enabled, v3d_freq = validate_custom_oc(params)
-        if psu_weak and (arm_freq > 2400 or v3d_enabled):
-            fail(f"Custom CPU/GPU overclocking blocked: PSU reports {psu_ma} mA (< 5000 mA)")
+        arm_freq, ov_mv = validate_custom_oc(params)
+        if psu_weak and (arm_freq > 2400 or ov_mv > 0):
+            fail(f"Custom CPU overclocking blocked: PSU reports {psu_ma} mA (< 5000 mA)")
         if arm_freq != 2400 or has_manual_arm:
             managed.append(f"arm_freq={arm_freq}")
         if ov_mv != 0 or has_manual_ov:
             managed.append(f"over_voltage_delta={ov_mv * 1000}")
-        if v3d_enabled:
-            # Pi 5 specific: NEVER write legacy gpu_freq= (would underclock/alter core/isp/hevc)
-            managed.append(f"v3d_freq={v3d_freq}")
     else:
         managed.extend(OC_PRESETS[oc])
+
+    # Independent 3D GPU clock (NEVER writes legacy gpu_freq=)
+    if v3d_enabled and v3d_freq != stock_v3d:
+        managed.append(f"v3d_freq={v3d_freq}")
 
     if pcie_gen3:
         managed.append("dtparam=pciex1")
@@ -413,7 +473,6 @@ def render_managed_block(params, base_cleaned=""):
         _t, _s, _h, _tmc, _hmc, custom_fan_dt = validate_custom_fan(params)
         managed.extend(custom_fan_dt)
     elif fan == "standard" and has_manual_fan:
-        # Explicitly restore official Pi 5 base-DT defaults if user had a manual curve outside our block
         managed.extend([
             "dtparam=fan_temp0=50000,fan_temp0_hyst=5000,fan_temp0_speed=75",
             "dtparam=fan_temp1=60000,fan_temp1_hyst=5000,fan_temp1_speed=125",
@@ -430,8 +489,19 @@ def render_managed_block(params, base_cleaned=""):
         managed.append("dtparam=i2s=on")
     if uart0:
         managed.append("dtparam=uart0=on")
+    if not camera_auto_detect:
+        managed.append("camera_auto_detect=0")
+    elif has_base_cam_off:
+        managed.append("camera_auto_detect=1")
+    if not display_auto_detect:
+        managed.append("display_auto_detect=0")
+    elif has_base_disp_off:
+        managed.append("display_auto_detect=1")
+    if not onboard_wifi:
+        managed.append("dtoverlay=disable-wifi-pi5")
+    if not onboard_bt:
+        managed.append("dtoverlay=disable-bt-pi5")
     if leds_off:
-        # Pi 5 ACT/PWR LEDs are active-low; RJ45 Ethernet LEDs use mode 4 (off)
         managed.extend([
             "dtparam=pwr_led_trigger=default-on",
             "dtparam=pwr_led_activelow=off",
@@ -443,7 +513,26 @@ def render_managed_block(params, base_cleaned=""):
     if usb_max_current:
         managed.append("usb_max_current_enable=1")
 
-    risky = (oc != "stock") or pcie_gen3 or usb_max_current
+    if kernel_variant == "4k":
+        lmde_k8 = os.path.join(BOOT_DIR, "lmde-pi5", "kernel8.img")
+        lmde_i8 = os.path.join(BOOT_DIR, "lmde-pi5", "initramfs8")
+        root_k8 = os.path.join(BOOT_DIR, "kernel8.img")
+        root_i8 = os.path.join(BOOT_DIR, "initramfs8")
+        if os.path.isfile(lmde_k8) and os.path.isfile(lmde_i8):
+            managed.append("kernel=kernel8.img")
+        elif os.path.isfile(root_k8) and os.path.isfile(root_i8):
+            managed.append("os_prefix=")
+            managed.append("kernel=kernel8.img")
+        else:
+            fail("No 4K kernel (kernel8.img + initramfs8) is installed")
+
+    risky = (
+        (oc != "stock")
+        or (v3d_enabled and v3d_freq != stock_v3d)
+        or pcie_gen3
+        or usb_max_current
+        or (kernel_variant == "4k")
+    )
     if not managed:
         return "", risky
 
@@ -460,13 +549,15 @@ def render_managed_block(params, base_cleaned=""):
 
 
 def _extract_risky_signature(text):
-    """Extract effective risky boot directives (OC, voltage, V3D, PCIe Gen3, USB 5A) from config.txt."""
+    """Extract effective risky boot directives (OC, voltage, V3D, PCIe Gen3, USB 5A, kernel)."""
     sig = {
         "arm_freq": None,
         "over_voltage_delta": None,
         "v3d_freq": None,
         "pcie_gen3": False,
         "usb_max_current": False,
+        "kernel": None,
+        "os_prefix": None,
     }
     for raw_line in text.splitlines():
         line = raw_line.split("#", 1)[0].strip()
@@ -478,6 +569,10 @@ def _extract_risky_signature(text):
             sig["over_voltage_delta"] = line.split("=", 1)[1].strip()
         elif line.startswith("v3d_freq="):
             sig["v3d_freq"] = line.split("=", 1)[1].strip()
+        elif line.startswith("kernel="):
+            sig["kernel"] = line.split("=", 1)[1].strip()
+        elif line.startswith("os_prefix="):
+            sig["os_prefix"] = line.split("=", 1)[1].strip()
         elif line == "usb_max_current_enable=1":
             sig["usb_max_current"] = True
         elif line.startswith("dtparam="):
@@ -497,6 +592,8 @@ def action_apply_boot_config(req):
             base_text = fp.read()
 
     cleaned = strip_managed_block(base_text)
+    if "kernel_variant" in req:
+        cleaned = strip_external_4k_blocks(cleaned)
     block, risky = render_managed_block(req, base_cleaned=cleaned)
     final_text = cleaned + block
 
@@ -558,15 +655,10 @@ def action_tryboot_commit(_req):
     tryboot_prefix = _extract_os_prefix(content)
     cfg_prefix = _extract_os_prefix(cfg_text)
 
-    # Delegate to lmde-kernel-ctl ONLY if tryboot was actually testing a kernel slot switch/update
-    # (os_prefix=lmde-pi5-next or different os_prefix than config.txt). Pure hardware/OC/PCIe
-    # tryboots on an already-active os_prefix=lmde-pi5/ commit directly without tripping over
-    # an unrelated pending lmde-pi5-next kernel update!
-    is_kernel_tryboot = (
-        tryboot_prefix in ("lmde-pi5", "lmde-pi5-next")
-        and (tryboot_prefix == "lmde-pi5-next" or tryboot_prefix != cfg_prefix)
-    )
-    if is_kernel_tryboot and os.path.isfile("/usr/sbin/lmde-kernel-ctl"):
+    # Delegate to lmde-kernel-ctl ONLY for actual A/B kernel slot upgrades (os_prefix=lmde-pi5-next).
+    # Hardware/OC/PCIe and 16K<->4K tryboots commit tryboot.txt directly to config.txt.
+    is_kernel_ab_tryboot = (tryboot_prefix == "lmde-pi5-next")
+    if is_kernel_ab_tryboot and os.path.isfile("/usr/sbin/lmde-kernel-ctl"):
         res = subprocess.run(
             ["/usr/sbin/lmde-kernel-ctl", "commit", "--from-tryboot"],
             capture_output=True,
@@ -719,30 +811,60 @@ def action_apply_zram(req):
         max_mib = int(req.get("max_mib", 8192))
     except (TypeError, ValueError):
         fail("Invalid max_mib")
-    if max_mib not in (4096, 8192, 12288):
-        fail("max_mib must be one of 4096, 8192, 12288")
+    if max_mib not in (0, 1024, 2048, 4096, 8192, 12288):
+        fail("max_mib must be one of 0, 1024, 2048, 4096, 8192, 12288")
 
-    rpi_swap_txt = (
-        "[Main]\n"
-        "Mechanism=zram\n\n"
-        "[Zram]\n"
-        "RamMultiplier=1\n"
-        f"MaxSizeMiB={max_mib}\n\n"
-        "[File]\n"
-        "MaxSizeMiB=0\n"
-    )
-    zram_gen_txt = (
-        "[zram0]\n"
-        f"zram-size = min(ram, {max_mib})\n"
-        "compression-algorithm = lz4 zstd(level=3)\n"
-    )
+    if max_mib == 0:
+        rpi_swap_txt = (
+            "[Main]\n"
+            "Mechanism=none\n\n"
+            "[Zram]\n"
+            "MaxSizeMiB=0\n\n"
+            "[File]\n"
+            "MaxSizeMiB=0\n"
+        )
+        zram_gen_txt = "# ZRAM disabled by lmde-pi-settings\n"
+    else:
+        rpi_swap_txt = (
+            "[Main]\n"
+            "Mechanism=zram\n\n"
+            "[Zram]\n"
+            "RamMultiplier=1\n"
+            f"MaxSizeMiB={max_mib}\n\n"
+            "[File]\n"
+            "MaxSizeMiB=0\n"
+        )
+        zram_gen_txt = (
+            "[zram0]\n"
+            f"zram-size = min(ram, {max_mib})\n"
+            "compression-algorithm = lz4 zstd(level=3)\n"
+        )
     atomic_write_ext(RPI_SWAP_CONF, rpi_swap_txt, mode=0o644)
     atomic_write_ext(ZRAM_GEN_CONF, zram_gen_txt, mode=0o644)
 
     subprocess.run(["/usr/bin/systemctl", "daemon-reload"], check=False, timeout=15)
 
     applied_live = False
-    if os.path.exists("/dev/zram0"):
+    if max_mib == 0:
+        if not os.path.exists("/dev/zram0"):
+            applied_live = True
+        else:
+            try:
+                used = subprocess.check_output(
+                    ["/usr/sbin/swapon", "--noheadings", "--show=USED", "/dev/zram0"],
+                    text=True,
+                    timeout=5,
+                ).strip()
+                if used in ("", "0B"):
+                    res = subprocess.run(
+                        ["/usr/bin/systemctl", "stop", "dev-zram0.swap"],
+                        check=False,
+                        timeout=15,
+                    )
+                    applied_live = (res.returncode == 0)
+            except Exception:
+                pass
+    elif os.path.exists("/dev/zram0"):
         try:
             used = subprocess.check_output(
                 ["/usr/sbin/swapon", "--noheadings", "--show=USED", "/dev/zram0"],
@@ -750,7 +872,6 @@ def action_apply_zram(req):
                 timeout=5,
             ).strip()
             if used in ("", "0B"):
-                # Stop -> reset-failed -> settle -> start avoids systemd BindsTo EBUSY / start-limit-hit
                 subprocess.run(["/usr/bin/systemctl", "stop", "dev-zram0.swap"], check=False, timeout=15)
                 subprocess.run(["/usr/bin/systemctl", "reset-failed", "dev-zram0.swap"], check=False, timeout=10)
                 time.sleep(0.5)
@@ -772,6 +893,12 @@ def action_apply_eeprom(req):
     update_bo = bool(boot_order and boot_order != "keep")
     if update_bo and boot_order not in EEPROM_BOOT_ORDERS:
         fail(f"Invalid boot_order: {boot_order}")
+
+    raw_psu = req.get("psu_max_current", "keep")
+    psu_mode = str(raw_psu).strip().lower() if raw_psu is not None else "keep"
+    if psu_mode not in ("auto", "3000", "5000", "keep"):
+        fail(f"Invalid psu_max_current: {psu_mode}")
+
     power_off = 1 if bool(req.get("power_off_on_halt", True)) else 0
 
     tool = shutil.which("rpi-eeprom-config") or "/usr/bin/rpi-eeprom-config"
@@ -788,6 +915,7 @@ def action_apply_eeprom(req):
     seen_bo = False
     seen_poh = False
     seen_pcie = False
+    seen_psu = False
     effective_bo = boot_order
     need_pcie_probe = EEPROM_BOOT_ORDERS.get(boot_order, False) if update_bo else False
 
@@ -800,6 +928,14 @@ def action_apply_eeprom(req):
                 out.append(line)
                 effective_bo = s.split("=", 1)[1].strip().lower()
             seen_bo = True
+        elif s.startswith("PSU_MAX_CURRENT="):
+            if psu_mode == "auto":
+                pass  # strip PSU_MAX_CURRENT to restore USB-PD negotiation
+            elif psu_mode in ("3000", "5000"):
+                out.append(f"PSU_MAX_CURRENT={psu_mode}")
+            else:
+                out.append(line)
+            seen_psu = True
         elif s.startswith("POWER_OFF_ON_HALT="):
             out.append(f"POWER_OFF_ON_HALT={power_off}")
             seen_poh = True
@@ -811,6 +947,8 @@ def action_apply_eeprom(req):
 
     if update_bo and not seen_bo:
         out.append(f"BOOT_ORDER={boot_order}")
+    if psu_mode in ("3000", "5000") and not seen_psu:
+        out.append(f"PSU_MAX_CURRENT={psu_mode}")
     if not seen_poh:
         out.append(f"POWER_OFF_ON_HALT={power_off}")
     if need_pcie_probe and not seen_pcie:
@@ -836,18 +974,27 @@ def action_apply_eeprom(req):
         except OSError:
             pass
 
-    ok(boot_order=effective_bo, power_off_on_halt=bool(power_off), reboot_required=True)
+    ok(
+        boot_order=effective_bo,
+        psu_max_current=psu_mode,
+        power_off_on_halt=bool(power_off),
+        reboot_required=True,
+    )
 
 
 def action_eeprom_update(req):
     apply_now = bool(req.get("apply", False))
+    channel = str(req.get("channel", "default")).strip().lower()
+    if channel not in ("default", "latest"):
+        fail(f"Invalid EEPROM channel: {channel}")
     tool = shutil.which("rpi-eeprom-update") or "/usr/bin/rpi-eeprom-update"
     if not os.path.isfile(tool):
         fail("rpi-eeprom-update is not installed")
     cmd = [tool, "-a"] if apply_now else [tool]
-    res = subprocess.run(cmd, capture_output=True, text=True, timeout=45, check=False)
+    env = os.environ.copy()
+    env["FIRMWARE_RELEASE_STATUS"] = channel
+    res = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=45, check=False)
     output = (res.stdout or "") + ("\n" + res.stderr if res.stderr else "")
-    # rpi-eeprom-update exits 0 (up-to-date / staged) or 2 (update available on check); anything else is an error
     if apply_now:
         if res.returncode != 0:
             fail((output.strip() or f"rpi-eeprom-update -a failed (exit {res.returncode})")[-600:])
@@ -857,6 +1004,7 @@ def action_eeprom_update(req):
     reboot_required = apply_now and ("REBOOT" in output.upper() or res.returncode == 0)
     ok(
         returncode=res.returncode,
+        channel=channel,
         update_available=update_available,
         reboot_required=reboot_required,
         output=output.strip(),
@@ -887,38 +1035,33 @@ def detect_raspi_apt_meta():
     return suite, keyring
 
 
-def _has_external_raspi_beta():
-    for path in sorted(glob.glob(os.path.join(APT_SOURCES_DIR, "*.sources"))):
-        if os.path.abspath(path) == os.path.abspath(BETA_SOURCES):
-            continue
-        try:
-            txt = open(path, "r", encoding="utf-8", errors="replace").read()
-        except OSError:
-            continue
-        if "archive.raspberrypi.com" in txt:
-            for line in txt.splitlines():
-                s = line.strip()
-                if s.startswith("Components:") and "beta" in s.split(":", 1)[1].split():
-                    return path
-    return ""
-
-
 def action_set_rpi_beta_repo(req):
+    """
+    Toggle Enabled: yes/no directly inside canonical /etc/apt/sources.list.d/raspi-beta.sources
+    so lmde-pi-settings and Linux Mint Software Sources (mintsources) stay 100% in sync.
+    """
     enabled = bool(req.get("enabled", False))
-    manual_beta = os.path.join(APT_SOURCES_DIR, "raspi-beta.sources")
+    suite, keyring = detect_raspi_apt_meta()
+    content = (
+        "X-Repolib-Name: Raspberry Pi OS (Beta)\n"
+        f"Enabled: {'yes' if enabled else 'no'}\n"
+        "Types: deb\n"
+        "URIs: http://archive.raspberrypi.com/debian/\n"
+        f"Suites: {suite}\n"
+        "Components: beta\n"
+        f"Signed-By: {keyring}\n"
+    )
+    atomic_write_ext(RASPI_BETA_SOURCES, content, mode=0o644)
+
+    # Clean up legacy duplicate drop-in if present
+    if os.path.isfile(LEGACY_BETA_SOURCES) and not os.path.islink(LEGACY_BETA_SOURCES):
+        try:
+            os.unlink(LEGACY_BETA_SOURCES)
+            fsync_dir(APT_SOURCES_DIR)
+        except OSError:
+            pass
+
     if enabled:
-        if not _has_external_raspi_beta():
-            suite, keyring = detect_raspi_apt_meta()
-            content = (
-                "# Managed by lmde-pi-settings — Official Raspberry Pi OS beta channel\n"
-                "Types: deb\n"
-                "URIs: http://archive.raspberrypi.com/debian/\n"
-                f"Suites: {suite}\n"
-                "Components: beta\n"
-                f"Signed-By: {keyring}\n"
-            )
-            atomic_write_ext(BETA_SOURCES, content, mode=0o644)
-        # Protect LMDE Pi 5 flagship +c0pi5 builds (Mesa, Firefox) from accidental beta overwrite
         beta_pin = (
             "# Managed by lmde-pi-settings — keep LMDE +c0pi5 Mesa & Firefox pinned above RPi beta\n"
             "Package: firefox firefox-* mesa-* libgl1-mesa-dri libegl-mesa0 libgbm1 libglx-mesa0 libgles2 libgallium-* libglapi-mesa\n"
@@ -927,13 +1070,12 @@ def action_set_rpi_beta_repo(req):
         )
         atomic_write_ext(BETA_PIN_FILE, beta_pin, mode=0o644)
     else:
-        for candidate in (BETA_SOURCES, manual_beta, BETA_PIN_FILE):
-            if os.path.isfile(candidate) and not os.path.islink(candidate):
-                try:
-                    os.unlink(candidate)
-                    fsync_dir(os.path.dirname(candidate))
-                except OSError as exc:
-                    fail(f"Failed removing {candidate}: {exc}")
+        if os.path.isfile(BETA_PIN_FILE) and not os.path.islink(BETA_PIN_FILE):
+            try:
+                os.unlink(BETA_PIN_FILE)
+                fsync_dir(os.path.dirname(BETA_PIN_FILE))
+            except OSError as exc:
+                fail(f"Failed removing {BETA_PIN_FILE}: {exc}")
 
     env = os.environ.copy()
     env["DEBIAN_FRONTEND"] = "noninteractive"
