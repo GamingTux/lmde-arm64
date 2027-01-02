@@ -95,6 +95,10 @@ CUSTOM_CSS = b"""
     color: @error_color;
     background-color: alpha(@error_color, 0.14);
 }
+.lmde-icon-danger:disabled {
+    color: alpha(@theme_fg_color, 0.25);
+    background-color: transparent;
+}
 """
 
 

@@ -1045,3 +1045,9 @@ msgstr "Kernel estándar 16K"
 
 msgid "4K Compatibility Kernel"
 msgstr "Kernel de compatibilidad 4K"
+
+msgid "Newer 7.3 LTS branch · faster Btrfs I/O & lower vc4 overhead"
+msgstr "Rama 7.3 LTS · E/S Btrfs más rápida y menor sobrecarga vc4"
+
+msgid "Default fallback kernel cannot be removed"
+msgstr "El kernel de respaldo predeterminado no se puede eliminar"

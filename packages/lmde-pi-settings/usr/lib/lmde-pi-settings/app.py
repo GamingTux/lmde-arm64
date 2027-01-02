@@ -994,7 +994,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
             (
                 "exp",
                 _("Experimental Kernel (7.3 LTS)"),
-                _("Newer 7.3 LTS branch with faster Btrfs I/O & lower vc4 desktop overhead"),
+                _("Newer 7.3 LTS branch · faster Btrfs I/O & lower vc4 overhead"),
             ),
         ]
         for vid, title, subtitle in kpkg_meta:
@@ -1017,22 +1017,23 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
             sub_lbl = Gtk.Label(label=subtitle, xalign=0.0)
             sub_lbl.get_style_context().add_class("dim-label")
             sub_lbl.set_line_wrap(True)
-            sub_lbl.set_max_width_chars(58)
+            sub_lbl.set_max_width_chars(64)
             vbox.pack_start(sub_lbl, False, False, 0)
             row.pack_start(vbox, True, True, 0)
 
             ctrl_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
             ctrl_box.set_valign(Gtk.Align.CENTER)
 
-            action_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
-            action_box.set_valign(Gtk.Align.CENTER)
-            action_sg.add_widget(action_box)
-
             active_pill = Gtk.Label(label=_("Active"))
             active_pill.get_style_context().add_class("lmde-pill-ok")
-            active_pill.set_halign(Gtk.Align.CENTER)
+            active_pill.set_halign(Gtk.Align.END)
             active_pill.set_valign(Gtk.Align.CENTER)
             active_pill.set_no_show_all(True)
+
+            action_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+            action_box.set_valign(Gtk.Align.CENTER)
+            action_box.set_no_show_all(True)
+            action_sg.add_widget(action_box)
 
             btn_activate = Gtk.Button(label=_("Activate"))
             btn_activate.set_hexpand(True)
@@ -1045,13 +1046,13 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
             btn_install.set_no_show_all(True)
             btn_install.connect("clicked", self._on_kernel_pkg_clicked, vid, "install")
 
-            action_box.pack_start(active_pill, True, False, 0)
             action_box.pack_start(btn_activate, True, True, 0)
             action_box.pack_start(btn_install, True, True, 0)
 
             remove_slot = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
             remove_slot.set_size_request(34, -1)
             remove_slot.set_valign(Gtk.Align.CENTER)
+            remove_slot.set_no_show_all(True)
             btn_remove = Gtk.Button.new_from_icon_name("user-trash-symbolic", Gtk.IconSize.BUTTON)
             btn_remove.set_relief(Gtk.ReliefStyle.NONE)
             btn_remove.get_style_context().add_class("lmde-icon-danger")
@@ -1060,6 +1061,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
             btn_remove.connect("clicked", self._on_kernel_pkg_clicked, vid, "remove")
             remove_slot.pack_start(btn_remove, True, False, 0)
 
+            ctrl_box.pack_start(active_pill, False, False, 0)
             ctrl_box.pack_start(action_box, False, False, 0)
             ctrl_box.pack_start(remove_slot, False, False, 0)
             row.pack_end(ctrl_box, False, False, 0)
@@ -1068,6 +1070,8 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
             self.kpkg_widgets[vid] = {
                 "ver": ver_pill,
                 "active": active_pill,
+                "action_box": action_box,
+                "remove_slot": remove_slot,
                 "activate": btn_activate,
                 "install": btn_install,
                 "remove": btn_remove,
@@ -1991,25 +1995,30 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
 
             if item["running"]:
                 w["active"].show()
+                w["action_box"].hide()
+                w["remove_slot"].hide()
                 w["activate"].hide()
                 w["install"].hide()
                 w["remove"].hide()
-            elif item["installed"]:
-                w["active"].hide()
-                w["activate"].set_sensitive(True)
-                w["activate"].show()
-                w["install"].hide()
-                if item["can_remove"]:
-                    w["remove"].set_sensitive(True)
-                    w["remove"].show()
-                else:
-                    w["remove"].hide()
             else:
                 w["active"].hide()
-                w["activate"].hide()
-                w["remove"].hide()
-                w["install"].set_sensitive(True)
-                w["install"].show()
+                w["action_box"].show()
+                w["remove_slot"].show()
+                w["remove"].show()
+                if item["installed"]:
+                    w["activate"].set_sensitive(True)
+                    w["activate"].show()
+                    w["install"].hide()
+                    w["remove"].set_sensitive(bool(item["can_remove"]))
+                    w["remove"].set_tooltip_text(
+                        _("Remove") if item["can_remove"] else _("Default fallback kernel cannot be removed")
+                    )
+                else:
+                    w["activate"].hide()
+                    w["install"].set_sensitive(True)
+                    w["install"].show()
+                    w["remove"].set_sensitive(False)
+                    w["remove"].set_tooltip_text(_("Not installed"))
 
     def _on_kernel_activate_clicked(self, _btn, variant):
         item = next((i for i in self.kernel_catalog if i["id"] == variant), None)

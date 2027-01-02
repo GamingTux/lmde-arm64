@@ -1045,3 +1045,9 @@ msgstr "Noyau standard 16K"
 
 msgid "4K Compatibility Kernel"
 msgstr "Noyau compatibilité 4K"
+
+msgid "Newer 7.3 LTS branch · faster Btrfs I/O & lower vc4 overhead"
+msgstr "Branche 7.3 LTS · E/S Btrfs plus rapides & surcharge vc4 réduite"
+
+msgid "Default fallback kernel cannot be removed"
+msgstr "Le noyau de secours par défaut ne peut pas être supprimé"

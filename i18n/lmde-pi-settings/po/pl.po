@@ -1046,3 +1046,9 @@ msgstr "Standardowe jądro 16K"
 
 msgid "4K Compatibility Kernel"
 msgstr "Jądro zgodności 4K"
+
+msgid "Newer 7.3 LTS branch · faster Btrfs I/O & lower vc4 overhead"
+msgstr "Nowsza gałąź 7.3 LTS · szybszy Btrfs I/O i mniejszy narzut vc4"
+
+msgid "Default fallback kernel cannot be removed"
+msgstr "Domyślnego jądra zapasowego nie można usunąć"
