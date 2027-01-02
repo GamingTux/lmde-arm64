@@ -1,0 +1,50 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Architectures: arm64
+Codename: gigi
+Components: main
+Date: Sat, 02 Jan 2027 10:22:34 +0000
+Label: LMDE-ARM64
+Origin: LMDE-ARM64
+Suite: gigi
+MD5Sum:
+ 474133c62082b4b64804db971b156433              140 Release
+ e6a11fe3ee7215407077e6fadfd5ea27          1971962 main/binary-arm64/Packages
+ e039c1cdc2467cf5d5fc90bfe71292b2           557807 main/binary-arm64/Packages.gz
+ 1fa3239c979493084fef1f62fd0bee9a             1138 main/dep11/Components-arm64.yml
+ a04aca4e13d35ab96953075c90f7e483              674 main/dep11/Components-arm64.yml.gz
+SHA1:
+ 378bbf71650f6a9982c6b9efc2f36c141ec283ba              140 Release
+ 4d25f773e47442aed5d37ff4a5c6a489032f7b65          1971962 main/binary-arm64/Packages
+ e29614cc94d9795cf05dcc2b64a9c89a3eac0bad           557807 main/binary-arm64/Packages.gz
+ c87756a44bbdd417762116756bb99235ca3fe77c             1138 main/dep11/Components-arm64.yml
+ c43e0447853aa57bf472566f09e04be5ab9b84ef              674 main/dep11/Components-arm64.yml.gz
+SHA256:
+ 6f5da79c0cb2c708a24151f4ae49d9fedbf223921aed64143b91521faa6688f7              140 Release
+ 5433d77d3759e05e0ac908e4955aeb5feff16f2ea245ff5372eac4f71a47a8cf          1971962 main/binary-arm64/Packages
+ 81f89a938d265608fd19dd139a30d9048897895209a61b2d10f571d99229b0fb           557807 main/binary-arm64/Packages.gz
+ 2fc1ffb119ab4bd23292f39d2cf351549a128c2c1b4baf35c3987b62ace94777             1138 main/dep11/Components-arm64.yml
+ 9256bdf97f631fdd80a43ef61376ad1fe4d276a0690ccda3c6830640248278bc              674 main/dep11/Components-arm64.yml.gz
+SHA512:
+ 8f28eec8a62bdeb47356507ed2d58246e12b227102d5c88f1a070a698920f1a805575ed7dd1a735d687a92bf78ec7243b65d27aca675c2260e2938f4d761bf57              140 Release
+ 3bbe423d43b3499352e1330f74543d2404c174c1eda9435406bf371038274023a0bc4aa18d55f86f2337755acc28972d9defde9104052aa757081a401c8353cb          1971962 main/binary-arm64/Packages
+ 455361e1e4824fdfb64791efa118844cdab3ada9cd2b5b7afe3668239aad4d43d93ad4172bf4773e61bfbacb023cca38c4e9b5eae3d7a869da6e83af7a2f6dc9           557807 main/binary-arm64/Packages.gz
+ 0b63f70543b831b77f7e15ce5147aa412a08c107d12e71c39c41453333dfaf7773a1d83b41bbc7a09ddfe0ed18f1d6c15bf6739ff0fd97bd311f145888629479             1138 main/dep11/Components-arm64.yml
+ 6f64e120c95b7bf2e5305c406b2b07db0cb3c4fd4d6af218d7cb0670ae42107a54f81f741258bdc1e5591da26deb2296731b0c10613137af780b68b4f386c198              674 main/dep11/Components-arm64.yml.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCgAdFiEEdIFhZ3xIjkTrcM7iR8CM4VXYJxkFAms4z+oACgkQR8CM4VXY
+Jxm6BBAAoxeIHMGe2znDeXrqi3gE7EAouCBEub0qjg9+aSPLSbNcRtKc6CwRsuFa
+Sh2TDSVwQ+m4jsfa5hQgudm+MBj7WI4sPvmMyGv00BR0ZDln9dbIo1QYsJngD98l
+X2NT07RIiMWi8tIVENhcJkSyN6sxc331ieG9soh/W2p86hEPhNZ+nY57ZJfVRABH
+zFzoIyowJbK0TbEA+pCcyyUCtL3fgDoTPLbNBr1N1yca5GuA1BSPPtgQ2jJglW91
+2AXZjwqURWUdGhoJJYUDAr5LBYZx5hSzZwJsqsUe7QAn+UDefUagKI8Lmk0/xIYI
+pZNwoy0pSX/iPCr74iL9Eagfl6EWreqGIhTHa7q7yy3J+1QViA0IDrGC6qvCYB0M
+zf3LnwS4e4+NIPcV3GKq1SHa04H3eNjSNAepA+Kcji04vr9V9y1KclCmY7/WNHC5
+BZOPYjkBQgyBttxMwgB4Z47Pk+OhcEzXYlbRA6OexPFxsE1GloU8Te39IBsPrlif
+pd6lQj2ZS0QoBDehAxTsW2sZcwvpFzGNN1OoxUi6Q9rH0WhpCSdPdcG1CkakBrIJ
+LXQXxm0vuvon2l+SU1F50/yyO8Kq+CYZwRSnApEcPWFRr2XCjg4ySuhMJZiV2+aX
+bzp6SfoOJsK63aJnc45+Rukh3YLPtvsHZ0ZZtpFasXYe6fypPng=
+=3vch
+-----END PGP SIGNATURE-----

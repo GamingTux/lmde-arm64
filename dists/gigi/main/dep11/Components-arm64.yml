@@ -1,0 +1,26 @@
+---
+File: DEP-11
+Version: '1.0'
+Origin: lmde-arm64-gigi-main
+Time: 20261230T063236
+---
+Type: desktop-application
+ID: com.valvesoftware.Steam
+Package: steam-installer
+Name:
+  C: "Steam"
+Summary:
+  C: "Valve's Steam digital software delivery system for ARM64"
+  de: "Valves Steam-Spieleplattform für ARM64 (Raspberry Pi 5)"
+Description:
+  C: "<p>Install and run Valve's native ARM64 Steam client (Steam Frame / linuxarm64) together with FEX-Emu and Proton ARM64 on LMDE ARM64 / Raspberry Pi 5.</p> <p>Powered by Scrumpper/Steam-ARM (MIT License). Automatically installs the 4K-page kernel required by FEX-Emu and guides you through the one-time setup on first launch.</p>"
+  de: "<p>Installiert und startet Valves nativen ARM64-Steam-Client zusammen mit FEX-Emu und Proton ARM64 auf LMDE ARM64 / Raspberry Pi 5.</p> <p>Basiert auf Scrumpper/Steam-ARM (MIT-Lizenz). Installiert automatisch den für FEX-Emu benötigten 4K-Kernel und führt beim ersten Start durch die einmalige Einrichtung.</p>"
+Categories:
+  - Game
+Icon:
+  stock: steam
+Launchable:
+  desktop-id:
+    - steam.desktop
+Url:
+  homepage: https://github.com/Scrumpper/Steam-ARM

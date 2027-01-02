@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="mpBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#87b85e"/><stop offset="100%" stop-color="#568934"/>
+    </linearGradient>
+    <linearGradient id="mpSoc" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3a4137"/><stop offset="100%" stop-color="#222620"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="28" height="28" rx="7" fill="url(#mpBg)"/>
+  <rect x="2.5" y="2.5" width="27" height="27" rx="6.5" fill="none" stroke="#ffffff" stroke-opacity="0.24"/>
+  <g stroke="#e8f4dd" stroke-width="1.8" stroke-linecap="round">
+    <line x1="12.5" y1="6.2" x2="12.5" y2="9"/><line x1="19.5" y1="6.2" x2="19.5" y2="9"/>
+    <line x1="12.5" y1="23" x2="12.5" y2="25.8"/><line x1="19.5" y1="23" x2="19.5" y2="25.8"/>
+    <line x1="6.2" y1="12.5" x2="9" y2="12.5"/><line x1="6.2" y1="19.5" x2="9" y2="19.5"/>
+    <line x1="23" y1="12.5" x2="25.8" y2="12.5"/><line x1="23" y1="19.5" x2="25.8" y2="19.5"/>
+  </g>
+  <rect x="9" y="9" width="14" height="14" rx="3" fill="url(#mpSoc)" stroke="#e8f4dd" stroke-width="1.2"/>
+  <path d="M12.5 13.5 h7 M14.2 13.5 v5.5 M17.8 13.5 v4.3 c0 0.9 0.5 1.2 1.3 1.2" fill="none" stroke="#b0e382" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

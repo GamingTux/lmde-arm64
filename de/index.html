@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LMDE 7 ARM64 — Linux Mint Cinnamon für Raspberry Pi 5, CM5 &amp; Pi 500</title>
+  <meta name="description" content="Linux Mint für den Raspberry Pi 5: LMDE 7 ARM64 Cinnamon (Debian 13) für Pi 5, CM5 &amp; Pi 500. Fertiges Btrfs-Image zum Flashen mit direkten Sicherheitsupdates.">
+  <meta name="theme-color" content="#111412">
+  <link rel="canonical" href="https://gamingtux.github.io/lmde-arm64/de/">
+  <link rel="alternate" hreflang="en" href="https://gamingtux.github.io/lmde-arm64/">
+  <link rel="alternate" hreflang="de" href="https://gamingtux.github.io/lmde-arm64/de/">
+  <link rel="alternate" hreflang="x-default" href="https://gamingtux.github.io/lmde-arm64/">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="preload" as="image" type="image/webp" href="../assets/screenshot.webp" fetchpriority="high">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="LMDE 7 ARM64 for Raspberry Pi 5">
+  <meta property="og:title" content="LMDE 7 ARM64 — Linux Mint Cinnamon für Raspberry Pi 5, CM5 &amp; Pi 500">
+  <meta property="og:description" content="Authentisches Cinnamon 6.6 auf dem Raspberry Pi 5 mit 1524 GPG-signierten ARM64-Paketen (807.7 MB), +c0pi51-Versionierung, zlib-ng 2.2.5, nativer Pi-5-Einstellungs-App und fertigen Btrfs-Images.">
+  <meta property="og:url" content="https://gamingtux.github.io/lmde-arm64/de/">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:image" content="https://gamingtux.github.io/lmde-arm64/assets/og-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="LMDE 7 ARM64 — Linux Mint Cinnamon für Raspberry Pi 5, CM5 &amp; Pi 500">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://gamingtux.github.io/lmde-arm64/assets/og-card.png">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"LMDE 7 ARM64 for Raspberry Pi 5","description":"Linux Mint für den Raspberry Pi 5: LMDE 7 ARM64 Cinnamon (Debian 13) für Pi 5, CM5 & Pi 500. Fertiges Btrfs-Image zum Flashen mit direkten Sicherheitsupdates.","applicationCategory":"OperatingSystem","operatingSystem":"Linux (Debian 13 Trixie / LMDE 7 Gigi ARM64)","softwareVersion":"LMDE 7 Gigi (v6 +c0pi51)","processorRequirements":"Broadcom BCM2712 (ARMv8.2-A Cortex-A76)","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"screenshot":["https://gamingtux.github.io/lmde-arm64/assets/screenshot.jpg","https://gamingtux.github.io/lmde-arm64/assets/screenshot-settings.jpg","https://gamingtux.github.io/lmde-arm64/assets/screenshot-apps.jpg"],"dateModified":"2027-01-02T10:22:35Z","url":"https://gamingtux.github.io/lmde-arm64/de/","downloadUrl":"https://github.com/GamingTux/lmde-arm64/releases/latest","license":"https://opensource.org/licenses/MIT","author":{"@type":"Person","name":"GamingTux"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Läuft LMDE 7 ARM64 auch auf Raspberry Pi 4, Pi 400 oder Pi 3?","acceptedAnswer":{"@type":"Answer","text":"Nein. Alle Pakete sind gezielt für den BCM2712 Cortex-A76 (-mcpu=cortex-a76+crypto, ARMv8.2-A + FP16 + DotProd) kompiliert. Ältere ARMv8.0-A-Boards wie der Pi 4 (Cortex-A72) besitzen diese Instruktionen nicht und stürzen mit Illegal Instruction (SIGILL) ab. setup-pi-lmde.sh prüft das Hardware-Modell vorab automatisch."}},{"@type":"Question","name":"Verzögert dieses Repo offizielle Debian-Sicherheitsupdates?","acceptedAnswer":{"@type":"Answer","text":"Nein — null Verzögerung. Durch mintUpdate-kompatibles Equal-700-Pinning und +c0pi51-Versionierung (+b* < +c0pi51 < +deb13u*) gewinnt jedes offizielle trixie-security-Update sofort via apt oder mintupdate. Alle 38 Krypto-/TLS-/SSH-/SUID-Pakete bleiben ohnehin 100 % unangetastet auf Debian Stock, und tägliche gestaffelte CI-Checks (02:30–03:15 UTC) bauen geänderte Pakete automatisch nach."}},{"@type":"Question","name":"Nutzt LMDE 7 ARM64 X11 oder Wayland?","acceptedAnswer":{"@type":"Answer","text":"Standardmäßig startet Cinnamon unter X11 (vc4 KMS modesetting) für volle Kompatibilität mit allen Applets, Screen-Recording, GParted, Synaptic und MintSources. Cinnamon Wayland ist vorinstalliert und lässt sich direkt im Anmeldebildschirm (Slick Greeter) auswählen."}},{"@type":"Question","name":"Wie sicher sind der eigene Pi-5-Kernel und BOLT-22 Mesa?","acceptedAnswer":{"@type":"Answer","text":"Beide bauen direkt auf den offiziellen archive.raspberrypi.com (+rpt)-Quellen ohne unsichere Flags (-ffast-math kommt nie zum Einsatz). Der eigene Kernel startet isoliert aus os_prefix=lmde-pi5/, während der Stock-RPi-Kernel für sofortigen Rückfall per lmde-kernel-ctl oder tryboot unangetastet bleibt — und dank Equal-700 gewinnen neuere offizielle +rpt-Updates automatisch, bis unsere tägliche CI sie nachbaut."}},{"@type":"Question","name":"Wie aktualisiere ich eine ältere LMDE-ARM64-Installation (+pi5 / +pi5r2 / +c0pi5)?","acceptedAnswer":{"@type":"Answer","text":"Einfach normal per mintupdate oder sudo apt update && sudo apt full-upgrade. Das neue lmde-pi-default-settings (≥ 1.0.10) richtet automatisch Equal-700-Pinning, Pi-5-Tuning, dbus-broker, zlib-ng 2.2.5 sowie den Firefox-X11-Canvas2D-Fix (+97 % MotionMark) ein — ohne deine persönlichen Einstellungen zu überschreiben."}}]},{"@type":"HowTo","name":"LMDE 7 ARM64 (Linux Mint Cinnamon) auf dem Raspberry Pi 5 installieren","step":[{"@type":"HowToStep","position":1,"name":"Image herunterladen und prüfen","text":"Lade das aktuelle lmde7-arm64-pi5-*.img.xz sowie SHA256SUMS.txt aus den GitHub Releases herunter und prüfe die SHA-256-Prüfsumme."},{"@type":"HowToStep","position":2,"name":"Auf SD-Karte oder NVMe-SSD flashen","text":"Flashe das .img.xz-Archiv direkt mit dem Raspberry Pi Imager (Eigenes Image) oder per xzcat | dd auf SD-Karte oder NVMe-SSD."},{"@type":"HowToStep","position":3,"name":"Raspberry Pi 5 starten","text":"Speichermedium einsetzen, Raspberry Pi 5, CM5 oder Pi 500 einschalten und den Einrichtungsassistenten für Sprache und Benutzer abschließen."}]}]}</script>
+  <script>
+  (function(){try{var t=localStorage.getItem('lmde_theme');if(!t)t=matchMedia('(prefers-color-scheme:light)').matches?'light':'dark';document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='light'?'#f6f8f5':'#111412';}catch(e){}})();
+  </script>
+  <style>
+    :root, [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #111412; --bg-subtle: #151916; --surface: #181c19; --elevated: #202622; --code-bg: #0c0f0d;
+      --border: #2a322c; --border-subtle: #202722; --border-strong: #3a453d;
+      --text: #e7ece6; --text-sec: #a3afa4; --text-muted: #859387;
+      --mint-fill: #78be47; --mint-hover: #88cc58; --mint-on-fill: #0c1509;
+      --mint-text: #86c858; --mint-soft: rgba(120,190,71,.12); --mint-border: rgba(134,200,88,.30);
+      --b-gcc-bg: #192431; --b-gcc-fg: #7db8f5; --b-gcc-bd: #283e56;
+      --b-clg-bg: #152725; --b-clg-fg: #5ed4c6; --b-clg-bd: #234742;
+      --b-opt-bg: #282114; --b-opt-fg: #eab354; --b-opt-bd: #493b1f;
+      --b-mnt-bg: #1a2816; --b-mnt-fg: #8fd060; --b-mnt-bd: #2e4b25;
+      --b-hw-bg:  #2a1a20; --b-hw-fg:  #e08fa5; --b-hw-bd:  #4d2b37;
+      --err-bg: #2a1719; --err-fg: #f0949a; --err-bd: #59292e;
+      --bar-stock: #4b564d;
+      --shadow-card: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.22);
+      --shadow-desk: 0 24px 60px rgba(0,0,0,.62), 0 4px 16px rgba(0,0,0,.38);
+      --nav-bg: rgba(17,20,18,.88);
+    }
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg: #f6f8f5; --bg-subtle: #eef2ec; --surface: #ffffff; --elevated: #f0f4ee; --code-bg: #141915;
+      --border: #d7dfd5; --border-subtle: #e4eae2; --border-strong: #b8c5b6;
+      --text: #1a201b; --text-sec: #465248; --text-muted: #5c6a5e;
+      --mint-fill: #2c7a3b; --mint-hover: #246731; --mint-on-fill: #ffffff;
+      --mint-text: #2a6c30; --mint-soft: rgba(44,122,59,.10); --mint-border: rgba(44,122,59,.28);
+      --b-gcc-bg: #eaf3fc; --b-gcc-fg: #1d5799; --b-gcc-bd: #c4dcf6;
+      --b-clg-bg: #e6f6f4; --b-clg-fg: #0f6960; --b-clg-bd: #bce6e0;
+      --b-opt-bg: #fdf4e3; --b-opt-fg: #8c5308; --b-opt-bd: #efd5a6;
+      --b-mnt-bg: #ebf6e7; --b-mnt-fg: #2a6922; --b-mnt-bd: #c3e2ba;
+      --b-hw-bg:  #fcebf0; --b-hw-fg:  #992b4c; --b-hw-bd:  #f0c5d3;
+      --err-bg: #fdedee; --err-fg: #9a212a; --err-bd: #ecb9bd;
+      --bar-stock: #9aa79c;
+      --shadow-card: 0 1px 2px rgba(20,32,22,.05), 0 6px 20px rgba(20,32,22,.06);
+      --shadow-desk: 0 24px 52px rgba(18,28,20,.22), 0 4px 12px rgba(18,28,20,.12);
+      --nav-bg: rgba(246,248,245,.90);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: "Inter", "Ubuntu", "Cantarell", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6; -webkit-font-smoothing: antialiased;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    :focus-visible { outline: 2px solid var(--mint-text); outline-offset: 2px; border-radius: 4px; }
+    .skip-link {
+      position: fixed; left: -9999px; top: 8px; z-index: 100;
+      padding: 8px 14px; border-radius: 6px; background: var(--mint-fill); color: var(--mint-on-fill); font-weight: 650; font-size: 13px;
+    }
+    .skip-link:focus { left: 12px; text-decoration: none; }
+    code, pre, .mono {
+      font-family: "JetBrains Mono", "DejaVu Sans Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    a { color: var(--mint-text); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(1rem, 3vw, 1.75rem); }
+    .wrap-narrow { max-width: 880px; margin: 0 auto; padding: 0 clamp(1rem, 3vw, 1.75rem); }
+    .band { padding: clamp(3rem, 5.5vw, 4.75rem) 0; }
+    .band-alt { background: var(--bg-subtle); border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 40; height: 60px;
+      background: var(--nav-bg); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .topbar-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; font-size: 1rem; letter-spacing: -.01em; }
+    .brand:hover { text-decoration: none; }
+    .brand span { color: var(--mint-text); }
+    .nav-links { display: none; gap: 20px; font-size: .87rem; color: var(--text-sec); }
+    .nav-links a { color: inherit; }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+    @media (min-width: 920px) { .nav-links { display: flex; } }
+    .nav-utils { display: flex; align-items: center; gap: 8px; }
+    .nav-dl {
+      display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 6px;
+      background: var(--mint-fill); color: var(--mint-on-fill); font-size: 12px; font-weight: 650;
+      opacity: 0; pointer-events: none; transform: translateY(-4px); transition: opacity 160ms ease, transform 160ms ease;
+    }
+    .nav-dl.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+    .nav-dl:hover { background: var(--mint-hover); text-decoration: none; }
+    .lang-grp { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: var(--surface); }
+    .lang-btn { display: inline-flex; align-items: center; color: var(--text-sec); padding: 6px 10px; font-size: 12px; font-weight: 650; }
+    .lang-btn:hover { text-decoration: none; color: var(--text); }
+    .lang-btn[data-active="true"] { background: var(--mint-soft); color: var(--mint-text); }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .icon-btn:hover, .gh-btn:hover { border-color: var(--mint-text); text-decoration: none; }
+    .gh-btn {
+      display: none; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12px; font-weight: 600;
+    }
+    @media (min-width: 560px) { .gh-btn { display: inline-flex; } }
+
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 650;
+      letter-spacing: .07em; text-transform: uppercase; color: var(--mint-text); margin-bottom: 8px;
+    }
+    .eyebrow::before { content: ""; width: 14px; height: 2px; background: var(--mint-text); border-radius: 2px; }
+    h1 { font-size: clamp(2.05rem, 4.3vw, 3.2rem); font-weight: 760; line-height: 1.12; letter-spacing: -.028em; max-width: 28ch; margin: 0 auto; }
+    h1 .accent { display: block; color: var(--mint-text); font-size: clamp(1.25rem, 2.3vw, 1.85rem); font-weight: 650; line-height: 1.28; letter-spacing: -.015em; margin-top: 8px; }
+    h2 { font-size: clamp(1.45rem, 2.5vw, 1.95rem); font-weight: 700; line-height: 1.22; letter-spacing: -.02em; }
+    h3 { font-size: 1.04rem; font-weight: 650; line-height: 1.35; }
+    .lead { color: var(--text-sec); font-size: 1rem; max-width: 66ch; margin: 14px auto 0; }
+    .sub { color: var(--text-sec); font-size: .95rem; max-width: 66ch; margin-top: 8px; }
+
+    .hero { text-align: center; padding: clamp(2.5rem, 5vw, 4.25rem) 0 clamp(2.5rem, 5vw, 4rem); }
+    .status-pill {
+      display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-sec); font-size: 12px; margin-bottom: 20px;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mint-fill); flex-shrink: 0; }
+    .cta-row { margin-top: 26px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 20px; border-radius: 8px; font-size: .9rem; font-weight: 650; cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
+    }
+    .btn:hover { text-decoration: none; }
+    .btn-primary { background: var(--mint-fill); color: var(--mint-on-fill); border: 1px solid transparent; box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+    .btn-primary:hover { background: var(--mint-hover); transform: translateY(-1px); }
+    .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); }
+    .btn-secondary:hover { background: var(--elevated); border-color: var(--mint-text); }
+    .rel-strip {
+      margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 6px 14px; font-size: 12px; color: var(--text-muted);
+    }
+    .showcase-wrap { max-width: 1040px; margin: 34px auto 0; }
+    .showcase-frame {
+      position: relative; padding: 8px; border-radius: 14px; background: linear-gradient(180deg, var(--elevated), var(--surface));
+      border: 1px solid var(--border-strong); box-shadow: var(--shadow-desk), inset 0 1px 0 rgba(255,255,255,.08);
+      cursor: zoom-in;
+    }
+    .carousel-nav {
+      position: absolute; top: 50%; transform: translateY(-50%); z-index: 3;
+      width: 38px; height: 38px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22);
+      background: rgba(15,19,16,.72); color: #f2f5f2; backdrop-filter: blur(6px);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; cursor: pointer;
+    }
+    .carousel-nav:hover { background: rgba(15,19,16,.92); border-color: var(--mint-fill); color: var(--mint-fill); }
+    .carousel-prev { left: 18px; }
+    .carousel-next { right: 18px; }
+    .shot-tabs { margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .shot-tab {
+      padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-sec); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .shot-tab:hover { border-color: var(--mint-text); color: var(--text); }
+    .shot-tab[data-active="true"] { background: var(--mint-soft); color: var(--mint-text); border-color: var(--mint-border); }
+    .shot-subtabs { margin-top: 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+    .shot-subtab {
+      padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-muted); font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .shot-subtab:hover { border-color: var(--mint-text); color: var(--text); }
+    .shot-subtab[data-active="true"] { background: var(--mint-fill); color: var(--mint-on-fill); border-color: transparent; }
+    .shot-subplay { min-width: 28px; }
+    .showcase-frame img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid rgba(0,0,0,.35); }
+    .shot-caption { margin-top: 10px; font-size: 12px; color: var(--text-muted); }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-card); }
+    .bento-card { border-top: 2px solid var(--mint-border); transition: border-color 160ms ease, transform 160ms ease; }
+    .bento-card:hover { border-color: var(--mint-text); transform: translateY(-2px); }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 16px; }
+    .card-pad { padding: 20px 22px; }
+    .card-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .card-err { background: var(--err-bg); border-color: var(--err-bd); color: var(--err-fg); }
+
+    .proof-strip {
+      max-width: 1040px; margin: 28px auto 0;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 12px; text-align: left;
+    }
+    .proof-tile {
+      padding: 14px 16px; border-radius: 10px; background: var(--surface);
+      border: 1px solid var(--border); box-shadow: var(--shadow-card);
+    }
+    .proof-num { font-size: 1.45rem; font-weight: 760; color: var(--mint-text); line-height: 1.15; letter-spacing: -.02em; }
+    .proof-lbl { font-size: .82rem; font-weight: 650; color: var(--text); margin-top: 4px; }
+    .proof-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; line-height: 1.35; }
+    .m-row { margin-top: 14px; }
+    .m-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; margin-bottom: 5px; }
+    .m-top strong { color: var(--mint-text); white-space: nowrap; }
+    .m-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
+    .dual-bar { display: grid; grid-template-columns: 56px 1fr 74px; align-items: center; gap: 8px; margin-top: 3px; }
+    .dual-lbl { font-size: 11px; color: var(--text-muted); }
+    .dual-val { font-size: 11px; color: var(--text-sec); text-align: right; white-space: nowrap; }
+    .bar-track { width: 100%; height: 8px; border-radius: 999px; background: var(--elevated); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .bar-stock { background: var(--bar-stock); }
+    .bar-lmde { background: var(--mint-fill); }
+
+    .bm-hdr {
+      padding: 14px 18px; background: var(--elevated); border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .bm-row {
+      display: grid; grid-template-columns: minmax(210px, 1.1fr) minmax(240px, 1.4fr) 82px; gap: 16px; align-items: center;
+      padding: 13px 18px; border-bottom: 1px solid var(--border-subtle); cursor: pointer; transition: background 120ms ease;
+    }
+    .bm-row:last-child { border-bottom: 0; }
+    .bm-row:hover { background: var(--elevated); }
+    .bm-name { font-weight: 650; font-size: .88rem; }
+    .bm-note { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    @media (max-width: 780px) {
+      .bm-row { grid-template-columns: 1fr auto; gap: 8px 12px; }
+      .bm-row .bm-bars { grid-column: 1 / -1; }
+    }
+
+    .footnote {
+      margin-top: 14px; padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border-subtle);
+      background: var(--surface); font-size: 12px; color: var(--text-muted); line-height: 1.55;
+    }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 5px;
+      font-size: 12px; font-weight: 600; line-height: 1.4; white-space: nowrap; border: 1px solid transparent;
+    }
+    .pill-gcc   { background: var(--b-gcc-bg); color: var(--b-gcc-fg); border-color: var(--b-gcc-bd); }
+    .pill-clang { background: var(--b-clg-bg); color: var(--b-clg-fg); border-color: var(--b-clg-bd); }
+    .pill-opt   { background: var(--b-opt-bg); color: var(--b-opt-fg); border-color: var(--b-opt-bd); }
+    .pill-mint  { background: var(--b-mnt-bg); color: var(--b-mnt-fg); border-color: var(--b-mnt-bd); }
+    .pill-hw    { background: var(--b-hw-bg);  color: var(--b-hw-fg);  border-color: var(--b-hw-bd);  }
+    .pill-err   { background: rgba(0,0,0,.22); color: var(--err-fg); border-color: var(--err-bd); }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+    .sec-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .filter-btn {
+      background: var(--surface); color: var(--text-sec); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .filter-btn[data-active="true"] { background: var(--mint-soft); color: var(--mint-text); border-color: var(--mint-border); font-weight: 650; }
+    .select-ctl {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;
+    }
+
+    details.ci-box { margin-top: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    details.ci-box summary {
+      list-style: none; cursor: pointer; padding: 13px 18px; font-size: .88rem; font-weight: 650; color: var(--text-sec);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--elevated);
+    }
+    details.ci-box summary::-webkit-details-marker { display: none; }
+    details.ci-box[open] .chev { transform: rotate(180deg); }
+    .bench-kpi {
+      padding: 10px 18px; background: var(--surface); border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px;
+    }
+    .bench-kpi-nums { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+    .bench-row {
+      display: grid; grid-template-columns: 185px 1fr auto 84px; gap: 14px; align-items: center;
+      padding: 11px 18px; border-bottom: 1px solid var(--border-subtle); cursor: pointer;
+    }
+    .bench-row:last-child { border-bottom: 0; }
+    .bench-row:hover { background: var(--elevated); }
+    .bench-name { font-weight: 650; font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bench-desc { font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bench-gain { font-weight: 700; font-size: .88rem; text-align: right; color: var(--mint-text); white-space: nowrap; }
+    @media (max-width: 820px) {
+      .bench-row { grid-template-columns: 1fr auto; gap: 6px 10px; }
+      .bench-row .bar-track, .bench-row .bench-badges { grid-column: 1 / -1; }
+    }
+
+    .cmp-hi { color: var(--mint-text); font-weight: 600; }
+
+    .split-12 { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: center; }
+    @media (min-width: 920px) { .split-12 { grid-template-columns: 7fr 5fr; } }
+    .feat-mini { padding: 12px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); }
+    .feat-mini strong { display: block; font-size: .88rem; margin-bottom: 4px; }
+    .feat-mini span { font-size: 12px; color: var(--text-muted); line-height: 1.45; display: block; }
+    .shield-hdr { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .shield-ico {
+      width: 40px; height: 40px; border-radius: 8px; background: var(--mint-soft); color: var(--mint-text);
+      border: 1px solid var(--mint-border); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    .tab-bar {
+      padding: 8px 12px; background: var(--elevated); border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; gap: 6px;
+    }
+    .install-tab {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 7px;
+      border: 1px solid transparent; background: transparent; color: var(--text-sec); font-size: .86rem; cursor: pointer;
+    }
+    .install-tab[data-active="true"] {
+      background: var(--surface); color: var(--text); border-color: var(--border-strong);
+      border-bottom: 2px solid var(--mint-text); font-weight: 650;
+    }
+    .term-bar {
+      padding: 8px 14px; background: #131814; border-bottom: 1px solid #232b24; color: #96a598;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px;
+    }
+    .copy-btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 6px;
+      border: 1px solid #313d33; background: #1b221c; color: #dce4dc; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .copy-btn:hover { border-color: #78be47; color: #86c858; }
+    .term-pre {
+      background: var(--code-bg); color: #e2ebe1; padding: 18px 20px; overflow-x: auto;
+      font-size: .84rem; line-height: 1.65; -webkit-overflow-scrolling: touch;
+    }
+    .term-cm { color: #788b7a; } .term-str { color: #9fd674; } .term-flg { color: #d6b86e; }
+
+    .catalog-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .search-box { position: relative; flex: 1; min-width: 240px; }
+    .search-box svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+    .search-input {
+      width: 100%; padding: 9px 12px 9px 36px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: .9rem; outline: none;
+    }
+    .search-input:focus { border-color: var(--mint-text); box-shadow: 0 0 0 3px var(--mint-soft); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: .88rem; }
+    th {
+      background: var(--elevated); padding: 11px 14px; border-bottom: 1px solid var(--border);
+      color: var(--text-muted); font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em;
+    }
+    td { padding: 11px 14px; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover td { background: var(--elevated); }
+    .pkg-title { font-weight: 650; font-size: .9rem; }
+    .pkg-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.35; }
+    .dl-btn {
+      display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 6px;
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .dl-btn:hover { background: var(--mint-fill); color: var(--mint-on-fill); border-color: var(--mint-fill); text-decoration: none; }
+    .pager { padding: 12px 16px; border-top: 1px solid var(--border-subtle); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+    @media (max-width: 720px) {
+      #pkg-table thead { display: none; }
+      #pkg-table tbody tr {
+        display: grid; grid-template-columns: 1fr auto; gap: 6px 10px;
+        padding: 12px 14px; border-bottom: 1px solid var(--border-subtle);
+      }
+      #pkg-table tbody td { padding: 0; border: 0; }
+      #pkg-table tbody td.col-name { grid-column: 1 / -1; }
+      #pkg-table tbody td.col-dl { justify-self: end; align-self: center; }
+    }
+
+    details.faq { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; }
+    details.faq summary {
+      list-style: none; cursor: pointer; padding: 14px 16px; font-weight: 650; font-size: .94rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    details.faq summary::-webkit-details-marker { display: none; }
+    details.faq .faq-body { padding: 0 16px 16px; font-size: .88rem; color: var(--text-sec); line-height: 1.6; }
+    details.faq[open] .chev { transform: rotate(180deg); }
+    .chev { transition: transform 150ms ease; flex-shrink: 0; }
+    footer { padding: 28px 0; border-top: 1px solid var(--border-subtle); font-size: 12px; color: var(--text-muted); }
+    .foot-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 16px; }
+
+    .lightbox {
+      display: none; position: fixed; inset: 0; z-index: 60; padding: 16px;
+      background: rgba(8,11,9,.90); align-items: center; justify-content: center; cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 92vh; border-radius: 10px; border: 1px solid var(--border-strong); }
+    .hidden { display: none !important; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <a href="#main" class="skip-link">Zum Inhalt springen</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a href="#hero" class="brand">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+          <defs>
+            <linearGradient id="nbBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#87b85e"/><stop offset="100%" stop-color="#568934"/></linearGradient>
+            <linearGradient id="nbSoc" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3a4137"/><stop offset="100%" stop-color="#222620"/></linearGradient>
+          </defs>
+          <rect x="2" y="2" width="28" height="28" rx="7" fill="url(#nbBg)"/>
+          <rect x="2.5" y="2.5" width="27" height="27" rx="6.5" fill="none" stroke="#ffffff" stroke-opacity="0.24"/>
+          <g stroke="#e8f4dd" stroke-width="1.8" stroke-linecap="round">
+            <line x1="12.5" y1="6.2" x2="12.5" y2="9"/><line x1="19.5" y1="6.2" x2="19.5" y2="9"/>
+            <line x1="12.5" y1="23" x2="12.5" y2="25.8"/><line x1="19.5" y1="23" x2="19.5" y2="25.8"/>
+            <line x1="6.2" y1="12.5" x2="9" y2="12.5"/><line x1="6.2" y1="19.5" x2="9" y2="19.5"/>
+            <line x1="23" y1="12.5" x2="25.8" y2="12.5"/><line x1="23" y1="19.5" x2="25.8" y2="19.5"/>
+          </g>
+          <rect x="9" y="9" width="14" height="14" rx="3" fill="url(#nbSoc)" stroke="#e8f4dd" stroke-width="1.2"/>
+          <path d="M12.5 13.5 h7 M14.2 13.5 v5.5 M17.8 13.5 v4.3 c0 0.9 0.5 1.2 1.3 1.2" fill="none" stroke="#b0e382" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        LMDE 7 <span>ARM64</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#highlights">Performance</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="#compare">Vergleich</a>
+        <a href="#pi-settings">Pi-Einstellungen</a>
+        <a href="#install">Installation</a>
+        <a href="#packages">APT-Katalog</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="nav-utils">
+        <a id="navDl" class="nav-dl" href="https://github.com/GamingTux/lmde-arm64/releases/latest" target="_blank" rel="noopener">Download</a>
+        <div class="lang-grp" role="group" aria-label="Language">
+          <a class="lang-btn" href="./" data-active="true" hreflang="de">DE</a>
+          <a class="lang-btn" href="../" data-active="false" hreflang="en">EN</a>
+        </div>
+        <button id="btnTheme" class="icon-btn" onclick="toggleTheme()" aria-label="Toggle color theme">
+          <svg id="icoSun" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="icoMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <a class="gh-btn" href="https://github.com/GamingTux/lmde-arm64" target="_blank" rel="noopener">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.07.78 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+          GitHub
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="hero" class="hero">
+      <div class="wrap">
+        <div class="status-pill mono">
+          <span class="status-dot"></span>
+          <span>LMDE 7 &quot;Gigi&quot; · Raspberry Pi OS / Debian 13 · Pi-5-Kernel · BOLT-22 Mesa · CS-PGO Firefox · 2027-01-02 10:22 UTC</span>
+        </div>
+
+        <h1>
+          <span>Linux Mint Debian Edition</span>
+          <span class="accent">das vielleicht beste vollwertige Desktop-Linux für den Raspberry Pi 5.</span>
+        </h1>
+
+        <p class="lead">Linux Mint für den Raspberry Pi 5: Der beliebte Cinnamon-Desktop als LMDE 7 ARM64 auf Basis von Raspberry Pi OS (Debian 13 Trixie) – speziell optimiert für Raspberry Pi 5, Compute Module 5 (CM5) &amp; Pi 500. Einfach das fertige Image auf SD-Karte oder NVMe-SSD flashen und sofort loslegen: spürbar schneller beim Surfen, Spielen und im Alltag, platzsparend und mit direkten Debian-Sicherheitsupdates.</p>
+
+        <div class="cta-row">
+          <a id="ctaDownload" href="https://github.com/GamingTux/lmde-arm64/releases/latest" target="_blank" rel="noopener" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span id="ctaDownloadText">Pi-5-Image herunterladen (.img.xz)</span>
+          </a>
+          <a href="#benchmarks" class="btn btn-secondary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <span>Gemessene Gewinne</span>
+          </a>
+        </div>
+
+        <div class="rel-strip mono">
+          <span id="relTag">GitHub Releases</span>
+          <span>·</span>
+          <span id="relMeta">Btrfs zstd:15 Image (.img.xz)</span>
+          <span>·</span>
+          <a id="relSha" href="https://github.com/GamingTux/lmde-arm64/releases/latest/download/SHA256SUMS.txt" target="_blank" rel="noopener">SHA256SUMS.txt</a>
+          <span>·</span>
+          <a id="relNotes" href="https://github.com/GamingTux/lmde-arm64/releases/latest" target="_blank" rel="noopener">Release-Hinweise</a>
+          <span>·</span>
+          <a href="../lmde-arm64.gpg" download>GPG Key</a>
+        </div>
+
+        <div class="proof-strip">
+          <div class="proof-tile">
+            <div class="proof-num mono">+24,5 %</div>
+            <div class="proof-lbl">Gaming &amp; 3D-Grafik</div>
+            <div class="proof-sub">BOLT-22 Mesa Draw-Calls · Shader +23,6 % · glmark2 +16,6 %</div>
+          </div>
+          <div class="proof-tile">
+            <div class="proof-num mono">+59,2 %</div>
+            <div class="proof-lbl">Schnelleres Browsing</div>
+            <div class="proof-sub">CS-PGO Firefox 9,43 vs. 5,92 · +27,9 % vor RPi-Chromium</div>
+          </div>
+          <div class="proof-tile">
+            <div class="proof-num mono">+29,9 %</div>
+            <div class="proof-lbl">Lesedurchsatz · −41 % Platz</div>
+            <div class="proof-sub">Btrfs zstd vs. ext4 · 141,6 vs. 109,0 MB/s (24k Dateien)</div>
+          </div>
+          <div class="proof-tile">
+            <div class="proof-num mono">+74,8 %</div>
+            <div class="proof-lbl">Desktop-Snappiness</div>
+            <div class="proof-sub">Kernel-IPC · Syscalls +45,2 % · zlib-ng +197 %</div>
+          </div>
+        </div>
+
+        <div class="showcase-wrap" id="showcaseWrap">
+          <div class="showcase-frame" onclick="openLightbox()" title="Klick zum Vergrößern">
+            <button type="button" class="carousel-nav carousel-prev" onclick="event.stopPropagation();stepShot(-1)" aria-label="Vorheriger Screenshot">&#8249;</button>
+            <picture>
+              <source id="shotWebp" type="image/webp" srcset="../assets/screenshot.webp">
+              <img id="shotImg" src="../assets/screenshot.jpg" width="1920" height="1080" decoding="async" fetchpriority="high" alt="LMDE 7 ARM64 — Linux Mint Cinnamon für Raspberry Pi 5, CM5 &amp; Pi 500">
+            </picture>
+            <button type="button" class="carousel-nav carousel-next" onclick="event.stopPropagation();stepShot(1)" aria-label="Nächster Screenshot">&#8250;</button>
+          </div>
+          <div class="shot-tabs" role="tablist" aria-label="Screenshots">
+            <button type="button" role="tab" aria-selected="true" class="shot-tab" data-shot="0" data-active="true" onclick="setShot(0)">1. Cinnamon-Desktop</button>
+            <button type="button" role="tab" aria-selected="false" class="shot-tab" data-shot="1" data-active="false" onclick="setShot(1)">2. Pi-5-Einstellungen</button>
+            <button type="button" role="tab" aria-selected="false" class="shot-tab" data-shot="2" data-active="false" onclick="setShot(2)">3. CS-PGO Firefox</button>
+            <button type="button" role="tab" aria-selected="false" class="shot-tab" data-shot="3" data-active="false" onclick="setShot(3)">4. 3D-Gaming (UT2004)</button>
+          </div>
+          <div id="settingsSubBar" class="shot-subtabs hidden" role="tablist" aria-label="Raspberry Pi Settings Tabs">
+            <button type="button" role="tab" aria-selected="true" class="shot-subtab" data-sub="0" data-active="true" onclick="setSettingsSub(0)">Übersicht</button><button type="button" role="tab" aria-selected="false" class="shot-subtab" data-sub="1" data-active="false" onclick="setSettingsSub(1)">CPU</button><button type="button" role="tab" aria-selected="false" class="shot-subtab" data-sub="2" data-active="false" onclick="setSettingsSub(2)">GPU</button><button type="button" role="tab" aria-selected="false" class="shot-subtab" data-sub="3" data-active="false" onclick="setSettingsSub(3)">Lüfter</button><button type="button" role="tab" aria-selected="false" class="shot-subtab" data-sub="4" data-active="false" onclick="setSettingsSub(4)">Standby</button><button type="button" role="tab" aria-selected="false" class="shot-subtab" data-sub="5" data-active="false" onclick="setSettingsSub(5)">Speicher</button><button type="button" role="tab" aria-selected="false" class="shot-subtab" data-sub="6" data-active="false" onclick="setSettingsSub(6)">Anschlüsse</button><button type="button" role="tab" aria-selected="false" class="shot-subtab" data-sub="7" data-active="false" onclick="setSettingsSub(7)">Kernel</button><button type="button" role="tab" aria-selected="false" class="shot-subtab" data-sub="8" data-active="false" onclick="setSettingsSub(8)">Bootloader</button>
+            <button type="button" id="btnSubPlay" class="shot-subtab shot-subplay" onclick="toggleSettingsPlay()" aria-label="Slideshow pausieren / starten" title="Slideshow pausieren / starten">⏸</button>
+          </div>
+          <p id="shotCaption" class="shot-caption mono">Live-Aufnahme auf Raspberry Pi 5 (16 GB) · Cinnamon 6.6.9 · Kernel 6.18.65-lmde-pi5 · Btrfs · 8 GiB ZRAM (Klick zum Vergrößern)</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="compatibility" class="band band-alt" style="padding: 2.25rem 0;">
+      <div class="wrap">
+        <div class="grid-4">
+          <div class="card card-pad">
+            <div class="card-hdr"><strong>Raspberry Pi 5</strong><span class="pill pill-mint">Voll unterstützt</span></div>
+            <p style="font-size:12px;color:var(--text-muted)">4 / 8 / 16 GB · VideoCore VII · PCIe Gen 3 NVMe · Dual 4K60 · PWM Active Cooler</p>
+          </div>
+          <div class="card card-pad">
+            <div class="card-hdr"><strong>Compute Module 5</strong><span class="pill pill-mint">Voll unterstützt</span></div>
+            <p style="font-size:12px;color:var(--text-muted)">IO Board &amp; CM5 Carrier/Laptops · NVMe · rpi-suspend &amp; UPower Power Profiles</p>
+          </div>
+          <div class="card card-pad">
+            <div class="card-hdr"><strong>Raspberry Pi 500</strong><span class="pill pill-mint">Voll unterstützt</span></div>
+            <p style="font-size:12px;color:var(--text-muted)">All-in-One Keyboard Desktop · Passive Cooling + Undervolt Preset (−20 mV)</p>
+          </div>
+          <div class="card card-pad card-err">
+            <div class="card-hdr"><strong>Pi 4 / 400 / 3 / Zero 2W</strong><span class="pill pill-err">Nicht unterstützt</span></div>
+            <p style="font-size:12px;opacity:.92">ARMv8.2-A (Cortex-A76 + Crypto + FP16 + DotProd) erforderlich — ältere Pis stürzen mit SIGILL ab.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="highlights" class="band">
+      <div class="wrap">
+        <div class="eyebrow">Spürbare Performance im Alltag</div>
+        <h2>Schnelleres Gaming, Browsing, Storage &amp; flüssigerer Alltag.</h2>
+        <p class="sub">Jede Schicht von LMDE 7 ARM64 ist gezielt für den Raspberry Pi 5 (BCM2712) optimiert und auf echter Hardware gegen Stock Raspberry Pi OS &amp; Debian 13 gemessen — bei verzögerungsfreien Sicherheitsupdates.</p>
+
+        <div class="grid-2" style="margin-top:24px">
+          <div class="card bento-card card-pad">
+            <div class="card-hdr"><h3>Gaming &amp; 3D-Grafik</h3><span class="pill pill-clang">Kernel + BOLT-22 Mesa</span></div>
+            <p style="font-size:.9rem;color:var(--text-sec)">Eigener LLVM-ThinLTO-Pi-5-Kernel (8-MB-V3D-GPU-Superpages, 2-MB-mTHP) kombiniert mit FullLTO + CS-PGO + BOLT-22 Mesa VideoCore VII (OpenGL ES 3.1 &amp; Vulkan 1.3) — +24,5 % Draw-Calls, +18–24 % schnellere Shader und 100 % bit-exaktes Rendering.</p>
+          </div>
+          <div class="card bento-card card-pad">
+            <div class="card-hdr"><h3>Schnelleres Web-Browsing</h3><span class="pill pill-opt">3-Pass CS-PGO Firefox</span></div>
+            <p style="font-size:.9rem;color:var(--text-sec)">Offizieller Raspberry-Pi-OS-Firefox (+rpt, Widevine DRM + 9 vorinstallierte Sprachpakete) neu gebaut mit Clang 22 Cross-ThinLTO &amp; 3-Pass CS-PGO plus Pi-5-X11-Canvas2D-Fix — +59,2 % Speedometer 3.1 gegen Stock-Firefox und +27,9 % vor RPi-Chromium.</p>
+          </div>
+          <div class="card bento-card card-pad">
+            <div class="card-hdr"><h3>Lesedurchsatz &amp; Platzersparnis</h3><span class="pill pill-mint">Btrfs zstd vs. ext4</span></div>
+            <p style="font-size:.9rem;color:var(--text-sec)">Vorkomprimiertes Btrfs-zstd:15-RootFS (adaptiv zstd:1 + discard=async auf NVMe, zstd:3 auf SD/USB) liest 24.045 echte Desktop-Dateien +29,9 % schneller als Stock-ext4 und spart gleichzeitig 41,1 % Speicherplatz — kombiniert mit RAM-/tmp und 8 GB zstd-ZRAM.</p>
+          </div>
+          <div class="card bento-card card-pad">
+            <div class="card-hdr"><h3>Allgemeine Desktop-Snappiness</h3><span class="pill pill-clang">Kernel + v6 Cortex-A76-Pool</span></div>
+            <p style="font-size:.9rem;color:var(--text-sec)">Flüssigere Fensterwechsel und schnellere App-Starts durch +74,8 % Kernel-IPC, dbus-broker, zlib-ng 2.2.5 (+197 % Deflate/Inflate) und 73 verifizierte Cortex-A76-Pakete (19 Multi-DSO-BOLT-22-Gewinner) — mit täglichen 0-Delay-Debian-CVEs.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="benchmarks" class="band band-alt">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <div class="eyebrow">Echte Hardware-Benchmarks (BCM2712)</div>
+            <h2>Gemessen auf Pi-5-Silizium — keine Schätzwerte.</h2>
+            <p class="sub">Alle Kernvergleiche gemessen auf echter Compute-Module-5-Hardware (2,80 GHz, throttled=0x0) gegen offizielles Debian 13 &amp; Raspberry Pi OS Stock.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card card-pad">
+            <div class="card-hdr"><strong>Gaming &amp; 3D (Mesa BOLT-22 + V3D)</strong></div>
+            <div class="m-row">
+              <div class="m-top"><span>30k Draw-Calls + State-Switches</span><strong class="mono">+24.5%</strong></div>
+              <div class="dual-bar"><span class="dual-lbl mono">Stock</span><div class="bar-track"><div class="bar-fill bar-stock" style="width:79%"></div></div><span class="dual-val mono">138.8 K/s</span></div>
+              <div class="dual-bar"><span class="dual-lbl mono">LMDE v6</span><div class="bar-track"><div class="bar-fill bar-lmde" style="width:98%"></div></div><span class="dual-val mono" style="color:var(--mint-text)">172.7 K/s</span></div>
+            </div>
+            <div class="m-row">
+              <div class="m-top"><span>48 kalte V3D-Shader Compile</span><strong class="mono">+17.7%</strong></div>
+              <div class="dual-bar"><span class="dual-lbl mono">Stock</span><div class="bar-track"><div class="bar-fill bar-stock" style="width:100%"></div></div><span class="dual-val mono">151.7 ms</span></div>
+              <div class="dual-bar"><span class="dual-lbl mono">LMDE v6</span><div class="bar-track"><div class="bar-fill bar-lmde" style="width:85%"></div></div><span class="dual-val mono" style="color:var(--mint-text)">128.9 ms</span></div>
+            </div>
+            <div class="m-row">
+              <div class="m-top"><span>glmark2-es2 [ideas] (3D-Szene)</span><strong class="mono">+16.6%</strong></div>
+              <div class="m-meta mono">814 → 949 FPS · 720p Upload +3.9% · Bit-exact</div>
+            </div>
+          </div>
+
+          <div class="card card-pad">
+            <div class="card-hdr"><strong>Web-Browsing (Firefox v3 CS-PGO)</strong></div>
+            <div class="m-row">
+              <div class="m-top"><span>Speedometer 3.1 vs. Stock-FF</span><strong class="mono">+59.2%</strong></div>
+              <div class="dual-bar"><span class="dual-lbl mono">Stock</span><div class="bar-track"><div class="bar-fill bar-stock" style="width:62%"></div></div><span class="dual-val mono">5.92</span></div>
+              <div class="dual-bar"><span class="dual-lbl mono">LMDE v6</span><div class="bar-track"><div class="bar-fill bar-lmde" style="width:98%"></div></div><span class="dual-val mono" style="color:var(--mint-text)">9.43</span></div>
+            </div>
+            <div class="m-row">
+              <div class="m-top"><span>Speedometer 3.1 vs. Chromium</span><strong class="mono">+27.9%</strong></div>
+              <div class="dual-bar"><span class="dual-lbl mono">Chromium</span><div class="bar-track"><div class="bar-fill bar-stock" style="width:77%"></div></div><span class="dual-val mono">7.37</span></div>
+              <div class="dual-bar"><span class="dual-lbl mono">LMDE v6</span><div class="bar-track"><div class="bar-fill bar-lmde" style="width:98%"></div></div><span class="dual-val mono" style="color:var(--mint-text)">9.43</span></div>
+            </div>
+            <div class="m-row">
+              <div class="m-top"><span>MotionMark 1.3.1 (X11-Fix)</span><strong class="mono">+97.0%</strong></div>
+              <div class="m-meta mono">99.8 → 196.6 · HW WebRender + WebGL2</div>
+            </div>
+          </div>
+
+          <div class="card card-pad">
+            <div class="card-hdr"><strong>Lesedurchsatz &amp; Platz (Btrfs zstd vs. ext4)</strong></div>
+            <div class="m-row">
+              <div class="m-top"><span>Cold Read (24.045 Desktop-Dateien)</span><strong class="mono">+29.9%</strong></div>
+              <div class="dual-bar"><span class="dual-lbl mono">ext4</span><div class="bar-track"><div class="bar-fill bar-stock" style="width:76%"></div></div><span class="dual-val mono">109.0 MB/s</span></div>
+              <div class="dual-bar"><span class="dual-lbl mono">Btrfs</span><div class="bar-track"><div class="bar-fill bar-lmde" style="width:99%"></div></div><span class="dual-val mono" style="color:var(--mint-text)">141.6 MB/s</span></div>
+            </div>
+            <div class="m-row">
+              <div class="m-top"><span>Speicherbedarf (751 MiB Dateien)</span><strong class="mono">−41.1%</strong></div>
+              <div class="dual-bar"><span class="dual-lbl mono">ext4</span><div class="bar-track"><div class="bar-fill bar-stock" style="width:100%"></div></div><span class="dual-val mono">823.6 MiB</span></div>
+              <div class="dual-bar"><span class="dual-lbl mono">Btrfs</span><div class="bar-track"><div class="bar-fill bar-lmde" style="width:59%"></div></div><span class="dual-val mono" style="color:var(--mint-text)">484.7 MiB</span></div>
+            </div>
+            <div class="m-row">
+              <div class="m-top"><span>Cold Seq. Read (500 MiB Corpus)</span><strong class="mono">+7.9%</strong></div>
+              <div class="m-meta mono">742.2 → 800.6 MB/s (Peak 945 MB/s) · zstd:1 Write 641.5 MB/s</div>
+            </div>
+          </div>
+
+          <div class="card card-pad">
+            <div class="card-hdr"><strong>Snappiness &amp; Latenz (Eigener Pi-5-Kernel)</strong></div>
+            <div class="m-row">
+              <div class="m-top"><span>Context-Switch / IPC (pipe)</span><strong class="mono">+74.8%</strong></div>
+              <div class="dual-bar"><span class="dual-lbl mono">Stock</span><div class="bar-track"><div class="bar-fill bar-stock" style="width:100%"></div></div><span class="dual-val mono">6.91 µs</span></div>
+              <div class="dual-bar"><span class="dual-lbl mono">LMDE v6</span><div class="bar-track"><div class="bar-fill bar-lmde" style="width:57%"></div></div><span class="dual-val mono" style="color:var(--mint-text)">3.95 µs</span></div>
+            </div>
+            <div class="m-row">
+              <div class="m-top"><span>Syscall-Latenz (getpid)</span><strong class="mono">+45.2%</strong></div>
+              <div class="dual-bar"><span class="dual-lbl mono">Stock</span><div class="bar-track"><div class="bar-fill bar-stock" style="width:100%"></div></div><span class="dual-val mono">150.8 ns</span></div>
+              <div class="dual-bar"><span class="dual-lbl mono">LMDE v6</span><div class="bar-track"><div class="bar-fill bar-lmde" style="width:69%"></div></div><span class="dual-val mono" style="color:var(--mint-text)">103.8 ns</span></div>
+            </div>
+            <div class="m-row">
+              <div class="m-top"><span>256 MB Random-TLB + V3D</span><strong class="mono">−4.6%</strong></div>
+              <div class="m-meta mono">108.9 → 104.0 ns · V3D Superpages 8 MB</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="overflow:hidden;margin-top:18px">
+          <div class="bm-hdr">
+            <div>
+              <strong style="font-size:.94rem">Bare-Metal System-Benchmarks (Stock Debian 13 vs. LMDE 7 v6)</strong>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Kürzerer Balken = schneller · Alternierende 5-Runden-Mediane auf CM5</div>
+            </div>
+            <div class="controls" role="group" aria-label="Benchmark category">
+              <button type="button" class="filter-btn" data-bmflt="all" data-active="true" onclick="filterBm('all')">Alle</button>
+              <button type="button" class="filter-btn" data-bmflt="sys" data-active="false" onclick="filterBm('sys')">System &amp; Desktop</button>
+              <button type="button" class="filter-btn" data-bmflt="media" data-active="false" onclick="filterBm('media')">Medien &amp; Kompression</button>
+            </div>
+          </div>
+          <div id="bmRows">
+          <div class="bm-row" data-bmcat="media" onclick="jumpToPkg('zlib1g')">
+            <div class="bm-info">
+              <div class="bm-name">zlib-ng 2.2.5 (Deflate-6 + Inflate)</div>
+              <div class="bm-note">PNGs, Web-gzip, APT &amp; Archive (wirkt auf den Kompressions-Anteil)</div>
+            </div>
+            <div class="bm-bars">
+              <div class="dual-bar">
+                <span class="dual-lbl mono">Stock</span>
+                <div class="bar-track"><div class="bar-fill bar-stock" style="width:100%"></div></div>
+                <span class="dual-val mono">121.5 ms</span>
+              </div>
+              <div class="dual-bar">
+                <span class="dual-lbl mono">LMDE v6</span>
+                <div class="bar-track"><div class="bar-fill bar-lmde" style="width:33.7%"></div></div>
+                <span class="dual-val mono" style="color:var(--mint-text)">40.9 ms</span>
+              </div>
+            </div>
+            <div class="bench-gain mono">+197,0 %</div>
+          </div>
+          <div class="bm-row" data-bmcat="sys" onclick="jumpToPkg('sqlite3')">
+            <div class="bm-info">
+              <div class="bm-name">SQLite (60k OLTP + JOIN + FTS5)</div>
+              <div class="bm-note">Browser-Profile, Desktop- &amp; App-Datenbanken</div>
+            </div>
+            <div class="bm-bars">
+              <div class="dual-bar">
+                <span class="dual-lbl mono">Stock</span>
+                <div class="bar-track"><div class="bar-fill bar-stock" style="width:100%"></div></div>
+                <span class="dual-val mono">484.3 ms</span>
+              </div>
+              <div class="dual-bar">
+                <span class="dual-lbl mono">LMDE v6</span>
+                <div class="bar-track"><div class="bar-fill bar-lmde" style="width:76.5%"></div></div>
+                <span class="dual-val mono" style="color:var(--mint-text)">370.7 ms</span>
+              </div>
+            </div>
+            <div class="bench-gain mono">+30,6 %</div>
+          </div>
+          <div class="bm-row" data-bmcat="media" onclick="jumpToPkg('ffmpeg')">
+            <div class="bm-info">
+              <div class="bm-name">FFmpeg + libx264 (720p30, 4 Threads)</div>
+              <div class="bm-note">H.264-Video-Encoding (GCC FullLTO + PGO + BOLT-22)</div>
+            </div>
+            <div class="bm-bars">
+              <div class="dual-bar">
+                <span class="dual-lbl mono">Stock</span>
+                <div class="bar-track"><div class="bar-fill bar-stock" style="width:100%"></div></div>
+                <span class="dual-val mono">1,326.5 ms</span>
+              </div>
+              <div class="dual-bar">
+                <span class="dual-lbl mono">LMDE v6</span>
+                <div class="bar-track"><div class="bar-fill bar-lmde" style="width:83.9%"></div></div>
+                <span class="dual-val mono" style="color:var(--mint-text)">1,113.0 ms</span>
+              </div>
+            </div>
+            <div class="bench-gain mono">+19,2 %</div>
+          </div>
+          <div class="bm-row" data-bmcat="sys" onclick="jumpToPkg('vim')">
+            <div class="bm-info">
+              <div class="bm-name">Vim (25k Zeilen Regex + Sort)</div>
+              <div class="bm-note">Textverarbeitung &amp; Editing (Clang CS-PGO + SMF)</div>
+            </div>
+            <div class="bm-bars">
+              <div class="dual-bar">
+                <span class="dual-lbl mono">Stock</span>
+                <div class="bar-track"><div class="bar-fill bar-stock" style="width:100%"></div></div>
+                <span class="dual-val mono">136.6 ms</span>
+              </div>
+              <div class="dual-bar">
+                <span class="dual-lbl mono">LMDE v6</span>
+                <div class="bar-track"><div class="bar-fill bar-lmde" style="width:84.8%"></div></div>
+                <span class="dual-val mono" style="color:var(--mint-text)">115.8 ms</span>
+              </div>
+            </div>
+            <div class="bench-gain mono">+17,9 %</div>
+          </div>
+          <div class="bm-row" data-bmcat="media" onclick="jumpToPkg('libzstd')">
+            <div class="bm-info">
+              <div class="bm-name">zstd (-6 Packen + Entpacken, 24 MB)</div>
+              <div class="bm-note">Archive, Btrfs &amp; ZRAM-Kompression</div>
+            </div>
+            <div class="bm-bars">
+              <div class="dual-bar">
+                <span class="dual-lbl mono">Stock</span>
+                <div class="bar-track"><div class="bar-fill bar-stock" style="width:100%"></div></div>
+                <span class="dual-val mono">74.8 ms</span>
+              </div>
+              <div class="dual-bar">
+                <span class="dual-lbl mono">LMDE v6</span>
+                <div class="bar-track"><div class="bar-fill bar-lmde" style="width:92.0%"></div></div>
+                <span class="dual-val mono" style="color:var(--mint-text)">68.8 ms</span>
+              </div>
+            </div>
+            <div class="bench-gain mono">+8,7 %</div>
+          </div>
+          <div class="bm-row" data-bmcat="sys" onclick="jumpToPkg('pixman')">
+            <div class="bm-info">
+              <div class="bm-name">2D-Desktop-Stack (Pixman/HarfBuzz/FT/Pango)</div>
+              <div class="bm-note">Cinnamon-/GTK-UI- &amp; Unicode-Schrift-Rendering</div>
+            </div>
+            <div class="bm-bars">
+              <div class="dual-bar">
+                <span class="dual-lbl mono">Stock</span>
+                <div class="bar-track"><div class="bar-fill bar-stock" style="width:100%"></div></div>
+                <span class="dual-val mono">324.0 ms</span>
+              </div>
+              <div class="dual-bar">
+                <span class="dual-lbl mono">LMDE v6</span>
+                <div class="bar-track"><div class="bar-fill bar-lmde" style="width:92.9%"></div></div>
+                <span class="dual-val mono" style="color:var(--mint-text)">301.1 ms</span>
+              </div>
+            </div>
+            <div class="bench-gain mono">+7,6 %</div>
+          </div>
+          <div class="bm-row" data-bmcat="media" onclick="jumpToPkg('x265')">
+            <div class="bm-info">
+              <div class="bm-name">FFmpeg + libx265 (720p30, 4 Threads)</div>
+              <div class="bm-note">HEVC/H.265-Video-Encoding (Clang CS-PGO + SMF)</div>
+            </div>
+            <div class="bm-bars">
+              <div class="dual-bar">
+                <span class="dual-lbl mono">Stock</span>
+                <div class="bar-track"><div class="bar-fill bar-stock" style="width:100%"></div></div>
+                <span class="dual-val mono">1,444.7 ms</span>
+              </div>
+              <div class="dual-bar">
+                <span class="dual-lbl mono">LMDE v6</span>
+                <div class="bar-track"><div class="bar-fill bar-lmde" style="width:94.5%"></div></div>
+                <span class="dual-val mono" style="color:var(--mint-text)">1,365.2 ms</span>
+              </div>
+            </div>
+            <div class="bench-gain mono">+5,8 %</div>
+          </div>
+          <div class="bm-row" data-bmcat="sys" onclick="jumpToPkg('glib2.0')">
+            <div class="bm-info">
+              <div class="bm-name">GLib 2.0 (GVariant, GRegex, UTF-8)</div>
+              <div class="bm-note">Zentrale Desktop-Event-Loop &amp; Runtime</div>
+            </div>
+            <div class="bm-bars">
+              <div class="dual-bar">
+                <span class="dual-lbl mono">Stock</span>
+                <div class="bar-track"><div class="bar-fill bar-stock" style="width:100%"></div></div>
+                <span class="dual-val mono">3,047.2 ms</span>
+              </div>
+              <div class="dual-bar">
+                <span class="dual-lbl mono">LMDE v6</span>
+                <div class="bar-track"><div class="bar-fill bar-lmde" style="width:95.6%"></div></div>
+                <span class="dual-val mono" style="color:var(--mint-text)">2,914.0 ms</span>
+              </div>
+            </div>
+            <div class="bench-gain mono">+4,6 %</div>
+          </div>
+          </div>
+        </div>
+
+        <details class="ci-box">
+          <summary>
+            <span>Autotune-v6-CI-Highlights anzeigen (Top 12 aus 73 verifizierten Gewinnern von 412 Paketen)</span>
+            <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <div class="bench-kpi mono">
+            <div class="bench-kpi-nums" id="benchKpi"></div>
+          </div>
+          <div id="benchRows"></div>
+        </details>
+
+        <p class="footnote">Ehrliche Grenzen &amp; Methodik: Alle Kernwerte wurden auf echter BCM2712-Hardware gemessen (throttled=0x0, bit-exakte Grafik-Hashes, Direct-IO-NVMe-A/B für ext4 vs. Btrfs). Rein GPU-fillrate-limitierte 3D-Szenen bleiben am V3D-Takt gebunden, Hardware-Videodekodierung auf dem Pi 5 unterstützt HEVC/H.265 (AV1/VP9/H.264 per NEON-CPU), und zlib-ng beschleunigt jeweils den Kompressions-Anteil einer App. Für extreme 2D-Canvas-Vektortests unter X11 bleibt Chromium jederzeit optional verfügbar.</p>
+      </div>
+    </section>
+
+    <section id="compare" class="band">
+      <div class="wrap">
+        <div class="eyebrow">Direkter Vergleich</div>
+        <h2>LMDE 7 ARM64 vs. Raspberry Pi OS &amp; Ubuntu Desktop</h2>
+        <p class="sub">Ein fairer, sachlicher Überblick, wo LMDE 7 ARM64 auf dem Raspberry Pi 5 glänzt — und wo Alternativen besser passen.</p>
+        <div class="card" style="margin-top:20px;overflow:hidden">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Kategorie</th>
+                  <th>LMDE 7 ARM64 (Pi 5)</th>
+                  <th>Raspberry Pi OS (64-Bit)</th>
+                  <th>Ubuntu Desktop ARM64</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Desktop-Umgebung</strong></td><td class="cmp-hi">Vollwertiges Cinnamon 6.6 (Mint-Y, X11 + Wayland)</td><td>Schlankes Labwc / LXDE-basiert</td><td>Schweres GNOME Shell (Snap-basiert)</td></tr>
+                <tr><td><strong>Idle-RAM (Kaltstart)</strong></td><td class="cmp-hi">~1,1 GiB (mit 8 GB ZRAM)</td><td>~0,6–0,8 GiB (am sparsamsten)</td><td>~1,6–2,0 GiB</td></tr>
+                <tr><td><strong>Firefox Speedometer 3.1</strong></td><td class="cmp-hi">9,43 (CS-PGO Firefox · +59 % vs. Stock)</td><td>5,92 (Stock-FF) / 7,37 (Chromium)</td><td>~6,0 (Snap-Firefox)</td></tr>
+                <tr><td><strong>Root-Dateisystem &amp; Platz</strong></td><td class="cmp-hi">Btrfs zstd (−41 % Platz, +30 % Cold-Read)</td><td>ext4 (unkomprimiert)</td><td>ext4 (unkomprimiert)</td></tr>
+                <tr><td><strong>Sicherheitsupdates</strong></td><td class="cmp-hi">Direkt Debian 13 (0-Delay Equal-700)</td><td>Direkt Debian 13 + RPi OS</td><td>Ubuntu APT + Snap-Updates</td></tr>
+                <tr><td><strong>Pi-5-Hardware-GUI</strong></td><td class="cmp-hi">Natives lmde-pi-settings (tryboot-sicher)</td><td>raspi-config / rc_gui</td><td>Manuelles config.txt-Editing</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pi-settings" class="band band-alt">
+      <div class="wrap split-12">
+        <div>
+          <div class="eyebrow">Native Cinnamon-Integration</div>
+          <h2>Native Raspberry-Pi-Einstellungen direkt in Cinnamon.</h2>
+          <p class="sub">lmde-pi-settings integriert sich nahtlos als offizielle Kachel unter Systemeinstellungen → Hardware — gebaut mit nativem GTK3 + XApp (Mint-Y Hell &amp; Dunkel), ohne Root-GUI und komplett universell für jedes Pi-5-System.</p>
+          <div class="grid-2" style="margin-top:18px;gap:12px">
+            <div class="feat-mini"><strong>Live-Telemetrie (0 % Idle-Last)</strong><span>SoC-, RP1- &amp; NVMe-Temp, PWM-RPM, 3A/5A-Netzteil-Status, Throttled-Ampel &amp; Systembericht-Export.</span></div>
+            <div class="feat-mini"><strong>Energie, Lüfter &amp; Undervolt/OC</strong><span>Passwortfreie UPower-D-Bus-Profile, Pi-5-Lüfterkurven (Live-Test per sysfs) &amp; 3A-geschütztes Takt-Tuning.</span></div>
+            <div class="feat-mini"><strong>Standby, PCIe Gen 3 &amp; ZRAM</strong><span>Universelle rpi-suspend-Optionen (inkl. SD-Rootfs-Schutz), PCIe Gen 3 (8 GT/s) &amp; ZRAM Dual-Sync.</span></div>
+            <div class="feat-mini"><strong>EEPROM &amp; RPi Beta-Repo</strong><span>Boot-Reihenfolge (NVMe/SD/USB), POWER_OFF_ON_HALT, GPIO-Busse, LEDs &amp; 1-Klick-Beta-Kanal für Kernel/Mesa.</span></div>
+          </div>
+        </div>
+
+        <div class="card card-pad">
+          <div class="shield-hdr">
+            <div class="shield-ico">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+            </div>
+            <div>
+              <strong style="display:block;font-size:.95rem">Unbrickbar durch Pi-5 tryboot</strong>
+              <span style="font-size:12px;color:var(--text-muted)">60-Sekunden-Bestätigung + Auto-Rollback</span>
+            </div>
+          </div>
+          <p style="font-size:13px;color:var(--text-sec);line-height:1.6">Riskante Boot-Änderungen (Undervolt, Overclock, PCIe Gen 3, 5A-USB-Override) werden niemals direkt in config.txt geschrieben, sondern über /boot/firmware/tryboot.txt getestet. Hängt der Pi oder wird der Dialog nicht binnen 60 s bestätigt, startet er beim nächsten Boot automatisch zurück in deine bewährte config.txt.</p>
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-subtle)">
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Nativ übersetzt in 8 vorinstallierten Sprachen:</div>
+            <div class="badge-row mono" style="margin-top:0">
+              <span class="pill pill-mint">EN</span><span class="pill pill-mint">DE</span><span class="pill pill-mint">FR</span><span class="pill pill-mint">ES</span>
+              <span class="pill pill-mint">IT</span><span class="pill pill-mint">NL</span><span class="pill pill-mint">PL</span><span class="pill pill-mint">PT</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install" class="band">
+      <div class="wrap">
+        <div class="eyebrow">Schnellstart</div>
+        <h2>Drei saubere Wege auf deinen Raspberry Pi 5</h2>
+
+        <div class="card" style="margin-top:20px;overflow:hidden">
+          <div class="tab-bar" role="tablist" aria-label="Installation options">
+            <button type="button" role="tab" aria-selected="true" aria-controls="termCode" class="install-tab" data-itab="image" data-active="true" onclick="setInstallTab('image')">
+              <span>1. Btrfs-Image flashen</span>
+              <span class="pill pill-mint">Empfohlen</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" aria-controls="termCode" class="install-tab" data-itab="script" data-active="false" onclick="setInstallTab('script')">2. Pi OS 64-Bit umstellen</button>
+            <button type="button" role="tab" aria-selected="false" aria-controls="termCode" class="install-tab" data-itab="apt" data-active="false" onclick="setInstallTab('apt')">3. Nur APT-Repo einbinden</button>
+          </div>
+          <div class="term-bar">
+            <span id="termLabel" class="mono">bash — Raspberry Pi 5 / CM5 / Pi 500</span>
+            <button type="button" class="copy-btn" onclick="copyInstallCmd()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span id="copyBtnText">Kopieren</span>
+            </button>
+          </div>
+          <pre id="termCode" role="tabpanel" class="term-pre mono"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="packages" class="band band-alt">
+      <div class="wrap">
+        <div class="sec-head" style="margin-bottom:14px">
+          <div>
+            <div class="eyebrow">Live APT-Repository · Suite gigi / main</div>
+            <h2>Interaktiver Paket-Katalog</h2>
+          </div>
+          <div id="pkgCountLbl" class="mono" style="font-size:12px;color:var(--text-muted)">1524 · 807.7 MB</div>
+        </div>
+
+        <div class="catalog-bar">
+          <div class="search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="pkgSearch" class="search-input" type="search" onfocus="ensureCatalog()" oninput="onSearchInput()" placeholder="Pakete durchsuchen (z. B. firefox, mesa, zlib1g, ffmpeg)… Taste / zum Fokussieren">
+          </div>
+          <div class="controls">
+            <button type="button" class="filter-btn" data-pcat="all" data-active="true" onclick="setPkgCat('all')" id="pTabAll">Alle (1524)</button>
+            <button type="button" class="filter-btn" data-pcat="flagship" data-active="false" onclick="setPkgCat('flagship')" id="pTabFlag">Flagship Pi 5 (31)</button>
+            <button type="button" class="filter-btn" data-pcat="tuned" data-active="false" onclick="setPkgCat('tuned')" id="pTabTuned">Cortex-A76 v6 (1357)</button>
+            <button type="button" class="filter-btn" data-pcat="mint" data-active="false" onclick="setPkgCat('mint')" id="pTabMint">Mint ARM64 (131)</button>
+            <button type="button" class="filter-btn" data-pcat="tool" data-active="false" onclick="setPkgCat('tool')" id="pTabTool">Hardware-Tools (5)</button>
+            <select id="pkgSort" class="select-ctl" onchange="renderPackages(true)" aria-label="Sort packages">
+              <option value="name">Name A–Z</option>
+              <option value="name_desc">Name Z–A</option>
+              <option value="size">Größe ↓</option>
+              <option value="speedup">Speedup ↓</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card" style="overflow:hidden">
+          <div class="table-wrap">
+            <table id="pkg-table">
+              <thead>
+                <tr>
+                  <th>Paket</th>
+                  <th>Compiler-Profil</th>
+                  <th>Version</th>
+                  <th>Größe</th>
+                  <th style="text-align:right">Download</th>
+                </tr>
+              </thead>
+              <tbody id="pkgTbody">
+                <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px">Paket-Katalog wird geladen…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <noscript>
+            <div style="padding:18px;font-size:13px;color:var(--text-sec)">
+              JavaScript is disabled. Browse raw APT metadata directly:
+              <a href="../dists/gigi/main/binary-arm64/Packages">Packages index</a> ·
+              <a href="../lmde-arm64.gpg">GPG Key</a>
+            </div>
+          </noscript>
+          <div id="pkgPager" class="pager hidden">
+            <button type="button" id="btnPkgMore" class="filter-btn" onclick="showMorePkgs()"></button>
+            <button type="button" id="btnPkgAll" class="filter-btn" onclick="showAllPkgs()"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="band">
+      <div class="wrap-narrow">
+        <div class="eyebrow">FAQ</div>
+        <h2 style="margin-bottom:20px">Häufige technische Fragen</h2>
+        <details class="faq" open>
+          <summary><span>Läuft LMDE 7 ARM64 auch auf Raspberry Pi 4, Pi 400 oder Pi 3?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+          <div class="faq-body">Nein. Alle Pakete sind gezielt für den BCM2712 Cortex-A76 (-mcpu=cortex-a76+crypto, ARMv8.2-A + FP16 + DotProd) kompiliert. Ältere ARMv8.0-A-Boards wie der Pi 4 (Cortex-A72) besitzen diese Instruktionen nicht und stürzen mit Illegal Instruction (SIGILL) ab. setup-pi-lmde.sh prüft das Hardware-Modell vorab automatisch.</div>
+        </details>
+        <details class="faq">
+          <summary><span>Verzögert dieses Repo offizielle Debian-Sicherheitsupdates?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+          <div class="faq-body">Nein — null Verzögerung. Durch mintUpdate-kompatibles Equal-700-Pinning und +c0pi51-Versionierung (+b* &lt; +c0pi51 &lt; +deb13u*) gewinnt jedes offizielle trixie-security-Update sofort via apt oder mintupdate. Alle 38 Krypto-/TLS-/SSH-/SUID-Pakete bleiben ohnehin 100 % unangetastet auf Debian Stock, und tägliche gestaffelte CI-Checks (02:30–03:15 UTC) bauen geänderte Pakete automatisch nach.</div>
+        </details>
+        <details class="faq">
+          <summary><span>Nutzt LMDE 7 ARM64 X11 oder Wayland?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+          <div class="faq-body">Standardmäßig startet Cinnamon unter X11 (vc4 KMS modesetting) für volle Kompatibilität mit allen Applets, Screen-Recording, GParted, Synaptic und MintSources. Cinnamon Wayland ist vorinstalliert und lässt sich direkt im Anmeldebildschirm (Slick Greeter) auswählen.</div>
+        </details>
+        <details class="faq">
+          <summary><span>Wie sicher sind der eigene Pi-5-Kernel und BOLT-22 Mesa?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+          <div class="faq-body">Beide bauen direkt auf den offiziellen archive.raspberrypi.com (+rpt)-Quellen ohne unsichere Flags (-ffast-math kommt nie zum Einsatz). Der eigene Kernel startet isoliert aus os_prefix=lmde-pi5/, während der Stock-RPi-Kernel für sofortigen Rückfall per lmde-kernel-ctl oder tryboot unangetastet bleibt — und dank Equal-700 gewinnen neuere offizielle +rpt-Updates automatisch, bis unsere tägliche CI sie nachbaut.</div>
+        </details>
+        <details class="faq">
+          <summary><span>Wie aktualisiere ich eine ältere LMDE-ARM64-Installation (+pi5 / +pi5r2 / +c0pi5)?</span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+          <div class="faq-body">Einfach normal per mintupdate oder sudo apt update &amp;&amp; sudo apt full-upgrade. Das neue lmde-pi-default-settings (≥ 1.0.10) richtet automatisch Equal-700-Pinning, Pi-5-Tuning, dbus-broker, zlib-ng 2.2.5 sowie den Firefox-X11-Canvas2D-Fix (+97 % MotionMark) ein — ohne deine persönlichen Einstellungen zu überschreiben.</div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot-inner">
+      <p>LMDE 7 ARM64 — Unabhängiges Community-Projekt von GamingTux (nicht affiliiert mit Linux Mint oder Raspberry Pi Ltd.).</p>
+      <div class="foot-links">
+        <a href="https://github.com/GamingTux/lmde-arm64" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/GamingTux/lmde-arm64/releases/latest" target="_blank" rel="noopener">Releases</a>
+        <a href="../lmde-arm64.gpg" download>GPG Key</a>
+        <a href="https://github.com/GamingTux/lmde-arm64/actions" target="_blank" rel="noopener">CI Status</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox" onclick="closeLightbox()"><img id="lightboxImg" src="../assets/screenshot.jpg" width="1920" height="1080" alt="LMDE 7 ARM64 — Linux Mint Cinnamon für Raspberry Pi 5, CM5 &amp; Pi 500"></div>
+
+  <script id="page-cfg" type="application/json">{"lang":"de","prefix":"../","hasWebp":true,"siteUrl":"https://gamingtux.github.io/lmde-arm64","repoSlug":"GamingTux/lmde-arm64","caps":["Live-Aufnahme auf Raspberry Pi 5 (16 GB) · Cinnamon 6.6.9 · Kernel 6.18.65-lmde-pi5 · Btrfs · 8 GiB ZRAM (Klick zum Vergrößern)","Natives XApp lmde-pi-settings 2.0 · 9 Reiter: CPU/GPU, Cairo-Lüfterkurve, Standby, ZRAM, 16K/4K-Kernel & EEPROM (Klick zum Vergrößern)","CS-PGO Firefox 162.0+c0pi5 auf Raspberry Pi 5 · Speedometer 3.1 Live-Wert: 8,68 ± 0,40 (Klick zum Vergrößern)","Natives ARM64-3D-Gaming auf BOLT-22 Mesa VideoCore VII · Unreal Tournament 2004 (59 cur / 73 avg FPS) (Klick zum Vergrößern)"],"settingsTabs":["Übersicht","CPU","GPU","Lüfter","Standby","Speicher","Anschlüsse","Kernel","Bootloader"],"txt":{"p_all":"Alle","p_flag":"Flagship Pi 5","p_tuned":"Cortex-A76 v6","p_mint":"Mint ARM64","p_tool":"Hardware-Tools","btn_copy":"Kopieren","copied":"Kopiert!","pkg_loading":"Paket-Katalog wird geladen…"}}</script>
+  <script id="repo-data" type="application/json">{"meta":{"suite":"gigi","updatedUtc":"2027-01-02 10:22 UTC","updatedIso":"2027-01-02T10:22:35Z","totalPkgs":1524,"totalSources":402,"totalBytes":846889036,"totalSize":"807.7 MB","counts":{"all":1524,"flagship":31,"tuned":1357,"mint":131,"tool":5},"winners":73,"medianGain":7.6,"meanGain":11.3,"stockA76Count":273,"mintSources":41,"toolSources":5},"benchmarks":[{"pkg":"coreutils","gain":42.95,"comp":"clang","badges":["Clang 22","ThinLTO","CS-PGO","Ext-TSP"],"desc_en":"Core Linux command-line utilities","desc_de":"Zentrale Linux-Kommandozeilen-Tools"},{"pkg":"icu","gain":31.33,"comp":"clang","badges":["Clang 22","ThinLTO","CS-PGO","BOLT"],"desc_en":"Unicode & text engine (browsers, desktop & apps)","desc_de":"Unicode- & Text-Engine (Browser, Desktop & Apps)"},{"pkg":"gst-plugins-base1.0","gain":29.11,"comp":"gcc","badges":["GCC 14","Full-LTO","Bsym","Unroll"],"desc_en":"GStreamer desktop multimedia pipeline","desc_de":"GStreamer Desktop-Multimedia-Pipeline"},{"pkg":"ffmpeg","gain":28.03,"comp":"stock_a76","badges":["Cortex-A76","Upstream Flags","RELR"],"desc_en":"Audio & video decoding and transcoding engine","desc_de":"Audio- & Video-Codec-Engine"},{"pkg":"bash","gain":25.71,"comp":"clang","badges":["Clang 22","Full-LTO","CS-PGO","Ext-TSP"],"desc_en":"Default system shell & boot scripts","desc_de":"Standard-System-Shell & Startskripte"},{"pkg":"sqlite3","gain":22.54,"comp":"clang","badges":["Clang 22","ThinLTO","CS-PGO","BOLT"],"desc_en":"Browser profiles, desktop & app databases","desc_de":"Browser-Profile, Desktop- & App-Datenbanken"},{"pkg":"glib2.0","gain":18.15,"comp":"clang","badges":["Clang 22","ThinLTO","CS-PGO","Ext-TSP"],"desc_en":"Core event loop & desktop runtime library","desc_de":"Zentrale Event-Loop- & Desktop-Bibliothek"},{"pkg":"apt","gain":14.76,"comp":"clang","badges":["Clang 22","ThinLTO","CS-PGO","BOLT"],"desc_en":"Package manager & dependency resolver","desc_de":"Paketverwaltung & Abhängigkeitsauflösung"},{"pkg":"aom","gain":12.75,"comp":"clang","badges":["Clang 22","ThinLTO","CS-PGO","Ext-TSP"],"desc_en":"AV1 video codec library","desc_de":"AV1-Videocodec-Bibliothek"},{"pkg":"harfbuzz","gain":12.48,"comp":"clang","badges":["Clang 22","ThinLTO","BOLT","WPD"],"desc_en":"System-wide font shaping engine","desc_de":"Systemweite Schrift-Rendering-Engine"},{"pkg":"gtk+3.0","gain":6.27,"comp":"clang","badges":["Clang 22","ThinLTO","Split-PGO","BOLT"],"desc_en":"Cinnamon & GTK desktop UI toolkit","desc_de":"Cinnamon- & GTK-Desktop-Oberfläche"},{"pkg":"libzstd","gain":6.13,"comp":"clang","badges":["Clang 22","ThinLTO","Split-PGO","Ext-TSP"],"desc_en":"System, package & archive compression","desc_de":"System-, Paket- & Archiv-Kompression"}]}</script>
+  <script>
+  (function() {
+    const CFG = JSON.parse(document.getElementById('page-cfg').textContent);
+    const DATA = JSON.parse(document.getElementById('repo-data').textContent);
+    const BENCH = DATA.benchmarks || [];
+    let PKGS = null;
+    let PROFILES = {};
+    let catalogPromise = null;
+
+    const state = {
+      lang: CFG.lang,
+      installTab: 'image',
+      pkgCat: 'all',
+      pkgLimit: 40,
+      release: null,
+      imgFilename: 'lmde7-arm64-pi5-*.img.xz',
+      shotIdx: 0,
+      rafId: 0
+    };
+
+    function escHtml(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function fmtPct(v) {
+      const num = Number(v);
+      const sign = num >= 0 ? '+' : '−';
+      const absS = Math.abs(num).toFixed(1);
+      return state.lang === 'de' ? `${sign}${absS.replace('.', ',')} %` : `${sign}${absS}%`;
+    }
+    function fmtBytes(b) {
+      const units = ['B','KB','MB','GB']; let v = Number(b) || 0, u = 0;
+      while (v >= 1024 && u < 3) { v /= 1024; u++; }
+      const s = u === 0 ? String(Math.round(v)) : v.toFixed(1).replace('.', state.lang === 'de' ? ',' : '.');
+      return `${s} ${units[u]}`;
+    }
+
+    function syncThemeIcon() {
+      const isLight = document.documentElement.dataset.theme === 'light';
+      document.getElementById('icoMoon').classList.toggle('hidden', isLight);
+      document.getElementById('icoSun').classList.toggle('hidden', !isLight);
+    }
+    window.toggleTheme = function() {
+      const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem('lmde_theme', next); } catch (e) {}
+      const m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.content = next === 'light' ? '#f6f8f5' : '#111412';
+      syncThemeIcon();
+    };
+
+    const SHOTS = [
+      { base: CFG.prefix + 'assets/screenshot', cap: CFG.caps[0] },
+      { base: CFG.prefix + 'assets/screenshot-settings', cap: CFG.caps[1] },
+      { base: CFG.prefix + 'assets/screenshot-apps', cap: CFG.caps[2] },
+      { base: CFG.prefix + 'assets/screenshot-gaming', cap: CFG.caps[3] }
+    ];
+    let settingsSubIdx = 0;
+    let settingsPlaying = true;
+    let settingsHover = false;
+    let settingsTimer = null;
+
+    function stopSettingsAuto() {
+      if (settingsTimer) { clearInterval(settingsTimer); settingsTimer = null; }
+    }
+    function startSettingsAuto() {
+      stopSettingsAuto();
+      if (state.shotIdx !== 1 || !settingsPlaying) return;
+      settingsTimer = setInterval(() => {
+        const lb = document.getElementById('lightbox');
+        if (state.shotIdx !== 1 || settingsHover || !settingsPlaying || document.hidden || (lb && lb.classList.contains('open'))) return;
+        settingsSubIdx = (settingsSubIdx + 1) % CFG.settingsTabs.length;
+        renderShot();
+      }, 3200);
+    }
+    function renderShot() {
+      const img = document.getElementById('shotImg');
+      const webp = document.getElementById('shotWebp');
+      const cap = document.getElementById('shotCaption');
+      const lbImg = document.getElementById('lightboxImg');
+      const subBar = document.getElementById('settingsSubBar');
+      const cur = SHOTS[state.shotIdx] || SHOTS[0];
+      const isSettings = state.shotIdx === 1 && CFG.settingsTabs && CFG.settingsTabs.length === 9;
+      if (subBar) subBar.classList.toggle('hidden', !isSettings);
+      if (isSettings) {
+        const subSrc = CFG.prefix + 'assets/screenshot-settings-' + (settingsSubIdx + 1) + '.webp';
+        if (webp) webp.srcset = subSrc;
+        if (img) { img.loading = 'eager'; img.src = CFG.hasWebp ? subSrc : (cur.base + '.jpg'); }
+        if (lbImg) lbImg.src = CFG.hasWebp ? subSrc : (cur.base + '.jpg');
+        if (cap) cap.textContent = `${cur.cap} — ${CFG.settingsTabs[settingsSubIdx]} (${settingsSubIdx + 1}/9)`;
+        document.querySelectorAll('[data-sub]').forEach(b => {
+          const act = Number(b.dataset.sub) === settingsSubIdx;
+          b.dataset.active = act ? 'true' : 'false';
+          b.setAttribute('aria-selected', act ? 'true' : 'false');
+        });
+        const playBtn = document.getElementById('btnSubPlay');
+        if (playBtn) playBtn.textContent = settingsPlaying ? '⏸' : '▶';
+        if (!settingsTimer && settingsPlaying) startSettingsAuto();
+      } else {
+        stopSettingsAuto();
+        if (webp) webp.srcset = cur.base + '.webp';
+        if (img) { img.loading = state.shotIdx === 0 ? 'eager' : 'lazy'; img.src = cur.base + '.jpg'; }
+        if (lbImg) lbImg.src = CFG.hasWebp ? (cur.base + '.webp') : (cur.base + '.jpg');
+        if (cap) cap.textContent = cur.cap;
+      }
+      document.querySelectorAll('[data-shot]').forEach(b => {
+        const act = Number(b.dataset.shot) === state.shotIdx;
+        b.dataset.active = act ? 'true' : 'false';
+        b.setAttribute('aria-selected', act ? 'true' : 'false');
+      });
+    }
+    window.setShot = function(idx) { state.shotIdx = ((idx % SHOTS.length) + SHOTS.length) % SHOTS.length; renderShot(); };
+    window.stepShot = function(delta) { window.setShot(state.shotIdx + delta); };
+    window.setSettingsSub = function(idx) { settingsSubIdx = ((idx % 9) + 9) % 9; renderShot(); startSettingsAuto(); };
+    window.toggleSettingsPlay = function() { settingsPlaying = !settingsPlaying; renderShot(); if (settingsPlaying) startSettingsAuto(); else stopSettingsAuto(); };
+    window.openLightbox = function() { renderShot(); const lb = document.getElementById('lightbox'); if (lb) lb.classList.add('open'); };
+    window.closeLightbox = function() { const lb = document.getElementById('lightbox'); if (lb) lb.classList.remove('open'); };
+    const _swWrap = document.getElementById('showcaseWrap');
+    if (_swWrap) {
+      _swWrap.addEventListener('mouseenter', () => { settingsHover = true; });
+      _swWrap.addEventListener('mouseleave', () => { settingsHover = false; });
+    }
+
+    window.filterBm = function(cat) {
+      document.querySelectorAll('[data-bmflt]').forEach(b => b.dataset.active = b.dataset.bmflt === cat ? 'true' : 'false');
+      document.querySelectorAll('#bmRows .bm-row').forEach(r => {
+        r.classList.toggle('hidden', cat !== 'all' && r.dataset.bmcat !== cat);
+      });
+    };
+
+    function getInstallSnippets() {
+      const img = state.imgFilename;
+      return {
+        image: {
+          label: 'bash — Option 1: Flash Ready Btrfs Image (.img.xz)',
+          raw: `# 1. Download latest image & verify SHA-256 checksum\ncurl -fLO https://github.com/${CFG.repoSlug}/releases/latest/download/SHA256SUMS.txt\nsha256sum -c --ignore-missing SHA256SUMS.txt\n\n# 2. Flash with Raspberry Pi Imager (Use custom) or directly via dd:\nxzcat ${img} | sudo dd of=/dev/sdX bs=4M status=progress conv=fsync`,
+          html: `<span class="term-cm"># 1. Download latest image &amp; verify SHA-256 checksum</span>\ncurl <span class="term-flg">-fLO</span> <span class="term-str">https://github.com/${CFG.repoSlug}/releases/latest/download/SHA256SUMS.txt</span>\nsha256sum <span class="term-flg">-c --ignore-missing</span> SHA256SUMS.txt\n\n<span class="term-cm"># 2. Flash with Raspberry Pi Imager (Use custom) or directly via dd:</span>\nxzcat ${escHtml(img)} | sudo dd <span class="term-flg">of=/dev/sdX bs=4M status=progress conv=fsync</span>`
+        },
+        script: {
+          label: 'bash — Option 2: Convert Raspberry Pi OS 64-bit (Trixie) to LMDE 7',
+          raw: `# Run on Raspberry Pi OS Lite (64-bit, Debian 13 Trixie) on Pi 5 / CM5 / Pi 500:\ncurl -fsSL https://raw.githubusercontent.com/${CFG.repoSlug}/main/setup-pi-lmde.sh -o setup-pi-lmde.sh\nchmod +x setup-pi-lmde.sh\nsudo ./setup-pi-lmde.sh`,
+          html: `<span class="term-cm"># Run on Raspberry Pi OS Lite (64-bit, Debian 13 Trixie) on Pi 5 / CM5 / Pi 500:</span>\ncurl <span class="term-flg">-fsSL</span> <span class="term-str">https://raw.githubusercontent.com/${CFG.repoSlug}/main/setup-pi-lmde.sh</span> <span class="term-flg">-o</span> setup-pi-lmde.sh\nchmod <span class="term-flg">+x</span> setup-pi-lmde.sh\nsudo ./setup-pi-lmde.sh`
+        },
+        apt: {
+          label: 'bash — Option 3: Add GPG-Signed APT Repository Only (+c0pi51 Security-Safe)',
+          raw: `# 1. Install GPG signing key\nsudo mkdir -p /usr/share/keyrings\nsudo curl -fsSL ${CFG.siteUrl}/lmde-arm64.gpg -o /usr/share/keyrings/lmde-arm64.gpg\n\n# 2. Add lmde-arm64 repository (Suite: gigi, Component: main)\necho "deb [arch=arm64 signed-by=/usr/share/keyrings/lmde-arm64.gpg] ${CFG.siteUrl} gigi main" | sudo tee /etc/apt/sources.list.d/lmde-arm64.list\n\n# 3. Update & install Pi 5 hardware settings + Equal-700 tuning\nsudo apt update && sudo apt install lmde-pi-settings lmde-pi-default-settings`,
+          html: `<span class="term-cm"># 1. Install GPG signing key</span>\nsudo mkdir <span class="term-flg">-p</span> /usr/share/keyrings\nsudo curl <span class="term-flg">-fsSL</span> <span class="term-str">${CFG.siteUrl}/lmde-arm64.gpg</span> <span class="term-flg">-o</span> /usr/share/keyrings/lmde-arm64.gpg\n\n<span class="term-cm"># 2. Add lmde-arm64 repository (Suite: gigi, Component: main)</span>\necho <span class="term-str">"deb [arch=arm64 signed-by=/usr/share/keyrings/lmde-arm64.gpg] ${CFG.siteUrl} gigi main"</span> | sudo tee /etc/apt/sources.list.d/lmde-arm64.list\n\n<span class="term-cm"># 3. Update &amp; install Pi 5 hardware settings + Equal-700 tuning</span>\nsudo apt update &amp;&amp; sudo apt install lmde-pi-settings lmde-pi-default-settings`
+        }
+      };
+    }
+
+    window.setInstallTab = function(tab) {
+      state.installTab = tab;
+      document.querySelectorAll('[data-itab]').forEach(b => {
+        const act = b.dataset.itab === tab;
+        b.dataset.active = act ? 'true' : 'false';
+        b.setAttribute('aria-selected', act ? 'true' : 'false');
+      });
+      const sn = getInstallSnippets()[tab];
+      document.getElementById('termLabel').textContent = sn.label;
+      document.getElementById('termCode').innerHTML = sn.html;
+    };
+
+    window.copyInstallCmd = function() {
+      const raw = getInstallSnippets()[state.installTab].raw;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(raw).catch(() => {});
+      }
+      const el = document.getElementById('copyBtnText');
+      el.textContent = CFG.txt.copied;
+      setTimeout(() => { el.textContent = CFG.txt.btn_copy; }, 1800);
+    };
+
+    function renderReleaseUI() {
+      const rel = state.release;
+      if (!rel) return;
+      document.getElementById('relTag').textContent = `Release: ${rel.tag}`;
+      let dateStr = '';
+      try {
+        if (rel.publishedAt) dateStr = new Intl.DateTimeFormat(state.lang === 'de' ? 'de-DE' : 'en-US', { dateStyle: 'medium' }).format(new Date(rel.publishedAt));
+      } catch (e) {}
+      const dlBtn = document.getElementById('ctaDownload');
+      const navDl = document.getElementById('navDl');
+      if (rel.img && rel.img.url && rel.img.url.startsWith('https://github.com/')) {
+        dlBtn.href = rel.img.url;
+        if (navDl) navDl.href = rel.img.url;
+        const sz = fmtBytes(rel.img.size);
+        document.getElementById('ctaDownloadText').textContent = state.lang === 'de' ? `Pi-5-Image herunterladen (${sz})` : `Download Pi 5 Image (${sz})`;
+        document.getElementById('relMeta').textContent = dateStr ? `${rel.img.name} · ${dateStr}` : rel.img.name;
+        state.imgFilename = rel.img.name;
+        setInstallTab(state.installTab);
+      } else if (dateStr) {
+        document.getElementById('relMeta').textContent = `Btrfs Image (.img.xz) · ${dateStr}`;
+      }
+      if (rel.shaUrl && rel.shaUrl.startsWith('https://github.com/')) document.getElementById('relSha').href = rel.shaUrl;
+      if (rel.htmlUrl && rel.htmlUrl.startsWith('https://github.com/')) document.getElementById('relNotes').href = rel.htmlUrl;
+    }
+
+    function hydrateRelease() {
+      const KEY = 'lmde_release_cache_v1';
+      try {
+        const cached = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+        if (cached && (Date.now() - cached.ts) < 900000) { state.release = cached; renderReleaseUI(); return; }
+      } catch (e) {}
+      fetch(`https://api.github.com/repos/${CFG.repoSlug}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } })
+        .then(r => r.ok ? r.json() : null)
+        .then(rel => {
+          if (!rel || !rel.tag_name) return;
+          const assets = Array.isArray(rel.assets) ? rel.assets : [];
+          const imgA = assets.find(a => /\.img\.xz$/i.test(a.name)) || assets.find(a => /\.(img|xz|zip)$/i.test(a.name));
+          const shaA = assets.find(a => a.name === 'SHA256SUMS.txt');
+          const norm = {
+            ts: Date.now(), tag: rel.tag_name, publishedAt: rel.published_at || '', htmlUrl: rel.html_url || '',
+            img: imgA ? { name: imgA.name, url: imgA.browser_download_url, size: imgA.size } : null,
+            shaUrl: shaA ? shaA.browser_download_url : ''
+          };
+          try { sessionStorage.setItem(KEY, JSON.stringify(norm)); } catch (e) {}
+          state.release = norm;
+          renderReleaseUI();
+        })
+        .catch(() => {});
+    }
+
+    function renderBenchmarks() {
+      const items = BENCH;
+      const scaleMax = 35;
+      document.getElementById('benchKpi').innerHTML =
+        `<span>${state.lang === 'de' ? 'Auswahl' : 'Highlights'}: <strong>Top ${items.length}</strong> (${state.lang === 'de' ? 'aus' : 'from'} ${DATA.meta.winners})</span>` +
+        `<span>Median: <strong style="color:var(--mint-text)">${fmtPct(DATA.meta.medianGain)}</strong></span>` +
+        `<span>${state.lang === 'de' ? 'Schnitt' : 'Mean'}: <strong>${fmtPct(DATA.meta.meanGain)}</strong></span>`;
+      document.getElementById('benchRows').innerHTML = items.map(item => {
+        const pctW = Math.min(100, (item.gain / scaleMax) * 100).toFixed(1);
+        const barCol = item.comp === 'clang' ? 'var(--b-clg-fg)' : item.comp === 'rust' ? 'var(--b-opt-fg)' : 'var(--mint-fill)';
+        const firstCls = item.comp === 'clang' ? 'pill-clang' : item.comp === 'rust' ? 'pill-opt' : 'pill-gcc';
+        const pills = item.badges.map((bg, idx) => `<span class="pill ${idx === 0 ? firstCls : 'pill-opt'}">${escHtml(bg)}</span>`).join('');
+        const desc = state.lang === 'de' ? item.desc_de : item.desc_en;
+        return `<div class="bench-row" onclick="jumpToPkg('${escHtml(item.pkg)}')">
+          <div style="min-width:0"><div class="bench-name mono">${escHtml(item.pkg)}</div><div class="bench-desc">${escHtml(desc)}</div></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pctW}%;background:${barCol}"></div></div>
+          <div class="bench-badges badge-row" style="margin-top:0">${pills}</div>
+          <div class="bench-gain mono">${fmtPct(item.gain)}</div>
+        </div>`;
+      }).join('');
+    }
+
+    window.ensureCatalog = function() {
+      if (PKGS) return Promise.resolve();
+      if (catalogPromise) return catalogPromise;
+      catalogPromise = fetch(CFG.prefix + 'catalog.json')
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(cat => {
+          PROFILES = cat.profiles || {};
+          PKGS = (cat.packages || []).map(r => ({
+            name: r[0], ver: r[1], arch: r[2], size: r[3], fn: r[4], desc: r[5],
+            src: r[6], cat: r[7], pkey: r[8], gain: r[9],
+            search: (r[0] + ' ' + r[6] + ' ' + r[5] + ' ' + r[1] + ' ' + ((PROFILES[r[8]] || {}).pill || '')).toLowerCase()
+          }));
+          renderPackages(false);
+        })
+        .catch(() => {
+          document.getElementById('pkgTbody').innerHTML =
+            `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px"><a href="${CFG.prefix}dists/gigi/main/binary-arm64/Packages">Packages index</a></td></tr>`;
+        });
+      return catalogPromise;
+    };
+
+    window.jumpToPkg = function(src) {
+      state.pkgCat = 'all';
+      document.querySelectorAll('[data-pcat]').forEach(b => b.dataset.active = b.dataset.pcat === 'all' ? 'true' : 'false');
+      const inp = document.getElementById('pkgSearch');
+      inp.value = src;
+      ensureCatalog().then(() => renderPackages(true));
+      document.getElementById('packages').scrollIntoView({ behavior: 'smooth' });
+    };
+
+    window.setPkgCat = function(cat) {
+      state.pkgCat = cat;
+      document.querySelectorAll('[data-pcat]').forEach(b => b.dataset.active = b.dataset.pcat === cat ? 'true' : 'false');
+      ensureCatalog().then(() => renderPackages(true));
+    };
+    window.onSearchInput = function() {
+      if (state.rafId) cancelAnimationFrame(state.rafId);
+      state.rafId = requestAnimationFrame(() => ensureCatalog().then(() => renderPackages(true)));
+    };
+    window.showMorePkgs = function() { state.pkgLimit += 40; renderPackages(false); };
+    window.showAllPkgs = function() { if (PKGS) state.pkgLimit = PKGS.length; renderPackages(false); };
+
+    window.renderPackages = function(resetLimit) {
+      if (!PKGS) return;
+      const q = (document.getElementById('pkgSearch').value || '').toLowerCase().trim();
+      if (resetLimit) state.pkgLimit = q ? 100 : 40;
+      let list = PKGS.filter(p => (state.pkgCat === 'all' || p.cat === state.pkgCat) && (!q || p.search.includes(q)));
+      const sort = document.getElementById('pkgSort').value;
+      list = [...list].sort((a, b) => {
+        if (sort === 'name_desc') return b.name.localeCompare(a.name);
+        if (sort === 'size') return b.size - a.size;
+        if (sort === 'speedup') return (b.gain ?? -1) - (a.gain ?? -1) || a.name.localeCompare(b.name);
+        return a.name.localeCompare(b.name);
+      });
+      const shown = list.slice(0, state.pkgLimit);
+      document.getElementById('pkgCountLbl').textContent = state.lang === 'de'
+        ? `Zeige ${shown.length} von ${list.length} Paketen (Gesamt: ${DATA.meta.totalPkgs} · ${DATA.meta.totalSize})`
+        : `Showing ${shown.length} of ${list.length} packages (Total: ${DATA.meta.totalPkgs} · ${DATA.meta.totalSize})`;
+      document.getElementById('pkgTbody').innerHTML = shown.map(p => {
+        const prof = PROFILES[p.pkey] || { comp: 'gcc', pill: 'GCC 14' };
+        const pCls = prof.comp === 'clang' ? 'pill-clang' : prof.comp === 'gcc' ? 'pill-gcc' : prof.comp === 'rust' ? 'pill-opt' : prof.comp === 'mint' ? 'pill-mint' : 'pill-hw';
+        const gainHtml = p.gain !== null ? ` <span class="pill pill-opt">${fmtPct(p.gain)}</span>` : '';
+        return `<tr>
+          <td class="col-name"><div class="pkg-title mono">${escHtml(p.name)}</div>${p.desc ? `<div class="pkg-desc">${escHtml(p.desc)}</div>` : ''}</td>
+          <td><span class="pill ${pCls}">${escHtml(prof.pill)}</span>${gainHtml}</td>
+          <td class="mono" style="font-size:12px;color:var(--text-sec)">${escHtml(p.ver)}</td>
+          <td class="mono" style="font-size:12px;color:var(--text-muted);white-space:nowrap">${fmtBytes(p.size)}</td>
+          <td class="col-dl" style="text-align:right"><a class="dl-btn" href="${CFG.prefix}${escHtml(p.fn)}" download>.deb</a></td>
+        </tr>`;
+      }).join('');
+      const rem = list.length - shown.length;
+      const pager = document.getElementById('pkgPager');
+      if (rem > 0) {
+        pager.classList.remove('hidden');
+        document.getElementById('btnPkgMore').textContent = state.lang === 'de' ? `40 weitere anzeigen (${rem} übrig)` : `Show 40 more (${rem} remaining)`;
+        document.getElementById('btnPkgAll').textContent = state.lang === 'de' ? `Alle ${list.length} anzeigen` : `Show all ${list.length}`;
+      } else {
+        pager.classList.add('hidden');
+      }
+    };
+
+    document.addEventListener('keydown', e => {
+      const inp = document.getElementById('pkgSearch');
+      const tag = (document.activeElement && document.activeElement.tagName) || '';
+      const lb = document.getElementById('lightbox');
+      const lbOpen = lb && lb.classList.contains('open');
+      if (lbOpen && e.key === 'ArrowLeft') { e.preventDefault(); stepShot(-1); return; }
+      if (lbOpen && e.key === 'ArrowRight') { e.preventDefault(); stepShot(1); return; }
+      if (e.key === '/' && tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+        e.preventDefault(); inp.focus();
+      } else if (e.key === 'Escape') {
+        closeLightbox();
+        if (document.activeElement === inp) { inp.value = ''; inp.blur(); renderPackages(true); }
+      }
+    });
+
+    if ('IntersectionObserver' in window) {
+      const pkgSec = document.getElementById('packages');
+      if (pkgSec) {
+        const obs = new IntersectionObserver(entries => {
+          if (entries.some(en => en.isIntersecting)) { obs.disconnect(); ensureCatalog(); }
+        }, { rootMargin: '400px' });
+        obs.observe(pkgSec);
+      }
+      const heroSec = document.getElementById('hero');
+      const navDl = document.getElementById('navDl');
+      if (heroSec && navDl) {
+        new IntersectionObserver(entries => {
+          navDl.classList.toggle('show', !entries[0].isIntersecting);
+        }, { threshold: 0.05 }).observe(heroSec);
+      }
+    } else {
+      ensureCatalog();
+    }
+
+    syncThemeIcon();
+    setInstallTab('image');
+    renderBenchmarks();
+    hydrateRelease();
+  })();
+  </script>
+</body>
+</html>
