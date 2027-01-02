@@ -168,6 +168,8 @@ if [[ -n "$GIT_BRANCH" ]]; then
   K_MIN="$(awk -F= '/^PATCHLEVEL[[:space:]]*=/{gsub(/[[:space:]]/, "", $2); print $2; exit}' "${SRC_DIR}/Makefile")"
   K_SUB="$(awk -F= '/^SUBLEVEL[[:space:]]*=/{gsub(/[[:space:]]/, "", $2); print $2; exit}' "${SRC_DIR}/Makefile")"
   GIT_SHA="$(git -C "$SRC_DIR" rev-parse --short=7 HEAD)"
+  rm -rf "${SRC_DIR}/.git"
+  : > "${SRC_DIR}/.scmversion"
   TARGET_SRC_VER="${GIT_BRANCH}@${GIT_SHA}"
   CLEAN_UPSTREAM_VER="${K_MAJ}.${K_MIN}.${K_SUB}-1+git${GIT_SHA}"
   log "Git kernel source ready: ${SRC_DIR} (${K_MAJ}.${K_MIN}.${K_SUB}, sha=${GIT_SHA})"
@@ -368,6 +370,10 @@ print(f"Pre-build Kconfig check PASSED ({len(must_eq)} required, {len(must_not)}
 PY
 
 KVER="$(make -s -C "$SRC_DIR" O="$BUILD_DIR" ARCH=arm64 LLVM="${LLVM_SUFFIX}" kernelrelease)"
+if [[ "$KVER" != *"-${VARIANT}" ]]; then
+  echo "ERROR: Unexpected kernelrelease '${KVER}' (expected suffix '-${VARIANT}', no dirty '+')!" >&2
+  exit 1
+fi
 log "=== 7. Compiling Linux ${KVER} with LLVM=${LLVM_SUFFIX} + ThinLTO (-j${JOBS}) ==="
 
 # Reproducible build metadata anchored to debian/changelog timestamp when available
