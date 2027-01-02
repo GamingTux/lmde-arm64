@@ -37,11 +37,25 @@ JOBS="${KERNEL_BUILD_JOBS:-$(nproc)}"
 PINNED_SRC_VER="${PINNED_SRC_VER:-}"
 PKG_REV_SUFFIX="${PKG_REV_SUFFIX:-+lmde1}"
 PAGE_SIZE_KB="${PAGE_SIZE_KB:-16}"
+GIT_BRANCH="${GIT_BRANCH:-}"
+GIT_REPO="${GIT_REPO:-https://github.com/raspberrypi/linux.git}"
 RUN_DKMS_SMOKE="${RUN_DKMS_SMOKE:-1}"
 
 if [[ "$PAGE_SIZE_KB" != "16" && "$PAGE_SIZE_KB" != "4" ]]; then
   echo "ERROR: PAGE_SIZE_KB must be 16 or 4 (got '${PAGE_SIZE_KB}')" >&2
   exit 2
+fi
+
+if [[ -n "$GIT_BRANCH" ]]; then
+  VARIANT="lmde-pi5-exp"
+  [[ "$PAGE_SIZE_KB" == "4" ]] && VARIANT="lmde-pi5-exp-4k"
+  SLOT_BASE="lmde-pi5-exp"
+elif [[ "$PAGE_SIZE_KB" == "4" ]]; then
+  VARIANT="lmde-pi5-4k"
+  SLOT_BASE="lmde-pi5"
+else
+  VARIANT="lmde-pi5"
+  SLOT_BASE="lmde-pi5"
 fi
 
 mkdir -p "$SRC_PARENT" "$BUILD_DIR" "$OUT_DIR" "$STOCK_DIR"
@@ -71,7 +85,7 @@ apt-get install -y --no-install-recommends \
   "clang-${LLVM_MAJOR}" "lld-${LLVM_MAJOR}" "llvm-${LLVM_MAJOR}" \
   build-essential dpkg-dev devscripts fakeroot \
   bc bison flex libssl-dev libelf-dev kmod cpio rsync \
-  zstd xz-utils lz4 gzip tar python3 binutils ca-certificates curl
+  zstd xz-utils lz4 gzip tar python3 binutils ca-certificates curl git
 
 log "Toolchain: $(clang-${LLVM_MAJOR} --version | head -n 1) | $(ld.lld-${LLVM_MAJOR} --version | head -n 1)"
 
@@ -146,22 +160,36 @@ with open(out_path, "w", encoding="utf-8") as f:
 print(f"Stock manifest: {len(dtbs)} bcm2712 DTBs, {len(overlays)} overlays/maps/README, {len(modules)} modules")
 PY
 
-log "=== 3. Fetching Raspberry Pi OS linux source (${TARGET_SRC_VER}) ==="
-(
-  cd "$SRC_PARENT"
-  apt-get source "linux=${TARGET_SRC_VER}"
-)
-CLEAN_UPSTREAM_VER="${TARGET_SRC_VER#*:}"
-UPSTREAM_MAJ_MIN="${CLEAN_UPSTREAM_VER%%-*}"
-SRC_DIR="${SRC_PARENT}/linux-${UPSTREAM_MAJ_MIN}"
-if [[ ! -f "${SRC_DIR}/Makefile" ]]; then
-  SRC_DIR="$(find "$SRC_PARENT" -maxdepth 1 -mindepth 1 -type d -name 'linux-*' | head -n 1)"
+if [[ -n "$GIT_BRANCH" ]]; then
+  log "=== 3. Cloning Raspberry Pi Linux git branch '${GIT_BRANCH}' from ${GIT_REPO} ==="
+  SRC_DIR="${SRC_PARENT}/linux-git"
+  git clone --depth 1 --branch "$GIT_BRANCH" "$GIT_REPO" "$SRC_DIR"
+  K_MAJ="$(awk -F= '/^VERSION[[:space:]]*=/{gsub(/[[:space:]]/, "", $2); print $2; exit}' "${SRC_DIR}/Makefile")"
+  K_MIN="$(awk -F= '/^PATCHLEVEL[[:space:]]*=/{gsub(/[[:space:]]/, "", $2); print $2; exit}' "${SRC_DIR}/Makefile")"
+  K_SUB="$(awk -F= '/^SUBLEVEL[[:space:]]*=/{gsub(/[[:space:]]/, "", $2); print $2; exit}' "${SRC_DIR}/Makefile")"
+  GIT_SHA="$(git -C "$SRC_DIR" rev-parse --short=7 HEAD)"
+  TARGET_SRC_VER="${GIT_BRANCH}@${GIT_SHA}"
+  CLEAN_UPSTREAM_VER="${K_MAJ}.${K_MIN}.${K_SUB}-1+git${GIT_SHA}"
+  log "Git kernel source ready: ${SRC_DIR} (${K_MAJ}.${K_MIN}.${K_SUB}, sha=${GIT_SHA})"
+else
+  log "=== 3. Fetching Raspberry Pi OS linux source (${TARGET_SRC_VER}) ==="
+  (
+    cd "$SRC_PARENT"
+    apt-get source "linux=${TARGET_SRC_VER}"
+  )
+  CLEAN_UPSTREAM_VER="${TARGET_SRC_VER#*:}"
+  UPSTREAM_MAJ_MIN="${CLEAN_UPSTREAM_VER%%-*}"
+  SRC_DIR="${SRC_PARENT}/linux-${UPSTREAM_MAJ_MIN}"
+  if [[ ! -f "${SRC_DIR}/Makefile" ]]; then
+    SRC_DIR="$(find "$SRC_PARENT" -maxdepth 1 -mindepth 1 -type d -name 'linux-*' | head -n 1)"
+  fi
+  if [[ -z "$SRC_DIR" || ! -f "${SRC_DIR}/Makefile" ]]; then
+    echo "ERROR: Unpacked kernel source directory not found in ${SRC_PARENT}!" >&2
+    exit 1
+  fi
+  K_MAJ="$(awk -F= '/^VERSION[[:space:]]*=/{gsub(/[[:space:]]/, "", $2); print $2; exit}' "${SRC_DIR}/Makefile")"
+  log "Kernel source ready: ${SRC_DIR}"
 fi
-if [[ -z "$SRC_DIR" || ! -f "${SRC_DIR}/Makefile" ]]; then
-  echo "ERROR: Unpacked kernel source directory not found in ${SRC_PARENT}!" >&2
-  exit 1
-fi
-log "Kernel source ready: ${SRC_DIR}"
 
 log "=== 4. Patching arch/arm64/Makefile for Cortex-A76 scheduling ==="
 # Place -mcpu=cortex-a76 strictly BEFORE $(CC_FLAGS_NO_FPU) (-mgeneral-regs-only).
@@ -211,15 +239,20 @@ sed -i -E \
   ARCH=arm64 LLVM="${LLVM_SUFFIX}" \
     ./scripts/kconfig/merge_config.sh -m -O "$BUILD_DIR" \
     "${BUILD_DIR}/.config" "${FRAGMENTS[@]}"
+  if [[ -n "$GIT_BRANCH" ]]; then
+    ./scripts/config --file "${BUILD_DIR}/.config" --set-str LOCALVERSION "-${VARIANT}"
+  fi
   make -C "$SRC_DIR" O="$BUILD_DIR" ARCH=arm64 LLVM="${LLVM_SUFFIX}" olddefconfig
 )
 
 log "=== 6. Pre-Build Kconfig Invariant Gate (fail fast before 40-min compile!) ==="
-python3 - "${BUILD_DIR}/.config" "$PAGE_SIZE_KB" << 'PY'
+python3 - "${BUILD_DIR}/.config" "$PAGE_SIZE_KB" "$VARIANT" "${K_MAJ:-6}" << 'PY'
 import sys
 
 cfg_path = sys.argv[1]
 page_size_kb = sys.argv[2]
+variant = sys.argv[3]
+k_maj = int(sys.argv[4]) if sys.argv[4].isdigit() else 6
 cfg = {}
 with open(cfg_path, "r", encoding="utf-8") as f:
     for line in f:
@@ -231,7 +264,7 @@ with open(cfg_path, "r", encoding="utf-8") as f:
             cfg[line[2:-len(" is not set")]] = "n"
 
 must_eq = {
-    "CONFIG_LOCALVERSION": '"-lmde-pi5-4k"' if page_size_kb == "4" else '"-lmde-pi5"',
+    "CONFIG_LOCALVERSION": f'"-{variant}"',
     "CONFIG_CC_IS_CLANG": "y",
     "CONFIG_LD_IS_LLD": "y",
     "CONFIG_LTO_CLANG_THIN": "y",
@@ -285,6 +318,10 @@ must_eq = {
     "CONFIG_DRM_VC4": "m",
     "CONFIG_KVM": "y",
 }
+if k_maj >= 7:
+    # Unconditional/removed Kconfig toggles in Linux 7.x (LSE is still verified on vmlinux via objdump)
+    for k_drop in ("CONFIG_ARM64_LSE_ATOMICS", "CONFIG_ARM64_PAN", "CONFIG_READ_ONLY_THP_FOR_FS"):
+        must_eq.pop(k_drop, None)
 
 must_not = [
     "CONFIG_LTO_NONE",
@@ -375,7 +412,9 @@ bash "${REPO_DIR}/scripts/package-kernel-pi5.sh" \
   --kver "$KVER" \
   --deb-ver "$DEB_VER" \
   --llvm-major "$LLVM_MAJOR" \
-  --page-size "$PAGE_SIZE_KB"
+  --page-size "$PAGE_SIZE_KB" \
+  --variant "$VARIANT" \
+  --slot-base "$SLOT_BASE"
 
 # Relative symlink valid both inside container and on CI host
 ln -sf "build/vmlinux" "${WORK_DIR}/vmlinux"
@@ -440,12 +479,18 @@ EOF
     apt-get install -y --no-install-recommends v4l2loopback-dkms
     V4L_CONF="$(ls -1 /usr/src/v4l2loopback-*/dkms.conf | head -n 1)"
     V4L_VER="$(awk -F= '/^PACKAGE_VERSION=/{gsub(/"/, "", $2); print $2; exit}' "$V4L_CONF")"
-    dkms build -m v4l2loopback -v "$V4L_VER" -k "$KVER"
-    V4L_KO="$(find "/var/lib/dkms/v4l2loopback/${V4L_VER}" -name 'v4l2loopback.ko*' | head -n 1)"
-    test -s "$V4L_KO"
-    V4L_VM="$(modinfo -F vermagic "$V4L_KO")"
-    log "Test C (real v4l2loopback-dkms ${V4L_VER}): PASS (vermagic=${V4L_VM})"
-    [[ "$V4L_VM" == "${KVER} "* ]] || { echo "ERROR: v4l2loopback vermagic mismatch: ${V4L_VM}" >&2; exit 1; }
+    if dkms build -m v4l2loopback -v "$V4L_VER" -k "$KVER"; then
+      V4L_KO="$(find "/var/lib/dkms/v4l2loopback/${V4L_VER}" -name 'v4l2loopback.ko*' | head -n 1)"
+      test -s "$V4L_KO"
+      V4L_VM="$(modinfo -F vermagic "$V4L_KO")"
+      log "Test C (real v4l2loopback-dkms ${V4L_VER}): PASS (vermagic=${V4L_VM})"
+      [[ "$V4L_VM" == "${KVER} "* ]] || { echo "ERROR: v4l2loopback vermagic mismatch: ${V4L_VM}" >&2; exit 1; }
+    elif [[ -n "$GIT_BRANCH" ]]; then
+      log "Test C WARNING: Trixie v4l2loopback-dkms ${V4L_VER} failed against experimental ${KVER} (non-fatal for git branch build)"
+    else
+      echo "ERROR: v4l2loopback-dkms ${V4L_VER} failed to build for ${KVER}!" >&2
+      exit 1
+    fi
   else
     log "Test C skipped: v4l2loopback-dkms candidate (${V4L_CAND:-none}) < 0.15.1 (pre-6.16 timer API)"
   fi

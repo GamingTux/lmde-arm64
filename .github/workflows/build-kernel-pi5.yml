@@ -28,12 +28,16 @@ on:
           - '16'
           - '4'
         default: '16'
+      git_branch:
+        description: 'Optional: build experimental kernel from raspberrypi/linux git branch (e.g. rpi-7.3.y)'
+        required: false
+        default: ''
   schedule:
     # Daily 02:40 UTC lightweight upstream check: builds ONLY if archive.raspberrypi.com has a newer rpi-2712 kernel!
     - cron: '40 2 * * *'
 
 concurrency:
-  group: build-kernel-pi5-${{ inputs.page_size || '16' }}
+  group: build-kernel-pi5-${{ inputs.page_size || '16' }}-${{ inputs.git_branch || 'apt' }}
   cancel-in-progress: false
 
 permissions:
@@ -193,21 +197,36 @@ jobs:
             -e PINNED_SRC_VER="${PINNED_SRC_VER}" \
             -e PKG_REV_SUFFIX="${PKG_REV_SUFFIX}" \
             -e PAGE_SIZE_KB="${{ inputs.page_size || '16' }}" \
+            -e GIT_BRANCH="${{ inputs.git_branch || '' }}" \
             -e RUN_DKMS_SMOKE=1 \
             debian:trixie \
             bash /repo/scripts/build-kernel-pi5.sh
 
       - name: Verify ARM64 Image, Kconfig, Stock Driver Parity, DTBs, Overlays, depmod & LSE
+        env:
+          GIT_BRANCH: ${{ inputs.git_branch || '' }}
+          PAGE_SIZE_KB: ${{ inputs.page_size || '16' }}
         run: |
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends zstd kmod binutils
+          VARIANT="lmde-pi5"
+          EXTRA_ARGS=()
+          if [[ -n "$GIT_BRANCH" ]]; then
+            VARIANT="lmde-pi5-exp"
+            [[ "$PAGE_SIZE_KB" == "4" ]] && VARIANT="lmde-pi5-exp-4k"
+            EXTRA_ARGS+=(--allow-upstream-drift)
+          elif [[ "$PAGE_SIZE_KB" == "4" ]]; then
+            VARIANT="lmde-pi5-4k"
+          fi
           rc=0
           python3 scripts/verify-kernel-deb.py \
             --out-dir /mnt/k-work/out \
             --vmlinux /mnt/k-work/build/vmlinux \
             --llvm-major 19 \
-            --page-size "${{ inputs.page_size || '16' }}" \
+            --page-size "${PAGE_SIZE_KB}" \
+            --variant "${VARIANT}" \
+            "${EXTRA_ARGS[@]}" \
             --report /mnt/k-work/out/verification-report.txt || rc=$?
           if [[ -f /mnt/k-work/out/verification-report.txt ]]; then
             cat /mnt/k-work/out/verification-report.txt >> "$GITHUB_STEP_SUMMARY"
@@ -217,7 +236,7 @@ jobs:
       - name: Upload verified Kernel .deb Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: kernel-pi5-${{ inputs.page_size == '4' && '4k-' || '' }}debs
+          name: kernel-pi5-${{ inputs.git_branch != '' && 'exp-' || (inputs.page_size == '4' && '4k-' || '') }}debs
           path: |
             /mnt/k-work/out/*.deb
             /mnt/k-work/out/SHA256SUMS.txt
@@ -235,10 +254,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ inputs.release_tag }}
           PAGE_SIZE_KB: ${{ inputs.page_size || '16' }}
+          GIT_BRANCH: ${{ inputs.git_branch || '' }}
         run: |
           set -euo pipefail
           TAG="$(echo "${RELEASE_TAG:-kernel-pi5-latest}" | tr -d '[:space:]')"
-          if [[ "$PAGE_SIZE_KB" == "4" && ( -z "$TAG" || "$TAG" == "kernel-pi5-latest" ) ]]; then
+          if [[ -n "$GIT_BRANCH" && ( -z "$TAG" || "$TAG" == "kernel-pi5-latest" ) ]]; then
+            TAG="kernel-pi5-exp-latest"
+          elif [[ "$PAGE_SIZE_KB" == "4" && ( -z "$TAG" || "$TAG" == "kernel-pi5-latest" ) ]]; then
             TAG="kernel-pi5-4k-latest"
           fi
           [[ -n "$TAG" ]] || TAG="kernel-pi5-latest"

@@ -25,6 +25,8 @@ KVER=""
 DEB_VER=""
 LLVM_MAJOR="19"
 PAGE_SIZE_KB="16"
+VARIANT=""
+SLOT_BASE=""
 
 while [[ $# -gt 0 ]]; do
   [[ $# -ge 2 ]] || { echo "ERROR: Missing value for $1" >&2; exit 2; }
@@ -36,6 +38,8 @@ while [[ $# -gt 0 ]]; do
     --deb-ver) DEB_VER="$2"; shift 2 ;;
     --llvm-major) LLVM_MAJOR="$2"; shift 2 ;;
     --page-size) PAGE_SIZE_KB="$2"; shift 2 ;;
+    --variant) VARIANT="$2"; shift 2 ;;
+    --slot-base) SLOT_BASE="$2"; shift 2 ;;
     *) echo "Unknown arg: $1" >&2; exit 2 ;;
   esac
 done
@@ -57,21 +61,31 @@ THREADS="$(nproc)"
 STAGE_ROOT="$(mktemp -d /tmp/lmde-kpkg-XXXXXX)"
 trap 'rm -rf "$STAGE_ROOT"' EXIT
 
-if [[ "$PAGE_SIZE_KB" == "4" ]]; then
-  VARIANT="lmde-pi5-4k"
-  HOOK_NAME="zz-lmde-pi5-4k-kernel"
-  CTL_NAME="lmde-kernel-4k-ctl"
-  THP_CONF="lmde-pi5-4k-thp.conf"
-  UDEV_CONF="91-lmde-pi5-4k-kernel.rules"
-  SYSCTL_CONF="99-lmde-pi5-4k-kernel.conf"
-else
-  VARIANT="lmde-pi5"
-  HOOK_NAME="zz-lmde-pi5-kernel"
-  CTL_NAME="lmde-kernel-ctl"
-  THP_CONF="lmde-pi5-thp.conf"
-  UDEV_CONF="91-lmde-pi5-kernel.rules"
-  SYSCTL_CONF="99-lmde-pi5-kernel.conf"
+if [[ -z "$VARIANT" ]]; then
+  if [[ "$PAGE_SIZE_KB" == "4" ]]; then
+    VARIANT="lmde-pi5-4k"
+  else
+    VARIANT="lmde-pi5"
+  fi
 fi
+
+if [[ -z "$SLOT_BASE" ]]; then
+  if [[ "$VARIANT" == "lmde-pi5-4k" ]]; then
+    SLOT_BASE="lmde-pi5"
+  else
+    SLOT_BASE="$VARIANT"
+  fi
+fi
+
+HOOK_NAME="zz-${VARIANT}-kernel"
+if [[ "$VARIANT" == "lmde-pi5" ]]; then
+  CTL_NAME="lmde-kernel-ctl"
+else
+  CTL_NAME="lmde-kernel-${VARIANT#lmde-pi5-}-ctl"
+fi
+THP_CONF="${VARIANT}-thp.conf"
+UDEV_CONF="91-${VARIANT}-kernel.rules"
+SYSCTL_CONF="99-${VARIANT}-kernel.conf"
 
 IMG_PKG="linux-image-${KVER}"
 HDR_PKG="linux-headers-${KVER}"
@@ -217,7 +231,7 @@ chmod 0755 "${IMG_DIR}/DEBIAN/postrm"
 IMG_KB="$(du -sk "${IMG_DIR}" | awk '{print $1}')"
 cat << EOF > "${IMG_DIR}/DEBIAN/control"
 Package: ${IMG_PKG}
-Source: linux-lmde-pi5
+Source: linux-${VARIANT}
 Version: ${DEB_VER}
 Architecture: arm64
 Maintainer: LMDE ARM64 Project <noreply@gamingtux.github.io>
@@ -230,7 +244,7 @@ Priority: optional
 Homepage: https://github.com/GamingTux/lmde-arm64
 Description: Universal Max-Performance Linux ${KVER} kernel for Raspberry Pi 5 (BCM2712)
  Co-existing Raspberry Pi 5 / CM5 / Pi 500 kernel built with Clang ${LLVM_MAJOR} + ThinLTO,
- Cortex-A76 scheduling, 16KB pages + mTHP (2MB contpte) + V3D GPU superpages,
+ Cortex-A76 scheduling, ${PAGE_SIZE_KB}KB pages + mTHP (2MB contpte) + V3D GPU superpages,
  PREEMPT_LAZY + HZ_1000, BLK_WBT, built-in Btrfs/ZRAM/BBR/FQ/NTSYNC, ZSTD modules,
  and exact Cortex-A76 r4p1 errata. Contains strictly versioned paths for zero-conflict
  parallel installation beside stock linux-image-rpi-2712.
@@ -358,16 +372,21 @@ EOF
 # ==============================================================================
 
 # 3a. Isolated Boot-Slot Sync Hook (shared by kernel/postinst.d & initramfs/post-update.d)
-cat << 'EOF' > "${IMG_META_DIR}/etc/kernel/postinst.d/${HOOK_NAME}"
+cat << EOF_HDR > "${IMG_META_DIR}/etc/kernel/postinst.d/${HOOK_NAME}"
 #!/bin/sh
-# Sync LMDE Pi 5 custom kernel into its isolated os_prefix slot (/boot/firmware/lmde-pi5/
-# or /boot/firmware/lmde-pi5-next/ when a different LMDE Pi 5 kernel is already active).
+# Sync LMDE Pi 5 custom kernel into its isolated os_prefix slot (/boot/firmware/${SLOT_BASE}/
+# or /boot/firmware/${SLOT_BASE}-next/ when a different ${VARIANT} kernel is already active).
 # NEVER overwrites stock /boot/firmware/kernel_2712.img or /boot/firmware/config.txt.
 set -eu
+VARIANT="${VARIANT}"
+SLOT_BASE="${SLOT_BASE}"
+CTL_NAME="${CTL_NAME}"
+EOF_HDR
+cat << 'EOF' >> "${IMG_META_DIR}/etc/kernel/postinst.d/${HOOK_NAME}"
 
 KVER="${1:-}"
 case "$KVER" in
-	*-lmde-pi5) ;;
+	*-"${VARIANT}") ;;
 	*) exit 0 ;;
 esac
 
@@ -385,27 +404,27 @@ fi
 [ -f "/boot/vmlinuz-${KVER}" ] || exit 0
 
 # Determine target slot with version guard (never downgrade an existing newer slot!)
-SLOT="lmde-pi5"
+SLOT="${SLOT_BASE}"
 ACTIVE_KVER="$(uname -r 2>/dev/null || true)"
-PRIMARY_KVER="$(cat "${FW}/lmde-pi5/.kver" 2>/dev/null || true)"
-NEXT_KVER="$(cat "${FW}/lmde-pi5-next/.kver" 2>/dev/null || true)"
+PRIMARY_KVER="$(cat "${FW}/${SLOT_BASE}/.kver" 2>/dev/null || true)"
+NEXT_KVER="$(cat "${FW}/${SLOT_BASE}-next/.kver" 2>/dev/null || true)"
 CFG_USES_CUSTOM=0
-if grep -Eq '^[[:space:]]*os_prefix[[:space:]]*=[[:space:]]*lmde-pi5(-next)?/?([[:space:]]*(#.*)?)?$' "${FW}/config.txt" 2>/dev/null; then
+if grep -Eq "^[[:space:]]*os_prefix[[:space:]]*=[[:space:]]*${SLOT_BASE}(-next)?/?([[:space:]]*(#.*)?)?$" "${FW}/config.txt" 2>/dev/null; then
 	CFG_USES_CUSTOM=1
 fi
 
-if [ "${LMDE_FORCE_SLOT:-}" = "lmde-pi5" ] || [ "${LMDE_FORCE_SLOT:-}" = "lmde-pi5-next" ]; then
+if [ "${LMDE_FORCE_SLOT:-}" = "${SLOT_BASE}" ] || [ "${LMDE_FORCE_SLOT:-}" = "${SLOT_BASE}-next" ]; then
 	SLOT="${LMDE_FORCE_SLOT}"
 elif [ "$CFG_USES_CUSTOM" -eq 1 ]; then
 	if [ "$KVER" = "$PRIMARY_KVER" ]; then
-		SLOT="lmde-pi5"
+		SLOT="${SLOT_BASE}"
 	elif [ -n "$PRIMARY_KVER" ] && dpkg --compare-versions "$KVER" lt "$PRIMARY_KVER" 2>/dev/null; then
 		# Older kernel reconfigured (e.g. initramfs refresh) -> never stage as A/B update
 		exit 0
 	elif [ -n "$NEXT_KVER" ] && [ "$KVER" != "$NEXT_KVER" ] && dpkg --compare-versions "$KVER" lt "$NEXT_KVER" 2>/dev/null; then
 		exit 0
-	elif [ -n "$PRIMARY_KVER" ] || [ -f "${FW}/lmde-pi5/kernel_2712.img" ]; then
-		SLOT="lmde-pi5-next"
+	elif [ -n "$PRIMARY_KVER" ] || [ -f "${FW}/${SLOT_BASE}/kernel_2712.img" ]; then
+		SLOT="${SLOT_BASE}-next"
 	fi
 else
 	if [ -n "$PRIMARY_KVER" ] && [ "$KVER" != "$PRIMARY_KVER" ] && dpkg --compare-versions "$KVER" lt "$PRIMARY_KVER" 2>/dev/null; then
@@ -418,7 +437,7 @@ DST="${FW}/${SLOT}"
 if [ ! -f "${DST}/kernel_2712.img" ]; then
 	AVAIL_KB="$(df -Pk "$FW" | awk 'NR==2 {print $4}')"
 	if [ "${AVAIL_KB:-0}" -lt 81920 ]; then
-		echo "lmde-pi5-kernel: WARNING insufficient free space on ${FW} (${AVAIL_KB} KiB < 80 MiB), skipping staging." >&2
+		echo "${VARIANT}-kernel: WARNING insufficient free space on ${FW} (${AVAIL_KB} KiB < 80 MiB), skipping staging." >&2
 		exit 0
 	fi
 fi
@@ -513,8 +532,8 @@ sync -f "${DST}/.kver.tmp" 2>/dev/null || sync
 mv -f "${DST}/.kver.tmp" "${DST}/.kver"
 sync -f "$FW" 2>/dev/null || sync
 
-echo "lmde-pi5-kernel: staged ${KVER} into ${DST}/ (stock /boot/firmware/kernel_2712.img untouched)." >&2
-echo "lmde-pi5-kernel: run 'sudo lmde-kernel-ctl tryboot' to safely test-boot with auto-rollback." >&2
+echo "${VARIANT}-kernel: staged ${KVER} into ${DST}/ (stock /boot/firmware/kernel_2712.img untouched)." >&2
+echo "${VARIANT}-kernel: run 'sudo ${CTL_NAME} tryboot' to safely test-boot with auto-rollback." >&2
 EOF
 chmod 0755 "${IMG_META_DIR}/etc/kernel/postinst.d/${HOOK_NAME}"
 
@@ -522,15 +541,21 @@ chmod 0755 "${IMG_META_DIR}/etc/kernel/postinst.d/${HOOK_NAME}"
 ln -s "/etc/kernel/postinst.d/${HOOK_NAME}" "${IMG_META_DIR}/etc/initramfs/post-update.d/${HOOK_NAME}"
 
 # 3c. Postrm hook (prevents booting a module-less deleted kernel -> auto-restage or revert to stock!)
-cat << 'EOF' > "${IMG_META_DIR}/etc/kernel/postrm.d/${HOOK_NAME}"
+cat << EOF_HDR > "${IMG_META_DIR}/etc/kernel/postrm.d/${HOOK_NAME}"
 #!/bin/sh
-# Clean up /boot/firmware/lmde-pi5* when an LMDE Pi 5 kernel is removed/purged,
-# preventing a module-less boot brick by restaging another installed kernel or reverting to stock.
+# Clean up /boot/firmware/${SLOT_BASE}* when a ${VARIANT} kernel is removed/purged,
+# preventing a module-less boot brick by restaging another installed kernel or reverting.
 set -eu
+VARIANT="${VARIANT}"
+SLOT_BASE="${SLOT_BASE}"
+HOOK_NAME="${HOOK_NAME}"
+CTL_NAME="${CTL_NAME}"
+EOF_HDR
+cat << 'EOF' >> "${IMG_META_DIR}/etc/kernel/postrm.d/${HOOK_NAME}"
 
 KVER="${1:-}"
 case "$KVER" in
-	*-lmde-pi5) ;;
+	*-"${VARIANT}") ;;
 	*) exit 0 ;;
 esac
 
@@ -543,25 +568,23 @@ fi
 # Never tear down a still-installed image (e.g. during upgrade)
 [ ! -f "/boot/vmlinuz-${KVER}" ] || exit 0
 
-if [ "$(cat "${FW}/lmde-pi5-next/.kver" 2>/dev/null || true)" = "$KVER" ]; then
-	rm -rf "${FW}/lmde-pi5-next"
+if [ "$(cat "${FW}/${SLOT_BASE}-next/.kver" 2>/dev/null || true)" = "$KVER" ]; then
+	rm -rf "${FW}/${SLOT_BASE}-next"
 fi
 
-if [ "$(cat "${FW}/lmde-pi5/.kver" 2>/dev/null || true)" = "$KVER" ]; then
-	# Find newest remaining installed *-lmde-pi5 kernel
-	NEXT_AVAIL="$(ls -1 /boot/vmlinuz-*-lmde-pi5 2>/dev/null | sed 's|^/boot/vmlinuz-||' | sort -V | tail -n 1 || true)"
-	if [ -n "$NEXT_AVAIL" ] && [ -x /etc/kernel/postinst.d/zz-lmde-pi5-kernel ]; then
-		# Force-overwrite lmde-pi5 slot directly (prevents staging to lmde-pi5-next while leaving stale kernel_2712.img!)
-		LMDE_FORCE_SLOT=lmde-pi5 /etc/kernel/postinst.d/zz-lmde-pi5-kernel "$NEXT_AVAIL" "/boot/vmlinuz-${NEXT_AVAIL}" || true
-		# Clean up lmde-pi5-next if it held the same kernel we just promoted to primary
-		if [ "$(cat "${FW}/lmde-pi5-next/.kver" 2>/dev/null || true)" = "$NEXT_AVAIL" ]; then
-			rm -rf "${FW}/lmde-pi5-next"
+if [ "$(cat "${FW}/${SLOT_BASE}/.kver" 2>/dev/null || true)" = "$KVER" ]; then
+	# Find newest remaining installed *-${VARIANT} kernel
+	NEXT_AVAIL="$(ls -1 /boot/vmlinuz-*-"${VARIANT}" 2>/dev/null | sed 's|^/boot/vmlinuz-||' | sort -V | tail -n 1 || true)"
+	if [ -n "$NEXT_AVAIL" ] && [ -x "/etc/kernel/postinst.d/${HOOK_NAME}" ]; then
+		LMDE_FORCE_SLOT="${SLOT_BASE}" "/etc/kernel/postinst.d/${HOOK_NAME}" "$NEXT_AVAIL" "/boot/vmlinuz-${NEXT_AVAIL}" || true
+		if [ "$(cat "${FW}/${SLOT_BASE}-next/.kver" 2>/dev/null || true)" = "$NEXT_AVAIL" ]; then
+			rm -rf "${FW}/${SLOT_BASE}-next"
 		fi
 	else
-		if [ -x /usr/sbin/lmde-kernel-ctl ]; then
-			/usr/sbin/lmde-kernel-ctl revert || true
+		if [ -x "/usr/sbin/${CTL_NAME}" ]; then
+			"/usr/sbin/${CTL_NAME}" revert || true
 		fi
-		rm -rf "${FW}/lmde-pi5" "${FW}/lmde-pi5-next"
+		rm -rf "${FW}/${SLOT_BASE}" "${FW}/${SLOT_BASE}-next"
 	fi
 fi
 sync -f "$FW" 2>/dev/null || sync
@@ -569,10 +592,14 @@ EOF
 chmod 0755 "${IMG_META_DIR}/etc/kernel/postrm.d/${HOOK_NAME}"
 
 # 3d. Safe Zero-Brick CLI: /usr/sbin/${CTL_NAME}
-cat << 'EOF' > "${IMG_META_DIR}/usr/sbin/${CTL_NAME}"
+cat << EOF_HDR > "${IMG_META_DIR}/usr/sbin/${CTL_NAME}"
 #!/usr/bin/env bash
-# Zero-Brick Pi 5 Custom Kernel Manager (os_prefix=lmde-pi5/ + EEPROM tryboot)
+# Zero-Brick Pi 5 Custom Kernel Manager (os_prefix=${SLOT_BASE}/ + EEPROM tryboot)
 set -euo pipefail
+SLOT_BASE="${SLOT_BASE}"
+CTL_NAME="${CTL_NAME}"
+EOF_HDR
+cat << 'EOF' >> "${IMG_META_DIR}/usr/sbin/${CTL_NAME}"
 
 FW="/boot/firmware"
 CFG="${FW}/config.txt"
@@ -586,20 +613,22 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 need_root() { [[ "$(id -u)" -eq 0 ]] || die "Must run as root (use sudo)."; }
 
 active_slot() {
-  if grep -Eq '^[[:space:]]*os_prefix[[:space:]]*=[[:space:]]*lmde-pi5-next/?([[:space:]]*(#.*)?)?$' "$CFG" 2>/dev/null; then
-    echo "lmde-pi5-next"
-  elif grep -Eq '^[[:space:]]*os_prefix[[:space:]]*=[[:space:]]*lmde-pi5/?([[:space:]]*(#.*)?)?$' "$CFG" 2>/dev/null; then
-    echo "lmde-pi5"
+  if grep -Eq "^[[:space:]]*os_prefix[[:space:]]*=[[:space:]]*${SLOT_BASE}-next/?([[:space:]]*(#.*)?)?$" "$CFG" 2>/dev/null; then
+    echo "${SLOT_BASE}-next"
+  elif grep -Eq "^[[:space:]]*os_prefix[[:space:]]*=[[:space:]]*${SLOT_BASE}/?([[:space:]]*(#.*)?)?$" "$CFG" 2>/dev/null; then
+    echo "${SLOT_BASE}"
   else
-    echo "stock"
+    local cur
+    cur="$(sed -nE 's/^[[:space:]]*os_prefix[[:space:]]*=[[:space:]]*([^/#[:space:]]+).*/\1/p' "$CFG" 2>/dev/null | tail -n 1 || true)"
+    echo "${cur:-stock}"
   fi
 }
 
 pending_slot() {
-  if [[ -f "${FW}/lmde-pi5-next/kernel_2712.img" ]]; then
-    echo "lmde-pi5-next"
-  elif [[ -f "${FW}/lmde-pi5/kernel_2712.img" ]]; then
-    echo "lmde-pi5"
+  if [[ -f "${FW}/${SLOT_BASE}-next/kernel_2712.img" ]]; then
+    echo "${SLOT_BASE}-next"
+  elif [[ -f "${FW}/${SLOT_BASE}/kernel_2712.img" ]]; then
+    echo "${SLOT_BASE}"
   else
     echo ""
   fi
@@ -607,10 +636,9 @@ pending_slot() {
 
 validate_slot() {
   local slot="$1"
-  case "$slot" in
-    lmde-pi5|lmde-pi5-next) ;;
-    *) die "Invalid slot '${slot}' (allowed: lmde-pi5, lmde-pi5-next)" ;;
-  esac
+  if [[ "$slot" != "${SLOT_BASE}" && "$slot" != "${SLOT_BASE}-next" ]]; then
+    die "Invalid slot '${slot}' (allowed: ${SLOT_BASE}, ${SLOT_BASE}-next)"
+  fi
   local d="${FW}/${slot}"
   [[ -s "${d}/kernel_2712.img" ]]        || die "Missing ${d}/kernel_2712.img"
   [[ -s "${d}/initramfs_2712" ]]         || die "Missing ${d}/initramfs_2712"
@@ -755,7 +783,7 @@ cmd_status() {
   echo "cmdline kpti   : $(grep -oE 'kpti=(on|off)|nokaslr' /proc/cmdline 2>/dev/null || echo 'default (KASLR->KPTI ON)')"
   echo "THP enabled    : $(cat /sys/kernel/mm/transparent_hugepage/enabled 2>/dev/null || echo 'disabled')"
   echo "mTHP 2048kB    : $(cat /sys/kernel/mm/transparent_hugepage/hugepages-2048kB/enabled 2>/dev/null || echo 'n/a')"
-  for s in lmde-pi5 lmde-pi5-next; do
+  for s in "${SLOT_BASE}" "${SLOT_BASE}-next"; do
     if [[ -f "${FW}/${s}/.kver" ]]; then
       echo "Staged ${s} : $(cat "${FW}/${s}/.kver")"
     fi
@@ -768,7 +796,7 @@ cmd_tryboot() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --slot)
-        [[ $# -ge 2 ]] || die "--slot requires a value (lmde-pi5 or lmde-pi5-next)"
+        [[ $# -ge 2 ]] || die "--slot requires a value (${SLOT_BASE} or ${SLOT_BASE}-next)"
         slot="$2"; shift 2 ;;
       --kpti-off) kpti_mode="off"; shift ;;
       --kpti-on)  kpti_mode="on"; shift ;;
@@ -777,7 +805,7 @@ cmd_tryboot() {
     esac
   done
   [[ -n "$slot" ]] || slot="$(pending_slot)"
-  [[ -n "$slot" ]] || die "No staged LMDE Pi 5 kernel found in ${FW}/lmde-pi5*!"
+  [[ -n "$slot" ]] || die "No staged ${SLOT_BASE} kernel found in ${FW}/${SLOT_BASE}*!"
   validate_slot "$slot"
   # Sync any newly installed third-party overlays (e.g. Argon ONE UP, HATs) into the slot
   if [[ -d "${FW}/overlays" && -d "${FW}/${slot}/overlays" ]]; then
@@ -835,56 +863,56 @@ cmd_commit() {
   # preserve any unbooted lmde-pi5-next kernel update untouched instead of failing!
   local tryboot_targets_next=0
   if [[ "$from_tryboot" -eq 1 && -f "$TRYBOOT" ]] && \
-     grep -Eq '^[[:space:]]*os_prefix[[:space:]]*=[[:space:]]*lmde-pi5-next/?([[:space:]]*(#.*)?)?$' "$TRYBOOT" 2>/dev/null; then
+     grep -Eq "^[[:space:]]*os_prefix[[:space:]]*=[[:space:]]*${SLOT_BASE}-next/?([[:space:]]*(#.*)?)?$" "$TRYBOOT" 2>/dev/null; then
     tryboot_targets_next=1
   fi
-  if [[ -f "${FW}/lmde-pi5-next/kernel_2712.img" ]]; then
+  if [[ -f "${FW}/${SLOT_BASE}-next/kernel_2712.img" ]]; then
     local next_kver running_kver
-    next_kver="$(cat "${FW}/lmde-pi5-next/.kver" 2>/dev/null || true)"
+    next_kver="$(cat "${FW}/${SLOT_BASE}-next/.kver" 2>/dev/null || true)"
     running_kver="$(uname -r)"
     if [[ "$force" -eq 1 || ( -n "$next_kver" && "$running_kver" == "$next_kver" ) ]]; then
-      validate_slot "lmde-pi5-next"
-      rm -rf "${FW}/lmde-pi5.old"
-      if [[ -d "${FW}/lmde-pi5" ]]; then
-        mv "${FW}/lmde-pi5" "${FW}/lmde-pi5.old"
+      validate_slot "${SLOT_BASE}-next"
+      rm -rf "${FW}/${SLOT_BASE}.old"
+      if [[ -d "${FW}/${SLOT_BASE}" ]]; then
+        mv "${FW}/${SLOT_BASE}" "${FW}/${SLOT_BASE}.old"
         sync -f "$FW" 2>/dev/null || sync
       fi
-      if ! mv "${FW}/lmde-pi5-next" "${FW}/lmde-pi5"; then
-        [[ -d "${FW}/lmde-pi5.old" ]] && mv "${FW}/lmde-pi5.old" "${FW}/lmde-pi5" || true
-        die "Failed to promote lmde-pi5-next -> lmde-pi5 (rolled back!)"
+      if ! mv "${FW}/${SLOT_BASE}-next" "${FW}/${SLOT_BASE}"; then
+        [[ -d "${FW}/${SLOT_BASE}.old" ]] && mv "${FW}/${SLOT_BASE}.old" "${FW}/${SLOT_BASE}" || true
+        die "Failed to promote ${SLOT_BASE}-next -> ${SLOT_BASE} (rolled back!)"
       fi
       # Preserve co-existing 4K kernel (kernel8.img + initramfs8 + .kver-4k) across 16K A/B upgrades
       for f4k in kernel8.img initramfs8 .kver-4k; do
-        if [[ -f "${FW}/lmde-pi5.old/${f4k}" && ! -f "${FW}/lmde-pi5/${f4k}" ]]; then
-          cp -f "${FW}/lmde-pi5.old/${f4k}" "${FW}/lmde-pi5/${f4k}" || true
+        if [[ -f "${FW}/${SLOT_BASE}.old/${f4k}" && ! -f "${FW}/${SLOT_BASE}/${f4k}" ]]; then
+          cp -f "${FW}/${SLOT_BASE}.old/${f4k}" "${FW}/${SLOT_BASE}/${f4k}" || true
         fi
       done
-      rm -rf "${FW}/lmde-pi5.old"
+      rm -rf "${FW}/${SLOT_BASE}.old"
       sync -f "$FW" 2>/dev/null || sync
     elif [[ "$from_tryboot" -eq 1 && "$tryboot_targets_next" -eq 0 ]]; then
-      echo "lmde-pi5-kernel: committing hardware tryboot on lmde-pi5/; keeping staged lmde-pi5-next (${next_kver}) pending." >&2
+      echo "${SLOT_BASE}-kernel: committing hardware tryboot on ${SLOT_BASE}/; keeping staged ${SLOT_BASE}-next (${next_kver}) pending." >&2
     elif [[ "$kpti_mode" == "default" ]]; then
-      die "Staged update lmde-pi5-next (${next_kver}) is NOT running (running=${running_kver}). Boot it via 'sudo lmde-kernel-ctl tryboot' first, or pass --force."
+      die "Staged update ${SLOT_BASE}-next (${next_kver}) is NOT running (running=${running_kver}). Boot it via 'sudo ${CTL_NAME} tryboot' first, or pass --force."
     fi
   fi
 
-  validate_slot "lmde-pi5"
+  validate_slot "${SLOT_BASE}"
   # Sync any third-party overlays (e.g. Argon ONE UP, HATs) into the committed slot
-  if [[ -d "${FW}/overlays" && -d "${FW}/lmde-pi5/overlays" ]]; then
+  if [[ -d "${FW}/overlays" && -d "${FW}/${SLOT_BASE}/overlays" ]]; then
     local kver_slot ovl_src ovl_base
-    kver_slot="$(cat "${FW}/lmde-pi5/.kver" 2>/dev/null || true)"
+    kver_slot="$(cat "${FW}/${SLOT_BASE}/.kver" 2>/dev/null || true)"
     for ovl_src in "${FW}/overlays"/*.dtbo; do
       [[ -f "$ovl_src" ]] || continue
       ovl_base="$(basename "$ovl_src")"
       if [[ -z "$kver_slot" || ! -f "/usr/lib/linux-image-${kver_slot}/overlays/${ovl_base}" ]]; then
-        if [[ ! -f "${FW}/lmde-pi5/overlays/${ovl_base}" ]] || ! cmp -s "$ovl_src" "${FW}/lmde-pi5/overlays/${ovl_base}"; then
-          cp -f "$ovl_src" "${FW}/lmde-pi5/overlays/${ovl_base}.tmp"
-          mv -f "${FW}/lmde-pi5/overlays/${ovl_base}.tmp" "${FW}/lmde-pi5/overlays/${ovl_base}"
+        if [[ ! -f "${FW}/${SLOT_BASE}/overlays/${ovl_base}" ]] || ! cmp -s "$ovl_src" "${FW}/${SLOT_BASE}/overlays/${ovl_base}"; then
+          cp -f "$ovl_src" "${FW}/${SLOT_BASE}/overlays/${ovl_base}.tmp"
+          mv -f "${FW}/${SLOT_BASE}/overlays/${ovl_base}.tmp" "${FW}/${SLOT_BASE}/overlays/${ovl_base}"
         fi
       fi
     done
   fi
-  sync_slot_cmdline "lmde-pi5" "$kpti_mode" 0
+  sync_slot_cmdline "${SLOT_BASE}" "$kpti_mode" 0
 
   # Save stock backup ONCE (never overwrite stock backup with an already-modified config.txt!)
   if [[ ! -f "${CFG}.bak-lmde-kernel" ]] && [[ "$(active_slot)" == "stock" ]]; then
@@ -895,20 +923,28 @@ cmd_commit() {
   if [[ "$from_tryboot" -eq 1 && -f "$TRYBOOT" ]]; then
     src_cfg="$TRYBOOT"
   fi
-  write_config_with_prefix "$src_cfg" "$CFG" "lmde-pi5"
+  write_config_with_prefix "$src_cfg" "$CFG" "${SLOT_BASE}"
   rm -f "$TRYBOOT"
   printf 'committed\n' > "$TRYBOOT_HANDLED" 2>/dev/null || true
   sync -f "$FW" 2>/dev/null || sync
-  echo "Committed os_prefix=lmde-pi5/ permanently in ${CFG}."
+  echo "Committed os_prefix=${SLOT_BASE}/ permanently in ${CFG}."
 }
 
 cmd_revert() {
   need_root
-  write_config_with_prefix "$CFG" "$CFG" ""
+  local fallback=""
+  if [[ "${SLOT_BASE}" != "lmde-pi5" && -s "${FW}/lmde-pi5/kernel_2712.img" ]]; then
+    fallback="lmde-pi5"
+  fi
+  write_config_with_prefix "$CFG" "$CFG" "$fallback"
   rm -f "$TRYBOOT"
   printf 'reverted\n' > "$TRYBOOT_HANDLED" 2>/dev/null || true
   sync -f "$FW" 2>/dev/null || sync
-  echo "Reverted ${CFG} to stock Raspberry Pi OS kernel (/boot/firmware/kernel_2712.img)."
+  if [[ -n "$fallback" ]]; then
+    echo "Reverted ${CFG} to stable LMDE Pi 5 kernel (os_prefix=${fallback}/)."
+  else
+    echo "Reverted ${CFG} to stock Raspberry Pi OS kernel (/boot/firmware/kernel_2712.img)."
+  fi
 }
 
 case "${1:-status}" in
@@ -1243,7 +1279,7 @@ chmod 0755 "${IMG_META_DIR}/DEBIAN/postinst"
 
 cat << EOF > "${IMG_META_DIR}/DEBIAN/control"
 Package: ${IMG_META}
-Source: linux-lmde-pi5
+Source: linux-${VARIANT}
 Version: ${DEB_VER}
 Architecture: arm64
 Maintainer: LMDE ARM64 Project <noreply@gamingtux.github.io>
@@ -1253,13 +1289,13 @@ Priority: optional
 Homepage: https://github.com/GamingTux/lmde-arm64
 Description: Universal Max-Performance Linux kernel for Raspberry Pi 5 (metapackage & boot tools)
  Tracks the latest co-existing LMDE Pi 5 optimized kernel image (${IMG_PKG}) and
- ships the isolated os_prefix=lmde-pi5/ staging hooks, zero-brick lmde-kernel-ctl
+ ships the isolated os_prefix=${SLOT_BASE}/ staging hooks, zero-brick ${CTL_NAME}
  tryboot CLI, and native boot-time THP/WBT tuning.
 EOF
 
 cat << EOF > "${HDR_META_DIR}/DEBIAN/control"
 Package: ${HDR_META}
-Source: linux-lmde-pi5
+Source: linux-${VARIANT}
 Version: ${DEB_VER}
 Architecture: arm64
 Maintainer: LMDE ARM64 Project <noreply@gamingtux.github.io>

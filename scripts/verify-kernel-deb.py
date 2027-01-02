@@ -69,7 +69,9 @@ def main():
     ap.add_argument("--vmlinux", default="")
     ap.add_argument("--llvm-major", default="19")
     ap.add_argument("--page-size", choices=["16", "4"], default="16")
+    ap.add_argument("--variant", default="")
     ap.add_argument("--allow-no-stock", action="store_true")
+    ap.add_argument("--allow-upstream-drift", action="store_true")
     ap.add_argument("--report", default="/mnt/k-work/out/verification-report.txt")
     args = ap.parse_args()
 
@@ -88,13 +90,14 @@ def main():
     deb_ver = open(deb_ver_file, encoding="utf-8").read().strip()
 
     is_4k = args.page_size == "4"
-    variant = "lmde-pi5-4k" if is_4k else "lmde-pi5"
-    hook_name = "zz-lmde-pi5-4k-kernel" if is_4k else "zz-lmde-pi5-kernel"
-    ctl_name = "lmde-kernel-4k-ctl" if is_4k else "lmde-kernel-ctl"
-    thp_conf = "lmde-pi5-4k-thp.conf" if is_4k else "lmde-pi5-thp.conf"
-    udev_conf = "91-lmde-pi5-4k-kernel.rules" if is_4k else "91-lmde-pi5-kernel.rules"
-    sysctl_conf = "99-lmde-pi5-4k-kernel.conf" if is_4k else "99-lmde-pi5-kernel.conf"
+    variant = args.variant or ("lmde-pi5-4k" if is_4k else "lmde-pi5")
+    hook_name = f"zz-{variant}-kernel"
+    ctl_name = "lmde-kernel-ctl" if variant == "lmde-pi5" else f"lmde-kernel-{variant.removeprefix('lmde-pi5-')}-ctl"
+    thp_conf = f"{variant}-thp.conf"
+    udev_conf = f"91-{variant}-kernel.rules"
+    sysctl_conf = f"99-{variant}-kernel.conf"
     expected_thp_anon = "thp_anon=64K,2M:madvise" if is_4k else "thp_anon=64K,2M:madvise;32M:never"
+    k_maj = int(kver.split(".")[0]) if kver and kver[0].isdigit() else 6
 
     img_deb = os.path.join(args.out_dir, f"linux-image-{kver}_{deb_ver}_arm64.deb")
     hdr_deb = os.path.join(args.out_dir, f"linux-headers-{kver}_{deb_ver}_arm64.deb")
@@ -255,6 +258,8 @@ def main():
                 "CONFIG_DRM_VC4": "m",
                 "CONFIG_KVM": "y",
             }
+            if k_maj >= 7:
+                must_eq.pop("CONFIG_READ_ONLY_THP_FOR_FS", None)
             must_not = [
                 "CONFIG_LTO_CLANG_FULL",
                 "CONFIG_TRANSPARENT_HUGEPAGE_ALWAYS",
@@ -312,7 +317,10 @@ def main():
             elif not args.allow_no_stock:
                 errors.append(f"Missing {stock_cfg_path} for 1:1 stock driver parity gate!")
             if driver_drops:
-                errors.append(f"Lost Pi 5 hardware/driver Kconfig options vs stock: {driver_drops[:15]}")
+                if args.allow_upstream_drift:
+                    report.append(f"- **Upstream Driver Drift Note ({len(driver_drops)} changed/renamed vs 6.18 stock):** `{', '.join(driver_drops[:10])}`")
+                else:
+                    errors.append(f"Lost Pi 5 hardware/driver Kconfig options vs stock: {driver_drops[:15]}")
             report.append(
                 f"- **Kconfig & Hardware Driver Parity:** `{len(must_eq) + len(must_not)}` invariants "
                 f"(`{cfg_fails}` failures), `{checked_hw}` stock HW options checked, `{len(driver_drops)}` drops"
@@ -354,9 +362,15 @@ def main():
             have_ovls = set(ovl_dtbos) | set(ovl_dtbs) | ({"README"} if readme_ok else set())
             missing_ovls = sorted(set(manifest.get("overlays", [])) - have_ovls)
             if missing_dtbs:
-                errors.append(f"Missing stock bcm2712 DTBs: {missing_dtbs}")
+                if args.allow_upstream_drift and len(dtbs) >= 7:
+                    report.append(f"- **Upstream DTB Drift Note:** `{missing_dtbs}`")
+                else:
+                    errors.append(f"Missing stock bcm2712 DTBs: {missing_dtbs}")
             if missing_ovls:
-                errors.append(f"Missing stock overlays/maps: {missing_ovls[:15]}")
+                if args.allow_upstream_drift:
+                    report.append(f"- **Upstream Overlay Drift Note ({len(missing_ovls)} vs 6.18 stock):** `{missing_ovls[:10]}`")
+                else:
+                    errors.append(f"Missing stock overlays/maps: {missing_ovls[:15]}")
         elif not args.allow_no_stock:
             errors.append(f"Missing {manifest_path} for stock DTB/overlay parity gate!")
         elif len(dtbs) < 7:
