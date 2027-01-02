@@ -1039,3 +1039,9 @@ msgstr "O kernel selecionado será gravado em /boot/firmware/tryboot.txt mantend
 
 msgid "Kernel package %(pkg)s installed. Click Activate to boot it via tryboot."
 msgstr "Pacote de kernel %(pkg)s instalado. Clique em Ativar para iniciá-lo via tryboot."
+
+msgid "16K Standard Kernel"
+msgstr "Kernel padrão 16K"
+
+msgid "4K Compatibility Kernel"
+msgstr "Kernel de compatibilidade 4K"

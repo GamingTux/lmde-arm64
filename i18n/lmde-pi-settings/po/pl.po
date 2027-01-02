@@ -1040,3 +1040,9 @@ msgstr "Wybrane jądro zostanie zapisane w /boot/firmware/tryboot.txt bez zmiany
 
 msgid "Kernel package %(pkg)s installed. Click Activate to boot it via tryboot."
 msgstr "Pakiet jądra %(pkg)s zainstalowany. Kliknij Aktywuj, aby uruchomić go przez tryboot."
+
+msgid "16K Standard Kernel"
+msgstr "Standardowe jądro 16K"
+
+msgid "4K Compatibility Kernel"
+msgstr "Jądro zgodności 4K"

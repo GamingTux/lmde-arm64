@@ -979,15 +979,16 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         sec_k.add_row(make_row(_("Active Kernel"), control=k_lbl)[0])
 
         self.kpkg_widgets = {}
+        action_sg = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
         kpkg_meta = [
             (
                 "16k",
-                _("16K Standard Kernel (6.18)"),
+                _("16K Standard Kernel"),
                 _("Maximum desktop performance · default fallback kernel"),
             ),
             (
                 "4k",
-                _("4K Compatibility Kernel (6.18)"),
+                _("4K Compatibility Kernel"),
                 _("Cortex-A76 4 KB page kernel for Steam, Box64 & x86 emulation"),
             ),
             (
@@ -997,31 +998,76 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
             ),
         ]
         for vid, title, subtitle in kpkg_meta:
+            row = Xs.SettingsWidget()
+            row.set_spacing(12)
+
+            vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            vbox.set_valign(Gtk.Align.CENTER)
+
+            title_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            title_lbl = Gtk.Label(label=title, xalign=0.0)
+            ver_pill = Gtk.Label(xalign=0.5)
+            ver_pill.get_style_context().add_class("lmde-pill-muted")
+            ver_pill.set_valign(Gtk.Align.CENTER)
+            ver_pill.set_no_show_all(True)
+            title_row.pack_start(title_lbl, False, False, 0)
+            title_row.pack_start(ver_pill, False, False, 0)
+            vbox.pack_start(title_row, False, False, 0)
+
+            sub_lbl = Gtk.Label(label=subtitle, xalign=0.0)
+            sub_lbl.get_style_context().add_class("dim-label")
+            sub_lbl.set_line_wrap(True)
+            sub_lbl.set_max_width_chars(58)
+            vbox.pack_start(sub_lbl, False, False, 0)
+            row.pack_start(vbox, True, True, 0)
+
             ctrl_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-            status_lbl = Gtk.Label(xalign=1.0)
+            ctrl_box.set_valign(Gtk.Align.CENTER)
+
+            action_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+            action_box.set_valign(Gtk.Align.CENTER)
+            action_sg.add_widget(action_box)
+
+            active_pill = Gtk.Label(label=_("Active"))
+            active_pill.get_style_context().add_class("lmde-pill-ok")
+            active_pill.set_halign(Gtk.Align.CENTER)
+            active_pill.set_valign(Gtk.Align.CENTER)
+            active_pill.set_no_show_all(True)
+
             btn_activate = Gtk.Button(label=_("Activate"))
-            btn_activate.get_style_context().add_class("suggested-action")
+            btn_activate.set_hexpand(True)
             btn_activate.set_no_show_all(True)
             btn_activate.connect("clicked", self._on_kernel_activate_clicked, vid)
 
             btn_install = Gtk.Button(label=_("Install"))
             btn_install.get_style_context().add_class("suggested-action")
+            btn_install.set_hexpand(True)
             btn_install.set_no_show_all(True)
             btn_install.connect("clicked", self._on_kernel_pkg_clicked, vid, "install")
 
+            action_box.pack_start(active_pill, True, False, 0)
+            action_box.pack_start(btn_activate, True, True, 0)
+            action_box.pack_start(btn_install, True, True, 0)
+
+            remove_slot = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+            remove_slot.set_size_request(34, -1)
+            remove_slot.set_valign(Gtk.Align.CENTER)
             btn_remove = Gtk.Button.new_from_icon_name("user-trash-symbolic", Gtk.IconSize.BUTTON)
-            btn_remove.get_style_context().add_class("destructive-action")
+            btn_remove.set_relief(Gtk.ReliefStyle.NONE)
+            btn_remove.get_style_context().add_class("lmde-icon-danger")
             btn_remove.set_tooltip_text(_("Remove"))
             btn_remove.set_no_show_all(True)
             btn_remove.connect("clicked", self._on_kernel_pkg_clicked, vid, "remove")
+            remove_slot.pack_start(btn_remove, True, False, 0)
 
-            ctrl_box.pack_start(status_lbl, False, False, 0)
-            ctrl_box.pack_start(btn_activate, False, False, 0)
-            ctrl_box.pack_start(btn_install, False, False, 0)
-            ctrl_box.pack_start(btn_remove, False, False, 0)
-            sec_k.add_row(make_row(title, subtitle, control=ctrl_box)[0])
+            ctrl_box.pack_start(action_box, False, False, 0)
+            ctrl_box.pack_start(remove_slot, False, False, 0)
+            row.pack_end(ctrl_box, False, False, 0)
+
+            sec_k.add_row(row)
             self.kpkg_widgets[vid] = {
-                "status": status_lbl,
+                "ver": ver_pill,
+                "active": active_pill,
                 "activate": btn_activate,
                 "install": btn_install,
                 "remove": btn_remove,
@@ -1935,23 +1981,21 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
             w = self.kpkg_widgets.get(vid)
             if not w:
                 continue
-            lbl = w["status"]
-            lctx = lbl.get_style_context()
-            lctx.remove_class("lmde-pill-ok")
-            lctx.remove_class("dim-label")
-            lctx.remove_class("lmde-mono")
 
             ver_short = item["installed_kver"].split("-", 1)[0] if item["installed_kver"] else ""
+            if item["installed"]:
+                w["ver"].set_text(ver_short or _("Installed"))
+            else:
+                w["ver"].set_text(_("Available") if item["available_in_apt"] else _("Not installed"))
+            w["ver"].show()
+
             if item["running"]:
-                lctx.add_class("lmde-pill-ok")
-                lbl.set_text(_("Active (%(ver)s)") % {"ver": ver_short} if ver_short else _("Active"))
+                w["active"].show()
                 w["activate"].hide()
                 w["install"].hide()
                 w["remove"].hide()
             elif item["installed"]:
-                lctx.add_class("dim-label")
-                lctx.add_class("lmde-mono")
-                lbl.set_text(_("Installed (%(ver)s)") % {"ver": ver_short} if ver_short else _("Installed"))
+                w["active"].hide()
                 w["activate"].set_sensitive(True)
                 w["activate"].show()
                 w["install"].hide()
@@ -1961,9 +2005,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
                 else:
                     w["remove"].hide()
             else:
-                lctx.add_class("dim-label")
-                lctx.add_class("lmde-mono")
-                lbl.set_text(_("Available") if item["available_in_apt"] else _("Not installed"))
+                w["active"].hide()
                 w["activate"].hide()
                 w["remove"].hide()
                 w["install"].set_sensitive(True)

@@ -1039,3 +1039,9 @@ msgstr "De geselecteerde kernel wordt naar /boot/firmware/tryboot.txt geschreven
 
 msgid "Kernel package %(pkg)s installed. Click Activate to boot it via tryboot."
 msgstr "Kernelpakket %(pkg)s geïnstalleerd. Klik op Activeren om het via tryboot te starten."
+
+msgid "16K Standard Kernel"
+msgstr "16K-standaardkernel"
+
+msgid "4K Compatibility Kernel"
+msgstr "4K-compatibiliteitskernel"

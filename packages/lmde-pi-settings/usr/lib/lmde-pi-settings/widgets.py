@@ -78,6 +78,23 @@ CUSTOM_CSS = b"""
 .lmde-mono {
     font-family: monospace;
 }
+.lmde-pill-muted {
+    background-color: alpha(@theme_fg_color, 0.08);
+    color: alpha(@theme_fg_color, 0.72);
+    border-radius: 4px;
+    padding: 1px 7px;
+    font-size: 0.82em;
+    font-family: monospace;
+}
+.lmde-icon-danger {
+    color: alpha(@theme_fg_color, 0.60);
+    border-radius: 4px;
+    padding: 4px;
+}
+.lmde-icon-danger:hover {
+    color: @error_color;
+    background-color: alpha(@error_color, 0.14);
+}
 """
 
 

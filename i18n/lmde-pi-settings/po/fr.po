@@ -1039,3 +1039,9 @@ msgstr "Le noyau sélectionné sera écrit dans /boot/firmware/tryboot.txt sans 
 
 msgid "Kernel package %(pkg)s installed. Click Activate to boot it via tryboot."
 msgstr "Paquet noyau %(pkg)s installé. Cliquez sur Activer pour le démarrer via tryboot."
+
+msgid "16K Standard Kernel"
+msgstr "Noyau standard 16K"
+
+msgid "4K Compatibility Kernel"
+msgstr "Noyau compatibilité 4K"
