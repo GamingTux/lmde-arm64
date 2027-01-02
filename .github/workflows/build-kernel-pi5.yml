@@ -33,7 +33,9 @@ on:
         required: false
         default: ''
   schedule:
-    # Daily 02:40 UTC lightweight upstream check: builds ONLY if archive.raspberrypi.com has a newer rpi-2712 kernel!
+    # Daily 02:40 UTC lightweight upstream check for all 3 LMDE Pi 5 kernels:
+    #   - 16K Standard & 4K Compatibility: rebuild ONLY when archive.raspberrypi.com has a newer rpi-2712 kernel
+    #   - 7.3 LTS Experimental (rpi-7.3.y): rebuild ONLY when Makefile point-release version (7.3.x) bumps
     - cron: '40 2 * * *'
 
 concurrency:
@@ -50,63 +52,168 @@ jobs:
     timeout-minutes: 10
     outputs:
       should_build: ${{ steps.chk.outputs.should_build }}
-      upstream_ver: ${{ steps.chk.outputs.upstream_ver }}
-      clean_ver: ${{ steps.chk.outputs.clean_ver }}
+      matrix: ${{ steps.chk.outputs.matrix }}
+      sync_apt: ${{ steps.chk.outputs.sync_apt }}
     steps:
       - id: chk
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          IN_PAGE_SIZE: ${{ inputs.page_size || '16' }}
+          IN_GIT_BRANCH: ${{ inputs.git_branch || '' }}
+          IN_RELEASE_TAG: ${{ inputs.release_tag || 'kernel-pi5-latest' }}
+          IN_PINNED_SRC_VER: ${{ inputs.pinned_src_ver || '' }}
+          IN_PKG_REV_SUFFIX: ${{ inputs.pkg_rev_suffix || '+lmde1' }}
+          IN_PUBLISH_RELEASE: ${{ inputs.publish_release }}
+          REPO_SLUG: ${{ github.repository }}
         run: |
           set -euo pipefail
-          UP_VER="$(python3 - << 'PY'
-          import gzip, re, subprocess, urllib.request
-          url = "http://archive.raspberrypi.com/debian/dists/trixie/main/binary-arm64/Packages.gz"
-          req = urllib.request.Request(url, headers={"User-Agent": "lmde-pi5-check/1.0"})
-          txt = gzip.decompress(urllib.request.urlopen(req, timeout=20).read()).decode("utf-8", "ignore")
-          meta_dep = ""
-          pkg_vers = {}
-          for st in txt.split("\n\n"):
-              m_pkg = re.search(r"^Package:\s*(\S+)", st, re.M)
-              m_ver = re.search(r"^Version:\s*(\S+)", st, re.M)
-              if not (m_pkg and m_ver):
-                  continue
-              p, v = m_pkg.group(1), m_ver.group(1)
-              pkg_vers.setdefault(p, []).append(v)
-              if p == "linux-image-rpi-2712":
-                  m_dep = re.search(r"^Depends:.*?(linux-image-[0-9][^\s,]+)", st, re.M)
-                  if m_dep:
-                      meta_dep = m_dep.group(1)
-          best = ""
-          for v in pkg_vers.get(meta_dep, []):
-              if not best or subprocess.run(["dpkg", "--compare-versions", v, "gt", best]).returncode == 0:
-                  best = v
-          print(best)
+          python3 - << 'PY' >> "$GITHUB_OUTPUT"
+          import gzip, json, os, re, subprocess, sys, urllib.request
+
+          event_name = os.environ["EVENT_NAME"]
+          repo_slug = os.environ["REPO_SLUG"]
+          sync_tags = {"kernel-pi5-latest", "kernel-pi5-4k-latest", "kernel-pi5-exp-latest"}
+
+          def fetch_rpi_apt_ver():
+              url = "http://archive.raspberrypi.com/debian/dists/trixie/main/binary-arm64/Packages.gz"
+              req = urllib.request.Request(url, headers={"User-Agent": "lmde-pi5-check/1.0"})
+              txt = gzip.decompress(urllib.request.urlopen(req, timeout=20).read()).decode("utf-8", "ignore")
+              meta_dep = ""
+              pkg_vers = {}
+              for st in txt.split("\n\n"):
+                  m_pkg = re.search(r"^Package:\s*(\S+)", st, re.M)
+                  m_ver = re.search(r"^Version:\s*(\S+)", st, re.M)
+                  if not (m_pkg and m_ver):
+                      continue
+                  p, v = m_pkg.group(1), m_ver.group(1)
+                  pkg_vers.setdefault(p, []).append(v)
+                  if p == "linux-image-rpi-2712":
+                      m_dep = re.search(r"^Depends:.*?(linux-image-[0-9][^\s,]+)", st, re.M)
+                      if m_dep:
+                          meta_dep = m_dep.group(1)
+              best = ""
+              for v in pkg_vers.get(meta_dep, []):
+                  if not best or subprocess.run(["dpkg", "--compare-versions", v, "gt", best]).returncode == 0:
+                      best = v
+              return best
+
+          def fetch_exp_point_ver(branch="rpi-7.3.y"):
+              url = f"https://raw.githubusercontent.com/raspberrypi/linux/{branch}/Makefile"
+              req = urllib.request.Request(url, headers={"User-Agent": "lmde-pi5-check/1.0"})
+              txt = urllib.request.urlopen(req, timeout=20).read().decode("utf-8", "ignore")
+              vals = {}
+              for line in txt.splitlines()[:20]:
+                  m = re.match(r"^(VERSION|PATCHLEVEL|SUBLEVEL)\s*=\s*(\d+)", line.strip())
+                  if m:
+                      vals[m.group(1)] = m.group(2)
+              if all(k in vals for k in ("VERSION", "PATCHLEVEL", "SUBLEVEL")):
+                  return f"{vals['VERSION']}.{vals['PATCHLEVEL']}.{vals['SUBLEVEL']}"
+              return ""
+
+          def get_release_title(tag):
+              r = subprocess.run(
+                  ["gh", "release", "view", tag, "-R", repo_slug, "--json", "name", "--jq", ".name"],
+                  capture_output=True, text=True, check=False,
+              )
+              return (r.stdout or "").strip() if r.returncode == 0 else ""
+
+          targets = []
+          if event_name != "schedule":
+              ps = os.environ["IN_PAGE_SIZE"].strip() or "16"
+              gb = os.environ["IN_GIT_BRANCH"].strip()
+              tag = os.environ["IN_RELEASE_TAG"].strip() or "kernel-pi5-latest"
+              if gb and tag in ("", "kernel-pi5-latest"):
+                  tag = "kernel-pi5-exp-latest"
+              elif ps == "4" and tag in ("", "kernel-pi5-latest"):
+                  tag = "kernel-pi5-4k-latest"
+              pinned = os.environ["IN_PINNED_SRC_VER"].strip()
+              if not pinned and not gb:
+                  pinned = fetch_rpi_apt_ver()
+              rev = os.environ["IN_PKG_REV_SUFFIX"].strip() or "+lmde1"
+              slug = "exp" if gb else ("4k" if ps == "4" else "16k")
+              label = f"Experimental {gb}" if gb else f"{ps}K"
+              targets.append({
+                  "name": label,
+                  "variant_slug": slug,
+                  "page_size": ps,
+                  "git_branch": gb,
+                  "release_tag": tag,
+                  "pinned_src_ver": pinned,
+                  "pkg_rev_suffix": rev,
+              })
+              publish_ok = os.environ["IN_PUBLISH_RELEASE"].strip().lower() == "true"
+              sync_apt = publish_ok and (tag in sync_tags)
+          else:
+              up_ver = ""
+              try:
+                  up_ver = fetch_rpi_apt_ver()
+              except Exception as exc:
+                  print(f"::warning::Konnte RPi OS Kernel-Version nicht abrufen: {exc}", file=sys.stderr)
+              clean_ver = up_ver.split(":", 1)[1] if ":" in up_ver else up_ver
+
+              if clean_ver:
+                  for label, ps, slug, tag in (
+                      ("16K Standard", "16", "16k", "kernel-pi5-latest"),
+                      ("4K Compatibility", "4", "4k", "kernel-pi5-4k-latest"),
+                  ):
+                      cur_title = get_release_title(tag)
+                      if f"/ {clean_ver}+lmde" in cur_title:
+                          print(f"✅ {label} ({clean_ver}+lmde*) ist bereits aktuell ({cur_title}) — überspringe.", file=sys.stderr)
+                      else:
+                          print(f"🔔 Neue RPi OS Kernel-Version für {label}: {up_ver} (aktuell: {cur_title or 'keine'}) -> Build!", file=sys.stderr)
+                          targets.append({
+                              "name": label,
+                              "variant_slug": slug,
+                              "page_size": ps,
+                              "git_branch": "",
+                              "release_tag": tag,
+                              "pinned_src_ver": up_ver,
+                              "pkg_rev_suffix": "+lmde1",
+                          })
+
+              exp_up = ""
+              try:
+                  exp_up = fetch_exp_point_ver("rpi-7.3.y")
+              except Exception as exc:
+                  print(f"::warning::Konnte rpi-7.3.y Makefile nicht abrufen: {exc}", file=sys.stderr)
+
+              if exp_up:
+                  exp_title = get_release_title("kernel-pi5-exp-latest")
+                  m_cur = re.search(r"\((\d+\.\d+\.\d+)-lmde-pi5-exp", exp_title)
+                  exp_cur = m_cur.group(1) if m_cur else ""
+                  is_newer = (not exp_cur) or (
+                      subprocess.run(["dpkg", "--compare-versions", exp_up, "gt", exp_cur]).returncode == 0
+                  )
+                  if is_newer:
+                      print(f"🔔 Neues 7.3 Point-Release erkannt: {exp_up} (aktuell: {exp_cur or 'keines'}) -> Build!", file=sys.stderr)
+                      targets.append({
+                          "name": f"7.3 Experimental ({exp_up})",
+                          "variant_slug": "exp",
+                          "page_size": "16",
+                          "git_branch": "rpi-7.3.y",
+                          "release_tag": "kernel-pi5-exp-latest",
+                          "pinned_src_ver": "",
+                          "pkg_rev_suffix": "+lmde1",
+                      })
+                  else:
+                      print(f"✅ 7.3 Experimental ({exp_up}) ist bereits aktuell ({exp_title}) — überspringe.", file=sys.stderr)
+
+              sync_apt = bool(targets)
+
+          print(f"should_build={'true' if targets else 'false'}")
+          print(f"matrix={json.dumps(targets)}")
+          print(f"sync_apt={'true' if sync_apt else 'false'}")
           PY
-          )"
-          CLEAN_VER="${UP_VER#*:}"
-          echo "upstream_ver=${UP_VER}" >> "$GITHUB_OUTPUT"
-          echo "clean_ver=${CLEAN_VER}" >> "$GITHUB_OUTPUT"
-          if [[ "${{ github.event_name }}" != "schedule" ]]; then
-            echo "should_build=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [[ -z "$CLEAN_VER" ]]; then
-            echo "::warning::Konnte RPi OS Kernel-Version nicht abrufen — überspringe Cron-Build."
-            echo "should_build=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          CUR_VER="$(gh release view kernel-pi5-latest -R "${GITHUB_REPOSITORY}" --json name --jq '.name' 2>/dev/null || echo '')"
-          if [[ "$CUR_VER" == *"/ ${CLEAN_VER}+lmde"* ]]; then
-            echo "✅ Kernel ${CLEAN_VER}+lmde* ist bereits aktuell (${CUR_VER}) — überspringe Cron-Build."
-            echo "should_build=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "🔔 Neue RPi OS Kernel-Version erkannt: ${UP_VER} (aktuell: ${CUR_VER:-keine}) -> starte Build!"
-            echo "should_build=true" >> "$GITHUB_OUTPUT"
-          fi
 
   build-kernel:
+    name: Build Pi 5 Kernel (${{ matrix.name }})
     needs: check-upstream
     if: ${{ !cancelled() && needs.check-upstream.outputs.should_build == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.check-upstream.outputs.matrix) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 240
     steps:
@@ -174,8 +281,8 @@ jobs:
 
       - name: Build, package & DKMS-smoke-test Pi 5 kernel in debian:trixie (Clang-19 ThinLTO)
         env:
-          PINNED_SRC_VER: ${{ inputs.pinned_src_ver || needs.check-upstream.outputs.upstream_ver }}
-          PKG_REV_SUFFIX: ${{ inputs.pkg_rev_suffix || '+lmde1' }}
+          PINNED_SRC_VER: ${{ matrix.pinned_src_ver }}
+          PKG_REV_SUFFIX: ${{ matrix.pkg_rev_suffix }}
         run: |
           set -euo pipefail
           docker pull debian:trixie
@@ -196,16 +303,16 @@ jobs:
             -e KERNEL_BUILD_JOBS=4 \
             -e PINNED_SRC_VER="${PINNED_SRC_VER}" \
             -e PKG_REV_SUFFIX="${PKG_REV_SUFFIX}" \
-            -e PAGE_SIZE_KB="${{ inputs.page_size || '16' }}" \
-            -e GIT_BRANCH="${{ inputs.git_branch || '' }}" \
+            -e PAGE_SIZE_KB="${{ matrix.page_size }}" \
+            -e GIT_BRANCH="${{ matrix.git_branch }}" \
             -e RUN_DKMS_SMOKE=1 \
             debian:trixie \
             bash /repo/scripts/build-kernel-pi5.sh
 
       - name: Verify ARM64 Image, Kconfig, Stock Driver Parity, DTBs, Overlays, depmod & LSE
         env:
-          GIT_BRANCH: ${{ inputs.git_branch || '' }}
-          PAGE_SIZE_KB: ${{ inputs.page_size || '16' }}
+          GIT_BRANCH: ${{ matrix.git_branch }}
+          PAGE_SIZE_KB: ${{ matrix.page_size }}
         run: |
           set -euo pipefail
           sudo apt-get update -qq
@@ -236,7 +343,7 @@ jobs:
       - name: Upload verified Kernel .deb Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: kernel-pi5-${{ inputs.git_branch != '' && 'exp-' || (inputs.page_size == '4' && '4k-' || '') }}debs
+          name: kernel-pi5-${{ matrix.variant_slug }}-debs
           path: |
             /mnt/k-work/out/*.deb
             /mnt/k-work/out/SHA256SUMS.txt
@@ -252,9 +359,9 @@ jobs:
         if: ${{ github.event_name == 'schedule' || inputs.publish_release == true }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
-          PAGE_SIZE_KB: ${{ inputs.page_size || '16' }}
-          GIT_BRANCH: ${{ inputs.git_branch || '' }}
+          RELEASE_TAG: ${{ matrix.release_tag }}
+          PAGE_SIZE_KB: ${{ matrix.page_size }}
+          GIT_BRANCH: ${{ matrix.git_branch }}
         run: |
           set -euo pipefail
           TAG="$(echo "${RELEASE_TAG:-kernel-pi5-latest}" | tr -d '[:space:]')"
@@ -326,7 +433,15 @@ jobs:
               gh release delete-asset "$TAG" "$old" -R "${GITHUB_REPOSITORY}" -y || true
             done
 
-          # Auto-sync new LMDE Pi 5 kernel releases (16K, 4K, Experimental) into gh-pages APT repo (~45s)
-          if [[ "$TAG" == "kernel-pi5-latest" || "$TAG" == "kernel-pi5-4k-latest" || "$TAG" == "kernel-pi5-exp-latest" ]]; then
-            gh workflow run build.yml -R "${GITHUB_REPOSITORY}" --ref main -f sync_releases_only=true || true
-          fi
+  sync-apt:
+    name: Sync Updated Kernels to Signed APT Repo
+    needs: [check-upstream, build-kernel]
+    if: ${{ !cancelled() && needs.check-upstream.outputs.sync_apt == 'true' && needs.build-kernel.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger gh-pages APT repo release sync
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run build.yml -R "${GITHUB_REPOSITORY}" --ref main -f sync_releases_only=true
