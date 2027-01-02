@@ -50,6 +50,7 @@ from widgets import (
     FanCurveWidget,
     XApp,
     Xs,
+    add_section,
     apply_tabular_numerals,
     init_theme_and_icons,
     make_linked_buttons,
@@ -288,7 +289,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         grid.attach(tile_aux, 3, 0, 1, 1)
         page.pack_start(grid, False, False, 0)
 
-        sec = page.add_section(_("System & Storage"))
+        sec = add_section(page, _("System & Storage"))
         self.ov_ram_lbl = Gtk.Label(xalign=1.0)
         self.ov_ram_lbl.get_style_context().add_class("dim-label")
         self.ov_ram_lbl.get_style_context().add_class("lmde-mono")
@@ -362,7 +363,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         page = make_page()
 
         # Section 1: Power Profile (instant, D-Bus)
-        sec_prof = page.add_section(
+        sec_prof = add_section(page, 
             _("Power Profile"),
             _("Instant · no password · synced with Cinnamon Power Applet"),
         )
@@ -404,7 +405,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         page.pack_start(self.cpu_psu_warn, False, False, 0)
 
         # Section 2: Clock & Voltage (always-visible sliders + two-way preset sync)
-        sec_oc = page.add_section(
+        sec_oc = add_section(page, 
             _("Clock & Voltage"),
             _("Protected via Pi 5 tryboot (60-second confirmation with automatic rollback)"),
         )
@@ -462,7 +463,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         sp = self.stepping
 
         # Section 1: VideoCore VII Status
-        sec_st = page.add_section(
+        sec_st = add_section(page, 
             _("VideoCore VII Status"),
             _("Detected SoC stepping, stock clock, and active graphics stack"),
         )
@@ -510,7 +511,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         page.pack_start(self.gpu_psu_warn, False, False, 0)
 
         # Section 2: 3D GPU Clock (v3d_freq)
-        sec_gpu = page.add_section(
+        sec_gpu = add_section(page, 
             _("3D GPU Clock (v3d_freq)"),
             _("Only sets v3d_freq (never legacy gpu_freq) · Core, ISP & HEVC remain untouched · tryboot"),
         )
@@ -556,7 +557,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         page = make_page()
 
         if not self.fan_hw:
-            sec = page.add_section(_("Cooling"))
+            sec = add_section(page, _("Cooling"))
             passive_lbl = Gtk.Label(
                 label=_("No PWM cooling fan (pwmfan) detected — system is running with passive cooling."),
                 xalign=0.0,
@@ -577,7 +578,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
             return page
 
         # Section 1: Cooling Status & Live Test
-        sec_st = page.add_section(
+        sec_st = add_section(page, 
             _("Cooling Status & Live Test"),
             _("Live readings from the Raspberry Pi Active Cooler (pwmfan)"),
         )
@@ -591,7 +592,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         sec_st.add_row(row_live)
 
         # Section 2: PWM Fan Curve + Cairo Graph + Collapsible 4-Stage Editor
-        sec_fan = page.add_section(
+        sec_fan = add_section(page, 
             _("PWM Fan Curve (pwmfan)"),
             _("Configures the 4 native Pi 5 Device Tree fan stages (dtparam=fan_temp0..3)"),
         )
@@ -678,7 +679,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
     def _build_standby_page(self):
         page = make_page()
 
-        sec = page.add_section(
+        sec = add_section(page, 
             _("Standby Behavior & Power Saving (rpi-suspend)"),
             _("Changes are saved immediately"),
         )
@@ -740,7 +741,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
             )[0]
         )
 
-        sec_wd = page.add_section(_("Thermal Protection"))
+        sec_wd = add_section(page, _("Thermal Protection"))
         adj = Gtk.Adjustment(value=68, lower=60, upper=85, step_increment=1, page_increment=5)
         self.spin_thermal_wd = Gtk.SpinButton(adjustment=adj, climb_rate=1, digits=0)
         self.spin_thermal_wd.connect("value-changed", self._on_thermal_wd_changed)
@@ -775,7 +776,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         page = make_page()
 
         if self.pcie_hw:
-            sec_pcie = page.add_section(
+            sec_pcie = add_section(page, 
                 _("PCIe & NVMe"),
                 _("Protected via Pi 5 tryboot (60-second confirmation with automatic rollback)"),
             )
@@ -791,7 +792,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
             self.sw_pcie3 = None
             self.pcie_sub_lbl = None
 
-        sec_mem = page.add_section(
+        sec_mem = add_section(page, 
             _("ZRAM Swap & Filesystem"),
             _("Multi-comp ZRAM (lz4 primary + zstd idle recompression)"),
         )
@@ -863,7 +864,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         page = make_page()
 
         # Section 1: GPIO Buses
-        sec_gpio = page.add_section(
+        sec_gpio = add_section(page, 
             _("GPIO Buses"),
             _("Changes to config.txt take effect after restarting"),
         )
@@ -884,7 +885,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         sec_gpio.add_row(make_row(_("UART0 Serial (dtparam=uart0=on)"), _("Pi 5 hardware UART on GPIO 14/15."), control=self.sw_uart0)[0])
 
         # Section 2: Onboard Hardware & Auto-Detection
-        sec_hw = page.add_section(
+        sec_hw = add_section(page, 
             _("Onboard Hardware & Auto-Detection"),
             _("Requires restart · saves boot time and idle power when unused"),
         )
@@ -929,7 +930,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         )
 
         # Section 3: LEDs & USB Power
-        sec_led = page.add_section(_("LEDs & USB Power"))
+        sec_led = add_section(page, _("LEDs & USB Power"))
         self.sw_leds_off = Gtk.Switch()
         self.sw_leds_off.connect("notify::active", lambda sw, _p: self._set_boot_key("leds_off", sw.get_active()))
         sec_led.add_row(
@@ -959,7 +960,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         page = make_page()
 
         # Section 1: Kernel & Page Size (16K / 4K)
-        sec_k = page.add_section(
+        sec_k = add_section(page, 
             _("Kernel & Page Size"),
             _("Switch between 16 KB (standard) and 4 KB (compatibility) · protected via Pi 5 tryboot"),
         )
@@ -996,7 +997,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
             note.get_style_context().add_class("dim-label")
 
         # Section 2: Raspberry Pi Software Channel (synced with raspi-beta.sources)
-        sec_beta = page.add_section(
+        sec_beta = add_section(page, 
             _("Raspberry Pi Software Channel"),
             _("Directly toggles Enabled: yes/no in raspi-beta.sources (synced with Software Sources)"),
         )
@@ -1033,7 +1034,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         page = make_page()
 
         # Section 1: Bootloader Firmware (auto-checked without password!)
-        sec_fw = page.add_section(
+        sec_fw = add_section(page, 
             _("Bootloader Firmware"),
             _("Checked automatically without password via rpi-eeprom (Stable & Beta)"),
         )
@@ -1072,7 +1073,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         sec_fw.add_row(row_bt)
 
         # Section 2: EEPROM Settings
-        sec_eep = page.add_section(
+        sec_eep = add_section(page, 
             _("EEPROM Settings"),
             _("Preserved automatically across bootloader firmware updates"),
         )
@@ -1127,7 +1128,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
             self.sw_power_off_halt.set_sensitive(False)
 
         # Section 3: Boot Configuration Backup
-        sec_cfg = page.add_section(_("Boot Configuration"))
+        sec_cfg = add_section(page, _("Boot Configuration"))
         cfg_btn_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         btn_view_cfg = Gtk.Button(label=_("View config.txt"))
         btn_view_cfg.connect("clicked", self._on_view_config_txt)

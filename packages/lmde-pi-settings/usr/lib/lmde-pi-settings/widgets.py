@@ -8,7 +8,7 @@ import gi
 
 gi.require_version("Gdk", "3.0")
 gi.require_version("Gtk", "3.0")
-from gi.repository import Atk, Gdk, Gio, Gtk, Pango
+from gi.repository import Atk, Gdk, Gio, GLib, Gtk, Pango
 
 try:
     gi.require_version("XApp", "1.0")
@@ -171,6 +171,12 @@ def make_page():
     page.set_margin_top(16)
     page.set_margin_bottom(22)
     return page
+
+
+def add_section(page, title=None, subtitle=None):
+    """Wrapper around SettingsPage.add_section that XML-escapes '&' in Pango markup titles."""
+    safe_title = GLib.markup_escape_text(title) if title else None
+    return page.add_section(safe_title, subtitle)
 
 
 def make_row(title, subtitle=None, control=None):

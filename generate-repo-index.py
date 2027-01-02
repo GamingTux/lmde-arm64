@@ -333,6 +333,9 @@ def stage_static_assets(repo_dir):
     asset_files = (
         "screenshot.jpg", "screenshot-settings.jpg", "screenshot-apps.jpg", "screenshot-gaming.jpg",
         "screenshot.webp", "screenshot-settings.webp", "screenshot-apps.webp", "screenshot-gaming.webp",
+        "screenshot-settings-1.webp", "screenshot-settings-2.webp", "screenshot-settings-3.webp",
+        "screenshot-settings-4.webp", "screenshot-settings-5.webp", "screenshot-settings-6.webp",
+        "screenshot-settings-7.webp", "screenshot-settings-8.webp", "screenshot-settings-9.webp",
         "og-card.png",
     )
     for fname in asset_files:
@@ -659,7 +662,7 @@ def generate_html(repo_dir):
             "kpi4_n": "+74.8%", "kpi4_t": "Desktop Snappiness", "kpi4_s": "Kernel IPC · Syscalls +45.2% · zlib-ng +197%",
             "shot_tab_1": "1. Cinnamon Desktop", "shot_tab_2": "2. Pi 5 Settings", "shot_tab_3": "3. CS-PGO Firefox", "shot_tab_4": "4. 3D Gaming (UT2004)",
             "shot_cap_1": "Live capture on Raspberry Pi 5 (16 GB) · Cinnamon 6.6.9 · Kernel 6.18.65-lmde-pi5 · Btrfs · 8 GiB ZRAM (Click to zoom)",
-            "shot_cap_2": "Native lmde-pi-settings inside Cinnamon · Live sensors, throttled=0x0, Btrfs zstd:1 & +c0pi51 packages (Click to zoom)",
+            "shot_cap_2": "Native XApp lmde-pi-settings 2.0 · 9 tabs: CPU/GPU, Cairo fan curve, standby, ZRAM, 16K/4K kernel & EEPROM (Click to zoom)",
             "shot_cap_3": "CS-PGO Firefox 162.0+c0pi5 on Raspberry Pi 5 · Speedometer 3.1 live score: 8.68 ± 0.40 (Click to zoom)",
             "shot_cap_4": "Native ARM64 3D Gaming on BOLT-22 Mesa VideoCore VII · Unreal Tournament 2004 (59 cur / 73 avg FPS) (Click to zoom)",
             "sup_full": "Full Support", "sup_no": "Unsupported",
@@ -760,7 +763,7 @@ def generate_html(repo_dir):
             "kpi4_n": "+74,8 %", "kpi4_t": "Desktop-Snappiness", "kpi4_s": "Kernel-IPC · Syscalls +45,2 % · zlib-ng +197 %",
             "shot_tab_1": "1. Cinnamon-Desktop", "shot_tab_2": "2. Pi-5-Einstellungen", "shot_tab_3": "3. CS-PGO Firefox", "shot_tab_4": "4. 3D-Gaming (UT2004)",
             "shot_cap_1": "Live-Aufnahme auf Raspberry Pi 5 (16 GB) · Cinnamon 6.6.9 · Kernel 6.18.65-lmde-pi5 · Btrfs · 8 GiB ZRAM (Klick zum Vergrößern)",
-            "shot_cap_2": "Natives lmde-pi-settings in Cinnamon · Live-Sensoren, throttled=0x0, Btrfs zstd:1 & +c0pi51-Pakete (Klick zum Vergrößern)",
+            "shot_cap_2": "Natives XApp lmde-pi-settings 2.0 · 9 Reiter: CPU/GPU, Cairo-Lüfterkurve, Standby, ZRAM, 16K/4K-Kernel & EEPROM (Klick zum Vergrößern)",
             "shot_cap_3": "CS-PGO Firefox 162.0+c0pi5 auf Raspberry Pi 5 · Speedometer 3.1 Live-Wert: 8,68 ± 0,40 (Klick zum Vergrößern)",
             "shot_cap_4": "Natives ARM64-3D-Gaming auf BOLT-22 Mesa VideoCore VII · Unreal Tournament 2004 (59 cur / 73 avg FPS) (Klick zum Vergrößern)",
             "sup_full": "Voll unterstützt", "sup_no": "Nicht unterstützt",
@@ -967,7 +970,17 @@ def generate_html(repo_dir):
         zoom_title = "Klick zum Vergrößern" if lang_code == "de" else "Click to enlarge"
         prev_lbl = "Vorheriger Screenshot" if lang_code == "de" else "Previous screenshot"
         next_lbl = "Nächster Screenshot" if lang_code == "de" else "Next screenshot"
-        showcase_html = f'''        <div class="showcase-wrap">
+        settings_sub_labels = (
+            ["Übersicht", "CPU", "GPU", "Lüfter", "Standby", "Speicher", "Anschlüsse", "Kernel", "Bootloader"]
+            if lang_code == "de"
+            else ["Overview", "CPU", "GPU", "Fan", "Standby", "Storage", "Interfaces", "Kernel", "Bootloader"]
+        )
+        sub_btns_html = "".join(
+            f'<button type="button" role="tab" aria-selected="{"true" if i == 0 else "false"}" class="shot-subtab" data-sub="{i}" data-active="{"true" if i == 0 else "false"}" onclick="setSettingsSub({i})">{e(lbl)}</button>'
+            for i, lbl in enumerate(settings_sub_labels)
+        )
+        pause_lbl = "Slideshow pausieren / starten" if lang_code == "de" else "Pause / resume slideshow"
+        showcase_html = f'''        <div class="showcase-wrap" id="showcaseWrap">
           <div class="showcase-frame" onclick="openLightbox()" title="{e(zoom_title)}">
             <button type="button" class="carousel-nav carousel-prev" onclick="event.stopPropagation();stepShot(-1)" aria-label="{e(prev_lbl)}">&#8249;</button>
             <picture>
@@ -982,6 +995,10 @@ def generate_html(repo_dir):
             <button type="button" role="tab" aria-selected="false" class="shot-tab" data-shot="2" data-active="false" onclick="setShot(2)">{e(t['shot_tab_3'])}</button>
             <button type="button" role="tab" aria-selected="false" class="shot-tab" data-shot="3" data-active="false" onclick="setShot(3)">{e(t['shot_tab_4'])}</button>
           </div>
+          <div id="settingsSubBar" class="shot-subtabs hidden" role="tablist" aria-label="Raspberry Pi Settings Tabs">
+            {sub_btns_html}
+            <button type="button" id="btnSubPlay" class="shot-subtab shot-subplay" onclick="toggleSettingsPlay()" aria-label="{e(pause_lbl)}" title="{e(pause_lbl)}">⏸</button>
+          </div>
           <p id="shotCaption" class="shot-caption mono">{e(t['shot_cap_1'])}</p>
         </div>''' if has_shot else ""
 
@@ -992,6 +1009,7 @@ def generate_html(repo_dir):
             "siteUrl": SITE_URL,
             "repoSlug": REPO_SLUG,
             "caps": [t["shot_cap_1"], t["shot_cap_2"], t["shot_cap_3"], t["shot_cap_4"]],
+            "settingsTabs": settings_sub_labels,
             "txt": {
                 "p_all": t["p_all"], "p_flag": t["p_flag"], "p_tuned": t["p_tuned"], "p_mint": t["p_mint"], "p_tool": t["p_tool"],
                 "btn_copy": t["btn_copy"], "copied": t["copied"], "pkg_loading": t["pkg_loading"],
@@ -1183,6 +1201,14 @@ def generate_html(repo_dir):
     }}
     .shot-tab:hover {{ border-color: var(--mint-text); color: var(--text); }}
     .shot-tab[data-active="true"] {{ background: var(--mint-soft); color: var(--mint-text); border-color: var(--mint-border); }}
+    .shot-subtabs {{ margin-top: 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }}
+    .shot-subtab {{
+      padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-muted); font-size: 11px; font-weight: 600; cursor: pointer;
+    }}
+    .shot-subtab:hover {{ border-color: var(--mint-text); color: var(--text); }}
+    .shot-subtab[data-active="true"] {{ background: var(--mint-fill); color: var(--mint-on-fill); border-color: transparent; }}
+    .shot-subplay {{ min-width: 28px; }}
     .showcase-frame img {{ display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid rgba(0,0,0,.35); }}
     .shot-caption {{ margin-top: 10px; font-size: 12px; color: var(--text-muted); }}
 
@@ -1903,16 +1929,54 @@ def generate_html(repo_dir):
       {{ base: CFG.prefix + 'assets/screenshot-apps', cap: CFG.caps[2] }},
       {{ base: CFG.prefix + 'assets/screenshot-gaming', cap: CFG.caps[3] }}
     ];
+    let settingsSubIdx = 0;
+    let settingsPlaying = true;
+    let settingsHover = false;
+    let settingsTimer = null;
+
+    function stopSettingsAuto() {{
+      if (settingsTimer) {{ clearInterval(settingsTimer); settingsTimer = null; }}
+    }}
+    function startSettingsAuto() {{
+      stopSettingsAuto();
+      if (state.shotIdx !== 1 || !settingsPlaying) return;
+      settingsTimer = setInterval(() => {{
+        const lb = document.getElementById('lightbox');
+        if (state.shotIdx !== 1 || settingsHover || !settingsPlaying || document.hidden || (lb && lb.classList.contains('open'))) return;
+        settingsSubIdx = (settingsSubIdx + 1) % CFG.settingsTabs.length;
+        renderShot();
+      }}, 3200);
+    }}
     function renderShot() {{
       const img = document.getElementById('shotImg');
       const webp = document.getElementById('shotWebp');
       const cap = document.getElementById('shotCaption');
       const lbImg = document.getElementById('lightboxImg');
+      const subBar = document.getElementById('settingsSubBar');
       const cur = SHOTS[state.shotIdx] || SHOTS[0];
-      if (webp) webp.srcset = cur.base + '.webp';
-      if (img) {{ img.loading = state.shotIdx === 0 ? 'eager' : 'lazy'; img.src = cur.base + '.jpg'; }}
-      if (lbImg) lbImg.src = CFG.hasWebp ? (cur.base + '.webp') : (cur.base + '.jpg');
-      if (cap) cap.textContent = cur.cap;
+      const isSettings = state.shotIdx === 1 && CFG.settingsTabs && CFG.settingsTabs.length === 9;
+      if (subBar) subBar.classList.toggle('hidden', !isSettings);
+      if (isSettings) {{
+        const subSrc = CFG.prefix + 'assets/screenshot-settings-' + (settingsSubIdx + 1) + '.webp';
+        if (webp) webp.srcset = subSrc;
+        if (img) {{ img.loading = 'eager'; img.src = CFG.hasWebp ? subSrc : (cur.base + '.jpg'); }}
+        if (lbImg) lbImg.src = CFG.hasWebp ? subSrc : (cur.base + '.jpg');
+        if (cap) cap.textContent = `${{cur.cap}} — ${{CFG.settingsTabs[settingsSubIdx]}} (${{settingsSubIdx + 1}}/9)`;
+        document.querySelectorAll('[data-sub]').forEach(b => {{
+          const act = Number(b.dataset.sub) === settingsSubIdx;
+          b.dataset.active = act ? 'true' : 'false';
+          b.setAttribute('aria-selected', act ? 'true' : 'false');
+        }});
+        const playBtn = document.getElementById('btnSubPlay');
+        if (playBtn) playBtn.textContent = settingsPlaying ? '⏸' : '▶';
+        if (!settingsTimer && settingsPlaying) startSettingsAuto();
+      }} else {{
+        stopSettingsAuto();
+        if (webp) webp.srcset = cur.base + '.webp';
+        if (img) {{ img.loading = state.shotIdx === 0 ? 'eager' : 'lazy'; img.src = cur.base + '.jpg'; }}
+        if (lbImg) lbImg.src = CFG.hasWebp ? (cur.base + '.webp') : (cur.base + '.jpg');
+        if (cap) cap.textContent = cur.cap;
+      }}
       document.querySelectorAll('[data-shot]').forEach(b => {{
         const act = Number(b.dataset.shot) === state.shotIdx;
         b.dataset.active = act ? 'true' : 'false';
@@ -1921,8 +1985,15 @@ def generate_html(repo_dir):
     }}
     window.setShot = function(idx) {{ state.shotIdx = ((idx % SHOTS.length) + SHOTS.length) % SHOTS.length; renderShot(); }};
     window.stepShot = function(delta) {{ window.setShot(state.shotIdx + delta); }};
+    window.setSettingsSub = function(idx) {{ settingsSubIdx = ((idx % 9) + 9) % 9; renderShot(); startSettingsAuto(); }};
+    window.toggleSettingsPlay = function() {{ settingsPlaying = !settingsPlaying; renderShot(); if (settingsPlaying) startSettingsAuto(); else stopSettingsAuto(); }};
     window.openLightbox = function() {{ renderShot(); const lb = document.getElementById('lightbox'); if (lb) lb.classList.add('open'); }};
     window.closeLightbox = function() {{ const lb = document.getElementById('lightbox'); if (lb) lb.classList.remove('open'); }};
+    const _swWrap = document.getElementById('showcaseWrap');
+    if (_swWrap) {{
+      _swWrap.addEventListener('mouseenter', () => {{ settingsHover = true; }});
+      _swWrap.addEventListener('mouseleave', () => {{ settingsHover = false; }});
+    }}
 
     window.filterBm = function(cat) {{
       document.querySelectorAll('[data-bmflt]').forEach(b => b.dataset.active = b.dataset.bmflt === cat ? 'true' : 'false');
