@@ -24,7 +24,7 @@ MAX_FILE_BYTES=$((95 * 1024 * 1024))
 
 sync_release_tag() {
   local tag="$1"
-  local kind="$2" # firefox | kernel | mesa
+  local kind="$2" # firefox | kernel | kernel4k | kernelexp | mesa | zlibng
 
   local api_url="https://api.github.com/repos/${REPO_SLUG}/releases/tags/${tag}"
   local curl_hdrs=(-H "Accept: application/vnd.github+json" -H "User-Agent: LMDE-ARM64-RepoSync/1.0")
@@ -56,6 +56,17 @@ def fetch(url: str, dest: str):
         req.add_header("Authorization", f"Bearer {token}")
     with urllib.request.urlopen(req, timeout=180) as r, open(dest, "wb") as f:
         shutil.copyfileobj(r, f)
+
+def matches_kernel_variant(pkg_name: str, k: str) -> bool:
+    if not pkg_name.startswith(("linux-image-", "linux-headers-")):
+        return False
+    if k == "kernel":
+        return pkg_name.endswith("-lmde-pi5")
+    if k == "kernel4k":
+        return pkg_name.endswith("-lmde-pi5-4k")
+    if k == "kernelexp":
+        return pkg_name.endswith("-lmde-pi5-exp")
+    return False
 
 # 1. Fetch optional SHA256SUMS.txt
 expected_hashes = {}
@@ -97,9 +108,7 @@ for a in deb_assets:
     # Sanity filter by release kind
     if kind == "firefox" and pkg != "firefox":
         continue
-    if kind == "kernel" and not (pkg.startswith("linux-image-") or pkg.startswith("linux-headers-")):
-        continue
-    if kind == "kernel" and "lmde-pi5" not in pkg:
+    if kind in ("kernel", "kernel4k", "kernelexp") and not matches_kernel_variant(pkg, kind):
         continue
     if kind == "mesa" and (src != "mesa" or "+c0pi5" not in ver or pkg.endswith("-dbgsym")):
         continue
@@ -135,7 +144,7 @@ for fn in list(os.listdir(pool_dir)):
     if kind == "firefox" and fn.startswith("firefox_"):
         os.remove(fp)
         removed += 1
-    elif kind == "kernel" and (fn.startswith("linux-image-") or fn.startswith("linux-headers-")) and "lmde-pi5" in fn:
+    elif kind in ("kernel", "kernel4k", "kernelexp") and matches_kernel_variant(fn.split("_", 1)[0], kind):
         os.remove(fp)
         removed += 1
     elif kind == "mesa" and fn.startswith(("mesa-", "libegl", "libgbm", "libgl", "libgles", "libosmesa", "libxatracker", "libd3dadapter")):
@@ -162,5 +171,7 @@ PYEOF
 
 sync_release_tag "firefox-pi5-latest" "firefox"
 sync_release_tag "kernel-pi5-latest" "kernel"
+sync_release_tag "kernel-pi5-4k-latest" "kernel4k"
+sync_release_tag "kernel-pi5-exp-latest" "kernelexp"
 sync_release_tag "mesa-pi5-latest" "mesa"
 sync_release_tag "zlib-ng-pi5-latest" "zlibng"

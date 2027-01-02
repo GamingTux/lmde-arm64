@@ -937,3 +937,84 @@ msgstr "Experimental (%(ver)s)"
 
 msgid "Experimental 16K"
 msgstr "Experimental 16K"
+
+msgid "LMDE Pi 5 Kernel Packages"
+msgstr "Pacotes de kernel LMDE Pi 5"
+
+msgid "Install or remove curated Cortex-A76 kernels from the signed LMDE APT repository"
+msgstr "Instalar ou remover kernels Cortex-A76 do repositório APT assinado do LMDE"
+
+msgid "16K Standard Kernel (6.18)"
+msgstr "Kernel padrão 16K (6.18)"
+
+msgid "Maximum desktop performance · default fallback kernel"
+msgstr "Desempenho máximo no desktop · kernel de reserva padrão"
+
+msgid "4K Compatibility Kernel (6.18)"
+msgstr "Kernel de compatibilidade 4K (6.18)"
+
+msgid "Cortex-A76 4 KB page kernel for Steam, Box64 & x86 emulation"
+msgstr "Kernel Cortex-A76 de 4 KB para Steam, Box64 e emulação x86"
+
+msgid "Experimental Kernel (7.3 LTS)"
+msgstr "Kernel experimental (7.3 LTS)"
+
+msgid "Newer 7.3 LTS branch with faster Btrfs I/O & lower vc4 desktop overhead"
+msgstr "Ramo 7.3 LTS mais recente com E/S Btrfs mais rápida e menor sobrecarga vc4"
+
+msgid "Install"
+msgstr "Instalar"
+
+msgid "Remove"
+msgstr "Remover"
+
+msgid "Active (%(ver)s)"
+msgstr "Ativo (%(ver)s)"
+
+msgid "Active"
+msgstr "Ativo"
+
+msgid "Installed (%(ver)s)"
+msgstr "Instalado (%(ver)s)"
+
+msgid "Installed"
+msgstr "Instalado"
+
+msgid "Available"
+msgstr "Disponível"
+
+msgid "Not in repository"
+msgstr "Fora do repositório"
+
+msgid "Install kernel package?"
+msgstr "Instalar pacote de kernel?"
+
+msgid "Remove kernel package?"
+msgstr "Remover pacote de kernel?"
+
+msgid "Package %(pkg)s will be installed from the signed LMDE APT repository. Your active kernel remains unchanged until you switch via tryboot."
+msgstr "O pacote %(pkg)s será instalado a partir do repositório APT assinado do LMDE. Seu kernel ativo permanece inalterado até você alternar via tryboot."
+
+msgid "_Install"
+msgstr "_Instalar"
+
+msgid "Package %(pkg)s and its staged boot files will be removed."
+msgstr "O pacote %(pkg)s e seus arquivos de inicialização serão removidos."
+
+msgid "_Remove"
+msgstr "_Remover"
+
+msgid "Installing %(pkg)s… this may take a minute."
+msgstr "Instalando %(pkg)s… isso pode levar um minuto."
+
+msgid "Removing %(pkg)s…"
+msgstr "Removendo %(pkg)s…"
+
+msgid "Kernel package %(pkg)s installed. You can now switch to it above via tryboot."
+msgstr "Pacote de kernel %(pkg)s instalado. Agora você pode alternar para ele acima via tryboot."
+
+msgid "Kernel package %(pkg)s removed."
+msgstr "Pacote de kernel %(pkg)s removido."
+
+msgid "Kernel package operation failed."
+msgstr "Falha na operação do pacote de kernel."

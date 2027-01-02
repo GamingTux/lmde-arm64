@@ -185,6 +185,108 @@ def get_kernel_4k_info():
     }
 
 
+KERNEL_CATALOG = (
+    {
+        "id": "16k",
+        "meta_pkg": "linux-image-lmde-pi5",
+        "headers_meta": "linux-headers-lmde-pi5",
+        "suffix": "-lmde-pi5",
+        "removable": False,
+    },
+    {
+        "id": "4k",
+        "meta_pkg": "linux-image-lmde-pi5-4k",
+        "headers_meta": "linux-headers-lmde-pi5-4k",
+        "suffix": "-lmde-pi5-4k",
+        "removable": True,
+    },
+    {
+        "id": "exp",
+        "meta_pkg": "linux-image-lmde-pi5-exp",
+        "headers_meta": "linux-headers-lmde-pi5-exp",
+        "suffix": "-lmde-pi5-exp",
+        "removable": True,
+    },
+)
+
+
+def get_lmde_kernel_catalog():
+    """Return status of all 3 curated LMDE Pi 5 kernel packages (installed, running, APT candidate)."""
+    k4 = get_kernel_4k_info()
+    running_kver = platform.release()
+
+    installed_pkgs = {}
+    try:
+        out = subprocess.check_output(
+            ["/usr/bin/dpkg-query", "-W", "-f=${Package}\t${Status}\t${Version}\n", "linux-image-*lmde-pi5*"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=8,
+        )
+        for line in out.splitlines():
+            parts = line.split("\t")
+            if len(parts) == 3 and "install ok installed" in parts[1]:
+                installed_pkgs[parts[0].strip()] = parts[2].strip()
+    except Exception:
+        pass
+
+    apt_candidates = {}
+    try:
+        meta_names = [item["meta_pkg"] for item in KERNEL_CATALOG]
+        out = subprocess.check_output(
+            ["/usr/bin/apt-cache", "policy", *meta_names],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=8,
+        )
+        cur_pkg = ""
+        for raw in out.splitlines():
+            if raw and not raw[0].isspace() and raw.endswith(":"):
+                cur_pkg = raw[:-1].strip()
+            elif cur_pkg and raw.strip().startswith("Candidate:"):
+                cand = raw.split(":", 1)[1].strip()
+                if cand and cand != "(none)":
+                    apt_candidates[cur_pkg] = cand
+    except Exception:
+        pass
+
+    staged_kvers = {
+        "16k": k4.get("kver_16k", ""),
+        "4k": k4.get("kver_4k", ""),
+        "exp": k4.get("kver_exp", ""),
+    }
+
+    catalog = []
+    for item in KERNEL_CATALOG:
+        vid = item["id"]
+        suffix = item["suffix"]
+        meta_pkg = item["meta_pkg"]
+        kver = staged_kvers.get(vid, "")
+        has_pkg = meta_pkg in installed_pkgs or any(
+            p.startswith("linux-image-") and p.endswith(suffix) for p in installed_pkgs
+        )
+        if not kver:
+            for p in sorted(installed_pkgs):
+                if p.startswith("linux-image-") and p != meta_pkg and p.endswith(suffix):
+                    kver = p[len("linux-image-"):]
+                    break
+        installed = bool(has_pkg or (vid == "16k" and k4.get("has_lmde_16k")) or (vid == "exp" and k4.get("available_exp")) or (vid == "4k" and k4.get("source_4k") == "lmde-pi5"))
+        running = running_kver.endswith(suffix)
+        cand = apt_candidates.get(meta_pkg, "")
+        catalog.append({
+            "id": vid,
+            "meta_pkg": meta_pkg,
+            "installed": installed,
+            "installed_kver": kver,
+            "candidate_ver": cand,
+            "available_in_apt": bool(cand),
+            "running": running,
+            "removable": item["removable"],
+            "can_remove": bool(installed and not running and item["removable"]),
+        })
+    return catalog
+
+
 def get_graphics_info():
     """Fast read-only Mesa & GTK4 renderer summary."""
     mesa_ver = ""
@@ -891,7 +993,7 @@ def call_helper(payload):
             input=json.dumps(payload),
             text=True,
             capture_output=True,
-            timeout=140,
+            timeout=300,
             check=False,
         )
     except subprocess.TimeoutExpired:

@@ -27,6 +27,7 @@ from backend import (
     get_kernel_4k_info,
     get_kernel_info,
     get_live_sensors,
+    get_lmde_kernel_catalog,
     get_lmde_pkg_count,
     get_psu_max_current_ma,
     get_soc_stepping_info,
@@ -115,6 +116,7 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         self.v3d_info = get_v3d_clock_info()
         self.gfx_info = get_graphics_info()
         self.kernel_4k = get_kernel_4k_info()
+        self.kernel_catalog = get_lmde_kernel_catalog()
         self.eeprom = get_eeprom_info()
         self.lmde_pkgs = get_lmde_pkg_count()
         self.fan_hw = has_pwm_fan()
@@ -978,22 +980,13 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         kernel_options = [
             ("16k", _("16K Standard")),
             ("4k", _("4K Compatibility")),
+            ("exp", _("Experimental 16K")),
         ]
-        if self.kernel_4k.get("available_exp"):
-            m_ver = re.match(r"^(\d+\.\d+)", self.kernel_4k.get("kver_exp", ""))
-            exp_label = (
-                _("Experimental (%(ver)s)") % {"ver": m_ver.group(1)}
-                if m_ver
-                else _("Experimental 16K")
-            )
-            kernel_options.append(("exp", exp_label))
-
         k_box, self.kernel_btns, self._set_kernel_btn = make_linked_buttons(
             kernel_options,
             self._on_kernel_variant_selected,
         )
-        if not self.kernel_4k["available_4k"]:
-            self.kernel_btns["4k"].set_sensitive(False)
+        self.kernel_btns["exp"].set_no_show_all(True)
         sec_k.add_row(
             make_row(
                 _("Kernel Variant"),
@@ -1001,13 +994,52 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
                 control=k_box,
             )[0]
         )
-        if not self.kernel_4k["available_4k"]:
-            note = sec_k.add_note(
-                _("No 4K kernel (kernel8.img + initramfs8) is currently installed on /boot/firmware.")
-            )
-            note.get_style_context().add_class("dim-label")
+        self.kernel_4k_note = sec_k.add_note(
+            _("No 4K kernel (kernel8.img + initramfs8) is currently installed on /boot/firmware.")
+        )
+        self.kernel_4k_note.get_style_context().add_class("dim-label")
+        self.kernel_4k_note.set_no_show_all(True)
 
-        # Section 2: Raspberry Pi Software Channel (synced with raspi-beta.sources)
+        # Section 2: Curated LMDE Pi 5 Kernel Packages (Install / Remove via signed APT)
+        sec_kpkg = add_section(
+            page,
+            _("LMDE Pi 5 Kernel Packages"),
+            _("Install or remove curated Cortex-A76 kernels from the signed LMDE APT repository"),
+        )
+        self.kpkg_widgets = {}
+        kpkg_meta = [
+            (
+                "16k",
+                _("16K Standard Kernel (6.18)"),
+                _("Maximum desktop performance · default fallback kernel"),
+            ),
+            (
+                "4k",
+                _("4K Compatibility Kernel (6.18)"),
+                _("Cortex-A76 4 KB page kernel for Steam, Box64 & x86 emulation"),
+            ),
+            (
+                "exp",
+                _("Experimental Kernel (7.3 LTS)"),
+                _("Newer 7.3 LTS branch with faster Btrfs I/O & lower vc4 desktop overhead"),
+            ),
+        ]
+        for vid, title, subtitle in kpkg_meta:
+            ctrl_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            status_lbl = Gtk.Label(xalign=1.0)
+            status_lbl.get_style_context().add_class("dim-label")
+            status_lbl.get_style_context().add_class("lmde-mono")
+            btn = Gtk.Button(label=_("Install"))
+            btn.set_no_show_all(True)
+            btn.connect("clicked", self._on_kernel_pkg_clicked, vid)
+            ctrl_box.pack_start(status_lbl, False, False, 0)
+            ctrl_box.pack_start(btn, False, False, 0)
+            sec_kpkg.add_row(make_row(title, subtitle, control=ctrl_box)[0])
+            self.kpkg_widgets[vid] = {"status": status_lbl, "btn": btn, "op": None}
+
+        self._refresh_kernel_ui()
+
+        # Section 3: Raspberry Pi Software Channel (synced with raspi-beta.sources)
         sec_beta = add_section(page, 
             _("Raspberry Pi Software Channel"),
             _("Directly toggles Enabled: yes/no in raspi-beta.sources (synced with Software Sources)"),
@@ -1905,6 +1937,133 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
                 self._show_toast(res.get("error") or _("Failed to update live fan trip points."), Gtk.MessageType.ERROR)
 
         self._run_helper_async(payload, done)
+
+    def _refresh_kernel_ui(self):
+        self.kernel_btns["4k"].set_sensitive(bool(self.kernel_4k.get("available_4k")))
+        self.kernel_4k_note.set_visible(not bool(self.kernel_4k.get("available_4k")))
+
+        if self.kernel_4k.get("available_exp"):
+            m_ver = re.match(r"^(\d+\.\d+)", self.kernel_4k.get("kver_exp", ""))
+            exp_label = (
+                _("Experimental (%(ver)s)") % {"ver": m_ver.group(1)}
+                if m_ver
+                else _("Experimental 16K")
+            )
+            self.kernel_btns["exp"].set_label(exp_label)
+            self.kernel_btns["exp"].show()
+        else:
+            self.kernel_btns["exp"].hide()
+
+        for item in self.kernel_catalog:
+            vid = item["id"]
+            w = self.kpkg_widgets.get(vid)
+            if not w:
+                continue
+            lbl = w["status"]
+            btn = w["btn"]
+            ctx = btn.get_style_context()
+            ctx.remove_class("suggested-action")
+            ctx.remove_class("destructive-action")
+
+            ver_short = item["installed_kver"].split("-", 1)[0] if item["installed_kver"] else ""
+            if item["running"]:
+                lbl.set_text(_("Active (%(ver)s)") % {"ver": ver_short} if ver_short else _("Active"))
+                btn.hide()
+                w["op"] = None
+            elif item["installed"]:
+                lbl.set_text(_("Installed (%(ver)s)") % {"ver": ver_short} if ver_short else _("Installed"))
+                if item["can_remove"]:
+                    btn.set_label(_("Remove"))
+                    ctx.add_class("destructive-action")
+                    btn.set_sensitive(True)
+                    btn.show()
+                    w["op"] = "remove"
+                else:
+                    btn.hide()
+                    w["op"] = None
+            else:
+                if item["available_in_apt"]:
+                    lbl.set_text(_("Available"))
+                    btn.set_label(_("Install"))
+                    ctx.add_class("suggested-action")
+                    btn.set_sensitive(True)
+                    btn.show()
+                    w["op"] = "install"
+                else:
+                    lbl.set_text(_("Not in repository"))
+                    btn.set_label(_("Install"))
+                    btn.set_sensitive(False)
+                    btn.show()
+                    w["op"] = None
+
+    def _on_kernel_pkg_clicked(self, _btn, variant):
+        w = self.kpkg_widgets.get(variant)
+        if not w or not w.get("op"):
+            return
+        op = w["op"]
+        item = next((i for i in self.kernel_catalog if i["id"] == variant), None)
+        pkg_name = item["meta_pkg"] if item else f"linux-image-lmde-pi5-{variant}"
+
+        dlg = Gtk.MessageDialog(
+            transient_for=self,
+            modal=True,
+            message_type=Gtk.MessageType.QUESTION,
+            buttons=Gtk.ButtonsType.NONE,
+            text=_("Install kernel package?") if op == "install" else _("Remove kernel package?"),
+        )
+        if op == "install":
+            dlg.format_secondary_text(
+                _("Package %(pkg)s will be installed from the signed LMDE APT repository. Your active kernel remains unchanged until you switch via tryboot.")
+                % {"pkg": pkg_name}
+            )
+            dlg.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
+            ok_btn = dlg.add_button(_("_Install"), Gtk.ResponseType.OK)
+            ok_btn.get_style_context().add_class("suggested-action")
+        else:
+            dlg.format_secondary_text(
+                _("Package %(pkg)s and its staged boot files will be removed.")
+                % {"pkg": pkg_name}
+            )
+            dlg.add_button(_("_Cancel"), Gtk.ResponseType.CANCEL)
+            ok_btn = dlg.add_button(_("_Remove"), Gtk.ResponseType.OK)
+            ok_btn.get_style_context().add_class("destructive-action")
+
+        resp = dlg.run()
+        dlg.destroy()
+        if resp != Gtk.ResponseType.OK:
+            return
+
+        for kw in self.kpkg_widgets.values():
+            kw["btn"].set_sensitive(False)
+        self._show_toast(
+            _("Installing %(pkg)s… this may take a minute.") % {"pkg": pkg_name}
+            if op == "install"
+            else _("Removing %(pkg)s…") % {"pkg": pkg_name},
+            Gtk.MessageType.INFO,
+        )
+
+        def done(res):
+            self.kernel_4k = get_kernel_4k_info()
+            self.kernel_catalog = get_lmde_kernel_catalog()
+            self.boot_saved = parse_boot_config(stepping_info=self.stepping)
+            self.boot_pending = self._clone_boot_dict(self.boot_saved)
+            self._refresh_kernel_ui()
+            self._sync_controls_from_state()
+            self._update_reboot_bar()
+            if res.get("ok"):
+                self._show_toast(
+                    _("Kernel package %(pkg)s installed. You can now switch to it above via tryboot.") % {"pkg": pkg_name}
+                    if op == "install"
+                    else _("Kernel package %(pkg)s removed.") % {"pkg": pkg_name},
+                    Gtk.MessageType.INFO,
+                )
+            elif not res.get("cancelled"):
+                self._show_toast(
+                    res.get("error") or _("Kernel package operation failed."),
+                    Gtk.MessageType.ERROR,
+                )
+
+        self._run_helper_async({"action": "manage_kernel_pkg", "variant": variant, "op": op}, done)
 
     def _on_kernel_variant_selected(self, variant):
         if self._syncing_ui:

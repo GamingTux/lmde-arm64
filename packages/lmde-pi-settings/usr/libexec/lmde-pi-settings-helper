@@ -1201,6 +1201,121 @@ def action_set_rpi_beta_repo(req):
     ok(enabled=enabled)
 
 
+ALLOWED_KERNEL_PACKAGES = {
+    "16k": {
+        "install": ["linux-image-lmde-pi5", "linux-headers-lmde-pi5"],
+        "suffix": "-lmde-pi5",
+        "removable": False,
+    },
+    "4k": {
+        "install": ["linux-image-lmde-pi5-4k", "linux-headers-lmde-pi5-4k"],
+        "suffix": "-lmde-pi5-4k",
+        "removable": True,
+    },
+    "exp": {
+        "install": ["linux-image-lmde-pi5-exp", "linux-headers-lmde-pi5-exp"],
+        "suffix": "-lmde-pi5-exp",
+        "removable": True,
+    },
+}
+
+
+def action_manage_kernel_pkg(req):
+    variant = str(req.get("variant", "")).strip().lower()
+    op = str(req.get("op", "")).strip().lower()
+    if variant not in ALLOWED_KERNEL_PACKAGES:
+        fail(f"Invalid kernel variant: {variant}")
+    if op not in ("install", "remove"):
+        fail(f"Invalid kernel package operation: {op}")
+
+    spec = ALLOWED_KERNEL_PACKAGES[variant]
+    env = os.environ.copy()
+    env["DEBIAN_FRONTEND"] = "noninteractive"
+    env["LC_ALL"] = "C"
+
+    if op == "install":
+        upd = subprocess.run(
+            ["/usr/bin/apt-get", "update"],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=120,
+            check=False,
+        )
+        if upd.returncode != 0:
+            # Allow offline install if the package is already present in APT cache
+            pol = subprocess.run(
+                ["/usr/bin/apt-cache", "policy", spec["install"][0]],
+                capture_output=True,
+                text=True,
+                env=env,
+                timeout=15,
+                check=False,
+            )
+            if "Candidate:" not in (pol.stdout or "") or "Candidate: (none)" in (pol.stdout or ""):
+                fail((upd.stderr or upd.stdout or "apt-get update failed").strip()[-600:])
+
+        res = subprocess.run(
+            ["/usr/bin/apt-get", "install", "-y", "--no-install-recommends", *spec["install"]],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=240,
+            check=False,
+        )
+        if res.returncode != 0:
+            fail((res.stderr or res.stdout or "apt-get install failed").strip()[-600:])
+        ok(variant=variant, op="install")
+
+    # op == "remove"
+    if not spec["removable"]:
+        fail("The standard 16K fallback kernel cannot be removed.")
+    if os.uname().release.endswith(spec["suffix"]):
+        fail("Cannot remove the currently running kernel. Switch to another kernel and reboot first.")
+
+    # If config.txt currently selects the kernel being removed, revert config.txt to 16k first
+    if os.path.isfile(CONFIG_TXT) and not os.path.islink(CONFIG_TXT):
+        with open(CONFIG_TXT, "r", encoding="utf-8", errors="replace") as fp:
+            cfg_text = fp.read()
+        if _detect_config_kernel_variant(cfg_text) == variant:
+            ensure_boot_dir_safe()
+            reverted = apply_kernel_slot_block(cfg_text, "16k")
+            atomic_write_boot(CONFIG_TXT, reverted)
+
+    to_purge = []
+    try:
+        out = subprocess.check_output(
+            ["/usr/bin/dpkg-query", "-W", "-f=${Package}\t${Status}\n"],
+            text=True,
+            env=env,
+            timeout=15,
+        )
+        for line in out.splitlines():
+            parts = line.split("\t")
+            if len(parts) != 2 or "install ok installed" not in parts[1]:
+                continue
+            pkg = parts[0].strip()
+            if pkg.startswith(("linux-image-", "linux-headers-")) and pkg.endswith(spec["suffix"]):
+                to_purge.append(pkg)
+    except Exception as exc:
+        fail(f"Failed querying installed kernel packages: {exc}")
+
+    if not to_purge:
+        ok(variant=variant, op="remove", already_removed=True)
+
+    res = subprocess.run(
+        ["/usr/bin/apt-get", "purge", "-y", *sorted(to_purge)],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=180,
+        check=False,
+    )
+    if res.returncode != 0:
+        fail((res.stderr or res.stdout or "apt-get purge failed").strip()[-600:])
+    ok(variant=variant, op="remove", purged=sorted(to_purge))
+
+
 def action_reboot_system(req):
     use_tryboot = bool(req.get("tryboot", False))
     if use_tryboot:
@@ -1223,6 +1338,7 @@ ACTIONS = {
     "apply_eeprom": action_apply_eeprom,
     "eeprom_update": action_eeprom_update,
     "set_rpi_beta_repo": action_set_rpi_beta_repo,
+    "manage_kernel_pkg": action_manage_kernel_pkg,
     "reboot_system": action_reboot_system,
 }
 

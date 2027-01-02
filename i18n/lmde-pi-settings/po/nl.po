@@ -937,3 +937,84 @@ msgstr "Experimenteel (%(ver)s)"
 
 msgid "Experimental 16K"
 msgstr "Experimenteel 16K"
+
+msgid "LMDE Pi 5 Kernel Packages"
+msgstr "LMDE Pi 5-kernelpakketten"
+
+msgid "Install or remove curated Cortex-A76 kernels from the signed LMDE APT repository"
+msgstr "Installeer of verwijder Cortex-A76-kernels uit de ondertekende LMDE-APT-pakketbron"
+
+msgid "16K Standard Kernel (6.18)"
+msgstr "16K-standaardkernel (6.18)"
+
+msgid "Maximum desktop performance · default fallback kernel"
+msgstr "Maximale bureaubladprestaties · standaard terugvalkernel"
+
+msgid "4K Compatibility Kernel (6.18)"
+msgstr "4K-compatibiliteitskernel (6.18)"
+
+msgid "Cortex-A76 4 KB page kernel for Steam, Box64 & x86 emulation"
+msgstr "Cortex-A76 4 KB-kernel voor Steam, Box64 en x86-emulatie"
+
+msgid "Experimental Kernel (7.3 LTS)"
+msgstr "Experimentele kernel (7.3 LTS)"
+
+msgid "Newer 7.3 LTS branch with faster Btrfs I/O & lower vc4 desktop overhead"
+msgstr "Nieuwere 7.3 LTS-tak met snellere Btrfs-I/O en lagere vc4-overhead"
+
+msgid "Install"
+msgstr "Installeren"
+
+msgid "Remove"
+msgstr "Verwijderen"
+
+msgid "Active (%(ver)s)"
+msgstr "Actief (%(ver)s)"
+
+msgid "Active"
+msgstr "Actief"
+
+msgid "Installed (%(ver)s)"
+msgstr "Geïnstalleerd (%(ver)s)"
+
+msgid "Installed"
+msgstr "Geïnstalleerd"
+
+msgid "Available"
+msgstr "Beschikbaar"
+
+msgid "Not in repository"
+msgstr "Niet in pakketbron"
+
+msgid "Install kernel package?"
+msgstr "Kernelpakket installeren?"
+
+msgid "Remove kernel package?"
+msgstr "Kernelpakket verwijderen?"
+
+msgid "Package %(pkg)s will be installed from the signed LMDE APT repository. Your active kernel remains unchanged until you switch via tryboot."
+msgstr "Pakket %(pkg)s wordt geïnstalleerd uit de ondertekende LMDE-APT-pakketbron. Uw actieve kernel blijft ongewijzigd tot u overschakelt via tryboot."
+
+msgid "_Install"
+msgstr "_Installeren"
+
+msgid "Package %(pkg)s and its staged boot files will be removed."
+msgstr "Pakket %(pkg)s en de bijbehorende opstartbestanden worden verwijderd."
+
+msgid "_Remove"
+msgstr "_Verwijderen"
+
+msgid "Installing %(pkg)s… this may take a minute."
+msgstr "%(pkg)s wordt geïnstalleerd… dit kan een minuut duren."
+
+msgid "Removing %(pkg)s…"
+msgstr "%(pkg)s wordt verwijderd…"
+
+msgid "Kernel package %(pkg)s installed. You can now switch to it above via tryboot."
+msgstr "Kernelpakket %(pkg)s geïnstalleerd. U kunt hierboven via tryboot overschakelen."
+
+msgid "Kernel package %(pkg)s removed."
+msgstr "Kernelpakket %(pkg)s verwijderd."
+
+msgid "Kernel package operation failed."
+msgstr "Bewerking op kernelpakket mislukt."
