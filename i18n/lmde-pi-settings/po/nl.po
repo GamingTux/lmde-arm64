@@ -1018,3 +1018,24 @@ msgstr "Kernelpakket %(pkg)s verwijderd."
 
 msgid "Kernel package operation failed."
 msgstr "Bewerking op kernelpakket mislukt."
+
+msgid "LMDE Pi 5 Kernels"
+msgstr "LMDE Pi 5-kernels"
+
+msgid "Install, remove, or activate curated Cortex-A76 kernels · switching is protected via Pi 5 tryboot"
+msgstr "Installeer, verwijder of activeer Cortex-A76-kernels · wisselen is beschermd via Pi 5 tryboot"
+
+msgid "Activate"
+msgstr "Activeren"
+
+msgid "Not installed"
+msgstr "Niet geïnstalleerd"
+
+msgid "Switch to %(kernel)s via tryboot?"
+msgstr "Overschakelen naar %(kernel)s via tryboot?"
+
+msgid "The selected kernel will be written to /boot/firmware/tryboot.txt while keeping config.txt untouched. After login, you will have 60 seconds to confirm before automatic rollback."
+msgstr "De geselecteerde kernel wordt naar /boot/firmware/tryboot.txt geschreven terwijl config.txt ongewijzigd blijft. Na inloggen hebt u 60 seconden om te bevestigen voor automatisch herstel."
+
+msgid "Kernel package %(pkg)s installed. Click Activate to boot it via tryboot."
+msgstr "Kernelpakket %(pkg)s geïnstalleerd. Klik op Activeren om het via tryboot te starten."

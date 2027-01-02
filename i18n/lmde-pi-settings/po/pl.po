@@ -1019,3 +1019,24 @@ msgstr "Pakiet jądra %(pkg)s usunięty."
 
 msgid "Kernel package operation failed."
 msgstr "Operacja na pakiecie jądra nie powiodła się."
+
+msgid "LMDE Pi 5 Kernels"
+msgstr "Jądra LMDE Pi 5"
+
+msgid "Install, remove, or activate curated Cortex-A76 kernels · switching is protected via Pi 5 tryboot"
+msgstr "Instaluj, usuwaj lub aktywuj jądra Cortex-A76 · przełączanie chronione przez Pi 5 tryboot"
+
+msgid "Activate"
+msgstr "Aktywuj"
+
+msgid "Not installed"
+msgstr "Nie zainstalowano"
+
+msgid "Switch to %(kernel)s via tryboot?"
+msgstr "Przełączyć na %(kernel)s przez tryboot?"
+
+msgid "The selected kernel will be written to /boot/firmware/tryboot.txt while keeping config.txt untouched. After login, you will have 60 seconds to confirm before automatic rollback."
+msgstr "Wybrane jądro zostanie zapisane w /boot/firmware/tryboot.txt bez zmiany config.txt. Po zalogowaniu masz 60 sekund na potwierdzenie przed automatycznym cofnięciem."
+
+msgid "Kernel package %(pkg)s installed. Click Activate to boot it via tryboot."
+msgstr "Pakiet jądra %(pkg)s zainstalowany. Kliknij Aktywuj, aby uruchomić go przez tryboot."

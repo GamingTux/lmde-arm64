@@ -1018,3 +1018,24 @@ msgstr "Pacchetto kernel %(pkg)s rimosso."
 
 msgid "Kernel package operation failed."
 msgstr "Operazione sul pacchetto kernel non riuscita."
+
+msgid "LMDE Pi 5 Kernels"
+msgstr "Kernel LMDE Pi 5"
+
+msgid "Install, remove, or activate curated Cortex-A76 kernels · switching is protected via Pi 5 tryboot"
+msgstr "Installa, rimuovi o attiva i kernel Cortex-A76 · cambio protetto tramite Pi 5 tryboot"
+
+msgid "Activate"
+msgstr "Attiva"
+
+msgid "Not installed"
+msgstr "Non installato"
+
+msgid "Switch to %(kernel)s via tryboot?"
+msgstr "Passare a %(kernel)s tramite tryboot?"
+
+msgid "The selected kernel will be written to /boot/firmware/tryboot.txt while keeping config.txt untouched. After login, you will have 60 seconds to confirm before automatic rollback."
+msgstr "Il kernel selezionato verrà scritto in /boot/firmware/tryboot.txt lasciando intatto config.txt. Dopo l'accesso avrai 60 secondi per confermare prima del ripristino automatico."
+
+msgid "Kernel package %(pkg)s installed. Click Activate to boot it via tryboot."
+msgstr "Pacchetto kernel %(pkg)s installato. Fai clic su Attiva per avviarlo tramite tryboot."

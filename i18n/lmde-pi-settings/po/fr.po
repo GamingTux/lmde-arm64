@@ -1018,3 +1018,24 @@ msgstr "Paquet noyau %(pkg)s supprimé."
 
 msgid "Kernel package operation failed."
 msgstr "Échec de l'opération sur le paquet noyau."
+
+msgid "LMDE Pi 5 Kernels"
+msgstr "Noyaux LMDE Pi 5"
+
+msgid "Install, remove, or activate curated Cortex-A76 kernels · switching is protected via Pi 5 tryboot"
+msgstr "Installer, supprimer ou activer les noyaux Cortex-A76 · basculement protégé par Pi 5 tryboot"
+
+msgid "Activate"
+msgstr "Activer"
+
+msgid "Not installed"
+msgstr "Non installé"
+
+msgid "Switch to %(kernel)s via tryboot?"
+msgstr "Basculer vers %(kernel)s via tryboot ?"
+
+msgid "The selected kernel will be written to /boot/firmware/tryboot.txt while keeping config.txt untouched. After login, you will have 60 seconds to confirm before automatic rollback."
+msgstr "Le noyau sélectionné sera écrit dans /boot/firmware/tryboot.txt sans toucher à config.txt. Après connexion, vous aurez 60 secondes pour confirmer avant le retour automatique."
+
+msgid "Kernel package %(pkg)s installed. Click Activate to boot it via tryboot."
+msgstr "Paquet noyau %(pkg)s installé. Cliquez sur Activer pour le démarrer via tryboot."
