@@ -152,10 +152,8 @@ def apply_system_power_tweaks(profile):
 
     if profile == "power-saver":
         write_sysfs("/proc/sys/vm/dirty_writeback_centisecs", "1500")
-        write_sysfs("/proc/sys/vm/laptop_mode", "5")
     else:
         write_sysfs("/proc/sys/vm/dirty_writeback_centisecs", "500")
-        write_sysfs("/proc/sys/vm/laptop_mode", "0")
 
 
 def apply_wifi_powersave(profile):

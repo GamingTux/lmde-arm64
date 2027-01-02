@@ -931,3 +931,9 @@ msgstr "ZRAM disabilitato (applicato immediatamente)."
 
 msgid "ZRAM disabled (takes effect after restart)."
 msgstr "ZRAM disabilitato (avrà effetto dopo il riavvio)."
+
+msgid "Experimental (%(ver)s)"
+msgstr "Sperimentale (%(ver)s)"
+
+msgid "Experimental 16K"
+msgstr "Sperimentale 16K"

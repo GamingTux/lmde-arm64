@@ -325,6 +325,115 @@ def strip_external_4k_blocks(text):
     return "\n".join(out) + ("\n" if out else "")
 
 
+KERNEL_BLOCK_BEGIN = "# --- BEGIN LMDE-PI5-KERNEL (managed) ---"
+KERNEL_BLOCK_END = "# --- END LMDE-PI5-KERNEL ---"
+
+
+def _detect_config_kernel_variant(text):
+    eff_kernel = ""
+    eff_os_prefix = ""
+    for raw_line in text.splitlines():
+        line = raw_line.split("#", 1)[0].strip()
+        if not line or line.startswith("["):
+            continue
+        if line.startswith("kernel="):
+            eff_kernel = line.split("=", 1)[1].strip()
+        elif line.startswith("os_prefix="):
+            eff_os_prefix = line.split("=", 1)[1].strip().rstrip("/")
+    if eff_kernel == "kernel8.img":
+        return "4k"
+    if eff_os_prefix in ("lmde-pi5-exp", "lmde-pi5-exp-next"):
+        return "exp"
+    return "16k"
+
+
+def _has_legacy_kernel_in_settings_block(text):
+    inside = False
+    for raw_line in text.splitlines():
+        s = raw_line.strip()
+        if s == BLOCK_BEGIN:
+            inside = True
+            continue
+        if s == BLOCK_END:
+            inside = False
+            continue
+        if inside:
+            line = raw_line.split("#", 1)[0].strip()
+            if line.startswith("kernel=") or line.startswith("os_prefix="):
+                return True
+    return False
+
+
+def _strip_kernel_slot_directives(text):
+    cleaned = strip_external_4k_blocks(text)
+    out = []
+    inside = False
+    for raw_line in cleaned.splitlines():
+        s = raw_line.strip()
+        if s == KERNEL_BLOCK_BEGIN:
+            inside = True
+            continue
+        if s == KERNEL_BLOCK_END:
+            inside = False
+            continue
+        if inside:
+            continue
+        line = raw_line.split("#", 1)[0].strip()
+        if line.startswith("os_prefix=") or line == "kernel=kernel8.img":
+            continue
+        out.append(raw_line)
+    while out and out[-1].strip() == "":
+        out.pop()
+    return "\n".join(out) + ("\n" if out else "")
+
+
+def apply_kernel_slot_block(text, kernel_variant):
+    lmde_dir = os.path.join(BOOT_DIR, "lmde-pi5")
+    exp_dir = os.path.join(BOOT_DIR, "lmde-pi5-exp")
+    if kernel_variant == "exp":
+        if not (
+            os.path.isfile(os.path.join(exp_dir, "kernel_2712.img"))
+            and os.path.isfile(os.path.join(exp_dir, "initramfs_2712"))
+        ):
+            fail("No experimental kernel (lmde-pi5-exp) is installed")
+        target_prefix, target_kernel = "lmde-pi5-exp", ""
+    elif kernel_variant == "4k":
+        if (
+            os.path.isfile(os.path.join(lmde_dir, "kernel8.img"))
+            and os.path.isfile(os.path.join(lmde_dir, "initramfs8"))
+        ):
+            target_prefix, target_kernel = "lmde-pi5", "kernel8.img"
+        elif (
+            os.path.isfile(os.path.join(BOOT_DIR, "kernel8.img"))
+            and os.path.isfile(os.path.join(BOOT_DIR, "initramfs8"))
+        ):
+            target_prefix, target_kernel = "", "kernel8.img"
+        else:
+            fail("No 4K kernel (kernel8.img + initramfs8) is installed")
+    elif kernel_variant == "16k":
+        if (
+            os.path.isfile(os.path.join(lmde_dir, "kernel_2712.img"))
+            and os.path.isfile(os.path.join(lmde_dir, "initramfs_2712"))
+        ):
+            target_prefix, target_kernel = "lmde-pi5", ""
+        else:
+            target_prefix, target_kernel = "", ""
+    else:
+        fail(f"Invalid kernel_variant: {kernel_variant}")
+
+    base = _strip_kernel_slot_directives(text)
+    if not target_prefix and not target_kernel:
+        return base
+
+    k_lines = ["", KERNEL_BLOCK_BEGIN, "[pi5]"]
+    if target_prefix:
+        k_lines.append(f"os_prefix={target_prefix}/")
+    if target_kernel:
+        k_lines.append(f"kernel={target_kernel}")
+    k_lines.extend(["[all]", KERNEL_BLOCK_END, ""])
+    return base + "\n".join(k_lines)
+
+
 def validate_custom_oc(params):
     try:
         arm_freq = int(params.get("custom_arm_freq", 2400))
@@ -411,7 +520,7 @@ def render_managed_block(params, base_cleaned=""):
     leds_off = bool(params.get("leds_off", False))
     usb_max_current = bool(params.get("usb_max_current", False))
     kernel_variant = str(params.get("kernel_variant", "16k")).strip().lower()
-    if kernel_variant not in ("16k", "4k"):
+    if kernel_variant not in ("16k", "4k", "exp"):
         fail(f"Invalid kernel_variant: {kernel_variant}")
 
     v3d_enabled, v3d_freq = validate_v3d_config(params)
@@ -513,25 +622,12 @@ def render_managed_block(params, base_cleaned=""):
     if usb_max_current:
         managed.append("usb_max_current_enable=1")
 
-    if kernel_variant == "4k":
-        lmde_k8 = os.path.join(BOOT_DIR, "lmde-pi5", "kernel8.img")
-        lmde_i8 = os.path.join(BOOT_DIR, "lmde-pi5", "initramfs8")
-        root_k8 = os.path.join(BOOT_DIR, "kernel8.img")
-        root_i8 = os.path.join(BOOT_DIR, "initramfs8")
-        if os.path.isfile(lmde_k8) and os.path.isfile(lmde_i8):
-            managed.append("kernel=kernel8.img")
-        elif os.path.isfile(root_k8) and os.path.isfile(root_i8):
-            managed.append("os_prefix=")
-            managed.append("kernel=kernel8.img")
-        else:
-            fail("No 4K kernel (kernel8.img + initramfs8) is installed")
-
     risky = (
         (oc != "stock")
         or (v3d_enabled and v3d_freq != stock_v3d)
         or pcie_gen3
         or usb_max_current
-        or (kernel_variant == "4k")
+        or (kernel_variant in ("4k", "exp"))
     )
     if not managed:
         return "", risky
@@ -572,7 +668,7 @@ def _extract_risky_signature(text):
         elif line.startswith("kernel="):
             sig["kernel"] = line.split("=", 1)[1].strip()
         elif line.startswith("os_prefix="):
-            sig["os_prefix"] = line.split("=", 1)[1].strip()
+            sig["os_prefix"] = line.split("=", 1)[1].strip().rstrip("/")
         elif line == "usb_max_current_enable=1":
             sig["usb_max_current"] = True
         elif line.startswith("dtparam="):
@@ -591,11 +687,18 @@ def action_apply_boot_config(req):
         with open(CONFIG_TXT, "r", encoding="utf-8", errors="replace") as fp:
             base_text = fp.read()
 
+    base_variant = _detect_config_kernel_variant(base_text)
+    had_legacy_kernel = _has_legacy_kernel_in_settings_block(base_text)
     cleaned = strip_managed_block(base_text)
-    if "kernel_variant" in req:
-        cleaned = strip_external_4k_blocks(cleaned)
     block, risky = render_managed_block(req, base_cleaned=cleaned)
     final_text = cleaned + block
+
+    if "kernel_variant" in req:
+        req_variant = str(req.get("kernel_variant", "16k")).strip().lower()
+        if req_variant != base_variant or had_legacy_kernel:
+            final_text = apply_kernel_slot_block(final_text, req_variant)
+            if req_variant != base_variant:
+                risky = True
 
     requested_mode = req.get("mode", "auto")
     if requested_mode not in ("auto", "commit", "tryboot"):
@@ -655,18 +758,23 @@ def action_tryboot_commit(_req):
     tryboot_prefix = _extract_os_prefix(content)
     cfg_prefix = _extract_os_prefix(cfg_text)
 
-    # Delegate to lmde-kernel-ctl ONLY for actual A/B kernel slot upgrades (os_prefix=lmde-pi5-next).
-    # Hardware/OC/PCIe and 16K<->4K tryboots commit tryboot.txt directly to config.txt.
-    is_kernel_ab_tryboot = (tryboot_prefix == "lmde-pi5-next")
-    if is_kernel_ab_tryboot and os.path.isfile("/usr/sbin/lmde-kernel-ctl"):
+    # Delegate to the matching kernel-ctl ONLY for actual A/B kernel slot upgrades
+    # (os_prefix=lmde-pi5-next or lmde-pi5-exp-next).
+    # Hardware/OC/PCIe and kernel-variant tryboots commit tryboot.txt directly to config.txt.
+    ab_ctl = None
+    if tryboot_prefix == "lmde-pi5-next" and os.path.isfile("/usr/sbin/lmde-kernel-ctl"):
+        ab_ctl = "/usr/sbin/lmde-kernel-ctl"
+    elif tryboot_prefix == "lmde-pi5-exp-next" and os.path.isfile("/usr/sbin/lmde-kernel-exp-ctl"):
+        ab_ctl = "/usr/sbin/lmde-kernel-exp-ctl"
+    if ab_ctl:
         res = subprocess.run(
-            ["/usr/sbin/lmde-kernel-ctl", "commit", "--from-tryboot"],
+            [ab_ctl, "commit", "--from-tryboot"],
             capture_output=True,
             text=True,
             check=False,
         )
         if res.returncode != 0:
-            fail(f"lmde-kernel-ctl commit failed: {(res.stderr or res.stdout).strip()}")
+            fail(f"{os.path.basename(ab_ctl)} commit failed: {(res.stderr or res.stdout).strip()}")
         ok(committed=True, kernel_committed=True)
 
     atomic_write_boot(CONFIG_TXT, content)

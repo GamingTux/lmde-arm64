@@ -137,40 +137,51 @@ def get_kernel_info():
 
 
 def get_kernel_4k_info():
-    """Detect active page size and whether a 4K-page kernel (kernel8.img + initramfs8) is staged."""
+    """Detect active page size and which kernel variants (16K, 4K, Experimental) are staged."""
     try:
         page_size_kb = os.sysconf("SC_PAGE_SIZE") // 1024
     except Exception:
         page_size_kb = 16
 
     lmde_dir = os.path.join(BOOT_DIR, "lmde-pi5")
+    exp_dir = os.path.join(BOOT_DIR, "lmde-pi5-exp")
+    has_lmde_16k = (
+        os.path.isfile(os.path.join(lmde_dir, "kernel_2712.img"))
+        and os.path.isfile(os.path.join(lmde_dir, "initramfs_2712"))
+    )
+    kver_16k = _read_text(os.path.join(lmde_dir, ".kver"), "") if has_lmde_16k else ""
+    available_exp = (
+        os.path.isfile(os.path.join(exp_dir, "kernel_2712.img"))
+        and os.path.isfile(os.path.join(exp_dir, "initramfs_2712"))
+    )
+    kver_exp = _read_text(os.path.join(exp_dir, ".kver"), "") if available_exp else ""
+
+    available_4k = False
+    source_4k = None
+    kver_4k = ""
     if (
         os.path.isfile(os.path.join(lmde_dir, "kernel8.img"))
         and os.path.isfile(os.path.join(lmde_dir, "initramfs8"))
     ):
-        return {
-            "page_size_kb": page_size_kb,
-            "available_4k": True,
-            "source_4k": "lmde-pi5",
-            "kver_4k": _read_text(os.path.join(lmde_dir, ".kver-4k"), ""),
-        }
-
-    if (
+        available_4k = True
+        source_4k = "lmde-pi5"
+        kver_4k = _read_text(os.path.join(lmde_dir, ".kver-4k"), "")
+    elif (
         os.path.isfile(os.path.join(BOOT_DIR, "kernel8.img"))
         and os.path.isfile(os.path.join(BOOT_DIR, "initramfs8"))
     ):
-        return {
-            "page_size_kb": page_size_kb,
-            "available_4k": True,
-            "source_4k": "firmware-root",
-            "kver_4k": "",
-        }
+        available_4k = True
+        source_4k = "firmware-root"
 
     return {
         "page_size_kb": page_size_kb,
-        "available_4k": False,
-        "source_4k": None,
-        "kver_4k": "",
+        "available_4k": available_4k,
+        "source_4k": source_4k,
+        "kver_4k": kver_4k,
+        "has_lmde_16k": has_lmde_16k,
+        "kver_16k": kver_16k,
+        "available_exp": available_exp,
+        "kver_exp": kver_exp,
     }
 
 
@@ -483,6 +494,7 @@ def parse_boot_config(path=None, stepping_info=None):
     pwr_off = False
     act_off = False
     eff_kernel = ""
+    eff_os_prefix = ""
 
     for raw_line in text.splitlines():
         line = raw_line.split("#", 1)[0].strip()
@@ -517,6 +529,8 @@ def parse_boot_config(path=None, stepping_info=None):
                 cfg["onboard_bt"] = False
         elif line.startswith("kernel="):
             eff_kernel = line.split("=", 1)[1].strip()
+        elif line.startswith("os_prefix="):
+            eff_os_prefix = line.split("=", 1)[1].strip().rstrip("/")
         elif line == "usb_max_current_enable=1":
             cfg["usb_max_current"] = True
         elif line.startswith("dtparam="):
@@ -591,7 +605,12 @@ def parse_boot_config(path=None, stepping_info=None):
         cfg["fan_preset"] = "standard"
 
     cfg["leds_off"] = pwr_off and act_off
-    cfg["kernel_variant"] = "4k" if eff_kernel == "kernel8.img" else "16k"
+    if eff_kernel == "kernel8.img":
+        cfg["kernel_variant"] = "4k"
+    elif eff_os_prefix in ("lmde-pi5-exp", "lmde-pi5-exp-next"):
+        cfg["kernel_variant"] = "exp"
+    else:
+        cfg["kernel_variant"] = "16k"
     return cfg
 
 

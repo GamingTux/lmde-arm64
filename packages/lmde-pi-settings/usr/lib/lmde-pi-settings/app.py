@@ -3,6 +3,7 @@
 
 import copy
 import os
+import re
 import shutil
 import subprocess
 import threading
@@ -974,11 +975,21 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         k_lbl.get_style_context().add_class("lmde-mono")
         sec_k.add_row(make_row(_("Active Kernel"), control=k_lbl)[0])
 
+        kernel_options = [
+            ("16k", _("16K Standard")),
+            ("4k", _("4K Compatibility")),
+        ]
+        if self.kernel_4k.get("available_exp"):
+            m_ver = re.match(r"^(\d+\.\d+)", self.kernel_4k.get("kver_exp", ""))
+            exp_label = (
+                _("Experimental (%(ver)s)") % {"ver": m_ver.group(1)}
+                if m_ver
+                else _("Experimental 16K")
+            )
+            kernel_options.append(("exp", exp_label))
+
         k_box, self.kernel_btns, self._set_kernel_btn = make_linked_buttons(
-            [
-                ("16k", _("16K Standard")),
-                ("4k", _("4K Compatibility")),
-            ],
+            kernel_options,
             self._on_kernel_variant_selected,
         )
         if not self.kernel_4k["available_4k"]:
@@ -1899,6 +1910,9 @@ class PiSettingsWindow(XApp.GtkWindow if HAS_XAPP else Gtk.ApplicationWindow):
         if self._syncing_ui:
             return
         if variant == "4k" and not self.kernel_4k["available_4k"]:
+            self._sync_controls_from_state()
+            return
+        if variant == "exp" and not self.kernel_4k.get("available_exp"):
             self._sync_controls_from_state()
             return
         self.boot_pending["kernel_variant"] = variant
